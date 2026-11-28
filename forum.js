@@ -11,7 +11,7 @@ const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','
 const me=()=>(typeof ME!=='undefined'&&ME)||null;
 const isAdmin=()=>!!(me()&&me().mode==='admin');
 const toast=t=>{ if(window.famToastShow) return famToastShow(t); alert(t); };
-const F={items:null, wa:null, waState:null, q:'', sub:'forum', waKind:'', waGrp:'', open:{}, unsub:[]};
+const F={items:null, wa:null, waState:null, q:'', wq:'', sub:'forum', waKind:'', waGrp:'', open:{}, unsub:[]};
 let DB=null;
 async function db(){ if(!DB) DB=await secureDb(); return DB; }
 const dmy=s=>{ if(!s) return ''; const [y,m,d]=String(s).split('-'); return d?`${+d}.${+m}.${String(y).slice(2)}`:s; };
@@ -36,7 +36,7 @@ async function listen(){
     F.unsub.push(dbm.onValue(dbm.ref(rdb,PATH+'/wa/state'),s=>{ F.waState=s.val()||{}; paint(); },()=>{}));
   }
 }
-function badge(){ const b=document.getElementById('tab-forum'); if(!b) return;
+function badge(){ const b=document.querySelector('#prSubnav [data-k="forum"]'); if(!b) return;
   const L=Object.values(F.items||{}); const newest=L.map(x=>x.date||'').sort().pop()||'';
   const n=L.filter(x=>(x.date||'')>seen()).length;
   let s=b.querySelector('.fr-badge'); if(n&&seen()&&newest>seen()){ if(!s){ s=document.createElement('span'); s.className='fr-badge'; b.appendChild(s); } s.textContent=n; } else if(s) s.remove(); }
@@ -119,14 +119,14 @@ function waHtml(){
   if(F.wa===null) return '<div class="fr-empty">טוען…</div>';
   const all=Object.entries(F.wa).map(([id,x])=>({id,...x})).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0));
   const groups=[...new Set(all.map(x=>x.group).filter(Boolean))].sort();
-  const q=F.q.trim();
+  const q=F.wq.trim();
   const L=all.filter(x=>(!F.waKind||x.kind===F.waKind)&&(!F.waGrp||x.group===F.waGrp)&&(!q||(x.text+' '+(x.who||'')+' '+(x.stu||'')).includes(q)));
   const st=F.waState||{};
   const days=[...new Set(L.map(x=>x.date))];
   const dl=all.filter(x=>x.kind==='file'&&x.dl);
   return `<div class="info-box"><div class="icon">🤖</div><div><b>מה שהסוכן אסף מהווצאפ</b><br>הסוכן עובר כל יום על קבוצות הצוות וההורים ומכניס לכאן אירועים, משימות, עדכונים ודברים על חניכים. נראה רק לרכז.
       ${st.last?`<br><small>ריצה אחרונה: ${E(new Date(st.last).toLocaleString('he-IL'))}${st.note?' · '+E(st.note):''}</small>`:''}</div></div>
-    <div class="fr-bar"><input class="lb-search" id="frQ" placeholder="🔎 חיפוש…" value="${E(F.q)}">
+    <div class="fr-bar"><input class="lb-search" id="waQ" placeholder="🔎 חיפוש…" value="${E(F.wq)}">
       <select class="tk-sel" id="waK"><option value="">כל הסוגים</option>${Object.entries(KIND).map(([k,l])=>`<option value="${k}" ${F.waKind===k?'selected':''}>${l}</option>`).join('')}</select>
       <select class="tk-sel" id="waG"><option value="">כל הקבוצות</option>${groups.map(g=>`<option ${F.waGrp===g?'selected':''}>${E(g)}</option>`).join('')}</select></div>
     ${dl.length?`<div class="tk-ins"><b>⬇️ ${dl.length} קבצים מסומנים להורדה.</b> כדי להוריד אותם, כתבו לי בצ'אט: "תוריד את הקבצים המסומנים מהווצאפ".</div>`:''}
@@ -154,22 +154,28 @@ window.waGetState=async()=>{ const {dbm,rdb}=await db(); return (await dbm.get(d
 window.forumDates=async()=>{ const {dbm,rdb}=await db(); return Object.values((await dbm.get(dbm.ref(rdb,PATH+'/forum/items'))).val()||{}).map(x=>x.date); };
 window.waFilesToDownload=()=>Object.entries(F.wa||{}).filter(([k,x])=>x.kind==='file'&&x.dl).map(([k,x])=>({id:k,...x}));
 
-/* ---------- תצוגה ---------- */
+/* ---------- תצוגה ----------
+   פורום מוביל: #forumBody (חומרים מקצועיים ← עדכון לצוות). מהווצאפ: #waBody (לשונית ראשית "עדכוני ווצאפ", רכז בלבד) */
+function keepFocus(el,id,fn){ const ae=document.activeElement, had=ae&&ae.id===id, pos=had?ae.selectionStart:0; fn();
+  const q=el.querySelector('#'+id); if(q&&had){ q.focus(); try{ q.setSelectionRange(pos,pos); }catch(e){} } return q; }
 function paint(){
-  const el=document.getElementById('forumBody'); if(!el||!me()) return;
-  const ae=document.activeElement, hadQ=ae&&ae.id==='frQ', pos=hadQ?ae.selectionStart:0;
-  const tabs=isAdmin()?`<div class="subnav fr-subnav">${[['forum','📣 פורום מוביל'],['wa','🤖 מהווצאפ']].map(([k,l])=>`<button class="${F.sub===k?'active':''}" onclick="forumSub('${k}')">${l}</button>`).join('')}</div>`:'';
-  const head=F.sub==='forum'||!isAdmin()?`<div class="info-box"><div class="icon">📣</div><div><b>עדכון לצוות על הנעשה בישיבת פורום מוביל</b><br>כל העדכונים מהקבוצה "הודעות פורום מוביל לצוות עבודה", מהחדש לישן. לחיצה על ישיבה פותחת אותה.</div></div>`:'';
-  el.innerHTML=tabs+head+(F.sub==='wa'&&isAdmin()?waHtml():forumHtml());
-  el.querySelectorAll('details.fr-meet').forEach(d=>d.addEventListener('toggle',()=>{ F.open[d.dataset.id]=d.open; }));
-  const q=el.querySelector('#frQ'); if(q){ q.oninput=()=>{ F.q=q.value; paint(); }; if(hadQ){ q.focus(); try{ q.setSelectionRange(pos,pos); }catch(e){} } }
-  const k=el.querySelector('#waK'); if(k) k.onchange=()=>{ F.waKind=k.value; paint(); };
-  const g=el.querySelector('#waG'); if(g) g.onchange=()=>{ F.waGrp=g.value; paint(); };
+  if(!me()) return;
+  const el=document.getElementById('forumBody');
+  if(el){ const q=keepFocus(el,'frQ',()=>{ el.innerHTML=`<div class="info-box"><div class="icon">📣</div><div><b>עדכון לצוות על הנעשה בישיבת פורום מוביל</b><br>כל העדכונים מהקבוצה "הודעות פורום מוביל לצוות עבודה", מהחדש לישן. לחיצה על ישיבה פותחת אותה.</div></div>`+forumHtml(); });
+    el.querySelectorAll('details.fr-meet').forEach(d=>d.addEventListener('toggle',()=>{ F.open[d.dataset.id]=d.open; }));
+    if(q) q.oninput=()=>{ F.q=q.value; paint(); }; }
+  const w=document.getElementById('waBody');
+  if(w&&isAdmin()){ const q=keepFocus(w,'waQ',()=>{ w.innerHTML=waHtml(); });
+    if(q) q.oninput=()=>{ F.wq=q.value; paint(); };
+    const k=w.querySelector('#waK'); if(k) k.onchange=()=>{ F.waKind=k.value; paint(); };
+    const g=w.querySelector('#waG'); if(g) g.onchange=()=>{ F.waGrp=g.value; paint(); }; }
 }
-window.forumSub=k=>{ F.sub=k; paint(); };
 window.forumMount=function(){ if(!me()||me().lcOnly) return;
-  if(!document.getElementById('sec-forum')){ const s=document.createElement('div'); s.className='sec'; s.id='sec-forum'; s.innerHTML='<div id="forumBody"></div>'; document.getElementById('mainContent').appendChild(s); }
+  /* האזור יושב בתוך חומרים מקצועיים ← עדכון לצוות (pr-forum) */
+  if(isAdmin()&&!document.getElementById('sec-wa')){ const sw=document.createElement('div'); sw.className='sec'; sw.id='sec-wa'; sw.innerHTML='<div id="waBody" class="wa-body"></div>'; document.getElementById('mainContent').appendChild(sw); }
+  if(!document.getElementById('forumBody')&&!document.getElementById('waBody')) return;
   paint(); listen().catch(e=>{ console.warn('forum',e); F.items=F.items||{}; paint(); relisten(); });
 };
-const prevShow=window.show; window.show=function(id){ prevShow&&prevShow(id); if(id==='forum'){ paint(); setTimeout(()=>{ const L=Object.values(F.items||{}); const d=L.map(x=>x.date||'').sort().pop(); markSeen(d); badge(); },1500); } };
+const prevShow=window.show; window.show=function(id){ prevShow&&prevShow(id); if(id==='wa') paint(); };
+window.forumShow=function(){ paint(); setTimeout(()=>{ const L=Object.values(F.items||{}); const d=L.map(x=>x.date||'').sort().pop(); markSeen(d); badge(); },1500); };
 })();
