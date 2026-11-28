@@ -23,12 +23,16 @@ const SEEN_KEY='bogeret_forum_seen';
 const seen=()=>{ try{ return localStorage.getItem(SEEN_KEY)||''; }catch(e){ return ''; } };
 const markSeen=d=>{ try{ if(d&&d>seen()) localStorage.setItem(SEEN_KEY,d); }catch(e){} };
 
+/* מיד אחרי הכניסה החיבור לפעמים עוד לא מוכן ומתקבל "אין הרשאה" — מנסים שוב כמה פעמים */
+let TRIES=0;
+function relisten(){ F.unsub.forEach(u=>{ try{ u&&u(); }catch(e){} }); F.unsub=[]; if(TRIES++<12) setTimeout(()=>listen().catch(()=>relisten()),2500); }
 async function listen(){
   if(F.unsub.length) return;
   const {dbm,rdb}=await db();
-  F.unsub.push(dbm.onValue(dbm.ref(rdb,PATH+'/forum/items'),s=>{ F.items=s.val()||{}; paint(); badge(); },()=>{ F.items={}; paint(); }));
+  const ok=()=>{ TRIES=0; };
+  F.unsub.push(dbm.onValue(dbm.ref(rdb,PATH+'/forum/items'),s=>{ ok(); F.items=s.val()||{}; paint(); badge(); },()=>{ if(F.items===null) F.items={}; paint(); relisten(); }));
   if(isAdmin()){
-    F.unsub.push(dbm.onValue(dbm.ref(rdb,PATH+'/wa/items'),s=>{ F.wa=s.val()||{}; paint(); },()=>{ F.wa={}; paint(); }));
+    F.unsub.push(dbm.onValue(dbm.ref(rdb,PATH+'/wa/items'),s=>{ F.wa=s.val()||{}; paint(); },()=>{ if(F.wa===null) F.wa={}; paint(); }));
     F.unsub.push(dbm.onValue(dbm.ref(rdb,PATH+'/wa/state'),s=>{ F.waState=s.val()||{}; paint(); },()=>{}));
   }
 }
@@ -165,7 +169,7 @@ function paint(){
 window.forumSub=k=>{ F.sub=k; paint(); };
 window.forumMount=function(){ if(!me()||me().lcOnly) return;
   if(!document.getElementById('sec-forum')){ const s=document.createElement('div'); s.className='sec'; s.id='sec-forum'; s.innerHTML='<div id="forumBody"></div>'; document.getElementById('mainContent').appendChild(s); }
-  paint(); listen().catch(e=>{ console.warn('forum',e); F.items=F.items||{}; paint(); });
+  paint(); listen().catch(e=>{ console.warn('forum',e); F.items=F.items||{}; paint(); relisten(); });
 };
 const prevShow=window.show; window.show=function(id){ prevShow&&prevShow(id); if(id==='forum'){ paint(); setTimeout(()=>{ const L=Object.values(F.items||{}); const d=L.map(x=>x.date||'').sort().pop(); markSeen(d); badge(); },1500); } };
 })();
