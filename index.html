@@ -479,6 +479,43 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 .lb-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border-bottom:1px solid #F3C2B0;text-decoration:none;color:inherit;}
 .lb-row:hover{background:#FFF1EB;} .lb-main{display:flex;align-items:center;gap:9px;flex:1;min-width:0;text-decoration:none;color:inherit;}
 .lb-dl{text-decoration:none;font-size:15px;padding:2px 6px;border-radius:6px;opacity:.75;} .lb-dl:hover{background:#F3C2B0;opacity:1;}
+.lb-ed{border:0;background:none;cursor:pointer;font-size:14px;padding:3px 6px;border-radius:6px;opacity:.6;flex-shrink:0}.lb-ed:hover{background:#F3C2B0;opacity:1}
+.lbe-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+.lbe-box{background:var(--card,#fff);color:var(--text,#222);border-radius:14px;padding:18px;width:min(440px,100%);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.lbe-box h3{margin:0 0 10px;color:#8E033C;font-size:17px}.lbe-box label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
+.lbe-box input,.lbe-box select{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #F3C2B0;border-radius:8px;font:inherit}
+.lbe-bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.lbe-bt button{flex:1 1 auto}
+.btn.lbe-del,.lbe-del{background:#fff;color:#b91c1c;border:1px solid #fca5a5}
+.lb-trash{margin-top:12px}
+/* עדכוני צוות — פורום מוביל + מהווצאפ */
+#forumBody{max-width:980px;margin:0 auto}
+.fr-subnav{margin-bottom:12px}
+.fr-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}.fr-bar .lb-search{flex:1 1 220px;min-width:0}
+.fr-empty{color:var(--text2);padding:18px;text-align:center}
+.fr-meet{background:var(--card,#fff);border:1px solid #F3C2B0;border-radius:12px;margin-bottom:10px;overflow:hidden}
+.fr-meet>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:12px 14px;background:#FFF1EB}
+.fr-meet>summary::-webkit-details-marker{display:none}
+.fr-d{background:#FC5028;color:#fff;font-weight:800;border-radius:8px;padding:3px 9px;font-size:14px;white-space:nowrap}
+.fr-t{font-weight:800;color:#8E033C;flex:1 1 200px;min-width:0}
+.fr-cnt{font-size:12px;color:var(--text2);white-space:nowrap}
+.fr-new{background:#8E033C;color:#fff;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700}
+.fr-body{padding:12px 14px}.fr-intro{margin:0 0 12px;color:var(--text2);white-space:pre-line;line-height:1.6;background:#FFF1EB;border-radius:8px;padding:8px 12px}
+.fr-hd{list-style:none;font-weight:800;margin:8px 0 2px!important;margin-inline-start:-14px!important}.fr-subp{list-style:disc!important;color:inherit!important}
+.fr-sec{border-right:4px solid var(--c);background:color-mix(in srgb,var(--c) 6%,transparent);border-radius:8px;padding:8px 12px;margin-bottom:10px}
+.fr-role{font-weight:800;color:var(--c);margin-bottom:4px}.fr-role small{color:var(--text2);font-weight:600}
+.fr-sec ul,.fr-notes{margin:0;padding-inline-start:20px}.fr-sec li{margin:3px 0;line-height:1.5;overflow-wrap:anywhere}
+.fr-subp{list-style:circle;margin-inline-start:16px!important;color:var(--text2)}
+.fr-h{font-weight:800;color:#FC5028;margin:12px 0 6px}
+.fr-tbl td{vertical-align:top}.fr-tbl td:first-child{overflow-wrap:anywhere}.fr-tbl td:last-child,.fr-tbl th:last-child{white-space:nowrap}
+.fr-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.fr-badge{background:#dc2626;color:#fff;border-radius:99px;font-size:10px;padding:0 6px;margin-inline-start:4px;font-weight:800}
+.fr-edit textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #F3C2B0;border-radius:8px;font:inherit;resize:vertical}
+.fr-edit{width:min(640px,100%)}
+.wa-row{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-bottom:1px solid #F3C2B0}
+.wa-k{font-size:12px;white-space:nowrap;background:#FFF1EB;border-radius:6px;padding:2px 6px;flex-shrink:0}
+.wa-m{flex:1;min-width:0}.wa-t{overflow-wrap:anywhere;line-height:1.5}.wa-m small{color:var(--text2)}
+.wa-b{flex-shrink:0;font-size:12px;padding:4px 8px}
+@media(max-width:600px){.wa-row{flex-wrap:wrap}.wa-k{order:-1}}.lb-trash summary{cursor:pointer;color:var(--text2);font-size:13px}
 .lb-d{display:block;font-size:11px;color:#7A6A66;white-space:normal;} .lb-ic{font-size:17px;flex-shrink:0;} .lb-t{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .lb-m{font-size:11px;color:#7A6A66;white-space:nowrap;}
 .lb-cat{border:1px solid #F3C2B0;border-radius:12px;margin-bottom:9px;background:#fff;overflow:hidden;}
@@ -1668,13 +1705,14 @@ const NEW_TABS = [
   {id:'eduplan',  icon:'🎓', label:'תוכנית חינוכית', tier:'main', grp:'plan'},
   {id:'companion',icon:'🧭', label:'תוכנית מלווה',   tier:'main', grp:'plan'},
   {id:'calendar', icon:'📅', label:'יומן',           tier:'main'},
+  {id:'forum',    icon:'📣', label:'עדכוני צוות',    tier:'main'},
   {id:'pedagogy', icon:'🏫', label:'בית ספר',        tier:'more'},
   {id:'graduates',icon:'🎖️', label:'בוגרים',         tier:'more'},
   {id:'evacplan', icon:'🚨', label:'פינוי בחירום',   tier:'more', danger:true},
   {id:'users',    icon:'🔐', label:'משתמשים',        tier:'more', admin:true},
 ];
 /* סדר הסרגל הקודם (כפי שהיה באוויר לפני השינוי) */
-const CLASSIC_ORDER = ['overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','tik','parents','graduates','evacplan','users'];
+const CLASSIC_ORDER = ['overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','tik','parents','graduates','evacplan','forum','users'];
 const NAV_MODE_KEY='bogeret_nav_mode', NAV_MODE_PATH='portal/bogeret/secure/settings/nav_mode';
 let NAV_MODE=(()=>{ try{ return localStorage.getItem(NAV_MODE_KEY)==='classic'?'classic':'new'; }catch(e){ return 'new'; } })();
 
@@ -3496,8 +3534,55 @@ const lbRow=(x,lock)=>{ const local=!/^https?:/.test(x.u);
   return `<div class="lb-row"><a class="lb-main" href="${lbEsc(lbOpen(x.u))}" target="_blank" rel="noopener">
     <span class="lb-ic">${x.ic||lbIc(x.ext)}</span><span class="lb-t">${lbEsc(x.t)}${x.d?`<small class="lb-d">${lbEsc(x.d)}</small>`:''}</span>
     <span class="lb-m">${lock?'🔒 ':''}${local?'':'דרייב · '}${(x.ext||'').toUpperCase()}${x.date?' · '+lbDate(x.date):''}</span></a>
-    ${local?`<a class="lb-dl" href="${lbEsc(lbHref(x.u))}" download title="הורדה">⬇️</a>`:''}</div>`; };
+    ${local?`<a class="lb-dl" href="${lbEsc(lbHref(x.u))}" download title="הורדה">⬇️</a>`:''}${x._k&&libIsAdmin()?(LBE_CTX[x._k]=x,`<button class="lb-ed" onclick="libEdMenu('${x._k}')" title="שינוי שם, העברה או הסרה">✏️</button>`):''}</div>`; };
 const lbChips=(id,items,cur,fn)=>`<div class="lb-chips" id="${id}">${items.map(c=>`<button class="lb-chip${c.k===cur?' on':''}" onclick="${fn}('${c.k}')">${c.ic||''} ${lbEsc(c.l)}${c.n!=null?` <b>${c.n}</b>`:''}</button>`).join('')}</div>`;
+
+/* ---------- ניהול קבצים בפורטל (רכז): שינוי שם, העברה לקטגוריה אחרת, הסרה ושחזור (בקשת יובל 28.11.2026) ----------
+   השינויים נשמרים ב-secure/libedit לפי מפתח של כתובת הקובץ, ומוחלים על הרשימות בזמן התצוגה.
+   הקובץ עצמו (בדרייב או בריפו) לא משתנה — "הסרה" רק מסתירה אותו מהפורטל, ואפשר לשחזר. */
+const LIBED_PATH='portal/bogeret/secure/libedit';
+let LIBED=null, LBE_CTX={};
+const lbKey=u=>{ let h=5381; for(const c of String(u)) h=((h*33)^c.codePointAt(0))>>>0; return 'k'+h.toString(36)+String(u).length.toString(36); };
+async function libEdLoad(){
+  if(LIBED) return LIBED;
+  if(typeof ME==='undefined'||!ME) return {};
+  try{ const {dbm,rdb}=await secureDb(); const r=await dbm.get(dbm.ref(rdb,LIBED_PATH)); LIBED=r.exists()?r.val():{}; }catch(e){ LIBED={}; }
+  return LIBED;
+}
+/* מחיל את השינויים על פריט. pool: 'files' (קבצים חשובים + טיולים) או 'sum' (סיכומי שיחות) */
+const libEdApply=(x,pool)=>{ const k=lbKey(x.u), o=(LIBED||{})[k]||{};
+  return {...x, t:o.t||x.t, cat:o.cat||x.cat, _k:k, _pool:pool, _del:!!o.del, _t0:x.t, _c0:x.cat, _tn:o.t||x.t}; };
+function lbeCats(pool){
+  if(pool==='sum'){ const L=window.SECLIB; return ((L&&L.sum_cats)||[]).map(c=>({k:c.k,l:(c.ic||'')+' '+c.l})); }
+  return [{k:'important',l:'⭐ קבצים חשובים לשימוש קבוע'}].concat(((LIBPUB&&LIBPUB.trip_cats)||[]).map(c=>({k:c.k,l:(c.ic||'')+' '+c.l+' (טיולים ובטיחות)'})));
+}
+window.libEdMenu=function(k){
+  const x=LBE_CTX[k]; if(!x||!libIsAdmin()) return;
+  const cats=lbeCats(x._pool);
+  const bg=document.createElement('div'); bg.className='lbe-bg'; bg.onclick=e=>{ if(e.target===bg) bg.remove(); };
+  bg.innerHTML=`<div class="lbe-box" dir="rtl"><h3>✏️ ניהול קובץ</h3>
+    <label>שם הקובץ בפורטל</label><input id="lbeT" value="${lbEsc(x._tn||x.t)}">
+    <label>מיקום (קטגוריה)</label><select id="lbeC">${cats.map(c=>`<option value="${lbEsc(c.k)}" ${c.k===x.cat?'selected':''}>${lbEsc(c.l)}</option>`).join('')}</select>
+    <div class="lb-note" style="margin:10px 0 0">השינוי הוא בפורטל בלבד. הקובץ המקורי בדרייב לא משתנה.</div>
+    <div class="lbe-bt"><button class="btn" id="lbeS">💾 שמירה</button><button class="btn lbe-del" id="lbeD">🗑️ הסרה מהפורטל</button><button class="btn btn-secondary" id="lbeX">ביטול</button></div></div>`;
+  document.body.appendChild(bg);
+  bg.querySelector('#lbeX').onclick=()=>bg.remove();
+  bg.querySelector('#lbeS').onclick=()=>{ const t=bg.querySelector('#lbeT').value.trim(), c=bg.querySelector('#lbeC').value;
+    libEdSave(k,{t:t&&t!==x._t0?t:null, cat:c&&c!==x._c0?c:null}); bg.remove(); };
+  bg.querySelector('#lbeD').onclick=()=>{ if(!confirm(`להסיר את "${x._tn||x.t}" מהפורטל?\nאפשר לשחזר אחר כך מרשימת "קבצים שהוסרו".`)) return; libEdSave(k,{del:1}); bg.remove(); };
+};
+window.libEdRestore=k=>libEdSave(k,{del:null});
+async function libEdSave(k,patch){
+  if(!libIsAdmin()) return;
+  await libEdLoad(); const cur={...(LIBED[k]||{}),...patch}; Object.keys(cur).forEach(f=>{ if(cur[f]==null) delete cur[f]; });
+  try{ const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,LIBED_PATH+'/'+k), Object.keys(cur).length?cur:null);
+    if(Object.keys(cur).length) LIBED[k]=cur; else delete LIBED[k];
+    if(typeof toast==='function') toast(patch.del?'🗑️ הוסר מהפורטל':patch.del===null?'↩️ שוחזר':'✓ נשמר');
+  }catch(e){ alert('השמירה נכשלה: '+(e.message||e)); return; }
+  renderImportant(); renderTripLib(); renderSumLib();
+}
+const lbTrash=(list)=>{ const D=list.filter(x=>x._del); if(!libIsAdmin()||!D.length) return '';
+  return `<details class="lb-trash"><summary>🗑️ קבצים שהוסרו מהפורטל (${D.length})</summary>${D.map(x=>`<div class="lb-row"><span class="lb-main"><span class="lb-ic">${x.ic||lbIc(x.ext)}</span><span class="lb-t">${lbEsc(x.t)}</span></span><button class="btn btn-secondary" onclick="libEdRestore('${x._k}')">↩️ שחזור</button></div>`).join('')}</details>`; };
 
 /* ---------- ישיבות בוגרת לפי שנים וחודשים ---------- */
 let MT_Y=null;
@@ -3530,8 +3615,10 @@ function viewImportant(){
 }
 window.renderImportant=async function(){
   const el=document.getElementById('impBody'); if(!el) return;
-  const I=(await libLoadPub()).important||[];
-  el.innerHTML=I.map(x=>lbRow({...x,ext:x.ext||(x.u.split('.').pop()||'')})).join('');
+  const P=await libLoadPub(); await libEdLoad(); const L=(typeof ME!=='undefined'&&ME)?await libLoadSec():null;
+  const pool=(P.important||[]).map(x=>({...x,cat:'important',ext:x.ext||(x.u.split('.').pop()||'')})).concat(P.trips||[],((L&&L.trips)||[]).map(x=>({...x,lock:true}))).map(x=>libEdApply(x,'files'));
+  const I=pool.filter(x=>x.cat==='important'&&!x._del);
+  el.innerHTML=(I.map(x=>lbRow(x,x.lock)).join('')||'<div style="color:var(--text2)">אין קבצים.</div>')+lbTrash(pool);
 };
 
 /* ---------- סיכומי שיחות (אזור מוגן) ---------- */
@@ -3545,9 +3632,10 @@ function viewSumLib(){
 window.knPick=k=>{ KN_C=k; renderSumLib(); };
 window.renderSumLib=async function(){
   const el=document.getElementById('knBody'); if(!el) return;
-  const L=await libLoadSec();
+  let L=await libLoadSec();
   if(!L){ el.innerHTML=`<div class="lb-empty">🔒 סיכומי השיחות נמצאים באזור המוגן.${ME&&ME.mode==='admin'?'<br>עוד לא הועלו — לחצו "עדכון מהקובץ של Claude" ובחרו את <b>secure_library.json</b>.':'<br>הם יופיעו כאן אחרי שהרכז יעלה אותם.'}</div>`; return; }
   const q=(document.getElementById('knSearch')||{}).value||'';
+  await libEdLoad(); const SA=L.summaries.map(x=>libEdApply(x,'sum')); L={...L,summaries:SA.filter(x=>!x._del)};
   const S=L.summaries.filter(x=>(KN_C==='all'||x.cat===KN_C)&&(!q||x.t.includes(q)));
   const cats=[{k:'all',ic:'📚',l:'הכול',n:L.summaries.length}].concat(L.sum_cats.map(c=>({...c,l:c.l+(LIB_RAKAZ_CATS.includes(c.k)?' (לרכז בלבד)':''),n:L.summaries.filter(x=>x.cat===c.k).length})).filter(c=>c.n));
   const months=[...new Set(S.map(x=>x.month))];
@@ -3555,7 +3643,7 @@ window.renderSumLib=async function(){
    + (months.length?months.map(m=>`<div class="lb-month"><div class="lb-mh">📅 ${lbEsc(m)}</div>
       ${S.filter(x=>x.month===m).map(x=>{const c=L.sum_cats.find(c=>c.k===x.cat)||{};
         return lbRow({...x,t:(KN_C==='all'?(c.ic||'')+' ':'')+x.t},true);}).join('')}</div>`).join(''):'<div style="color:var(--text2)">לא נמצאו סיכומים.</div>')
-   + `<div class="lb-foot">עודכן ${lbEsc(L.updated||'')}</div>`;
+   + lbTrash(SA) + `<div class="lb-foot">עודכן ${lbEsc(L.updated||'')}</div>`;
 };
 
 /* ---------- חומרי בטיחות וטיולים ---------- */
@@ -3570,7 +3658,9 @@ window.tlPick=k=>{ TL_C=k; renderTripLib(); };
 window.renderTripLib=async function(){
   const el=document.getElementById('tlBody'); if(!el) return;
   const P=await libLoadPub(); const L=(typeof ME!=='undefined'&&ME)?await libLoadSec():null;
-  const all=(P.trips||[]).map(x=>({...x,lock:false})).concat(((L&&L.trips)||[]).map(x=>({...x,lock:true})));
+  await libEdLoad();
+  const all=(P.important||[]).map(x=>({...x,cat:'important',ext:x.ext||(x.u.split('.').pop()||'')})).concat((P.trips||[]).map(x=>({...x,lock:false})),((L&&L.trips)||[]).map(x=>({...x,lock:true})))
+    .map(x=>libEdApply(x,'files')).filter(x=>!x._del&&x.cat!=='important');
   const q=(document.getElementById('tlSearch')||{}).value||'';
   const F=all.filter(x=>(TL_C==='all'||x.cat===TL_C)&&(!q||(x.t+' '+(x.grp||'')).includes(q)));
   const cats=P.trip_cats||[];
@@ -6277,6 +6367,7 @@ function initApp() {
   lcMount();
   if (window.msgMount) msgMount();
   if (window.tikMount) tikMount();
+  if (window.forumMount) forumMount();
   if (window.renderGrads) renderGrads('');
   if (window.homeMount) homeMount();
   navRender();
@@ -6308,8 +6399,8 @@ function lcMount(){
 /* ── סרגל לשוניות עם לשוניות אב ותפריט נפתח ── */
 /* סרגל לפי תפקיד: מה בשורה הראשית ומה תחת "עוד" */
 const NAV_LAYOUT={
-  admin:['home','overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','tik','parents','graduates','evacplan','users'],
-  staff:['mine','tik','groups','msg','calendar','attendance','parents']
+  admin:['home','overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','tik','parents','graduates','evacplan','forum','users'],
+  staff:['mine','tik','groups','msg','forum','calendar','attendance','parents']
 };
 const navRole=()=>ME&&ME.mode==='admin'?'admin':'staff';
 function navVisible(){
@@ -8156,6 +8247,7 @@ window.syncRamzorFromSheet = async function() {
 </script>
 <script src="msg.js?v=7"></script>
 <script src="tik.js?v=12"></script>
+<script src="forum.js?v=1"></script>
 <script src="home.js?v=4"></script>
 <script src="chk.js?v=1"></script>
 <script src="fam.js?v=3"></script>
