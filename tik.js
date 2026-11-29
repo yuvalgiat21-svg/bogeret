@@ -244,8 +244,22 @@ function talksTab(s){
   const ev=sortD(recs().filter(r=>r.stu===s.n&&(TYPES[r.t].priv||r.t==='contracts'))).map(r=>({ts:r.d||'',h:recLine(r)}));
   Object.values((window.MSG&&MSG.logs)||{}).forEach(l=>{ if(l&&l.stu===s.n) ev.push(logLine(l)); });
   ev.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
+  const SL=libSums(s);
   return quick(s)+fmtPanel(['personal','discipline','parents','events','contracts'])
+    +(SL.length?`<details class="tk-fmtd" open><summary>📄 סיכומי שיחה מהדרייב (${SL.length})</summary><div class="tk-note">סיכומים מספריית הידע שהשם המלא של החניך/ה מופיע בכותרת שלהם. נכנסים לכאן אוטומטית.</div>
+      ${SL.map(x=>`<div class="tk-sum"><span>${E(x.t)}${x.date?` <small>· ${fmtD(x.date)}</small>`:''}</span><a class="tk-docbtn" href="${E(x.u)}" target="_blank" rel="noopener">📄 פתיחה</a></div>`).join('')}</details>`:'')
     +`<div class="tk-note">אירועים נשמרים גם בלשונית "מונה אירועים".</div>${ev.map(e=>e.h).join('')||'<div class="tk-empty">אין עדיין שיחות או תיעודים</div>'}`;
+}
+/* סיכומי שיחות מספריית הידע (secure/library, נבנה מהדרייב) נכנסים אוטומטית לתיק לפי שם פרטי + שם משפחה בכותרת (בקשת יובל 29.11.2026).
+   סיכומי שיחות צוות (לרכז בלבד) וקובצי פורמטים לא נכנסים. */
+let LIBREQ=false;
+function libSums(s){
+  if(window.SECLIB===undefined){ if(!LIBREQ&&typeof libLoadSec==='function'){ LIBREQ=true; libLoadSec().then(()=>refresh()).catch(()=>{}); } return []; }
+  const L=window.SECLIB; if(!L||!L.summaries) return [];
+  const p=String(s.n).trim().split(/\s+/); if(p.length<2) return [];
+  const f=p[0], l=p[p.length-1];
+  return L.summaries.filter(x=>x&&x.u&&!['staff','formats'].includes(x.cat)&&(x.t.includes(s.n)||(x.t.includes(f)&&x.t.includes(l))))
+    .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
 }
 function evCounts(L){ const c={}; L.forEach(r=>{ const k=r.cat||'אחר'; c[k]=(c[k]||0)+1; }); return Object.entries(c).sort((a,b)=>b[1]-a[1]); }
 function eventsTab(s){
@@ -273,7 +287,7 @@ function homeTab(s){
   const isUrl=x=>/^https?:\/\//.test(String(x||'').trim());
   const vis=phs.map(ph=>{ const e=V[s.n+'|'+ph]||{}; const st=e.status||'';
     return `<div class="tk-f"><span>🏡 ${E(ph)}</span><b>${st?`<span class="tk-pill" style="--c:${VC[st]||'#8496ab'}">${E(st)}</span>`:'<span class="tk-mut">לא תוכנן</span>'}${e.date?' · '+fmtD(e.date):''}</b>
-      <small>${e.form?(isUrl(e.form)?`<a href="${E(e.form)}" target="_blank" rel="noopener">📎 פורמט הביקור</a>`:'📎 '+E(e.form)):(st==='בוצע'?'📎 עוד לא צורף פורמט':'')}</small></div>`; }).join('');
+      <small>${e.form?(isUrl(e.form)?`<a class="tk-docbtn" href="${E(e.form)}" target="_blank" rel="noopener">📄 פתיחת המסמך</a>`:'📎 '+E(e.form)):(st==='בוצע'?'📎 עוד לא צורף מסמך':'')}</small></div>`; }).join('');
   const P=typeof pmLoad==='function'?(pmLoad()[s.n]||{}):{}, M=typeof MONTHS9!=='undefined'?MONTHS9:[], num=v=>{ const n=parseFloat(v); return isNaN(n)?0:n; };
   const tot=M.reduce((a,m)=>a+num(P[m]),0), paid=M.filter(m=>num(P[m])>0);
   const pm=num(P.base)||tot?`<div class="tk-f"><span>🔑 מפתח חודשי</span><b>${num(P.base)?num(P.base).toLocaleString()+' ₪':'—'}</b></div><div class="tk-f"><span>💰 סה"כ קיבל/ה השנה</span><b>${tot.toLocaleString()} ₪</b></div>
@@ -530,7 +544,8 @@ const EXRX=/מבחן|בחינ|בגרות|בוחן|מתכונ|מבדק|מועד [
 const GST={};   /* מצב פנימי לכל קבוצה: לשונית בתוך "בית ספר", חודש ביומן וכו' */
 const gst=key=>GST[key]=GST[key]||{sch:'exams',m:null,sel:null};
 window.grpSet=function(key,k,v){ const g=gst(key);
-  if(k==='m'){ const d=new Date((g.m||todayIso().slice(0,7))+'-01T12:00:00'); d.setMonth(d.getMonth()+v); g.m=isoD(d).slice(0,7); g.sel=null; }
+  if(k==='layer'){ g.off=g.off||{}; g.off[v]=!g.off[v]; }
+  else if(k==='m'){ const d=new Date((g.m||todayIso().slice(0,7))+'-01T12:00:00'); d.setMonth(d.getMonth()+v); g.m=isoD(d).slice(0,7); g.sel=null; }
   else if(k==='today'){ g.m=todayIso().slice(0,7); g.sel=todayIso(); } else g[k]=v; grpRefresh(); };
 let GR_T=null;
 function grpRefresh(){ clearTimeout(GR_T); GR_T=setTimeout(()=>{ document.querySelectorAll('[data-grpx]').forEach(el=>{ try{ el.innerHTML=grpHtml2(el.dataset.grpx,el.dataset.key); }catch(e){ console.warn('grpx',e); } }); },40); }
@@ -543,19 +558,28 @@ function grpCal(key){
   const G=GK(key), g=gst(key), m=g.m||todayIso().slice(0,7), first=new Date(m+'-01T12:00:00'), y=first.getFullYear(), mo=first.getMonth();
   const start=new Date(first); start.setDate(1-first.getDay()); const last=new Date(y,mo+1,0,12), end=new Date(last); end.setDate(last.getDate()+(6-last.getDay()));
   const from=isoD(start), to=isoD(end), inR=d=>d&&d>=from&&d<=to, items=[], NM=new Set(G.names.map(s=>s.n));
+  /* שכבות (בקשת יובל 29.11.2026): יומן פנימייה (הלו"ז של פז) · יומן בוגרת (בית הספר: מבחנים ואירועים) · יומן קבוצה · בהמשך: יומני חניכים */
+  if(typeof EVENTS_5787!=='undefined'&&typeof pcParseD==='function') EVENTS_5787.forEach(x=>{ const r=pcParseD(x.d); if(!r) return; const dt=new Date(r[0]+'T12:00:00'), e=new Date((r[1]<r[0]?r[0]:r[1])+'T12:00:00');
+    while(dt<=e){ const d=isoD(dt); if(inR(d)) items.push({d,t:'🏠 '+x.t,k:'pn',L:'pnim'}); dt.setDate(dt.getDate()+1); } });
   const sc=schCal(); (sc&&sc.ev||[]).forEach(x=>{ if(!(G.lay.includes(x.l)||x.l==='sch_all')) return; const dt=new Date(x.s+'T12:00:00'), e=new Date((x.e||x.s)+'T12:00:00');
-    while(dt<=e){ const d=isoD(dt); if(inR(d)) items.push({d,t:(EXRX.test(x.t)?'📝 ':'🏫 ')+x.t,k:EXRX.test(x.t)?'task':'visit'}); dt.setDate(dt.getDate()+1); } });
-  if(typeof PC!=='undefined'&&PC.custom) PC.custom.forEach(x=>{ if(x&&(x.grp===G.title||x.grp===key||(key==='yb'&&/יב/.test(x.grp||'')))&&inR(x.s)) items.push({d:x.s,tm:x.tm||'',t:'📌 '+(x.t||''),k:'me'}); });
+    while(dt<=e){ const d=isoD(dt); if(inR(d)) items.push({d,t:(EXRX.test(x.t)?'📝 ':'🏫 ')+x.t,k:EXRX.test(x.t)?'task':'visit',L:'bog'}); dt.setDate(dt.getDate()+1); } });
+  if(typeof PC!=='undefined'&&PC.custom) PC.custom.forEach(x=>{ if(x&&(x.grp===G.title||x.grp===key||(key==='yb'&&/יב/.test(x.grp||'')))&&inR(x.s)) items.push({d:x.s,tm:x.tm||'',t:'📌 '+(x.t||''),k:'me',L:'grp'}); });
   const per={}; const add=(d,k,t)=>{ (per[d+'|'+k]=per[d+'|'+k]||{d,k,t,n:[]}); };
   Object.entries(LC.ses||{}).forEach(([k2,v])=>{ if(!v) return; const who=(v.students||[]).filter(n=>NM.has(n)); if(!who.length) return; const [w,d,h]=k2.split('|'); const dt=new Date(w+'T12:00:00'); dt.setDate(dt.getDate()+(+d||0)); const di=isoD(dt);
     if(inR(di)) items.push({d:di,tm:String(h).padStart(2,'0')+':00',t:'📖 תגבור '+(v.subject||'')+' · '+who.join(', '),k:'lc'}); });
   (LC.exits||[]).forEach(x=>{ if(!x||!NM.has(x.sid)||!x.date) return; const dt=new Date(x.date+'T12:00:00'), e=new Date((x.rdate||x.retDate||x.date)+'T12:00:00');
     while(dt<=e){ const di=isoD(dt); if(inR(di)) items.push({d:di,tm:di===x.date&&x.from!=null?String(x.from).padStart(2,'0')+':00':'',t:'🚪 '+x.sid+(di===x.date?' יוצא/ת':' מחוץ לכפר')+(x.status==='approved'?' ✓':' ⏳'),k:'exit'}); dt.setDate(dt.getDate()+1); } });
   Object.values(T.cal||{}).forEach(x=>{ if(x&&NM.has(x.stu)&&inR(x.d)) items.push({d:x.d,tm:x.tm||'',t:'👤 '+x.stu+': '+x.t,k:'me'}); });
-  items.sort((a,b)=>a.d.localeCompare(b.d)||String(a.tm||'').localeCompare(String(b.tm||'')));
-  const by={}; items.forEach(x=>(by[x.d]=by[x.d]||[]).push(x));
+  items.forEach(x=>{ if(!x.L) x.L='grp'; });
+  const off=g.off||{}, LAYS=[['pnim','🏠 יומן פנימייה','הלו"ז של פז','#1d4ed8'],['bog','🎓 יומן בוגרת','מבחנים ואירועי בית הספר','#c2410c'],['grp','👥 יומן קבוצה','אירועי קבוצה, אישי, תגבורים ויציאות','#8E033C']];
+  const cnt={}; items.forEach(x=>cnt[x.L]=(cnt[x.L]||0)+1);
+  const shown=items.filter(x=>!off[x.L]);
+  shown.sort((a,b)=>a.d.localeCompare(b.d)||String(a.tm||'').localeCompare(String(b.tm||'')));
+  const by={}; shown.forEach(x=>(by[x.d]=by[x.d]||[]).push(x));
   const today=todayIso(), sel=g.sel, jk=jq(key);
-  const LG={visit:['#b45309','אירוע בית ספר'],task:['#c2410c','מבחן'],me:['#8E033C','אירוע קבוצה / אישי'],lc:['#0369a1','תגבור'],exit:['#047857','יציאה']};
+  const LG={pn:['#1d4ed8','פנימייה'],visit:['#b45309','אירוע בית ספר'],task:['#c2410c','מבחן'],me:['#8E033C','אירוע קבוצה / אישי'],lc:['#0369a1','תגבור'],exit:['#047857','יציאה']};
+  const side=`<aside class="tk-lays"><div class="tk-lays-h">שכבות</div>${LAYS.map(([id,l,d,c])=>`<label class="tk-lay"><input type="checkbox" ${off[id]?'':'checked'} onchange="grpSet('${jk}','layer','${id}')"><span class="tk-lay-sw" style="background:${c}"></span><span><b>${l}</b><small>${d}</small></span><em>${cnt[id]||0}</em></label>`).join('')}
+    <label class="tk-lay soon"><input type="checkbox" disabled><span class="tk-lay-sw" style="background:#cbd5e1"></span><span><b>🧑‍🎓 יומני חניכים</b><small>בקרוב — משותף מיומן הגוגל של כל חניך/ה</small></span></label></aside>`;
   let cells=''; const dt=new Date(start);
   while(dt<=end){ const d=isoD(dt), L=by[d]||[];
     cells+=`<div class="tk-cal-c${dt.getMonth()!==mo?' out':''}${d===today?' now':''}${d===sel?' sel':''}" onclick="grpSet('${jk}','sel','${d}')"><span class="tk-cal-n">${dt.getDate()}</span>
@@ -564,9 +588,9 @@ function grpCal(key){
   const selL=sel?(by[sel]||[]):[];
   return `<div class="tk-cal-h"><button onclick="grpSet('${jk}','m',1)">‹</button><b>${HEB_M[mo]} ${y}</b><button onclick="grpSet('${jk}','m',-1)">›</button><button class="tk-btn2 sm" onclick="grpSet('${jk}','today')">היום</button>
       <span style="flex:1"></span>${canEdit()?`<button class="tk-btn sm" onclick="show('calendar');setTimeout(()=>{ if(window.homeNewGroupEvent) homeNewGroupEvent(); },60)">➕ אירוע קבוצה</button>`:''}</div>
-    <div class="tk-cal-lg">${Object.values(LG).map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>
+    <div class="tk-calw">${side}<div class="tk-calm"><div class="tk-cal-lg">${Object.values(LG).map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>
     <div class="tk-cal"><div class="tk-cal-wd">${['א','ב','ג','ד','ה','ו','ש'].map(x=>`<span>${x}</span>`).join('')}</div><div class="tk-cal-g">${cells}</div></div>
-    ${sel?`<div class="tk-cal-day"><div class="tk-cal-dh">${LDAYS[new Date(sel+'T12:00:00').getDay()]||'שבת'} ${fmtD(sel)}</div>${selL.length?selL.map(x=>`<div class="tk-cal-it" style="--c:${LG[x.k][0]}">${x.tm?`<b>${E(x.tm)}</b> `:''}${E(x.t)}</div>`).join(''):'<div class="tk-empty">אין אירועים ביום הזה</div>'}</div>`:'<div class="tk-note">לחיצה על יום מציגה את כל מה שקורה בו בקבוצה.</div>'}`;
+    ${sel?`<div class="tk-cal-day"><div class="tk-cal-dh">${LDAYS[new Date(sel+'T12:00:00').getDay()]||'שבת'} ${fmtD(sel)}</div>${selL.length?selL.map(x=>`<div class="tk-cal-it" style="--c:${LG[x.k][0]}">${x.tm?`<b>${E(x.tm)}</b> `:''}${E(x.t)}</div>`).join(''):'<div class="tk-empty">אין אירועים ביום הזה</div>'}</div>`:'<div class="tk-note">לחיצה על יום מציגה את כל מה שקורה בו בקבוצה.</div>'}</div></div>`;
 }
 
 /* 🏫 בית ספר */
@@ -754,6 +778,16 @@ const css=document.createElement('style'); css.textContent=`
 .tk-cal-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}.tk-cal-h>b{font:800 18px Heebo,sans-serif;color:#0f1e2e;min-width:120px;text-align:center}
 .tk-cal-h>button:not(.tk-btn2):not(.tk-btn){border:1px solid #F3C2B0;background:#fff;border-radius:9px;width:32px;height:32px;font-size:18px;cursor:pointer;color:#8E033C}
 .tk-btn2.on{background:#8E033C;color:#fff;border-color:#8E033C}.tk-btn.sm{padding:6px 12px;font-size:13px}
+.tk-docbtn{display:inline-block;margin-top:4px;background:#FC5028;color:#fff!important;text-decoration:none;font-weight:700;font-size:12px;padding:4px 12px;border-radius:8px}.tk-docbtn:hover{background:#8E033C}
+.tk-sum{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px;border-bottom:1px solid #F3C2B0}.tk-sum span{flex:1;min-width:0;overflow-wrap:anywhere}.tk-sum small{color:#7A6A66}.tk-sum .tk-docbtn{margin:0;flex-shrink:0}
+.tk-calw{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;align-items:start}
+.tk-lays{background:#fff;border:1px solid #F3C2B0;border-radius:14px;padding:10px;position:sticky;top:8px}
+.tk-lays-h{font-weight:800;color:#8E033C;margin-bottom:6px}
+.tk-lay{display:flex;align-items:flex-start;gap:7px;padding:6px 4px;border-radius:8px;cursor:pointer;font-size:13px}.tk-lay:hover{background:#FFF1EB}
+.tk-lay input{margin-top:3px}.tk-lay-sw{width:10px;height:10px;border-radius:3px;flex-shrink:0;margin-top:5px}
+.tk-lay span:not(.tk-lay-sw){flex:1;min-width:0}.tk-lay small{display:block;color:#7A6A66;font-size:11px;line-height:1.3}.tk-lay em{font-style:normal;font-size:11px;color:#7A6A66}
+.tk-lay.soon{opacity:.6;cursor:default}
+@media(max-width:760px){.tk-calw{grid-template-columns:1fr}.tk-lays{position:static;display:grid;grid-template-columns:1fr 1fr;gap:2px}.tk-lays-h{grid-column:1/-1}}
 .tk-cal-lg{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:#7A6A66;margin-bottom:8px}.tk-cal-lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:4px}
 .tk-cal{background:#fff;border:1px solid #F3C2B0;border-radius:14px;overflow:hidden;margin-bottom:10px}
 .tk-cal-wd,.tk-cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.tk-cal-wd span{text-align:center;font:700 12.5px Heebo,sans-serif;color:#7A6A66;padding:6px 0;background:#FBF6F3}

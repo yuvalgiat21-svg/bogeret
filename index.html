@@ -479,6 +479,9 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 .lb-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border-bottom:1px solid #F3C2B0;text-decoration:none;color:inherit;}
 .lb-row:hover{background:#FFF1EB;} .lb-main{display:flex;align-items:center;gap:9px;flex:1;min-width:0;text-decoration:none;color:inherit;}
 .lb-dl{text-decoration:none;font-size:15px;padding:2px 6px;border-radius:6px;opacity:.75;} .lb-dl:hover{background:#F3C2B0;opacity:1;}
+.vis-doc{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.vis-open{display:inline-block;background:#FC5028;color:#fff!important;text-decoration:none;font-weight:700;font-size:11.5px;padding:4px 10px;border-radius:7px;white-space:nowrap}.vis-open:hover{background:#8E033C}
+.vis-ed{border:0;background:none;cursor:pointer;font-size:12px;opacity:.6;padding:2px 4px}.vis-ed:hover{opacity:1}
 .lb-ed{border:0;background:none;cursor:pointer;font-size:14px;padding:3px 6px;border-radius:6px;opacity:.6;flex-shrink:0}.lb-ed:hover{background:#F3C2B0;opacity:1}
 .lbe-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
 .lbe-box{background:var(--card,#fff);color:var(--text,#222);border-radius:14px;padding:18px;width:min(440px,100%);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
@@ -2400,15 +2403,19 @@ function visTable(gid){
         <td style="padding:5px 10px;font-weight:600;white-space:nowrap;position:sticky;right:0;background:#fff;">${s.n}</td>
         <td style="padding:5px 8px;color:var(--text2);font-size:11.5px;">${s.city||'—'}</td>
         ${phases.map(ph=>{ const e=st[s.n+'|'+ph]||{};
-          return `<td style="padding:4px 4px;border-right:2px solid var(--border);"><input type="date" value="${e.date||''}" onchange="visSet('${gid}','${q}','${ph}','date',this.value)" style="width:104px;border:1px solid var(--border);border-radius:5px;padding:3px 5px;font-family:'Heebo';font-size:11px;"></td><td style="padding:4px 4px;"><select onchange="visSet('${gid}','${q}','${ph}','status',this.value)" style="width:88px;border:1px solid var(--border);border-radius:5px;padding:3px 4px;font-family:'Heebo';font-size:11px;font-weight:700;color:${VIS_CLR[e.status||'']};">${VIS_ST.map(o=>`<option value="${o}" ${o===(e.status||'')?'selected':''}>${o||'—'}</option>`).join('')}</select></td><td style="padding:4px 4px;"><input value="${(e.form||'').replace(/"/g,'&quot;')}" oninput="visSet('${gid}','${q}','${ph}','form',this.value)" placeholder="קישור / סיכום…" style="width:130px;border:1px solid var(--border);border-radius:5px;padding:3px 6px;font-family:'Heebo';font-size:11px;"></td>`;}).join('')}
+          return `<td style="padding:4px 4px;border-right:2px solid var(--border);"><input type="date" value="${e.date||''}" onchange="visSet('${gid}','${q}','${ph}','date',this.value)" style="width:104px;border:1px solid var(--border);border-radius:5px;padding:3px 5px;font-family:'Heebo';font-size:11px;"></td><td style="padding:4px 4px;"><select onchange="visSet('${gid}','${q}','${ph}','status',this.value)" style="width:88px;border:1px solid var(--border);border-radius:5px;padding:3px 4px;font-family:'Heebo';font-size:11px;font-weight:700;color:${VIS_CLR[e.status||'']};">${VIS_ST.map(o=>`<option value="${o}" ${o===(e.status||'')?'selected':''}>${o||'—'}</option>`).join('')}</select></td><td style="padding:4px 4px;">${/^https?:\/\//.test(e.form||'')?`<span class="vis-doc"><a class="vis-open" href="${(e.form||'').replace(/"/g,'&quot;')}" target="_blank" rel="noopener">📄 פתיחת המסמך</a><button class="vis-ed" title="החלפת הקישור" onclick="visEdit('${gid}','${q}','${ph}')">✏️</button></span>`:`<input value="${(e.form||'').replace(/"/g,'&quot;')}" onchange="visSet('${gid}','${q}','${ph}','form',this.value);if(/^https?:/.test(this.value)){const el=document.getElementById('${gid}');if(el)el.innerHTML=visTable('${gid}');}" placeholder="הדבקת קישור למסמך…" style="width:130px;border:1px solid var(--border);border-radius:5px;padding:3px 6px;font-family:'Heebo';font-size:11px;">`}</td>`;}).join('')}
       </tr>`;}).join('')}
     </tbody></table></div>`;
 }
+/* ביקורי בית: קישור למסמך מוצג ככפתור "פתיחת המסמך" (בקשת יובל 29.11.2026) */
+window.visEdit=function(gid,name,ph){ const st=visLoad(), cur=((st[name+'|'+ph]||{}).form)||'';
+  const v=prompt('קישור למסמך הביקור (להשאיר ריק כדי למחוק):',cur); if(v===null) return;
+  visSet(gid,name,ph,'form',v.trim()); const el=document.getElementById(gid); if(el) el.innerHTML=visTable(gid); };
 function viewVisits(names, gid, phases){
   window.visCfg[gid]={names:names,phases:phases};
   return (window.ME&&ME.mode==='view'&&(ME.canEdit||[]).includes('visits') ? `<div class="info-box" style="background:rgba(4,120,87,.08);border-color:rgba(4,120,87,.32);"><div class="icon">✏️</div><div><b>הלשונית הזו פתוחה לעריכה עבורך.</b> שאר הפורטל בצפייה בלבד.</div></div>` : '')
    + info('🏡','ביקורי בית',
-    `${phases.length>1?'שלוש תקופות בשנה: '+phases.join(' · ')+'.':'תקופה אחת בשנה: סוכות.'} לכל תקופה: תאריך הביקור, סטטוס וקישור לפורמט הביקור. נשמר אוטומטית.`)
+    `${phases.length>1?'שלוש תקופות בשנה: '+phases.join(' · ')+'.':'תקופה אחת בשנה: סוכות.'} לכל תקופה: תאריך הביקור, סטטוס ומסמך הביקור (מדביקים קישור פעם אחת, ומאז יש כפתור "פתיחת המסמך"). נשמר אוטומטית.`)
    + `<div class="panel"><div class="panel-h"><h2>🏡 ביקורי בית — ${names.length} חניכים</h2></div>
       <div class="panel-b" id="${gid}">${visTable(gid)}</div></div>`;
 }
@@ -3995,12 +4002,12 @@ window.addEventListener('message', async (e)=>{
    לו"ז רכז קבוע, ואירועים שהצוות מוסיף בפורטל (באזור המוגן). */
 const PCAL_PATH='portal/bogeret/secure/cal_custom';
 const PC_LAYERS=[
-  {id:'b_shabbat',g:'פנימייה',n:'שבתות בפנימייה',c:'#1d4ed8'},
-  {id:'b_holiday',g:'פנימייה',n:'חופשות ויציאות',c:'#15803d'},
-  {id:'b_bogeret',g:'פנימייה',n:'אירועי בוגרת',c:'#8E033C'},
-  {id:'b_milestone',g:'פנימייה',n:'ציוני דרך',c:'#b45309'},
-  {id:'b_event',g:'פנימייה',n:'אירועי פנימייה',c:'#0e7490'},
-  {id:'fixed',g:'פנימייה',n:'ישיבות קבועות (לו"ז רכז)',c:'#7A6A66',off:true},
+  {id:'b_shabbat',g:'הלו"ז של פז (פנימייה)',n:'שבתות בפנימייה',c:'#1d4ed8'},
+  {id:'b_holiday',g:'הלו"ז של פז (פנימייה)',n:'חופשות ויציאות',c:'#15803d'},
+  {id:'b_bogeret',g:'הלו"ז של פז (פנימייה)',n:'אירועי בוגרת',c:'#8E033C'},
+  {id:'b_milestone',g:'הלו"ז של פז (פנימייה)',n:'ציוני דרך',c:'#b45309'},
+  {id:'b_event',g:'הלו"ז של פז (פנימייה)',n:'אירועי פנימייה',c:'#0e7490'},
+  {id:'fixed',g:'כללי',n:'ישיבות קבועות (לו"ז רכז)',c:'#7A6A66',off:true},
   {id:'sch_ya',g:'בית ספר',n:"יא' — מבחנים ואירועים",c:'#6d28d9'},
   {id:'sch_yb',g:'בית ספר',n:"יב' — מבחנים ואירועים",c:'#2563eb'},
   {id:'sch_all',g:'בית ספר',n:'בית-ספרי כללי',c:'#64748b'},
@@ -5677,9 +5684,10 @@ function reorganize(){
   /* ---------- 1. סקירה ---------- */
   const ov=mkSec('overview');
   /* האלפון עבר ללשונית הראשית "חניכים" (תיק אישי לכל חניך/ה) */
-  const ovItems=[{k:'general',label:'📊 נתונים כלליים'},
+  /* סדר (בקשת יובל 29.11.2026): נתונים כלליים · צוות · מטרות ויעדים · רמזור נשירה · רפואי · תזונה · שיבוץ חדרים */
+  const ovItems=[{k:'general',label:'📊 נתונים כלליים'},{k:'team',label:'🧑‍🤝‍🧑 צוות'},
     {k:'goals',label:'🎯 מטרות ויעדים'},{k:'ramzor',label:'🚦 רמזור נשירה'},
-    {k:'med',label:'🏥 רפואי'},{k:'diet',label:'🥗 תזונה'},{k:'rooms',label:'🏠 שיבוץ חדרים'},{k:'team',label:'🧑‍🤝‍🧑 צוות'}];
+    {k:'med',label:'🏥 רפואי'},{k:'diet',label:'🥗 תזונה'},{k:'rooms',label:'🏠 שיבוץ חדרים'}];
   ov.appendChild(mkNav('ov',ovItems,pickIn(ov,'ov')));
   const sGen=mkSub('ov-general',true);
   while(old.overview.firstChild) sGen.appendChild(old.overview.firstChild);
@@ -8306,10 +8314,10 @@ window.syncRamzorFromSheet = async function() {
 };
 </script>
 <script src="msg.js?v=7"></script>
-<script src="tik.js?v=12"></script>
+<script src="tik.js?v=13"></script>
 <script src="forum.js?v=4"></script>
 <script src="weather.js?v=1"></script>
-<script src="home.js?v=4"></script>
+<script src="home.js?v=5"></script>
 <script src="chk.js?v=1"></script>
 <script src="fam.js?v=3"></script>
 <script src="rooms.js?v=1"></script>

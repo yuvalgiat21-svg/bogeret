@@ -154,10 +154,34 @@ function vControl(){
   const crewH=crew.length?`<div class="hm-crew">${crewTop.map(r=>`<div><b>${E(r.u.n)}</b><small>${E(r.u.r)}</small><span>${r.open} פתוחות${r.late?` · <em class="bad">${r.late} באיחור</em>`:''}${r.pend?` · <em class="warn">${r.pend} לא נקראו</em>`:''}</span></div>`).join('')}</div>${crewMore}`:'<div class="hm-empty">אין משימות או הודעות פתוחות לצוות</div>';
 
   const absCnt=Object.values(abs).reduce((a,x)=>a+x.length,0);
-  return `<div class="hm-hello">בוקר טוב ${E((me().n||'').split(' ')[0])} 👋 <small>${['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'][new Date().getDay()]}, ${dd(today())} · ${S.length} חניכים</small><button class="hm-ref" onclick="homeRefresh()">🔄 רענון</button></div>
-   <div class="hm-kpis">${kpi(red.length,'באדום ברמזור','#dc2626',goOv('ramzor'))}${kpi(absCnt,'היעדרויות מדאיגות השבוע','#c2410c',goAtt('main'))}${kpi(T.filter(t=>t.st!=='done').length,'משימות פתוחות','#8E033C',goMsg('tasks'))}${kpi(late.length,'משימות באיחור','#b91c1c',goMsg('track'))}${kpi(exPend.length,'יציאות ממתינות','#0e7490',goAtt('exits'))}</div>
+  /* ⚡ לפעולה שלי (בקשת יובל 29.11.2026): מה שמחכה לי אישית — המשימות שלי, הודעות שמחכות לאישור שלי, החלטות דחופות ונתונים שצריך לעדכן */
+  const u=me(), myT=T.filter(t=>(t.who||[]).includes(u.id)&&t.st!=='done').sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
+  const myP=P.filter(p=>p.ack!==false&&inAud(p,u)&&!(p.acks||{})[u.id]);
+  const act=[], watch=[];
+  its.filter(x=>/hm-err/.test(x)).forEach(x=>act.push(x)); its.filter(x=>!/hm-err|hm-ok/.test(x)).forEach(x=>watch.push(x));
+  myT.slice(0,6).forEach(t=>act.push(item(lateT(t)?'err':t.due===today()?'warn':'info','✅',`<b>${E(t.t)}</b>${t.due?` · ${t.due<today()?'באיחור מ-'+dd(t.due):t.due===today()?'להיום':'עד '+dd(t.due)}`:''}${t.stu?` · ${E(t.stu)}`:''}`,`show('msg');setTimeout(()=>msgOpenTask('${t.id}'),40)`,'לפתיחה')));
+  if(myT.length>6) act.push(item('info','➕',`עוד ${myT.length-6} משימות פתוחות שלי`,goMsg('mine'),'לכולן'));
+  if(myP.length) act.push(item('warn','📢',`<b>${myP.length} הודעות</b> מחכות לאישור הקריאה שלך`,goMsg('mine'),'לקריאה'));
+  const waDl=window.waFilesToDownload?waFilesToDownload().length:0;
+  if(waDl) act.push(item('info','⬇️',`<b>${waDl} קבצים מהווצאפ</b> מסומנים להורדה — לבקש מ-Claude בצ'אט`,`show('wa')`,'לרשימה'));
+  const limStale=(()=>{ const ts=limTs; if(!ts) return true; return ageDays(ts)>8; })();
+  if(limStale) act.push(item('warn','📚','<b>מצב לימודי לא עודכן השבוע</b> — עדכון מסמרט סקול (משימה של חמישי)',`show('pedagogy')`,'לעדכון'));
+  const rzMissing=!rz.some(o=>o.r.month===curMonth()&&o.r.cur!=='none');
+  if(rzMissing&&new Date().getDate()>=20) act.push(item('warn','🚦',`<b>רמזור הנשירה לחודש ${curMonth()}</b> עוד לא סומן`,goOv('ramzor'),'לסימון'));
+  if(!act.length) act.push(item('ok','✅','אין כרגע משהו שמחכה לפעולה שלך.'));
+  if(!watch.length) watch.push(item('ok','👌','אין כרגע דברים שצריך לעקוב אחריהם.'));
+  /* היום ומחר: אירועים + הישיבות הקבועות שלי */
+  const todayEv=eventsAhead(1,e=>true);
+  const firstName=(u.n||'').split(' ')[0];
+  return `<div class="hm-hello">בוקר טוב ${E(firstName)} 👋 <small>${['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'][new Date().getDay()]}, ${dd(today())} · ${S.length} חניכים</small><button class="hm-ref" onclick="homeRefresh()">🔄 רענון</button></div>
+   <div class="hm-quick"><button onclick="show('msg');setTimeout(()=>msgNewTask(),40)">✅ משימה חדשה</button><button onclick="${goMsg('posts')}">📢 הודעה לצוות</button><button onclick="show('calendar')">📅 ליומן</button><button onclick="${goAtt('exits')}">🚪 אישורי יציאה</button><button onclick="show('tik')">🧑‍🎓 חניכים</button></div>
+   <div class="hm-kpis">${kpi(myT.length,'המשימות שלי','#8E033C',goMsg('mine'))}${kpi(red.length,'באדום ברמזור','#dc2626',goOv('ramzor'))}${kpi(absCnt,'היעדרויות מדאיגות השבוע','#c2410c',goAtt('main'))}${kpi(late.length,'משימות צוות באיחור','#b91c1c',goMsg('track'))}${kpi(exPend.length,'יציאות ממתינות','#0e7490',goAtt('exits'))}</div>
    <div class="hm-grid">
-    ${card('🎯 דורש החלטה',its.join(''))}
+    ${card(`⚡ לפעולה שלי <small>(${act.filter(x=>!/hm-ok/.test(x)).length})</small>`,act.join(''))}
+    ${card('📅 היום ומחר',evList(todayEv),`<button class="hm-lnk" onclick="show('calendar')">ליומן ←</button>`)}
+   </div>
+   <div class="hm-grid">
+    ${card(`👀 לשים לב <small>(${watch.filter(x=>!/hm-ok/.test(x)).length})</small>`,watch.join(''))}
     <div class="hm-col">${card('🩺 בריאות הנתונים',health)}${card('👥 הצוות',crewH,`<button class="hm-lnk" onclick="${goMsg('track')}">למעקב המלא ←</button>`)}</div>
    </div>
    <div class="hm-grid">${card('🏁 יעדי השנה',`<div class="hm-goals">${goals}</div>`,`<button class="hm-lnk" onclick="${goOv('goals')}">לעריכה ←</button>`)}
