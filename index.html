@@ -489,6 +489,21 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 .lb-trash{margin-top:12px}
 /* עדכוני צוות — פורום מוביל + מהווצאפ */
 #forumBody,#waBody{max-width:980px;margin:0 auto}
+/* מזג אוויר */
+#wxBody{max-width:1100px;margin:0 auto}
+.wx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin-top:12px}
+.wx-day{background:var(--card,#fff);border:1px solid #F3C2B0;border-radius:12px;padding:8px;text-align:center;font-size:12.5px;min-width:0}
+.wx-day.wx-rain{background:#eef5ff;border-color:#bfd6f5}.wx-day.wx-today{outline:2px solid #FC5028}
+.wx-dh{display:flex;justify-content:space-between;gap:4px}.wx-dh span{color:var(--text2)}
+.wx-ic{font-size:30px;line-height:1.2;margin:2px 0}.wx-tx{color:var(--text2);min-height:2.4em;line-height:1.2}
+.wx-t{font-size:15px;margin:2px 0}.wx-t span{color:var(--text2)}.wx-m{line-height:1.35;overflow-wrap:anywhere}
+.wx-cf{margin-top:4px;font-size:11px;color:var(--c);font-weight:700}
+.wx-an .wx-p{margin-bottom:10px}.wx-an .wx-p p,.wx-rec p{margin:3px 0 0;line-height:1.6}
+.wx-recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.wx-rec{display:flex;gap:10px;background:#FFF1EB;border-radius:10px;padding:10px 12px}.wx-ri{font-size:22px}
+.wx-ev{padding:8px 10px;border-right:4px solid #15803d;background:#f0fdf4;border-radius:8px;margin-bottom:8px;line-height:1.6}
+.wx-ev.bad{border-color:#b45309;background:#fffbeb}
+@media(max-width:600px){.wx-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.wx-recs{grid-template-columns:1fr}}
 #prSubnav button{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;height:auto;min-height:40px}
 .fr-subnav{margin-bottom:12px}
 .fr-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}.fr-bar .lb-search{flex:1 1 220px;min-width:0}
@@ -4657,6 +4672,7 @@ const LINKS=[
 const TOOLS=[
   {ic:'🏘️',t:'שריון מתחמים',d:'לוח המתחמים — מחובר לגיליון של פז',go:"show('rooms')"},
   {ic:'📚',t:'מאגר חינוך',d:'חומרים מוכנים לפעולות מהדרייב',go:"show('edutopics');renderEduTopics()"},
+  {ic:'🌦️',t:'מזג אוויר',d:'תחזית חזאי לשבועיים במבואות ים ומכמורת, כולל ים והמלצות',go:"wxOpen()"},
   {ic:'📂',t:'חומרים מקצועיים',d:'בטיחות וטיולים, הספר הכחול, עדכוני פורום מוביל, ישיבות בוגרת, קבצים',go:"show('prof');if(window.renderTripLib)renderTripLib()"},
   {ic:'📌',t:'גאנט שנתי',d:'כל אירועי השנה על ציר הזמן',go:"calTool('gantt')"},
   {ic:'🗓️',t:'לוח שבתות ואירועים',d:'שבתות, חופשות ואירועי תשפ"ז',go:"calTool('events')"},
@@ -8254,6 +8270,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="msg.js?v=7"></script>
 <script src="tik.js?v=12"></script>
 <script src="forum.js?v=4"></script>
+<script src="weather.js?v=1"></script>
 <script src="home.js?v=4"></script>
 <script src="chk.js?v=1"></script>
 <script src="fam.js?v=3"></script>
