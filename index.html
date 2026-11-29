@@ -4301,7 +4301,7 @@ const ATTD_PATH='portal/bogeret/secure/att_sc';
 const ATTD_OK_REASONS=['מוצדקת','חופש/חג','בבית / חופשה','יציאה מאושרת','פעילות מחוץ לכפר'];   // לא נספרות כהיעדרות מדאיגה (הכרעת יובל 23.11.2026; השלוש האחרונות — מהבדיקה בפורטל)
 const ATTD_SRC_KEY='bogeret_att_src';
 const ATTD={days:null, meta:null, period:14, group:'', slot:'', day:null, q:'', open:null, sc:null,
-  src:(()=>{ try{ return localStorage.getItem(ATTD_SRC_KEY)==='sc'?'sc':'portal'; }catch(e){ return 'portal'; } })()};
+  src:(()=>{ try{ return localStorage.getItem(ATTD_SRC_KEY)||'auto'; }catch(e){ return 'auto'; } })()};
 const adEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const adPct=(a,b)=>b?Math.round(a*100/b):null;
 const adFp=v=>v==null?'—':v+'%';
@@ -4343,7 +4343,11 @@ async function attdLoadPortal(){
 }
 async function attdLoad(force){
   if(ATTD.days&&!force) return;
-  try{ const r=ATTD.src==='sc'?await attdLoadSC():await attdLoadPortal(); ATTD.meta=r.meta; ATTD.days=r.days; ATTD.err=''; }
+  /* "auto" (ברירת מחדל): הפורטל אם יש בו נתונים, אחרת קובץ סמרט קמפוס — כדי שהדשבורד לא יתרוקן עד שהבדיקה מהטלפון תופעל */
+  try{ let r, used=ATTD.src;
+    if(ATTD.src==='sc') r=await attdLoadSC();
+    else { r=await attdLoadPortal(); if(ATTD.src==='auto'&&!Object.keys(r.days).length){ r=await attdLoadSC(); used='sc'; } else used='portal'; }
+    ATTD.meta=r.meta; ATTD.days=r.days; ATTD.used=used; ATTD.err=''; }
   catch(e){ ATTD.days={}; ATTD.err=String(e.message||e); }
 }
 window.attdSetSrc=function(v){ ATTD.src=v; try{ localStorage.setItem(ATTD_SRC_KEY,v); }catch(e){} ATTD.days=null; ATTD.day=null; ATTD.sc=null; attdRender(); };
@@ -4464,11 +4468,11 @@ window.attdRender=async function(){
   if(!ATTD.days){ el.innerHTML='<div class="panel"><div class="panel-b ad-mut">טוען את נתוני הנוכחות…</div></div>'; await attdLoad(); }
   const admin=ME.mode==='admin', ks=adRange(), M=ATTD.meta;
   const scl=`<a class="ad-sc" href="https://mevootyam.smart-campus.co.il/student-list" target="_blank" rel="noopener">🔗 נוכחות בסמרט קמפוס</a>`;
-  const up=admin&&ATTD.src==='sc'?`<label class="ad-up">📤 העלאת דוח נוכחות (אקסל מסמרט קמפוס)<input type="file" accept=".xlsx,.xls" hidden data-up></label>`:'';
-  const srcSw=`<span class="ad-seg ad-src">${[['portal','📱 מהבדיקה בפורטל'],['sc','📄 מקובץ סמרט קמפוס']].map(([v,l])=>`<button class="${ATTD.src===v?'on':''}" onclick="attdSetSrc('${v}')">${l}</button>`).join('')}</span>`;
-  const isP=ATTD.src!=='sc';
+  const up=admin&&ATTD.used==='sc'?`<label class="ad-up">📤 העלאת דוח נוכחות (אקסל מסמרט קמפוס)<input type="file" accept=".xlsx,.xls" hidden data-up></label>`:'';
+  const srcSw=`<span class="ad-seg ad-src">${[['portal','📱 מהבדיקה בפורטל'],['sc','📄 מקובץ סמרט קמפוס']].map(([v,l])=>`<button class="${ATTD.used===v?'on':''}" onclick="attdSetSrc('${v}')">${l}</button>`).join('')}</span>`;
+  const isP=ATTD.used==='portal', auto=ATTD.src==='auto'&&!isP;
   const head=`<div class="info-box" style="border-right:5px solid #FC5028"><div class="icon">📊</div><div style="flex:1">
-    <b>דשבורד נוכחות — בוגרת</b> ${srcSw}<br><span style="font-size:13px">${isP?(M?`מחושב עכשיו מהבדיקה בטלפון (08:00 / 20:00), מהרשימות שהמדריכים אישרו ומאישורי היציאה · ${Object.keys(ATTD.days).length} ימים (${adShort(M.from)}–${adShort(M.to)})`:'עוד אין נתונים מהבדיקה בטלפון. מפעילים אותה למטה ב"בדיקת נוכחות מהטלפון" (כפתור הפעלה לרכז), והמדריכים מאשרים כל יום את רשימת הקבוצה.'):M?`עודכן ${new Date(M.updated).toLocaleDateString('he-IL')} ${new Date(M.updated).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})} · מהקובץ ${adEsc(M.file)} · ${Object.keys(ATTD.days).length} ימים במאגר (${adShort(Object.keys(ATTD.days).sort()[0])}–${adShort(Object.keys(ATTD.days).sort().pop())})`:'עוד לא הועלה דוח.'}</span>
+    <b>דשבורד נוכחות — בוגרת</b> ${srcSw}<br>${auto?'<span style="font-size:12.5px;color:#b45309">עוד אין נתונים מהבדיקה בטלפון, ולכן מוצג הקובץ מסמרט קמפוס. כשהבדיקה תופעל והמדריכים יאשרו רשימות, הדשבורד יעבור לבד לנתוני הפורטל.</span><br>':''}<span style="font-size:13px">${isP?(M?`מחושב עכשיו מהבדיקה בטלפון (08:00 / 20:00), מהרשימות שהמדריכים אישרו ומאישורי היציאה · ${Object.keys(ATTD.days).length} ימים (${adShort(M.from)}–${adShort(M.to)})`:'עוד אין נתונים מהבדיקה בטלפון. מפעילים אותה למטה ב"בדיקת נוכחות מהטלפון" (כפתור הפעלה לרכז), והמדריכים מאשרים כל יום את רשימת הקבוצה.'):M?`עודכן ${new Date(M.updated).toLocaleDateString('he-IL')} ${new Date(M.updated).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})} · מהקובץ ${adEsc(M.file)} · ${Object.keys(ATTD.days).length} ימים במאגר (${adShort(Object.keys(ATTD.days).sort()[0])}–${adShort(Object.keys(ATTD.days).sort().pop())})`:'עוד לא הועלה דוח.'}</span>
     ${admin&&!isP?`<div style="font-size:12.5px;color:#7A6A66;margin-top:4px">בסמרט קמפוס: נוכחות ← ייצוא "דוח נוכחות חניכים" לאקסל, ואז מעלים אותו כאן. כל העלאה מוסיפה את הימים שבקובץ ומעדכנת ימים קיימים.</div>`:''}</div><div class="ad-btns">${isP?'':scl}${up}</div></div>`;
   if(!ks.length){ el.innerHTML=head+(ATTD.err?`<div class="panel"><div class="panel-b ad-mut">שגיאה בטעינה: ${adEsc(ATTD.err)}</div></div>`:''); adBind(el); return; }
   const rows=adRows(ks), c=adCount(rows), stud=adStudents(rows);
@@ -4507,8 +4511,8 @@ window.attdRender=async function(){
   if(admin){ const R={}; rows.forEach(x=>{ if(x[4]===-1||!x[7]) return; const k=x[7]; const s=R[k]=R[k]||{n:k,f:0,o:0,l:0,days:new Set()}; s.f++; if(x[8]===1) s.o++; if(x[8]===0) s.l++; s.days.add(x[0]+x[1]); });
     staff=`<div class="panel"><div class="panel-h"><h2>🧑‍🏫 משמעת דיווח — צוות (לרכז בלבד)</h2></div><div class="panel-b ad-scroll"><table class="ad-tbl"><thead><tr><th>מדווח/ת</th><th>דיווחים (משבצות)</th><th>בזמן</th><th>באיחור</th></tr></thead><tbody>
       ${Object.values(R).sort((a,b)=>b.days.size-a.days.size).map(s=>{ const v=adPct(s.o,s.o+s.l); return `<tr><td><b>${adEsc(s.n)}</b></td><td>${s.days.size}</td><td><b class="${v<60?'bad':v<85?'mid':'ok'}">${adFp(v)}</b></td><td>${s.l}</td></tr>`; }).join('')}
-      </tbody></table><div class="ad-mut" style="font-size:12px;margin-top:6px">${ATTD.src==='sc'?'"בזמן / באיחור" לפי סמרט קמפוס: האם הדיווח מולא בזמן שנקבע לו.':'"בזמן" = רשימת הקבוצה אושרה בפורטל עד 09:00 (בוקר) או עד 21:00 (ערב).'}</div></div></div>`;
-    if(ATTD.src!=='sc'){ if(!ATTD.sc){ try{ ATTD.sc=await attdLoadSC(); }catch(e){ ATTD.sc={days:{}}; } }
+      </tbody></table><div class="ad-mut" style="font-size:12px;margin-top:6px">${ATTD.used==='sc'?'"בזמן / באיחור" לפי סמרט קמפוס: האם הדיווח מולא בזמן שנקבע לו.':'"בזמן" = רשימת הקבוצה אושרה בפורטל עד 09:00 (בוקר) או עד 21:00 (ערב).'}</div></div></div>`;
+    if(ATTD.used==='portal'){ if(!ATTD.sc){ try{ ATTD.sc=await attdLoadSC(); }catch(e){ ATTD.sc={days:{}}; } }
       staff+=`<div class="panel"><div class="panel-h"><h2>🔍 השוואה לסמרט קמפוס (בתקופת ההרצה במקביל)</h2></div><div class="panel-b">${adCompare()}</div></div>`; } }
   el.innerHTML=head+filt+`<div class="cards">
       ${kpi('✅',adFp(pres),'נוכחות (בלי מוצדקות)',pres<85?'bad':pres<92?'mid':'ok',`כולל מוצדקות: ${adFp(presAll)}`)}
