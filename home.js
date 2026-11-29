@@ -54,7 +54,7 @@ function ramzorOf(name){ const r=(typeof RAMZOR_DATA_NEW!=='undefined'?RAMZOR_DA
   let cur=r.s[ms[i]]||'none', j=i;
   if(cur==='none'){ while(j>0&&(!r.s[ms[j]]||r.s[ms[j]]==='none')) j--; cur=r.s[ms[j]]||'none'; }
   let k=j-1; while(k>=0&&(!r.s[ms[k]]||r.s[ms[k]]==='none')) k--;
-  return {cur, prev:k>=0?r.s[ms[k]]:'none', month:ms[j]}; }
+  return {cur, prev:k>=0?r.s[ms[k]]:'none', month:ms[j], note:String((r.nt||{})[ms[j]]||'').trim()}; }
 const RZ={red:{c:'#dc2626',l:'אדום'},orange:{c:'#ea580c',l:'כתום'},yellow:{c:'#eab308',l:'צהוב'},green:{c:'#059669',l:'ירוק'},none:{c:'#cbd5e1',l:'לא סומן'}};
 function absences(days){ const A={}; const from=addD(today(),-(days||7));
   if(typeof ATTD==='undefined'||!ATTD.days) return A;
@@ -102,9 +102,126 @@ function evList(list){
   return h;
 }
 
+/* ═══════════ חמשת האזורים העליונים של חדר הבקרה (בקשת יובל 29.11.2026) ═══════════
+   1. נשירה גלויה (אדום) / סמויה (כתום) — תמונה, מסגרת בצבע והסבר
+   2. משימות חשובות · 3. תובנות לקבלת החלטות · 4. נוכחות לא סדירה · 5. מחסירים הרבה ומצב לימודי מדאיג */
+const R_MONTHS=['ספטמבר','אוקטובר','נובמבר','דצמבר','ינואר','פברואר','מרץ','אפריל','מאי','יוני'];
+const openTik=n=>`if(window.tikOpen)tikOpen('${String(n).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;')}')`;
+const limOf=n=>{ try{ return typeof limFind==='function'?limFind(n):null; }catch(e){ return null; } };
+const lastContact=()=>{ const m={}; Object.values((window.MSG&&MSG.logs)||{}).forEach(l=>{ if(!l||l.k==='note'||!l.stu) return; const t=l.on?new Date(l.on+'T12:00:00').getTime():l.at; if(!m[l.stu]||m[l.stu]<t) m[l.stu]=t; }); return m; };
+/* נוכחות לכל חניך/ה ב-N הימים האחרונים: לכל יום — present / bad (היעדרות מדאיגה) / ok (היעדרות מוצדקת) / none */
+function attGrid(days){ const out={}, list=[]; for(let i=days-1;i>=0;i--) list.push(addD(today(),-i));
+  if(typeof ATTD==='undefined'||!ATTD.days) return {list,out};
+  list.forEach((d,ix)=>{ (ATTD.days[d]||[]).forEach(r=>{ const n=r[2]; const o=out[n]=out[n]||{d:Array(days).fill('none'),bad:0,rep:0,pres:0};
+    const v=r[3]===1?'in':r[3]===0?((ATTD_OK_REASONS||[]).includes(r[4])?'ok':'bad'):'none';
+    const rank={none:0,in:1,ok:2,bad:3}; if(rank[v]>rank[o.d[ix]]) o.d[ix]=v; }); });
+  Object.values(out).forEach(o=>{ o.bad=o.d.filter(x=>x==='bad').length; o.pres=o.d.filter(x=>x==='in').length; o.rep=o.d.filter(x=>x!=='none').length; });
+  return {list,out}; }
+function attPct(from,to){ let p=0,a=0; if(typeof ATTD==='undefined'||!ATTD.days) return null;
+  Object.entries(ATTD.days).forEach(([d,rows])=>{ if(d<from||d>to) return; (rows||[]).forEach(r=>{ if(r[3]===1) p++; else if(r[3]===0&&!(ATTD_OK_REASONS||[]).includes(r[4])) a++; }); });
+  return p+a?Math.round(p/(p+a)*100):null; }
+
+function ctlRisk(S,abs,G14){
+  const rz=S.map(x=>({x,r:ramzorOf(x.s.n)})).filter(o=>o.r.cur==='red'||o.r.cur==='orange')
+    .sort((a,b)=>(a.r.cur==='red'?0:1)-(b.r.cur==='red'?0:1)||String(a.x.s.n).localeCompare(String(b.x.s.n),'he'));
+  if(!rz.length) return '<div class="hm-empty">אין כרגע חניכים באדום או בכתום ברמזור הנשירה 🙌</div>';
+  const lc=lastContact();
+  return `<div class="ct-risk">${rz.map(({x,r})=>{ const s=x.s, red=r.cur==='red', c=red?'#dc2626':'#ea580c', lr=limOf(s.n), a=((G14.out[s.n]||{}).bad)||0, ct=lc[s.n];
+    const hints=[];
+    if(r.prev&&r.prev!=='none'&&r.prev!==r.cur) hints.push(r.prev==='red'?'השתפר מאדום':(red||r.prev==='green'||r.prev==='yellow')?'החמיר מהחודש הקודם':'');
+    if(a) hints.push(`${a} ימים עם היעדרות מדאיגה בשבועיים האחרונים`);
+    if(lr&&(lr['רמה']==='אדום'||lr['רמה']==='כתום')) hints.push(`מצב לימודי ${lr['רמה']}${lr['אחוז_חיסור']!=null?` · ${lr['אחוז_חיסור']}% חיסור`:''}`);
+    const days=ct?ageDays(ct):null; hints.push(days==null?'אין תיעוד קשר בפורטל':days>=14?`אין קשר מתועד ${days} ימים`:'');
+    return `<button class="ct-rc" style="--c:${c}" onclick="${openTik(s.n)}">
+      ${typeof avatar==='function'?avatar(s,58,c):''}
+      <div class="ct-rb"><b>${E(s.n)}</b><span class="ct-rl">${red?'🔴 נשירה גלויה':'🟠 נשירה סמויה'}</span><small>${E(s.g||'')}${r.month&&r.month!==curMonth()?` · סימון מ${E(r.month)}`:''}</small></div>
+      <div class="ct-why">${r.note?`<b>למה ברמזור:</b> ${E(r.note.length>160?r.note.slice(0,160)+'…':r.note)}`:'<i>לא נכתבה סיבה ברמזור — כדאי להוסיף הערה בגיליון</i>'}${hints.filter(Boolean).length?`<div class="ct-hint">${hints.filter(Boolean).map(E).join(' · ')}</div>`:''}</div>
+    </button>`; }).join('')}</div>`;
+}
+
+function ctlTasks(T){
+  const soon=addD(today(),3);
+  const imp=T.filter(t=>t.st!=='done'&&(t.pri==='urgent'||t.pri==='high'||lateT(t)||(t.due&&t.due<=soon)))
+    .map(t=>({t,sc:(lateT(t)?0:10)+(t.pri==='urgent'?0:t.pri==='high'?2:5)}))
+    .sort((a,b)=>a.sc-b.sc||String(a.t.due||'9').localeCompare(String(b.t.due||'9'))).map(o=>o.t);
+  if(!imp.length) return '<div class="hm-empty">אין משימות דחופות, חשובות או באיחור ✅</div>';
+  const nm=id=>(USERS.find(u=>u.id===id)||{}).n||id;
+  return imp.slice(0,8).map(t=>{ const late=lateT(t), sev=late||t.pri==='urgent'?'err':t.pri==='high'?'warn':'info';
+    const tag=t.pri==='urgent'?'🔴 דחוף':t.pri==='high'?'🟠 חשוב':'';
+    return item(sev,late?'⏰':'⭐',`<b>${E(t.t)}</b>${tag?` <span class="ct-pri">${tag}</span>`:''}<br><small>${(t.who||[]).map(nm).map(E).join(', ')||'בלי אחראי'}${t.due?` · ${late?'באיחור מ-'+dd(t.due):t.due===today()?'להיום':'עד '+dd(t.due)}`:''}${t.stu?` · ${E(t.stu)}`:''}</small>`,`show('msg');setTimeout(()=>msgOpenTask('${t.id}'),40)`,'לפתיחה'); }).join('')
+   +(imp.length>8?`<div class="hm-empty">ועוד ${imp.length-8} משימות חשובות</div>`:'');
+}
+
+function ctlInsights(S,abs,T,G14){
+  const ins=[], add=(ic,txt,go,lbl,sev)=>ins.push(item(sev||'info',ic,txt,go,lbl));
+  /* מגמת הרמזור */
+  const cnt=m=>(typeof RAMZOR_DATA_NEW!=='undefined'?RAMZOR_DATA_NEW:[]).filter(r=>r.s&&(r.s[m]==='red'||r.s[m]==='orange')).length;
+  const mi=R_MONTHS.indexOf(curMonth()); let cm=mi, pm=-1;
+  if(cm>=0&&!cnt(R_MONTHS[cm])) cm--; if(cm>0){ pm=cm-1; while(pm>=0&&!(typeof RAMZOR_DATA_NEW!=='undefined'&&RAMZOR_DATA_NEW.some(r=>r.s&&r.s[R_MONTHS[pm]]&&r.s[R_MONTHS[pm]]!=='none'))) pm--; }
+  if(cm>=0&&pm>=0){ const a=cnt(R_MONTHS[cm]), b=cnt(R_MONTHS[pm]);
+    if(a>b) add('📈',`<b>הרמזור מחמיר:</b> ${a} חניכים באדום/כתום ב${R_MONTHS[cm]}, לעומת ${b} ב${R_MONTHS[pm]}. כדאי לבדוק מה משותף להם ולהחליט על צעד שכבתי.`,goOv('ramzor'),'לרמזור','warn');
+    else if(a<b) add('📉',`<b>הרמזור משתפר:</b> ${a} באדום/כתום ב${R_MONTHS[cm]}, לעומת ${b} ב${R_MONTHS[pm]}. כדאי לזהות מה עבד ולהמשיך בזה.`,goOv('ramzor'),'לרמזור','ok'); }
+  /* קבוצה עם הכי הרבה חניכים בסיכון */
+  const byG={}; S.forEach(x=>{ const r=ramzorOf(x.s.n); if(r.cur==='red'||r.cur==='orange') byG[x.s.g]=(byG[x.s.g]||0)+1; });
+  const gTop=Object.entries(byG).sort((a,b)=>b[1]-a[1]);
+  if(gTop.length&&gTop[0][1]>=3) add('👥',`<b>ריכוז סיכון בקבוצת ${E(gTop[0][0])}:</b> ${gTop[0][1]} חניכים באדום/כתום. כדאי לשבת עם המדריך/ה על תוכנית לקבוצה.`,"show('groups')",'לקבוצה','warn');
+  /* מגמת נוכחות */
+  const w1=attPct(addD(today(),-6),today()), w0=attPct(addD(today(),-13),addD(today(),-7));
+  if(w1!=null&&w0!=null&&Math.abs(w1-w0)>=3) add(w1<w0?'🔻':'🔺',`<b>נוכחות ${w1<w0?'ירדה':'עלתה'}:</b> ${w1}% השבוע לעומת ${w0}% בשבוע שלפני.${w1<w0?' כדאי לבדוק אם יש סיבה משותפת (אירוע, קבוצה, יום מסוים).':''}`,goAtt('main'),'לנוכחות',w1<w0?'warn':'ok');
+  /* נוכחות לפי קבוצה */
+  const gp={}; Object.entries(G14.out).forEach(([n,o])=>{ const st=S.find(x=>x.s.n===n); if(!st) return; const g=gp[st.s.g]=gp[st.s.g]||{p:0,b:0}; g.p+=o.pres; g.b+=o.bad; });
+  const gl=Object.entries(gp).filter(([g,v])=>v.p+v.b>=10).map(([g,v])=>[g,Math.round(v.p/(v.p+v.b)*100)]).sort((a,b)=>a[1]-b[1]);
+  if(gl.length>1&&gl[gl.length-1][1]-gl[0][1]>=5) add('🏫',`<b>הנוכחות הנמוכה ביותר בשבועיים האחרונים: ${E(gl[0][0])}</b> (${gl[0][1]}%), לעומת ${E(gl[gl.length-1][0])} (${gl[gl.length-1][1]}%).`,goAtt('main'),'לנוכחות');
+  /* חפיפה: רמזור + לימודים */
+  const both=S.filter(x=>{ const r=ramzorOf(x.s.n), l=limOf(x.s.n); return (r.cur==='red'||r.cur==='orange')&&l&&(l['רמה']==='אדום'||l['רמה']==='כתום'); });
+  if(both.length) add('🎯',`<b>${both.length} חניכים בסיכון גם ברמזור וגם בלימודים:</b> ${names(both.map(x=>x.s.n),5)}. אלה המועמדים הראשונים לישיבת מצב משולבת (מדריך/ה, מחנך/ת, עו"ס).`,"show('tik')",'לחניכים','err');
+  /* נוכחות לא סדירה בלי סימון ברמזור */
+  const hidden=S.filter(x=>{ const o=G14.out[x.s.n]; const r=ramzorOf(x.s.n); return o&&o.bad>=3&&(r.cur==='green'||r.cur==='yellow'||r.cur==='none'); });
+  if(hidden.length) add('🕵️',`<b>${hidden.length} חניכים נעדרים הרבה אבל לא מסומנים באדום/כתום:</b> ${names(hidden.map(x=>x.s.n),5)}. ייתכן שזו נשירה סמויה שעוד לא נכנסה לרמזור.`,goOv('ramzor'),'לרמזור','warn');
+  /* חניכים בסיכון בלי קשר */
+  const lc=lastContact(), noC=S.filter(x=>{ const r=ramzorOf(x.s.n); if(!(r.cur==='red'||r.cur==='orange')) return false; const t=lc[x.s.n]; return !t||ageDays(t)>=14; });
+  if(noC.length&&window.MSG&&MSG.ok) add('📞',`<b>${noC.length} חניכים בסיכון בלי קשר מתועד ב-14 הימים האחרונים:</b> ${names(noC.map(x=>x.s.n),5)}.`,goMsg('students'),'לתיעוד קשר','warn');
+  /* תגבורים */
+  const gaps=window.tikTutorGap?S.filter(x=>{ const g=tikTutorGap(x.s.n); return g&&g.missing.length; }):[];
+  if(gaps.length) add('📚',`<b>${gaps.length} חניכים חלשים במקצוע ועדיין בלי תגבור</b>: ${names(gaps.map(x=>x.s.n),4)}.`,"show('tik');if(window.TIK){TIK.stu=null;TIK.gap=true;}if(window.tikRender)tikRender()",'לחניכים');
+  /* עומס על הצוות */
+  const lateBy={}; T.filter(lateT).forEach(t=>(t.who||[]).forEach(w=>lateBy[w]=(lateBy[w]||0)+1));
+  const lt=Object.entries(lateBy).sort((a,b)=>b[1]-a[1]);
+  if(lt.length&&lt[0][1]>=3) add('🧭',`<b>${E((USERS.find(u=>u.id===lt[0][0])||{}).n||'')} עם ${lt[0][1]} משימות באיחור.</b> אולי צריך לחלק מחדש או לעזור בתעדוף.`,goMsg('track'),'למעקב');
+  if(!ins.length) return '<div class="hm-empty">אין כרגע תובנות חריגות. כשיהיו מספיק נתונים (רמזור, נוכחות, לימודים) יופיעו כאן מגמות ודגשים.</div>';
+  return ins.join('');
+}
+
+const DOT={in:'#059669',bad:'#dc2626',ok:'#93c5fd',none:'#e5e7eb'};
+function ctlAttend(S,G14){
+  if(typeof ATTD==='undefined'||!ATTD.days||!Object.keys(ATTD.days).length) return '<div class="hm-empty">אין עדיין נתוני נוכחות.</div>';
+  const rows=S.map(x=>({x,o:G14.out[x.s.n]})).filter(r=>r.o&&(r.o.bad>=3||(r.o.bad>=2&&r.o.d.slice(-7).filter(v=>v==='bad').length>=2)))
+    .sort((a,b)=>b.o.bad-a.o.bad);
+  if(!rows.length) return '<div class="hm-empty">אין חניכים עם נוכחות לא סדירה בשבועיים האחרונים 👍</div>';
+  return `<div class="ct-lg"><span><i style="background:${DOT.in}"></i>נוכח/ת</span><span><i style="background:${DOT.bad}"></i>היעדרות מדאיגה</span><span><i style="background:${DOT.ok}"></i>מוצדקת / בבית</span><span><i style="background:${DOT.none}"></i>אין דיווח</span></div>`
+   +rows.slice(0,10).map(({x,o})=>{ const s=x.s, c=o.bad>=5?'#dc2626':'#ea580c';
+    return `<button class="ct-at" onclick="${openTik(s.n)}">${typeof avatar==='function'?avatar(s,34,c):''}<div class="ct-ab"><b>${E(s.n)}</b><small>${E(s.g||'')} · <em style="color:${c}">${o.bad} היעדרויות מדאיגות ב-14 יום</em></small><span class="ct-dots">${o.d.map((v,i)=>`<i style="background:${DOT[v]}" title="${dd(G14.list[i])}"></i>`).join('')}</span></div></button>`; }).join('')
+   +(rows.length>10?`<div class="hm-empty">ועוד ${rows.length-10} חניכים</div>`:'');
+}
+
+function ctlStudy(S,G14){
+  const L=window.LIMUDI; if(!L||!L.students) return '<div class="hm-empty">אין עדיין נתוני סמרט סקול (מצב לימודי).</div>';
+  const rows=S.map(x=>{ const l=limOf(x.s.n); if(!l) return null; const ab=+l['אחוז_חיסור']||0, lv=l['רמה'], low=String(l['ציונים_נמוכים']||'').split(' · ').filter(Boolean).length, o=G14.out[x.s.n];
+      const sc=(lv==='אדום'?3:lv==='כתום'?2:0)+(ab>=30?3:ab>=20?2:ab>=15?1:0)+Math.min(low,3)+(o&&o.bad>=3?1:0);
+      return (ab>=15&&(lv==='אדום'||lv==='כתום'||low>=2))?{x,l,ab,lv,low,o,sc}:null; }).filter(Boolean).sort((a,b)=>b.sc-a.sc||b.ab-a.ab);
+  if(!rows.length) return '<div class="hm-empty">אין חניכים שמחסירים הרבה וגם במצב לימודי מדאיג 👍</div>';
+  const LV={'אדום':'#C0261F','כתום':'#FC5028'};
+  return rows.slice(0,10).map(({x,l,ab,lv,low,o})=>{ const s=x.s, c=LV[lv]||'#b45309';
+    return `<button class="ct-at" onclick="${openTik(s.n)}">${typeof avatar==='function'?avatar(s,34,c):''}<div class="ct-ab"><b>${E(s.n)}</b> <span class="ct-pill" style="--c:${c}">${E(lv||'')}</span>
+      <small><em style="color:${ab>=30?'#C0261F':'#b45309'}">${ab}% חיסור בבית הספר</em>${l['ממוצע']?` · ממוצע ${E(l['ממוצע'])}`:''}${low?` · ${low} ציונים מתחת ל-55`:''}${o&&o.bad?` · ${o.bad} היעדרויות בפנימייה (14 יום)`:''}</small>
+      ${l['ציונים_נמוכים']?`<small class="ct-sub">${E(String(l['ציונים_נמוכים']).slice(0,110))}</small>`:''}</div></button>`; }).join('')
+   +(rows.length>10?`<div class="hm-empty">ועוד ${rows.length-10} חניכים</div>`:'')
+   +`<div class="ct-foot">לפי סמרט סקול${L.date?` (עודכן ${E(L.date)})`:''}: 15%+ חיסור, יחד עם רמה אדומה/כתומה או 2+ ציונים מתחת ל-55.</div>`;
+}
+
 /* ═══════════ 🎛️ חדר בקרה ═══════════ */
 function vControl(){
-  const S=allStu(), abs=absences(7), T=msgTasks(), P=msgPosts(), staff=USERS.filter(u=>u.id!==me().id);
+  const S=allStu(), abs=absences(7), T=msgTasks(), P=msgPosts(), staff=USERS.filter(u=>u.id!==me().id), G14=attGrid(14);
   const rz=S.map(x=>({x,r:ramzorOf(x.s.n)}));
   const red=rz.filter(o=>o.r.cur==='red'), newRed=red.filter(o=>o.r.prev!=='red'&&o.r.prev!=='none'), orange=rz.filter(o=>o.r.cur==='orange');
   const absHigh=Object.entries(abs).filter(([n,a])=>a.length>=2).sort((a,b)=>b[1].length-a[1].length);
@@ -116,10 +233,10 @@ function vControl(){
   const reqOld=reqs.filter(r=>r.status==='pending'&&Date.now()-(r.created||0)>3*864e5);
 
   const its=[];
-  if(newRed.length) its.push(item('err','🚦',`<b>${newRed.length} עברו לאדום</b> ברמזור הנשירה החודש: ${names(newRed.map(o=>o.x.s.n))}`,goOv('ramzor'),'לרמזור'));
-  if(red.length) its.push(item(newRed.length?'warn':'err','🔴',`<b>${red.length} חניכים באדום</b> כרגע${red.length-newRed.length>0&&newRed.length?` (מתוכם ${red.length-newRed.length} כבר מהחודש הקודם)`:''}`,goOv('ramzor'),'לרמזור'));
-  if(absHigh.length) its.push(item('err','🏫',`<b>${absHigh.length} חניכים עם 2+ היעדרויות מדאיגות</b> בשבוע האחרון: ${names(absHigh.map(([n,a])=>n+' ('+a.length+')'))}`,goAtt('main'),'לנוכחות'));
-  const gapsA=window.tikTutorGap?S.filter(x=>{ const g=tikTutorGap(x.s.n); return g&&g.missing.length; }):[];
+  const COVER=true; if(!COVER&&newRed.length) its.push(item('err','🚦',`<b>${newRed.length} עברו לאדום</b> ברמזור הנשירה החודש: ${names(newRed.map(o=>o.x.s.n))}`,goOv('ramzor'),'לרמזור'));
+  if(!COVER&&red.length) its.push(item(newRed.length?'warn':'err','🔴',`<b>${red.length} חניכים באדום</b> כרגע${red.length-newRed.length>0&&newRed.length?` (מתוכם ${red.length-newRed.length} כבר מהחודש הקודם)`:''}`,goOv('ramzor'),'לרמזור'));
+  if(!COVER&&absHigh.length) its.push(item('err','🏫',`<b>${absHigh.length} חניכים עם 2+ היעדרויות מדאיגות</b> בשבוע האחרון: ${names(absHigh.map(([n,a])=>n+' ('+a.length+')'))}`,goAtt('main'),'לנוכחות'));
+  const gapsA=COVER?[]:window.tikTutorGap?S.filter(x=>{ const g=tikTutorGap(x.s.n); return g&&g.missing.length; }):[];
   if(gapsA.length) its.push(item('warn','📚',`<b>${gapsA.length} חניכים חלשים במקצוע בלי תגבור</b>: ${names(gapsA.map(x=>x.s.n))}`,"show('tik');if(window.TIK){TIK.stu=null;TIK.gap=true;}if(window.tikRender)tikRender()",'לחניכים'));
   if(urgent.length) its.push(item('err','🔥',`<b>${urgent.length} בקשות תגבור דחופות</b> — מבחן בעוד 4 ימים או פחות`,`show('lc')`,'למרכז הלמידה'));
   if(late.length) its.push(item('warn','⏰',`<b>${late.length} משימות באיחור</b> בקשר ומעקב: ${names(late.map(t=>t.t+' — '+(t.who||[]).map(w=>(USERS.find(u=>u.id===w)||{}).n||w).join(', ')),3)}`,goMsg('track'),'למעקב'));
@@ -127,7 +244,7 @@ function vControl(){
   if(exPar.length) its.push(item('info','👪',`<b>${exPar.length} יציאות שהמדריך/ה אישר/ה</b> וממתינות לאישור הורים`,goAtt('exits'),'ליציאות'));
   if(oldPosts.length) its.push(item('warn','📢',`<b>${oldPosts.length} הודעות</b> שלא כולם אישרו את קריאתן אחרי יום: ${names(oldPosts.map(o=>(o.p.title||o.p.body||'').slice(0,30)+' ('+o.miss.length+')'),3)}`,goMsg('posts'),'להודעות'));
   if(reqOld.length) its.push(item('info','⏳',`<b>${reqOld.length} בקשות תגבור</b> ממתינות לשיבוץ מעל 3 ימים`,`show('lc')`,'למרכז הלמידה'));
-  if(orange.length) its.push(item('info','🟠',`<b>${orange.length} חניכים בכתום</b> — כדאי לוודא שיש תוכנית`,goOv('ramzor'),'לרמזור'));
+  if(!COVER&&orange.length) its.push(item('info','🟠',`<b>${orange.length} חניכים בכתום</b> — כדאי לוודא שיש תוכנית`,goOv('ramzor'),'לרמזור'));
   if(!its.length) its.push(item('ok','✅','אין כרגע משהו שדורש החלטה. הכל מתוקתק.'));
 
   /* בריאות הנתונים */
@@ -176,6 +293,15 @@ function vControl(){
   return `<div class="hm-hello">בוקר טוב ${E(firstName)} 👋 <small>${['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'][new Date().getDay()]}, ${dd(today())} · ${S.length} חניכים</small><button class="hm-ref" onclick="homeRefresh()">🔄 רענון</button></div>
    <div class="hm-quick"><button onclick="show('msg');setTimeout(()=>msgNewTask(),40)">✅ משימה חדשה</button><button onclick="${goMsg('posts')}">📢 הודעה לצוות</button><button onclick="show('calendar')">📅 ליומן</button><button onclick="${goAtt('exits')}">🚪 אישורי יציאה</button><button onclick="show('tik')">🧑‍🎓 חניכים</button></div>
    <div class="hm-kpis">${kpi(myT.length,'המשימות שלי','#8E033C',goMsg('mine'))}${kpi(red.length,'באדום ברמזור','#dc2626',goOv('ramzor'))}${kpi(absCnt,'היעדרויות מדאיגות השבוע','#c2410c',goAtt('main'))}${kpi(late.length,'משימות צוות באיחור','#b91c1c',goMsg('track'))}${kpi(exPend.length,'יציאות ממתינות','#0e7490',goAtt('exits'))}</div>
+   ${card(`🚦 נשירה גלויה וסמויה <small>(${red.length} באדום · ${orange.length} בכתום)</small>`,ctlRisk(S,abs,G14),`<button class="hm-lnk" onclick="${goOv('ramzor')}">לרמזור המלא ←</button>`).replace('hm-card','hm-card ct-wide')}
+   <div class="hm-grid ct-two">
+    ${card('⭐ משימות חשובות',ctlTasks(T),`<button class="hm-lnk" onclick="${goMsg('track')}">לכל המשימות ←</button>`)}
+    ${card('💡 תובנות לקבלת החלטות',ctlInsights(S,abs,T,G14))}
+   </div>
+   <div class="hm-grid ct-two">
+    ${card('📉 נוכחות לא סדירה <small>(14 יום אחרונים)</small>',ctlAttend(S,G14),`<button class="hm-lnk" onclick="${goAtt('main')}">לנוכחות ←</button>`)}
+    ${card('📚 מחסירים הרבה ומצב לימודי מדאיג',ctlStudy(S,G14),`<button class="hm-lnk" onclick="show('pedagogy')">למעקב הלימודי ←</button>`)}
+   </div>
    <div class="hm-grid">
     ${card(`⚡ לפעולה שלי <small>(${act.filter(x=>!/hm-ok/.test(x)).length})</small>`,act.join(''))}
     ${card('📅 היום ומחר',evList(todayEv),`<button class="hm-lnk" onclick="show('calendar')">ליומן ←</button>`)}
@@ -273,6 +399,22 @@ const css=document.createElement('style'); css.textContent=`
 .hm-ev{border-right:3px solid var(--c);padding:3px 9px;margin-bottom:4px;display:flex;flex-direction:column}.hm-ev b{font-size:13.5px;font-weight:700}.hm-ev small{color:#7A6A66;font-size:12px}
 .hm-tag{font-size:11.5px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff);border:1px solid color-mix(in srgb,var(--c) 30%,#fff);border-radius:999px;padding:0 7px;white-space:nowrap}
 .hm-empty{color:#8496ab;padding:10px;font-size:13.5px}
+.ct-wide{margin-bottom:12px}.ct-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}@media (max-width:860px){.ct-two{grid-template-columns:minmax(0,1fr)}}
+.ct-risk{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.ct-rc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;text-align:right;font-family:inherit;background:color-mix(in srgb,var(--c) 6%,#fff);border:2px solid var(--c);border-radius:14px;padding:10px;cursor:pointer}
+.ct-rc:hover{box-shadow:0 4px 14px rgba(142,3,60,.15)}
+.ct-rb{display:flex;flex-direction:column;min-width:0}.ct-rb b{font:800 15px Heebo,sans-serif;color:#0f1e2e}.ct-rb small{color:#7A6A66;font-size:12px}
+.ct-rl{font:800 12.5px Heebo,sans-serif;color:var(--c)}
+.ct-why{grid-column:1/-1;background:#fff;border-radius:9px;padding:7px 9px;font-size:13px;line-height:1.5;color:#33414f}.ct-why b{color:var(--c)}.ct-why i{color:#7A6A66}
+.ct-hint{margin-top:4px;font-size:12px;color:#7A6A66}
+.ct-pri{font-size:11.5px;font-weight:700;white-space:nowrap}
+.ct-at{display:flex;gap:9px;align-items:center;width:100%;text-align:right;font-family:inherit;background:#FBF6F3;border:1px solid #F3C2B0;border-radius:11px;padding:7px 9px;margin-bottom:6px;cursor:pointer}.ct-at:hover{background:#FFF1EB;border-color:#FC5028}
+.ct-ab{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ct-ab b{font-size:14px}.ct-ab small{color:#52637a;font-size:12.5px;line-height:1.4}.ct-ab em{font-style:normal;font-weight:700}
+.ct-sub{color:#7A6A66!important;font-size:11.5px!important}
+.ct-dots{display:flex;gap:3px;flex-wrap:wrap;margin-top:2px}.ct-dots i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.ct-lg{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:#7A6A66;margin-bottom:7px}.ct-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px;vertical-align:middle}
+.ct-pill{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--c);border-radius:9px;padding:0 8px}
+.ct-foot{font-size:11.5px;color:#7A6A66;margin-top:4px}
 .hm-quick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.hm-quick button{border:1px solid #F3C2B0;background:#fff;border-radius:12px;padding:9px 14px;font:700 14px Heebo,sans-serif;color:#8E033C;cursor:pointer}.hm-quick button:hover{background:#FFF1EB;border-color:#FC5028}
 .hm-stus{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
 .hm-stu{display:flex;gap:9px;align-items:center;border:1px solid #F3C2B0;border-right:4px solid var(--g);border-radius:12px;padding:8px 10px;cursor:pointer;background:#fff}.hm-stu:hover{box-shadow:0 4px 14px rgba(142,3,60,.12)}
