@@ -4052,7 +4052,7 @@ async function pcLoad(){
   (typeof EVENTS_5787!=='undefined'?EVENTS_5787:[]).forEach((e,i)=>{
     const r=pcParseD(e.d); if(!r) return;
     const note=[e.r?'אחריות: '+e.r:'', e.duty?'תורנות שבת: '+e.duty:''].filter(Boolean).join(' · ');
-    ev.push({k:'b'+i, s:r[0], e:r[1]<r[0]?r[0]:r[1], t:e.t, l:'b_'+(e.k||'event'), note, src:'לוח שבתות ואירועים תשפ"ז'});
+    ev.push({k:'b'+i, s:r[0], e:r[1]<r[0]?r[0]:r[1], t:e.t, l:'b_'+(e.k||'event'), note, src:e.paz?`הלו"ז של פז${window.PAZ_UPD?' (עודכן '+window.PAZ_UPD+')':''}`:'לוח שבתות ואירועים תשפ"ז'});
   });
   try{
     const r=await fetch('school_cal.json',{cache:'no-cache'}); const J=await r.json();
@@ -4069,6 +4069,40 @@ async function pcLoad(){
   }
   PC.ev=ev;
 }
+/* ── סנכרון עם הלו"ז של פז (בקשת יובל 29.11.2026) ──
+   משימת הבוקר של סמרט קמפוס (smart-campus-daily) שולחת לכאן כל יום את האירועים מהגיליון של פז:
+   secure/cal_paz = JSON {updated, from, events:[{t,s,e,tm,r,duty,k}]}. מהתאריך from והלאה הם מחליפים את EVENTS_5787
+   (שנשאר רק לעבר), וכך היומן, הלוח השנתי, מזג האוויר וכל מי שקורא את EVENTS_5787 מקבלים את הלו"ז העדכני. */
+const PAZ_PATH='portal/bogeret/secure/cal_paz';
+const PAZ_K=t=>/^(חופשת|יציאה|יום גשר|שבת סגורה|חזרה ל)|^פסח$/.test(t)?'holiday':/^(שבת|סופ"?ש)/.test(t)?'shabbat'
+  :/(^|\s)(יא|יב)(['׳"]|\s|$)|בוגרת|מסע ישראלי|^פולין/.test(t)?'bogeret':/טקס|תעודות|מצטיינ|הגעת חניכים|פתיחת שנה/.test(t)?'milestone':'event';
+function pazApply(P){
+  if(!P||!Array.isArray(P.events)||!P.events.length) return false;
+  const from=P.from||pcIso(new Date());
+  const keep=EVENTS_5787.filter(e=>!e.paz).filter(e=>{ const r=pcParseD(e.d); return r&&r[1]<from; });
+  const dm=x=>{ const [,m,d]=x.split('-'); return [+d,+m]; };
+  const fmt=(a,b)=>{ const [d1,m1]=dm(a),[d2,m2]=dm(b); return a===b?`${d1}.${m1}`:m1===m2?`${d1}-${d2}.${m1}`:`${d1}.${m1}-${d2}.${m2}`; };
+  const add=P.events.filter(x=>x&&x.t&&x.s).map(x=>({d:fmt(x.s,x.e||x.s), t:x.t+(x.tm?' '+x.tm:''), r:x.r||'', duty:x.duty||'', k:x.k||PAZ_K(x.t), paz:1}));
+  const all=keep.concat(add).map(x=>[x,(pcParseD(x.d)||['9'])[0]]).sort((a,b)=>a[1].localeCompare(b[1])).map(x=>x[0]);
+  EVENTS_5787.length=0; all.forEach(x=>EVENTS_5787.push(x));
+  window.PAZ_UPD=P.updated||''; PC.ev=null;
+  const tb=document.getElementById('evtBody'); if(tb) tb.innerHTML=evtRows();
+  const sc=document.getElementById('evtSrc'); if(sc) sc.textContent=`${EVENTS_5787.length} אירועים · מהיום והלאה מתוך הלו"ז של פז${P.updated?', עודכן '+P.updated:''}.`;
+  const cal=document.getElementById('sec-calendar'); if(cal&&cal.classList.contains('active')&&window.pcalRender) pcalRender();
+  return true;
+}
+window.pazCalLoad=async function(n){ n=n||0;
+  try{ const {dbm,rdb}=await secureDb(); const r=await dbm.get(dbm.ref(rdb,PAZ_PATH)); if(r.exists()) pazApply(JSON.parse(r.val())); }
+  catch(e){ if(n<5) setTimeout(()=>pazCalLoad(n+1),3000); }
+};
+/* למשימת הבוקר: שמירה ועדכון מיידי (רכז בלבד) */
+window.pazCalImport=async function(P){
+  if(!ME||ME.mode!=='admin') throw new Error('רק לרכז');
+  if(!P||!Array.isArray(P.events)||!P.events.length) throw new Error('אין אירועים');
+  const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,PAZ_PATH),JSON.stringify(P));
+  pazApply(P); return P.events.length;
+};
+function evtRows(){ return EVENTS_5787.map(e=>`<tr class="k-${e.k} evt-r" data-k="${e.k}"><td>${e.d}</td><td style="font-weight:600;">${e.t}</td><td>${e.r?`<span class="pill">${e.r}</span>`:'<span style="color:var(--text3)">—</span>'}</td><td>${e.duty?`<span class="pill">${e.duty}</span>`:'<span style="color:var(--text3)">—</span>'}</td></tr>`).join(''); }
 async function pcLoadCustom(){
   try{ const {dbm,rdb}=await secureDb(); const s=await dbm.get(dbm.ref(rdb,PCAL_PATH)); const v=s.exists()?s.val():{};
     PC.custom=Object.entries(v).map(([id,x])=>({...x, k:'c_'+id, id, l:x.grp?'grp':'mine', src:pcSrcOf(x)}));
@@ -6389,6 +6423,7 @@ function initApp() {
   if (window.msgMount) msgMount();
   if (window.tikMount) tikMount();
   if (window.forumMount) forumMount();
+  if (window.pazCalLoad) pazCalLoad();
   if (window.renderGrads) renderGrads('');
   if (window.homeMount) homeMount();
   navRender();
@@ -6703,7 +6738,7 @@ function buildAllSections() {
 
     <!-- ===== אירועים ===== -->
     <div class="subsec" id="cal-events">
-      <div class="info-box"><div class="icon">🗓️</div><div><b>לוח שבתות ואירועים תשפ"ז</b><br>${EVENTS_5787.length} אירועים. הצבע בצד ימין מסמן את סוג האירוע.</div></div>
+      <div class="info-box"><div class="icon">🗓️</div><div><b>לוח שבתות ואירועים תשפ"ז</b><br><span id="evtSrc">${EVENTS_5787.length} אירועים.</span> הצבע בצד ימין מסמן את סוג האירוע.</div></div>
       <div class="panel" style="margin-bottom:14px;"><div class="panel-h"><h2>🗓️ לוח שבתות ואירועים</h2>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn evt-f active-f" data-k="all" onclick="filterEvt('all',this)" style="background:#fff;color:#1d4ed8;border:2px solid #2563eb;font-weight:700;">הכל</button>
@@ -6711,7 +6746,7 @@ function buildAllSections() {
         </div>
       </div><div class="panel-b">
         <table class="evt"><thead><tr><th style="width:110px;">תאריך</th><th>האירוע</th><th style="width:170px;">אחריות</th><th style="width:150px;">תורנות שבת</th></tr></thead>
-        <tbody id="evtBody">${EVENTS_5787.map(e=>`<tr class="k-${e.k} evt-r" data-k="${e.k}"><td>${e.d}</td><td style="font-weight:600;">${e.t}</td><td>${e.r?`<span class="pill">${e.r}</span>`:'<span style="color:var(--text3)">—</span>'}</td><td>${e.duty?`<span class="pill">${e.duty}</span>`:'<span style="color:var(--text3)">—</span>'}</td></tr>`).join('')}</tbody></table>
+        <tbody id="evtBody">${evtRows()}</tbody></table>
       </div></div>
 
       <div class="panel" style="margin-bottom:14px;"><div class="panel-h"><h2>👥 שיבוץ קבוצות — שכבה בוגרת</h2></div><div class="panel-b">
