@@ -482,6 +482,7 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 .vis-doc{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
 .vis-open{display:inline-block;background:#FC5028;color:#fff!important;text-decoration:none;font-weight:700;font-size:11.5px;padding:4px 10px;border-radius:7px;white-space:nowrap}.vis-open:hover{background:#8E033C}
 .vis-ed{border:0;background:none;cursor:pointer;font-size:12px;opacity:.6;padding:2px 4px}.vis-ed:hover{opacity:1}
+.ad-src{margin-inline-start:8px;vertical-align:middle}.ad-src button{font-size:12px}
 .lb-ed{border:0;background:none;cursor:pointer;font-size:14px;padding:3px 6px;border-radius:6px;opacity:.6;flex-shrink:0}.lb-ed:hover{background:#F3C2B0;opacity:1}
 .lbe-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
 .lbe-box{background:var(--card,#fff);color:var(--text,#222);border-radius:14px;padding:18px;width:min(440px,100%);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
@@ -4297,8 +4298,10 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&(PC.pop||PC.form)&
    הרכז מעלה את "דוח נוכחות חניכים" (xlsx) בכפתור. הקובץ נקרא בדפדפן בלבד, נשמרים רק דיווחי בוגרת,
    כל יום בצומת משלו באזור המוגן (portal/bogeret/secure/att_sc/days/<תאריך>). העלאה חוזרת מעדכנת את הימים שבקובץ. */
 const ATTD_PATH='portal/bogeret/secure/att_sc';
-const ATTD_OK_REASONS=['מוצדקת','חופש/חג'];   // לא נספרות כהיעדרות מדאיגה (הכרעת יובל 23.11.2026)
-const ATTD={days:null, meta:null, period:14, group:'', slot:'', day:null, q:'', open:null};
+const ATTD_OK_REASONS=['מוצדקת','חופש/חג','בבית / חופשה','יציאה מאושרת','פעילות מחוץ לכפר'];   // לא נספרות כהיעדרות מדאיגה (הכרעת יובל 23.11.2026; השלוש האחרונות — מהבדיקה בפורטל)
+const ATTD_SRC_KEY='bogeret_att_src';
+const ATTD={days:null, meta:null, period:14, group:'', slot:'', day:null, q:'', open:null, sc:null,
+  src:(()=>{ try{ return localStorage.getItem(ATTD_SRC_KEY)==='sc'?'sc':'portal'; }catch(e){ return 'portal'; } })()};
 const adEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const adPct=(a,b)=>b?Math.round(a*100/b):null;
 const adFp=v=>v==null?'—':v+'%';
@@ -4306,12 +4309,55 @@ const adShort=s=>{ const [,m,d]=s.split('-'); return `${+d}.${+m}`; };
 const AD_DAYS=['א','ב','ג','ד','ה','ו','ש'];
 const adWd=s=>AD_DAYS[new Date(s+'T12:00:00').getDay()];
 /* שורה: [משבצת m/e, קבוצה, שם, נוכח 1/0/-1, סיבה, הערה, מדווח, בזמן 1/0/-1, שעת דיווח] */
+async function attdLoadSC(){
+  const {dbm,rdb}=await secureDb(); const s=await dbm.get(dbm.ref(rdb,ATTD_PATH)); const v=s.exists()?s.val():{};
+  return {meta:v.meta?JSON.parse(v.meta):null, days:Object.fromEntries(Object.entries(v.days||{}).map(([k,x])=>[k,JSON.parse(x)]))};
+}
+/* ── נוכחות מתוך הפורטל, בלי סמרט קמפוס (בקשת יובל 29.11.2026) ──
+   המקור: הבדיקה מהטלפון (secure/chk/<תאריך>_<m|e>) והרשימות שהמדריכים אישרו (secure/chkv/...), ואישורי היציאה (secure/lc/exits).
+   הנתונים מומרים לאותו מבנה שורה של הדשבורד, ולכן כל הגרפים, הטבלאות ומסך הבית עובדים בלי שינוי.
+   סדר העדיפות לכל חניך/ה ומשבצת: הרשימה המאושרת ← תשובת החניך/ה ← יציאה מאושרת ← "לא דווח".
+   "בזמן": הרשימה אושרה עד 09:00 (בוקר) / 21:00 (ערב). */
+const ATT_DUE={m:'09:00',e:'21:00'};
+async function attdLoadPortal(){
+  const {dbm,rdb}=await secureDb(); const R='portal/bogeret/secure';
+  const [a,v,x]=await Promise.all(['chk','chkv','lc/exits'].map(p=>dbm.get(dbm.ref(rdb,R+'/'+p)).then(s=>s.val()).catch(()=>null)));
+  const ans=a||{}, ver=v||{}; let exits=[]; try{ exits=JSON.parse(x||'[]')||[]; }catch(e){}
+  const stu=[...(typeof STUDENTS_DATA!=='undefined'?STUDENTS_DATA:[]),...(typeof ACAD_STUDENTS!=='undefined'?ACAD_STUDENTS:[])].filter(s=>s&&s.n&&s.g);
+  const key=n=>window.stuKey?stuKey(n):'';
+  const slots=[...new Set(Object.keys(ans).concat(Object.keys(ver)))].filter(c=>/^\d{4}-\d{2}-\d{2}_[me]$/.test(c)).sort();
+  const hmOf=t=>{ const d=new Date(t); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+  const exitOn=(n,d)=>exits.some(e=>e&&e.sid===n&&e.status==='approved'&&e.date&&e.date<=d&&d<=(e.rdate||e.retDate||e.date));
+  const days={};
+  slots.forEach(c=>{ const [d,sl]=c.split('_'), A=ans[c]||{}, V=ver[c]||{}, G=V._g||{};
+    stu.forEach(s=>{ const k=key(s.n), vv=V[k], aa=A[k], gv=G[s.g];
+      let row;
+      if(vv){ const at=gv&&gv.at||vv.at; const due=new Date(d+'T'+ATT_DUE[sl]+':00').getTime();
+        row=[sl,s.g,s.n,vv.h?1:0,vv.h?'':(vv.r||'אחר'),String(vv.d||'').slice(0,120),vv.by||'',at?(at<=due?1:0):-1,at?hmOf(at):''];
+      } else if(aa){ row=[sl,s.g,s.n,aa.h?1:0,aa.h?'':(aa.r||'אחר'),String(aa.d||'').slice(0,120),'',-1,'']; }
+      else if(exitOn(s.n,d)) row=[sl,s.g,s.n,0,'יציאה מאושרת','','',-1,''];
+      else row=[sl,s.g,s.n,-1,'','','',-1,''];
+      (days[d]=days[d]||[]).push(row); }); });
+  const ks=Object.keys(days).sort();
+  return {meta:ks.length?{portal:1,updated:new Date().toISOString(),from:ks[0],to:ks[ks.length-1]}:null, days};
+}
 async function attdLoad(force){
   if(ATTD.days&&!force) return;
-  try{ const {dbm,rdb}=await secureDb(); const s=await dbm.get(dbm.ref(rdb,ATTD_PATH)); const v=s.exists()?s.val():{};
-    ATTD.meta=v.meta?JSON.parse(v.meta):null;
-    ATTD.days=Object.fromEntries(Object.entries(v.days||{}).map(([k,x])=>[k,JSON.parse(x)]));
-  }catch(e){ ATTD.days={}; ATTD.err=String(e.message||e); }
+  try{ const r=ATTD.src==='sc'?await attdLoadSC():await attdLoadPortal(); ATTD.meta=r.meta; ATTD.days=r.days; ATTD.err=''; }
+  catch(e){ ATTD.days={}; ATTD.err=String(e.message||e); }
+}
+window.attdSetSrc=function(v){ ATTD.src=v; try{ localStorage.setItem(ATTD_SRC_KEY,v); }catch(e){} ATTD.days=null; ATTD.day=null; ATTD.sc=null; attdRender(); };
+/* השוואה לסמרט קמפוס בתקופת ההרצה במקביל: לכל יום שיש בשני המקורות — אחוז נוכחות בכל אחד וכמה חניכים מסומנים אחרת */
+function adCompare(){
+  const P=ATTD.days||{}, S=(ATTD.sc&&ATTD.sc.days)||{};
+  const both=Object.keys(P).filter(d=>S[d]).sort().slice(-14);
+  if(!both.length) return '<span class="ad-mut">עוד אין ימים שיש להם נתונים גם בפורטל וגם בקובץ מסמרט קמפוס. אחרי שמעלים קובץ מסמרט קמפוס של אותם ימים, ההשוואה תופיע כאן.</span>';
+  const st=r=>r[3]===1?'in':r[3]===0?'out':'';
+  return `<div class="ad-scroll"><table class="ad-tbl"><thead><tr><th>יום</th><th>משבצת</th><th>נוכחות בפורטל</th><th>נוכחות בסמרט קמפוס</th><th>מסומנים אחרת</th></tr></thead><tbody>${both.map(d=>['m','e'].map(sl=>{
+      const pr=(P[d]||[]).filter(x=>x[0]===sl), sr=(S[d]||[]).filter(x=>x[0]===sl); if(!pr.length||!sr.length) return '';
+      const pc=adCount(pr.map(x=>[d,...x])), sc=adCount(sr.map(x=>[d,...x]));
+      const sm=Object.fromEntries(sr.map(x=>[x[2],st(x)])); const diff=pr.filter(x=>st(x)&&sm[x[2]]&&sm[x[2]]!==st(x)).map(x=>x[2]);
+      return `<tr><td>יום ${adWd(d)}' ${adShort(d)}</td><td>${sl==='m'?'☀️ בוקר':'🌙 ערב'}</td><td>${adFp(adPct(pc.p,pc.rep))}</td><td>${adFp(adPct(sc.p,sc.rep))}</td><td>${diff.length?`<b class="mid">${diff.length}</b> <small>${diff.slice(0,5).map(adEsc).join(', ')}${diff.length>5?'…':''}</small>`:'<b class="ok">0</b>'}</td></tr>`; }).join('')).join('')}</tbody></table></div>`;
 }
 function adLoadXLSX(){
   if(window.XLSX) return Promise.resolve();
@@ -4418,10 +4464,12 @@ window.attdRender=async function(){
   if(!ATTD.days){ el.innerHTML='<div class="panel"><div class="panel-b ad-mut">טוען את נתוני הנוכחות…</div></div>'; await attdLoad(); }
   const admin=ME.mode==='admin', ks=adRange(), M=ATTD.meta;
   const scl=`<a class="ad-sc" href="https://mevootyam.smart-campus.co.il/student-list" target="_blank" rel="noopener">🔗 נוכחות בסמרט קמפוס</a>`;
-  const up=admin?`<label class="ad-up">📤 העלאת דוח נוכחות (אקסל מסמרט קמפוס)<input type="file" accept=".xlsx,.xls" hidden data-up></label>`:'';
+  const up=admin&&ATTD.src==='sc'?`<label class="ad-up">📤 העלאת דוח נוכחות (אקסל מסמרט קמפוס)<input type="file" accept=".xlsx,.xls" hidden data-up></label>`:'';
+  const srcSw=`<span class="ad-seg ad-src">${[['portal','📱 מהבדיקה בפורטל'],['sc','📄 מקובץ סמרט קמפוס']].map(([v,l])=>`<button class="${ATTD.src===v?'on':''}" onclick="attdSetSrc('${v}')">${l}</button>`).join('')}</span>`;
+  const isP=ATTD.src!=='sc';
   const head=`<div class="info-box" style="border-right:5px solid #FC5028"><div class="icon">📊</div><div style="flex:1">
-    <b>דשבורד נוכחות — בוגרת</b><br><span style="font-size:13px">${M?`עודכן ${new Date(M.updated).toLocaleDateString('he-IL')} ${new Date(M.updated).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})} · מהקובץ ${adEsc(M.file)} · ${Object.keys(ATTD.days).length} ימים במאגר (${adShort(Object.keys(ATTD.days).sort()[0])}–${adShort(Object.keys(ATTD.days).sort().pop())})`:'עוד לא הועלה דוח.'}</span>
-    ${admin?`<div style="font-size:12.5px;color:#7A6A66;margin-top:4px">בסמרט קמפוס: נוכחות ← ייצוא "דוח נוכחות חניכים" לאקסל, ואז מעלים אותו כאן. כל העלאה מוסיפה את הימים שבקובץ ומעדכנת ימים קיימים.</div>`:''}</div><div class="ad-btns">${scl}${up}</div></div>`;
+    <b>דשבורד נוכחות — בוגרת</b> ${srcSw}<br><span style="font-size:13px">${isP?(M?`מחושב עכשיו מהבדיקה בטלפון (08:00 / 20:00), מהרשימות שהמדריכים אישרו ומאישורי היציאה · ${Object.keys(ATTD.days).length} ימים (${adShort(M.from)}–${adShort(M.to)})`:'עוד אין נתונים מהבדיקה בטלפון. מפעילים אותה למטה ב"בדיקת נוכחות מהטלפון" (כפתור הפעלה לרכז), והמדריכים מאשרים כל יום את רשימת הקבוצה.'):M?`עודכן ${new Date(M.updated).toLocaleDateString('he-IL')} ${new Date(M.updated).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})} · מהקובץ ${adEsc(M.file)} · ${Object.keys(ATTD.days).length} ימים במאגר (${adShort(Object.keys(ATTD.days).sort()[0])}–${adShort(Object.keys(ATTD.days).sort().pop())})`:'עוד לא הועלה דוח.'}</span>
+    ${admin&&!isP?`<div style="font-size:12.5px;color:#7A6A66;margin-top:4px">בסמרט קמפוס: נוכחות ← ייצוא "דוח נוכחות חניכים" לאקסל, ואז מעלים אותו כאן. כל העלאה מוסיפה את הימים שבקובץ ומעדכנת ימים קיימים.</div>`:''}</div><div class="ad-btns">${isP?'':scl}${up}</div></div>`;
   if(!ks.length){ el.innerHTML=head+(ATTD.err?`<div class="panel"><div class="panel-b ad-mut">שגיאה בטעינה: ${adEsc(ATTD.err)}</div></div>`:''); adBind(el); return; }
   const rows=adRows(ks), c=adCount(rows), stud=adStudents(rows);
   const groups=[...new Set(Object.values(ATTD.days).flat().map(x=>x[1]))].sort();
@@ -4459,7 +4507,9 @@ window.attdRender=async function(){
   if(admin){ const R={}; rows.forEach(x=>{ if(x[4]===-1||!x[7]) return; const k=x[7]; const s=R[k]=R[k]||{n:k,f:0,o:0,l:0,days:new Set()}; s.f++; if(x[8]===1) s.o++; if(x[8]===0) s.l++; s.days.add(x[0]+x[1]); });
     staff=`<div class="panel"><div class="panel-h"><h2>🧑‍🏫 משמעת דיווח — צוות (לרכז בלבד)</h2></div><div class="panel-b ad-scroll"><table class="ad-tbl"><thead><tr><th>מדווח/ת</th><th>דיווחים (משבצות)</th><th>בזמן</th><th>באיחור</th></tr></thead><tbody>
       ${Object.values(R).sort((a,b)=>b.days.size-a.days.size).map(s=>{ const v=adPct(s.o,s.o+s.l); return `<tr><td><b>${adEsc(s.n)}</b></td><td>${s.days.size}</td><td><b class="${v<60?'bad':v<85?'mid':'ok'}">${adFp(v)}</b></td><td>${s.l}</td></tr>`; }).join('')}
-      </tbody></table><div class="ad-mut" style="font-size:12px;margin-top:6px">"בזמן / באיחור" לפי סמרט קמפוס: האם הדיווח מולא בזמן שנקבע לו.</div></div></div>`; }
+      </tbody></table><div class="ad-mut" style="font-size:12px;margin-top:6px">${ATTD.src==='sc'?'"בזמן / באיחור" לפי סמרט קמפוס: האם הדיווח מולא בזמן שנקבע לו.':'"בזמן" = רשימת הקבוצה אושרה בפורטל עד 09:00 (בוקר) או עד 21:00 (ערב).'}</div></div></div>`;
+    if(ATTD.src!=='sc'){ if(!ATTD.sc){ try{ ATTD.sc=await attdLoadSC(); }catch(e){ ATTD.sc={days:{}}; } }
+      staff+=`<div class="panel"><div class="panel-h"><h2>🔍 השוואה לסמרט קמפוס (בתקופת ההרצה במקביל)</h2></div><div class="panel-b">${adCompare()}</div></div>`; } }
   el.innerHTML=head+filt+`<div class="cards">
       ${kpi('✅',adFp(pres),'נוכחות (בלי מוצדקות)',pres<85?'bad':pres<92?'mid':'ok',`כולל מוצדקות: ${adFp(presAll)}`)}
       ${kpi('🔴',c.a,'היעדרויות מדאיגות','bad','בלי "מוצדקת" ו"חופש/חג"')}
@@ -8317,7 +8367,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="tik.js?v=13"></script>
 <script src="forum.js?v=4"></script>
 <script src="weather.js?v=1"></script>
-<script src="home.js?v=5"></script>
+<script src="home.js?v=6"></script>
 <script src="chk.js?v=1"></script>
 <script src="fam.js?v=3"></script>
 <script src="rooms.js?v=1"></script>

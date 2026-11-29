@@ -136,7 +136,7 @@ function vControl(){
   const am=typeof ATTD!=='undefined'&&ATTD.meta, lim=window.LIMUDI, sync=lcCol('sync');
   const limTs=lim&&(lim.updated||lim.at||(lim.date&&/^\d{1,2}\.\d{1,2}\.\d{4}$/.test(lim.date)?lim.date.split('.').reverse().map(x=>x.padStart(2,'0')).join('-'):null));
   const syncTs=sync&&(sync.at||sync.ts||sync.date||(Array.isArray(sync)&&sync.length&&(sync[sync.length-1].at||sync[sync.length-1].ts)));
-  const health=fresh('נוכחות (סמרט קמפוס)',am&&am.updated,am?`עודכן ${dd(String(am.updated).slice(0,10))} · נתונים עד ${dd(am.to)}`:'עוד לא הועלה דוח',goAtt('main'),3,7)
+  const health=fresh(am&&am.portal?'נוכחות (בדיקה בפורטל)':'נוכחות (סמרט קמפוס)',am&&(am.portal?new Date(am.to+'T12:00:00').getTime():am.updated),am?(am.portal?`נתונים עד ${dd(am.to)}`:`עודכן ${dd(String(am.updated).slice(0,10))} · נתונים עד ${dd(am.to)}`):'אין עדיין נתוני נוכחות',goAtt('main'),3,7)
     +fresh('מצב לימודי (סמרט סקול)',limTs,lim&&lim.date?`עודכן ${E(lim.date)}`:'אין נתונים',`show('pedagogy')`,8,14)
     +fresh('מערכות שעות (מרכז למידה)',syncTs,syncTs?`סונכרן ${dd(new Date(syncTs).toISOString().slice(0,10))}`:'עוד לא סונכרן — פעם במחצית',`show('lc')`,120,180)
     +fresh('רמזור נשירה',rz.some(o=>o.r.month===curMonth()&&o.r.cur!=='none')?Date.now():null,rz.some(o=>o.r.month===curMonth()&&o.r.cur!=='none')?`יש סימונים לחודש ${curMonth()}`:`אין עדיין סימונים לחודש ${curMonth()}`,goOv('ramzor'),20,40);
