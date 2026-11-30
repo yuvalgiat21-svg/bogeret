@@ -624,19 +624,23 @@ function rlListen(dbm,rdb){
   try{ dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/redl_st'),sn=>{ RL.st=sn.val()||{}; grpRefresh(); rlHome(); },()=>{}); }catch(e){}
 }
 function rlHome(){ clearTimeout(RL.t); RL.t=setTimeout(()=>{ if(document.querySelector('#sec-home.active,#sec-mine.active')&&window.homeRender) homeRender(); },400); }
-const rlTok=n=>String(n||'').replace(/[׳'`"״\-]/g,' ').split(/\s+/).filter(Boolean);
-/* התאמת השם בגיליון לחניך/ה בפורטל (סדר המילים שונה, ולפעמים יש שם נוסף) */
-function rlStu(n){ RL.map=RL.map||{}; if(n in RL.map) return RL.map[n];
-  const a=rlTok(n); let best=null,bs=0; students().forEach(s=>{ const b=rlTok(s.n), sc=a.filter(t=>b.includes(t)).length; if(sc>bs){ bs=sc; best=s; } });
-  return RL.map[n]=(best&&(bs>=2||(bs===1&&Math.min(a.length,rlTok(best.n).length)===1)))?best:null; }
+const rlTok=n=>String(n||'').replace(/[׳'`"״\-]/g,' ').split(/\s+/).filter(Boolean).map(t=>t.replace(/[וי]/g,''));
+/* התאמת השם בגיליון לחניך/ה בפורטל: סדר המילים שונה, ולפעמים הכתיב (יגודייב/יגודאייב, רוזיליו/רוזליו) — בלי ו/י, ועם התאמה קרובה */
+function rlStu(n,g){ RL.map=RL.map||{}; const ck=n+'|'+(g||''); if(ck in RL.map) return RL.map[ck];
+  const a=rlTok(n), near=(x,y)=>x.length>=2&&y.length>=2&&x.slice(0,2)===y.slice(0,2)&&Math.abs(x.length-y.length)<=1;
+  let best=null,bs=0; students().forEach(s=>{ const b=rlTok(s.n); let sc=a.filter(t=>b.includes(t)).length;
+    sc+=0.5*a.filter(t=>!b.includes(t)&&b.some(y=>!a.includes(y)&&near(t,y))).length;
+    if(g&&s.g&&String(g).startsWith(s.g)) sc+=0.25;
+    if(sc>bs){ bs=sc; best=s; } });
+  return RL.map[ck]=(best&&(bs>=1.5||(bs>=1&&Math.min(a.length,rlTok(best.n).length)===1)))?best:null; }
 const rlSt=x=>RL.st[x._h]||null, rlStat=x=>{ const s=rlSt(x); return s&&s.s||'new'; };
 function rlOfGroup(G){ if(!RL.items) return []; const NM=new Set(G.names.map(s=>s.n));
-  return RL.items.filter(x=>{ const s=rlStu(x.n); return s?NM.has(s.n):String(x.g||'').startsWith(G.title); }); }
+  return RL.items.filter(x=>{ const s=rlStu(x.n,x.g); return s?NM.has(s.n):String(x.g||'').startsWith(G.title); }); }
 const rlRecent=(x,days)=>x.d>=isoD(new Date(Date.now()-days*864e5));
 function rlOpenCnt(G){ return rlOfGroup(G).filter(x=>x.sev==='אדום'&&rlStat(x)!=='done'&&rlRecent(x,30)).length; }
 /* לחדר הבקרה ולמסך הבית: נורות אדומות פתוחות מ-30 הימים האחרונים */
 window.redlOpen=function(names){ if(!RL.items) return null; const NM=names?new Set(names):null;
-  return RL.items.filter(x=>x.sev==='אדום'&&rlStat(x)!=='done'&&rlRecent(x,30)).map(x=>Object.assign({stu:(rlStu(x.n)||{}).n||x.n,s:rlStat(x)},x)).filter(x=>!NM||NM.has(x.stu)); };
+  return RL.items.filter(x=>x.sev==='אדום'&&rlStat(x)!=='done'&&rlRecent(x,30)).map(x=>Object.assign({stu:(rlStu(x.n,x.g)||{}).n||x.n,s:rlStat(x)},x)).filter(x=>!NM||NM.has(x.stu)); };
 window.redlInfo=()=>({date:RL.date,n:(RL.items||[]).length});
 window.rlSet=function(hs,s){ if(!canEdit()) return; const ids=String(hs).split(',').filter(Boolean); if(!ids.length) return; let note='';
   if(s==='done'){ note=prompt(ids.length>1?`לסמן ${ids.length} נורות כמטופלות. מה נעשה? (משפט קצר, לא חובה)`:'מה נעשה? (משפט קצר, לא חובה)',''); if(note===null) return; }
@@ -655,7 +659,7 @@ function rlView(G,key){
   const all=rlOfGroup(G), inP=x=>!f.per||rlRecent(x,f.per), sevOk=x=>f.sev==='all'||(f.sev==='r'?x.sev==='אדום':x.sev!=='צהוב');
   const P=all.filter(x=>inP(x)&&sevOk(x)), cnt=k=>P.filter(x=>rlStat(x)===k).length;
   const L=P.filter(x=>f.st==='all'||(f.st==='open'?rlStat(x)!=='done':rlStat(x)===f.st));
-  const by={}; L.forEach(x=>{ const n=(rlStu(x.n)||{}).n||x.n; (by[n]=by[n]||[]).push(x); });
+  const by={}; L.forEach(x=>{ const n=(rlStu(x.n,x.g)||{}).n||x.n; (by[n]=by[n]||[]).push(x); });
   const stus=Object.keys(by).sort((a,b)=>{ const r=n=>by[n].filter(x=>x.sev==='אדום').length; return r(b)-r(a)||by[b].length-by[a].length; });
   const btn=(k,v,l)=>`<button class="${String(f[k])===v?'on':''}" onclick="rlF('${jk}','${k}','${v}')">${l}</button>`;
   const ed=canEdit(), today=todayIso();
@@ -677,7 +681,7 @@ function rlView(G,key){
     <div class="rl-flt"><span class="tk-sub2">${btn('st','open','פתוחות')}${btn('st','mine','בטיפול')}${btn('st','done','טופלו')}${btn('st','all','הכול')}</span>
       <span class="tk-sub2">${btn('sev','ro','אדום + כתום')}${btn('sev','r','רק אדום')}${btn('sev','all','כולל צהוב')}</span>
       <span class="tk-sub2">${btn('per','14','14 יום')}${btn('per','30','30 יום')}${btn('per','0','מתחילת השנה')}</span></div>
-    ${stus.length?stus.map(n=>{ const xs=by[n].sort((a,b)=>b.d.localeCompare(a.d)||RL_SO[a.sev]-RL_SO[b.sev]), r=xs.filter(x=>x.sev==='אדום').length, op=xs.filter(x=>rlStat(x)!=='done').map(x=>x._h), st=rlStu(xs[0].n);
+    ${stus.length?stus.map(n=>{ const xs=by[n].sort((a,b)=>b.d.localeCompare(a.d)||RL_SO[a.sev]-RL_SO[b.sev]), r=xs.filter(x=>x.sev==='אדום').length, op=xs.filter(x=>rlStat(x)!=='done').map(x=>x._h), st=rlStu(xs[0].n,xs[0].g);
       return `<div class="rl-stu"><div class="rl-sh">${st?`<a href="#" onclick="tikOpen('${jq(st.n)}','study');return false"><b>${E(st.n)}</b></a>`:`<b>${E(n)}</b>`}<span class="rl-sc">${E(xs[0].c||'')}</span>${r?`<span class="tk-pill" style="--c:#C0261F">${r} אדומות</span>`:''}<span class="tk-pill" style="--c:#7A6A66">${xs.length} נורות</span>
         <span style="flex:1"></span>${ed&&op.length>1?`<button class="tk-btn2 sm" onclick="rlSet('${op.join(',')}','done')">✅ כל ${op.length} טופלו</button>`:''}</div>${xs.map(it).join('')}</div>`; }).join('')
       :`<div class="tk-empty">${f.st==='open'?'אין נורות פתוחות':'אין נורות להצגה'} ${f.per?`ב-${per} האחרונים`:'מתחילת השנה'} 👍</div>`}`;
