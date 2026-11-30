@@ -219,6 +219,24 @@ function ctlStudy(S,G14){
    +`<div class="ct-foot">לפי סמרט סקול${L.date?` (עודכן ${E(L.date)})`:''}: 15%+ חיסור, יחד עם רמה אדומה/כתומה או 2+ ציונים מתחת ל-55.</div>`;
 }
 
+/* 🚨 נורות אדומות פתוחות ממרכז הלמידה (הגיליון של חני מירו, 30 יום אחרונים) — בקשת יובל 30.11.2026 */
+function ctlRed(){
+  const L=typeof window.redlOpen==='function'?window.redlOpen():null;
+  if(L===null) return '<div class="hm-empty">עדיין לא נטענו נורות אדומות ממרכז הלמידה.</div>';
+  if(!L.length) return '<div class="hm-empty">אין נורות אדומות פתוחות ב-30 הימים האחרונים 👍</div>';
+  const by={}; L.forEach(x=>(by[x.stu]=by[x.stu]||[]).push(x));
+  const free=x=>x.s==='new', gs={};
+  const rows=Object.entries(by).map(([n,xs])=>({n,xs,f:xs.filter(free).length,s:(typeof STUDENTS_DATA!=='undefined'?STUDENTS_DATA:[]).find(s=>s.n===n)})).sort((a,b)=>b.f-a.f||b.xs.length-a.xs.length);
+  rows.forEach(r=>{ const g=r.s&&r.s.g||'אחר'; gs[g]=gs[g]||{a:0,f:0}; gs[g].a+=r.xs.length; gs[g].f+=r.f; });
+  const nf=L.filter(free).length;
+  return `<div class="ct-redsum">${Object.entries(gs).map(([g,o])=>`<span><b>${E(g)}</b> ${o.a}${o.f?` <em>(${o.f} בלי מטפל)</em>`:''}</span>`).join('')}</div>`
+   +rows.slice(0,10).map(({n,xs,f,s})=>{ const c=f?'#C0261F':'#b45309', last=xs.slice().sort((a,b)=>b.d.localeCompare(a.d))[0];
+    return `<button class="ct-at" onclick="${openTik(n)}">${s&&typeof avatar==='function'?avatar(s,34,c):''}<div class="ct-ab"><b>${E(n)}</b> <span class="ct-pill" style="--c:${c}">${xs.length} אדומות</span>${f?` <span class="ct-pill" style="--c:#7A6A66">${f} בלי מטפל</span>`:''}
+      <small>אחרונה: ${E(last.t)} · ${E(dd(last.d))}</small></div></button>`; }).join('')
+   +(rows.length>10?`<div class="hm-empty">ועוד ${rows.length-10} חניכים</div>`:'')
+   +`<div class="ct-foot">${nf} נורות אדומות עוד לא נלקחו לטיפול. מסמנים מי מטפל בניהול קבוצה ← בית ספר ← נורות אדומות.${window.redlInfo&&redlInfo().date?` · עודכן ${E(redlInfo().date)}`:''}</div>`;
+}
+
 /* ═══════════ 🎛️ חדר בקרה ═══════════ */
 function vControl(){
   const S=allStu(), abs=absences(7), T=msgTasks(), P=msgPosts(), staff=USERS.filter(u=>u.id!==me().id), G14=attGrid(14);
@@ -302,6 +320,7 @@ function vControl(){
     ${card('📉 נוכחות לא סדירה <small>(14 יום אחרונים)</small>',ctlAttend(S,G14),`<button class="hm-lnk" onclick="${goAtt('main')}">לנוכחות ←</button>`)}
     ${card('📚 מחסירים הרבה ומצב לימודי מדאיג',ctlStudy(S,G14),`<button class="hm-lnk" onclick="show('pedagogy')">למעקב הלימודי ←</button>`)}
    </div>
+   ${card('🚨 נורות אדומות ממרכז הלמידה <small>(30 יום, פתוחות)</small>',ctlRed()).replace('hm-card','hm-card ct-wide')}
    <div class="hm-grid">
     ${card(`⚡ לפעולה שלי <small>(${act.filter(x=>!/hm-ok/.test(x)).length})</small>`,act.join(''))}
     ${card('📅 היום ומחר',evList(todayEv),`<button class="hm-lnk" onclick="show('calendar')">ליומן ←</button>`)}
@@ -399,7 +418,7 @@ const css=document.createElement('style'); css.textContent=`
 .hm-ev{border-right:3px solid var(--c);padding:3px 9px;margin-bottom:4px;display:flex;flex-direction:column}.hm-ev b{font-size:13.5px;font-weight:700}.hm-ev small{color:#7A6A66;font-size:12px}
 .hm-tag{font-size:11.5px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff);border:1px solid color-mix(in srgb,var(--c) 30%,#fff);border-radius:999px;padding:0 7px;white-space:nowrap}
 .hm-empty{color:#8496ab;padding:10px;font-size:13.5px}
-.ct-wide{margin-bottom:12px}.ct-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}@media (max-width:860px){.ct-two{grid-template-columns:minmax(0,1fr)}}
+.ct-wide{margin-bottom:12px}.ct-redsum{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:0 0 8px}.ct-redsum em{color:#C0261F;font-style:normal;font-weight:700}.ct-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}@media (max-width:860px){.ct-two{grid-template-columns:minmax(0,1fr)}}
 .ct-risk{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
 .ct-rc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;text-align:right;font-family:inherit;background:color-mix(in srgb,var(--c) 6%,#fff);border:2px solid var(--c);border-radius:14px;padding:10px;cursor:pointer}
 .ct-rc:hover{box-shadow:0 4px 14px rgba(142,3,60,.15)}
