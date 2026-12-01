@@ -816,6 +816,19 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 .cmp-card{background:#fff;border:1px solid #F3C2B0;border-right:5px solid var(--g);border-radius:14px;padding:10px 12px;cursor:pointer;} .cmp-card:hover{box-shadow:0 4px 14px rgba(142,3,60,.12);}
 .cmp-top{display:flex;gap:10px;align-items:center;} .cmp-top b{display:block;font:800 14.5px Heebo,sans-serif;} .cmp-top small{color:#7A6A66;font-size:12px;}
 .cmp-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;} .cmp-tags span{font-size:12px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 11%,#fff);border-radius:999px;padding:2px 9px;} .cmp-tags em{font-size:12px;color:#94a3b8;}
+/* לוח החוגים של פז (תוכנית מלווה ← חוגי פנאי) */
+.hp-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;}
+.hp-day{background:#FFF1EB;border:1px solid #F3C2B0;border-radius:14px;padding:10px;min-width:0;}
+.hp-day>h3{margin:0 0 8px;font:800 15px Heebo,sans-serif;color:#8E033C;}
+.hp-club{background:#fff;border:1px solid #F3C2B0;border-right:4px solid #FC5028;border-radius:10px;padding:8px 10px;margin-bottom:8px;}
+.hp-club.off{border-right-color:#94a3b8;opacity:.75;}
+.hp-top{display:flex;justify-content:space-between;gap:6px;align-items:baseline;flex-wrap:wrap;} .hp-top b{font:800 14px Heebo,sans-serif;} .hp-top small{color:#7A6A66;font-weight:700;white-space:nowrap;}
+.hp-note{font-size:12px;color:#7A6A66;margin-top:3px;}
+.hp-st{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}
+.hp-st button,.hp-st span{font:700 12px Assistant,sans-serif;border-radius:999px;padding:2px 9px;border:1px solid color-mix(in srgb,var(--c) 40%,#fff);background:color-mix(in srgb,var(--c) 10%,#fff);color:var(--c);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hp-st span{cursor:default;border-style:dashed;}
+.hp-st i{font-style:normal;font-weight:400;opacity:.8;}
+.hp-tiles{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;} .hp-tiles .card{flex:1;min-width:120px;}
 .cmp-mech{font-size:12px;color:#5b4d49;margin-top:6px;background:#FFF1EB;border-radius:8px;padding:4px 8px;}
 .soc-prog{background:#FFF1EB;border:1px solid #F3C2B0;border-radius:12px;padding:10px 14px;margin-bottom:4px;font-size:14px;} .soc-prog b{font:800 22px Heebo,sans-serif;color:#8E033C;}
 .soc-bar{height:10px;background:#fff;border-radius:6px;overflow:hidden;margin-top:6px;} .soc-bar i{display:block;height:100%;background:linear-gradient(90deg,#FC5028,#8E033C);}
@@ -4713,11 +4726,11 @@ const CMP={q:'',f:''};
 window.cmpRender=function(){
   const el=document.getElementById('cmpBody'); if(!el) return;
   const E=lbEsc, all=STUDENTS_DATA.map((s,i)=>({s,i})).concat((typeof ACAD_STUDENTS!=='undefined'?ACAD_STUDENTS:[]).map((s,k)=>({s,i:STUDENTS_DATA.length+k})));
-  const rows=all.map(({s,i})=>{ const h=cmpHug(s.n); return {s,i,h,b:cmpBodiesOf(s.n),mech:h?String(h.mechina||'').trim():''}; });
-  const F={'':()=>true, none:r=>!r.b.length&&!r.mech&&!(r.h&&(r.h.p1||r.h.p2)), hug:r=>r.h&&(r.h.p1||r.h.p2)};
+  const rows=all.map(({s,i})=>{ const h=cmpHug(s.n); return {s,i,h,b:cmpBodiesOf(s.n),mech:h?String(h.mechina||'').trim():'',pz:hpOf(s.n)}; });
+  const F={'':()=>true, none:r=>!r.b.length&&!r.mech&&!(r.h&&(r.h.p1||r.h.p2))&&!r.pz.length, hug:r=>(r.h&&(r.h.p1||r.h.p2))||r.pz.length>0};
   BODIES.forEach(b=>F['b:'+b.k]=r=>r.b.includes(b));
   const q=CMP.q.trim();
-  const list=rows.filter(r=>(F[CMP.f]||F[''])(r)&&(!q||[r.s.n,r.s.g,r.mech,r.h&&r.h.p1,r.h&&r.h.p2].some(v=>String(v||'').includes(q))));
+  const list=rows.filter(r=>(F[CMP.f]||F[''])(r)&&(!q||[r.s.n,r.s.g,r.mech,r.h&&r.h.p1,r.h&&r.h.p2].concat(r.pz.map(x=>x.name)).some(v=>String(v||'').includes(q))));
   const chip=(k,l,c)=>`<button class="cmp-chip${CMP.f===k?' on':''}" data-f="${k}" style="--c:${c}">${l} <b>${rows.filter(F[k]).length}</b></button>`;
   el.innerHTML=`<div class="cmp-bar"><input class="cmp-q" placeholder="🔍 חיפוש חניך/ה, קבוצה, חוג או מעורבות" value="${E(CMP.q)}"><small style="color:var(--text3)">${list.length} מתוך ${rows.length}</small></div>
     <div class="cmp-chips">${chip('','👥 כולם','#8E033C')}${BODIES.map(b=>chip('b:'+b.k,b.icon+' '+b.label,b.clr)).join('')}${chip('hug','🎨 בחוג פנאי','#0e7490')}${chip('none','❔ בלי שיבוץ','#94a3b8')}</div>
@@ -4725,11 +4738,58 @@ window.cmpRender=function(){
       return `<div class="cmp-card" style="--g:${gc}" onclick="showStudentDetails(${r.i})">
         <div class="cmp-top">${avatar(r.s,46,gc)}<div><b>${E(r.s.n)}</b><small>${E(r.s.g||'')}${r.s.l?' · '+E(r.s.l):''}</small></div></div>
         <div class="cmp-tags">${r.b.map(b=>`<span style="--c:${b.clr}">${b.icon} ${E(b.label)}</span>`).join('')}
-          ${r.h&&r.h.p1?`<span style="--c:#0e7490">🎨 ${E(r.h.p1)}</span>`:''}${r.h&&r.h.p2?`<span style="--c:#0e7490">🎨 ${E(r.h.p2)}</span>`:''}
-          ${!r.b.length&&!(r.h&&(r.h.p1||r.h.p2))?'<em>אין שיבוץ</em>':''}</div>
+          ${r.pz.length?r.pz.map(x=>`<span style="--c:#FC5028" title="מהלוח של פז">🎨 ${E(x.name)} · ${E(x.day)}</span>`).join(''):`${r.h&&r.h.p1?`<span style="--c:#0e7490">🎨 ${E(r.h.p1)}</span>`:''}${r.h&&r.h.p2?`<span style="--c:#0e7490">🎨 ${E(r.h.p2)}</span>`:''}`}
+          ${!r.b.length&&!(r.h&&(r.h.p1||r.h.p2))&&!r.pz.length?'<em>אין שיבוץ</em>':''}</div>
         ${r.mech?`<div class="cmp-mech">🤝 מעורבות חברתית: ${E(r.mech.split('\n')[0])}</div>`:''}</div>`; }).join('')||'<div style="color:var(--text3)">לא נמצאו חניכים</div>'}</div>`;
   el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ CMP.f=CMP.f===b.dataset.f?'':b.dataset.f; cmpRender(); });
   const qi=el.querySelector('.cmp-q'); qi.oninput=()=>{ CMP.q=qi.value; const p=qi.selectionStart; cmpRender(); const n=el.querySelector('.cmp-q'); n.focus(); n.setSelectionRange(p,p); };
+};
+/* ── לוח החוגים של פז (בקשת יובל 1.12.2026) ──
+   השרת בגיטהאב (tools/push/hugim.mjs) קורא כל כמה דקות את הלשונית "שכבה בוגרת" בגיליון של פז "לוח חוגים לפי שכבות"
+   ושומר ב-secure/hugim_paz = JSON {at,src,items:[{day,name,time,notes,st:[{f,l,g,note}]}]}. כאן רק קוראים ומציגים. */
+const HP={items:null,at:'',day:'',q:''};
+const HP_DAYS=['ראשון','שני','שלישי','רביעי','חמישי'];
+const hpOff=h=>(h.notes||[]).some(n=>/לא מתקיים|בוטל/.test(n));
+function hpWho(e){ return cmpResolve(`${e.f} ${e.l||''}`.trim()); }
+/* לכל חניך/ה: החוגים שלו/ה בלוח של פז */
+function hpOf(name){ return (HP.items||[]).filter(h=>(h.st||[]).some(e=>hpWho(e)===name)); }
+window.hpOf=hpOf;
+window.hpLoad=async function(n){ n=n||0;
+  try{ const {dbm,rdb}=await secureDb();
+    dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/hugim_paz'),snap=>{ const v=snap.val(); if(!v) return;
+      try{ const P=JSON.parse(v); HP.items=P.items||[]; HP.at=P.at||''; }catch(e){ return; }
+      hpRender(); if(window.cmpRender) cmpRender(); });
+  }catch(e){ if(n<5) setTimeout(()=>hpLoad(n+1),3000); }
+};
+window.hpRender=function(){
+  const el=document.getElementById('hpBody'); if(!el) return;
+  if(!HP.items){ el.innerHTML='<div style="color:var(--text3)">הלוח עוד לא נטען. הוא מגיע מהגיליון של פז כמה דקות אחרי שהגיליון שותף עם השרת של הפורטל.</div>'; return; }
+  const E=lbEsc, all=STUDENTS_DATA.concat(typeof ACAD_STUDENTS!=='undefined'?ACAD_STUDENTS:[]);
+  const idx=n=>all.findIndex(s=>s.n===n);
+  const inHug=new Set(); HP.items.forEach(h=>(h.st||[]).forEach(e=>{ const n=hpWho(e); if(n) inHug.add(n); }));
+  const q=HP.q.trim();
+  const match=h=>!q||[h.name,h.time].concat(h.notes||[]).concat((h.st||[]).map(e=>`${e.f} ${e.l} ${hpWho(e)||''}`)).some(v=>String(v||'').includes(q));
+  const days=[...new Set(HP_DAYS.concat(HP.items.map(h=>h.day)))].filter(d=>HP.items.some(h=>h.day===d));
+  const chip=(k,l)=>`<button class="cmp-chip${HP.day===k?' on':''}" data-d="${E(k)}" style="--c:#FC5028">${l} <b>${k?HP.items.filter(h=>h.day===k).length:HP.items.length}</b></button>`;
+  const club=h=>{ const seen=new Set();
+    const st=(h.st||[]).map(e=>{ const n=hpWho(e), key=n||`${e.f} ${e.l}`; if(seen.has(key)) return ''; seen.add(key);
+      const s=n?all[idx(n)]:null, c=s?(GRP_CLR[s.g]||'#8E033C'):'#94a3b8', note=e.note?` <i>· ${E(e.note)}</i>`:'';
+      return n?`<button style="--c:${c}" onclick="showStudentDetails(${idx(n)})" title="${E(s.g||'')}">${E(n)}${note}</button>`
+              :`<span style="--c:${c}" title="לא נמצא/ה ברשימת החניכים בפורטל">${E(`${e.f} ${e.l||''}`.trim())}${e.g?` <i>(${E(e.g)})</i>`:''}${note}</span>`; }).join('');
+    return `<div class="hp-club${hpOff(h)?' off':''}"><div class="hp-top"><b>🎨 ${E(h.name)}</b>${h.time?`<small>🕒 ${E(h.time)}</small>`:''}</div>
+      ${(h.notes||[]).map(x=>`<div class="hp-note">📝 ${E(x)}</div>`).join('')}
+      <div class="hp-st">${st||'<em style="font-size:12px;color:#94a3b8">עוד אין חניכים רשומים</em>'}</div></div>`; };
+  const shown=days.filter(d=>!HP.day||d===HP.day).map(d=>[d,HP.items.filter(h=>h.day===d&&match(h))]).filter(([,L])=>L.length);
+  const at=HP.at?new Date(HP.at).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  el.innerHTML=`<div class="hp-tiles">
+      <div class="card" style="border-right:6px solid #FC5028"><div class="val" style="color:#FC5028">${HP.items.length}</div><div class="lbl">חוגים בלוח</div></div>
+      <div class="card" style="border-right:6px solid #8E033C"><div class="val" style="color:#8E033C">${inHug.size}<span style="font-size:15px;color:var(--text3)">/${STUDENTS_DATA.length}</span></div><div class="lbl">חניכים רשומים לחוג</div></div></div>
+    <div class="cmp-bar"><input class="cmp-q hp-q" placeholder="🔍 חיפוש חוג או חניך/ה" value="${E(HP.q)}"></div>
+    <div class="cmp-chips">${chip('','📅 כל הימים')}${days.map(d=>chip(d,d)).join('')}</div>
+    <div class="hp-days">${shown.map(([d,L])=>`<div class="hp-day"><h3>יום ${E(d)}</h3>${L.map(club).join('')}</div>`).join('')||'<div style="color:var(--text3)">לא נמצאו חוגים</div>'}</div>
+    <div style="font-size:12px;color:var(--text3);margin-top:8px">מקור: הגיליון של פז "לוח חוגים לפי שכבות" (לשונית שכבה בוגרת). מתעדכן לבד כמה דקות אחרי כל שינוי בגיליון${at?` · עודכן לאחרונה ${at}`:''}. שינויים — בגיליון של פז.</div>`;
+  el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ HP.day=HP.day===b.dataset.d?'':b.dataset.d; hpRender(); });
+  const qi=el.querySelector('.hp-q'); qi.oninput=()=>{ HP.q=qi.value; const p=qi.selectionStart; hpRender(); const n=el.querySelector('.hp-q'); n.focus(); n.setSelectionRange(p,p); };
 };
 /* מעקב לימודי ← מעורבות חברתית (חניכי יב — מעמודת "מעורבות חברתית" + שיבוץ בגופים) */
 const SOC={q:'',f:''};
@@ -6035,12 +6095,13 @@ function reorganize(){
   const cpSt=mkSub('cp-student',true);
   cpSt.innerHTML=info('👤','תוכנית מלווה — לפי חניך','לכל חניך/ה: הגופים שהוא/היא חבר/ה בהם, חוגי הפנאי והמעורבות החברתית. לחיצה על תגית מסננת, לחיצה על כרטיס פותחת את פרטי החניך/ה.')+'<div id="cmpBody"></div>';
   const cpHug=mkSub('cp-hugim');
-  cpHug.innerHTML=info('🎨','חוגי פנאי','חוגי הפנאי של חניכי השכבה, הקבוצה ושתי בחירות הפנאי של כל חניך.');
+  cpHug.innerHTML=info('🎨','חוגי פנאי','לוח החוגים השבועי של השכבה — מחובר לגיליון של פז ומתעדכן לבד. לחיצה על שם פותחת את פרטי החניך/ה.')
+    +`<div class="panel"><div class="panel-h"><h2>🗓️ לוח החוגים של פז</h2></div><div class="panel-b" id="hpBody"></div></div>`;
   while(old.pedagogy.firstChild) cpHug.appendChild(old.pedagogy.firstChild);
   cp.appendChild(cpSt); cp.appendChild(cpHug);
   BODIES.forEach(b=>{ const d=mkSub('cp-bd-'+b.k); d.innerHTML=viewBody(b); cp.appendChild(d); });
   main.appendChild(cp);
-  setTimeout(()=>{ try{ cmpRender(); }catch(e){ console.warn('cmp',e); } },0);
+  setTimeout(()=>{ try{ cmpRender(); hpRender(); }catch(e){ console.warn('cmp',e); } },0);
   const ep=mkSec('eduplan');
   const epPlan=mkSub('ep-plan',true), epTopics=mkSec('edutopics');
   epTopics.innerHTML=info('📚','מאגר חינוך','חומרים מוכנים מהדרייב לפי נושא: חגים ומועדים, אישים, מיניות בריאה, מורשת קרב, השכלה פיננסית ועוד. בוחרים נושא, מחפשים ופותחים.')
@@ -6489,6 +6550,7 @@ function initApp() {
   if (window.tikMount) tikMount();
   if (window.forumMount) forumMount();
   if (window.pazCalLoad) pazCalLoad();
+  if (window.hpLoad) hpLoad();
   if (window.renderGrads) renderGrads('');
   if (window.homeMount) homeMount();
   navRender();
@@ -8368,7 +8430,7 @@ window.syncRamzorFromSheet = async function() {
 };
 </script>
 <script src="msg.js?v=7"></script>
-<script src="tik.js?v=15"></script>
+<script src="tik.js?v=16"></script>
 <script src="forum.js?v=4"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=8"></script>
