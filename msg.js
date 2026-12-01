@@ -63,7 +63,7 @@ async function msgStart(){
   if(M.started||!me()) return; M.started=true;
   try{ const {dbm,rdb}=await db();
     UNSUB=dbm.onValue(dbm.ref(rdb,MSG_PATH),snap=>{ const v=snap.val()||{}; const prev=M.ok; M.tasks=v.tasks||{}; M.posts=v.posts||{}; M.phones=v.phones||{}; M.smsg=v.smsg||{}; M.logs=v.logs||{}; M.ok=true; M.err=''; RETRY=0;
-      if(prev) notifyNew(); else markKnown(); badge(); if(active()) softRender(); },
+      if(prev) notifyNew(); else markKnown(); badge(); if(active()) softRender(); grpContactFill(); },
       e=>{ console.warn('msg listen',e); DB=null; UNSUB=null; M.started=false;
         /* ההאזנה נותקה (בדרך כלל בגלל ניתוק רגעי של הכניסה) — מתחברים מחדש לבד */
         if(++RETRY<=6) setTimeout(msgStart,2000*RETRY); else { M.err='החיבור לנתוני קשר ומעקב נותק. רעננו את הדף.'; if(active()) msgRender(); } });
@@ -278,7 +278,8 @@ window.msgRender=function(){
   const body=M.view==='tasks'?vTasks():M.view==='students'?vStudents():M.view==='posts'?vPosts():M.view==='stu'&&canTask()?vStu():M.view==='track'&&isAdmin()?vTrack():vMine();
   const t=M.open&&M.tasks[M.open]?Object.assign({id:M.open},M.tasks[M.open]):null;
   el.innerHTML=`<div class="m-tabs">${tabs.map(([k,l,n])=>`<button class="${M.view===k?'on':''}" onclick="msgView('${k}')">${l}${n?` <span class="m-n">${n}</span>`:''}</button>`).join('')}<span style="flex:1"></span><button class="m-btn2 sm" onclick="msgMyPhone()" title="כדי שאפשר יהיה לשלוח לך הודעות מהפורטל בוואטסאפ">📱 ${M.phones[me().id]?'המספר שלי לוואטסאפ':'הוספת המספר שלי לוואטסאפ'}</button>${nb}</div>
-    ${body}${M.form?taskForm():M.lf?logForm():t?taskModal(t):M.wa?waModal():M.stu?stuModal():''}`;
+    ${body}${!active()?'':M.form?taskForm():M.lf?logForm():t?taskModal(t):M.wa?waModal():M.stu?stuModal():''}`;
+  floatFill(); grpContactFill();
   if(t&&mineT(t)&&!(t.seen||{})[me().id]) patch('tasks/'+t.id+'/seen',{[me().id]:Date.now()});
 };
 
@@ -403,6 +404,47 @@ window.msgCk=function(tid,k,v){ patch('tasks/'+tid+'/ck/'+k,{ok:!!v,by:me().id})
 window.msgCkDel=function(tid,k){ del('tasks/'+tid+'/ck/'+k); };
 window.msgCkAdd=function(tid){ const i=document.getElementById('ck-'+tid); const x=(i&&i.value||'').trim(); if(!x) return; put('tasks/'+tid+'/ck/'+uid(),{x,ok:false}); i.value=''; };
 
+
+/* ═══════ קשר עם חניכים בתוך ניהול קבוצה (בקשת יובל 1.12.2026) ═══════
+   בכל קבוצה: <div data-msggrp="שלדג|yb|academy">. אותם נתונים כמו קשר ומעקב ← חניכים (msg/logs),
+   והטפסים נפתחים בחלון צף (#msgFloat) בלי לעבור ללשונית קשר ומעקב. */
+const GK_MAP={yb:'קהילת יב',academy:'אקדמיה'};
+const GC={};
+const inGrp=()=>{ const s=document.getElementById('sec-groups'); return !!(s&&s.classList.contains('active')); };
+function grpContactHtml(key){
+  const g=GK_MAP[key]||key, st=GC[key]=GC[key]||{w:'all'};
+  if(!M.ok) return `<div class="m-empty">${M.err?E(M.err):'טוען…'}</div>`;
+  const cm=contactMap(), al=openAlerts(), wk=Date.now()-7*864e5;
+  const all=students().filter(s=>s.g===g).map(s=>{ const c=cm[s.n], d=c?daysAgo(c.t):null; return {s,c,d,rot:d==null||d>=ROT,al:al.filter(a=>a.stu===s.n)}; });
+  let A=st.w==='rot'?all.filter(r=>r.rot):st.w==='alert'?all.filter(r=>r.al.length):all;
+  A=A.slice().sort((a,b)=>(b.al.length-a.al.length)||((b.d==null?1e4:b.d)-(a.d==null?1e4:a.d))||a.s.n.localeCompare(b.s.n,'he'));
+  const names=new Set(all.map(r=>r.s.n)), nWeek=list(M.logs).filter(l=>l.k!=='note'&&l.at>wk&&names.has(l.stu)).length;
+  const k=jq(key);
+  const tile=(n,l,c,w)=>`<div class="m-tile m-click" style="--c:${c}" onclick="msgGrpF('${k}','${w}')"><b>${n}</b><small>${l}</small></div>`;
+  return `<div class="m-tiles">${tile(all.filter(r=>r.rot).length,`בלי קשר מעל ${ROT} יום`,'#c2410c','rot')}${tile(all.filter(r=>r.al.length).length,'עם התרעת דאגה פתוחה','#b91c1c','alert')}${tile(nWeek,'מגעים שתועדו השבוע','#047857','all')}</div>
+    <div class="m-bar" style="margin-top:12px">${[['all','כולם'],['rot',`🕰️ בלי קשר ${ROT}+ יום`],['alert','⚠️ עם התרעה']].map(([w,l])=>`<button class="m-f${st.w===w?' on':''}" onclick="msgGrpF('${k}','${w}')">${l}</button>`).join('')}
+      ${canTask()?`<button class="m-btn" onclick="msgLog()">➕ תיעוד מגע</button>`:''}</div>
+    <div class="m-tblw"><table class="m-tbl"><thead><tr><th>חניך/ה</th><th>מגע אחרון</th><th></th></tr></thead><tbody>
+    ${A.map(r=>`<tr class="${r.al.length?'m-ral':r.rot?'m-rrot':''}"><td><a href="#" onclick="msgOpenStu('${jq(r.s.n)}');return false"><b>${E(r.s.n)}</b></a>${r.al.length?' <span class="m-urg">⚠️ התרעה</span>':''}</td>
+      <td>${r.c?`${KINDS[r.c.l.k]?KINDS[r.c.l.k].i:''} ${agoTxt(r.d)} <small>· ${E(uName(r.c.l.by))}</small>`:'<span class="m-sub">עוד לא תועד קשר</span>'}</td>
+      <td>${canTask()?`<button class="m-btn2 sm" onclick="msgLog('${jq(r.s.n)}')">➕ תיעוד</button>`:''}</td></tr>`).join('')||`<tr><td colspan="3" class="m-empty">${st.w==='rot'?'כל החניכים בקשר שוטף 👏':'אין חניכים להצגה'}</td></tr>`}
+    </tbody></table></div>
+    <div class="m-sub" style="margin-top:8px">שיחה עם החניך/ה, שיחה עם ההורים, פגישה, ביקור או הודעה — כל מגע נרשם כאן ומופיע גם בתיק החניך/ה. מי שלא תועד איתו/ה קשר ${ROT} יום מסומן/ת בכתום.</div>`;
+}
+window.msgGrpF=function(key,w){ (GC[key]=GC[key]||{}).w=w; grpContactFill(); };
+function grpContactFill(){
+  const els=document.querySelectorAll('[data-msggrp]'); if(!els.length||!me()) return;
+  if(!M.ok) msgStart();
+  els.forEach(el=>{ try{ el.innerHTML=grpContactHtml(el.dataset.msggrp); }catch(e){ console.warn('grp contact',e); } });
+}
+window.grpContactFill=grpContactFill;
+/* טפסים מתוך ניהול קבוצה — חלון צף */
+function floatFill(){
+  let fl=document.getElementById('msgFloat');
+  if(!fl){ fl=document.createElement('div'); fl.id='msgFloat'; document.body.appendChild(fl); }
+  fl.innerHTML=active()?'':(M.lf?logForm():M.stu?stuModal():'');
+}
+
 /* ---- חניכים: קשר אחרון, התרעות ---- */
 const myStudents=()=>{ const gs=stuGroups(); return students().filter(s=>gs.includes(s.g)); };
 const logTs=l=>l.on?new Date(l.on+'T12:00:00').getTime():l.at;
@@ -434,9 +476,9 @@ function vStudents(){
 }
 window.msgSF=function(k,v){ M.sF[k]=v; msgRender(); };
 window.msgOpenStu=function(name){ const sm=document.getElementById('student-modal'); if(sm) sm.style.display='none';
-  M.open=null; M.form=null; M.lf=null; M.wa=null; M.stu=name; if(!active()) show('msg'); else msgRender(); };
+  M.open=null; M.form=null; M.lf=null; M.wa=null; M.stu=name; if(!active()&&!inGrp()) show('msg'); else msgRender(); };
 window.msgLog=function(name){ if(!canTask()) return; const sm=document.getElementById('student-modal'); if(sm) sm.style.display='none';
-  M.lf={stu:name||M.stu||'',k:'stu',on:todayIso(),x:'',nx:'',nd:'',nw:me().id}; if(!active()) show('msg'); else msgRender(); };
+  M.lf={stu:name||M.stu||'',k:'stu',on:todayIso(),x:'',nx:'',nd:'',nw:me().id}; if(!active()&&!inGrp()) show('msg'); else msgRender(); };
 window.msgLogK=function(k){ logRead(); M.lf.k=k; msgRender(); };
 function logRead(){ const g=k=>document.getElementById('lf-'+k), f=M.lf; ['stu','on','x','nx','nd','nw'].forEach(k=>{ if(g(k)) f[k]=g(k).value; }); return f; }
 window.msgSaveLog=function(){

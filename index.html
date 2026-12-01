@@ -357,6 +357,23 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 /* כשאין מספיק גובה (מסך נמוך / הרבה פריטים): קודם מצמצמים — בלי שורות התיאור ועם ריווח קטן; ואם עדיין לא נכנס — גלילה בתוך הסרגל */
 #lnkSide.tight .lnk-a{padding:4px 8px}#lnkSide.tight .lnk-a small{display:none}#lnkSide.tight .lnk-h{margin-bottom:4px}#lnkSide.tight .lnk-a .i{font-size:17px}
 #lnkSide.on{display:flex;flex-direction:column}
+.sf-miss{font-size:10.5px;color:#b45309;margin-top:2px;white-space:normal;line-height:1.3}
+.sf-cnt{font:600 12.5px Assistant,sans-serif;color:#b45309;background:#fff7ed;border:1px solid #fed7aa;border-radius:999px;padding:3px 10px;margin-inline-start:auto}
+.sf-ed{flex:0 0 auto;border:1px solid #F3C2B0;background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:14px;align-self:center}
+.sf-ed.need{background:#FFF1EB;border-color:#FC5028}
+.sf-ed.sf-ed-in{width:auto;height:auto;padding:4px 10px;font:700 12.5px Heebo,sans-serif;color:#8E033C}
+.sf-bg{position:fixed;inset:0;background:rgba(15,30,46,.45);z-index:9500;display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
+.sf-dlg{background:#fff;border-radius:16px;padding:16px 18px;width:min(560px,100%);box-shadow:0 20px 60px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:12px}
+.sf-h{display:flex;justify-content:space-between;align-items:center;gap:10px}.sf-h b{font:800 18px Heebo,sans-serif;color:#8E033C}
+.sf-x{border:0;background:none;font-size:18px;cursor:pointer;color:#7A6A66}
+.sf-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sf-g label{display:flex;flex-direction:column;gap:4px;font:700 13px Heebo,sans-serif;color:#7A6A66;min-width:0}
+.sf-g input{border:1px solid #F3C2B0;border-radius:8px;padding:8px 10px;font:500 15px Assistant,sans-serif;width:100%;min-width:0}
+.sf-g input[dir=ltr]{text-align:right}
+.sf-note{font-size:12.5px;color:#7A6A66}
+.sf-f{display:flex;gap:8px}.sf-save{background:#FC5028;color:#fff;border:0;border-radius:10px;padding:9px 20px;font:800 14px Heebo,sans-serif;cursor:pointer}
+.sf-cancel{background:#fff;color:#8E033C;border:1px solid #F3C2B0;border-radius:10px;padding:9px 16px;font:700 14px Heebo,sans-serif;cursor:pointer}
+@media (max-width:520px){ .sf-g{grid-template-columns:1fr} .sf-bg{padding:12px 8px} }
 .nv-lock{align-self:center;font:600 13px Assistant,sans-serif;color:#7A6A66;background:#FFF1EB;border:1px solid #F3C2B0;border-radius:999px;padding:5px 12px;margin-inline-start:8px;white-space:normal}
 #lnkSide .lnk-a{padding:6px 8px}
 #lnkSide .lnk-a small{white-space:normal;overflow-wrap:anywhere}
@@ -1525,6 +1542,7 @@ async function loadSecure(){
     window.LIMUDI = ls.exists() ? JSON.parse(ls.val()) : null;
   }catch(e){ window.LIMUDI=null; }
   await clsFix(dbm,rdb);
+  await stuFixLoad(dbm,rdb);
   SECURE_LOADED=true;
   loadPhotos();   /* תמונות החניכים — נטענות ברקע, לא מעכבות את הכניסה */
 }
@@ -1864,10 +1882,51 @@ window.photosUpload=async function(obj){
   return Object.keys(obj).length;
 };
 
+
+/* ═══ השלמת פרטי חניכים ע"י הצוות (בקשת יובל 1.12.2026) ═══
+   ניהול קבוצה ← חניכי הקבוצה ← ✏️. נשמר ב-secure/stu_fix/<שם> = {ph,fa,fp,mo,mp,bd,addr,city,by,at}
+   ומוחל על רשימת החניכים בכל טעינה, כך שהוא נשמר גם אחרי העלאה חדשה של הקובץ מסמרט קמפוס. */
+const SF_F=[['ph','📱 טלפון החניך/ה','tel'],['fa','👨 שם האב','text'],['fp','📞 טלפון האב','tel'],['mo','👩 שם האם','text'],['mp','📞 טלפון האם','tel'],['bd','🎂 תאריך לידה','date'],['addr','🏠 רחוב ומספר','text'],['city','🏙️ יישוב','text']];
+const sfKey=n=>String(n).replace(/[.#$\[\]\/]/g,'_');
+const sfAll=()=>STUDENTS_DATA.concat(typeof ACAD_STUDENTS!=='undefined'?ACAD_STUDENTS:[]);
+const sfEsc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+/* תאריך לידה: נשמר כמו בקובץ (dd/mm/yyyy); בטופס — שדה תאריך */
+const sfToIso=v=>{ const m=String(v||'').match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/); return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:(/^\d{4}-\d\d-\d\d$/.test(v)?v:''); };
+const sfFromIso=v=>{ const m=String(v||'').match(/^(\d{4})-(\d\d)-(\d\d)$/); return m?`${m[3]}/${m[2]}/${m[1]}`:v; };
+window.SF_MAP={};
+function sfApply(map){ if(!map) return; window.SF_MAP=map; sfAll().forEach(s=>{ const f=map[sfKey(s.n)]; if(!f) return; SF_F.forEach(([k])=>{ if(f[k]) s[k]=f[k]; }); }); }
+async function stuFixLoad(dbm,rdb){ try{ sfApply((await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/stu_fix'))).val()); }catch(e){ console.warn('stu_fix',e); } }
+const sfMiss=s=>{ const m=[]; if(!s.ph) m.push('טלפון'); if(!s.fp&&!s.mp) m.push('טלפון הורה'); if(!s.bd) m.push('תאריך לידה'); if(!s.addr&&!s.city) m.push('כתובת'); return m; };
+const sfCan=()=>!!(ME&&(ME.mode==='admin'||ME.mode==='edit'));
+window.sfOpen=function(n){
+  if(!sfCan()) return; const s=sfAll().find(x=>x.n===n); if(!s) return;
+  let d=document.getElementById('sfDlg'); if(!d){ d=document.createElement('div'); d.id='sfDlg'; document.body.appendChild(d); }
+  d.innerHTML=`<div class="sf-bg" onclick="if(event.target===this)sfClose()"><div class="sf-dlg" role="dialog" aria-label="השלמת פרטים">
+    <div class="sf-h"><b>✏️ פרטי ${sfEsc(n)}</b><button class="sf-x" onclick="sfClose()" aria-label="סגירה">✕</button></div>
+    <div class="sf-g">${SF_F.map(([k,l,t])=>`<label>${l}<input id="sf-${k}" type="${t}" value="${sfEsc(t==='date'?sfToIso(s[k]):s[k]||'')}"${t==='tel'?' inputmode="tel" dir="ltr"':''}></label>`).join('')}</div>
+    <div class="sf-note">הפרטים נשמרים באזור המוגן ומוצגים לצוות בכל מקום בפורטל (בתיק החניך/ה, בהורים ובקשר).</div>
+    <div class="sf-f"><button class="sf-save" onclick="sfSave(this)" data-n="${sfEsc(n)}">שמירה</button><button class="sf-cancel" onclick="sfClose()">ביטול</button></div></div></div>`;
+};
+window.sfClose=function(){ const d=document.getElementById('sfDlg'); if(d) d.innerHTML=''; };
+window.sfSave=async function(btn){
+  const n=btn.dataset.n, s=sfAll().find(x=>x.n===n); if(!s||!sfCan()) return;
+  const o={}; SF_F.forEach(([k,,t])=>{ const v=document.getElementById('sf-'+k).value.trim(); o[k]=t==='date'?sfFromIso(v):v; });
+  o.by=ME.id; o.at=Date.now(); btn.disabled=true; btn.textContent='שומר…';
+  try{ const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/stu_fix/'+sfKey(n)),o); }
+  catch(e){ btn.disabled=false; btn.textContent='שמירה'; alert('השמירה נכשלה. בדקו חיבור לאינטרנט ונסו שוב.'); return; }
+  SF_F.forEach(([k])=>{ if(o[k]) s[k]=o[k]; }); window.SF_MAP[sfKey(n)]=o;
+  sfClose(); sfRefresh();
+};
+window.RO={}; let RO_N=0;
+function sfRefresh(){
+  Object.entries(window.RO).forEach(([id,v])=>{ const el=document.getElementById(id); if(el) el.innerHTML=rosterInner(v.names,v.clr); });
+  const ac=document.getElementById('acRosterBox'); if(ac) ac.innerHTML=viewAcademyRoster(true);
+}
+
 /* ── תצוגות פר-קבוצה ── */
-function viewRoster(names, clr){
-  const list = names;
-  return `<div class="panel"><div class="panel-h"><h2>👥 חניכי הקבוצה (${list.length})</h2></div><div class="panel-b">
+function rosterInner(names, clr){
+  const list = names, miss=list.filter(s=>sfMiss(s).length).length;
+  return `<div class="panel"><div class="panel-h"><h2>👥 חניכי הקבוצה (${list.length})</h2>${miss&&sfCan()?`<span class="sf-cnt">✏️ ל-${miss} חניכים חסרים פרטים — לחצו על העיפרון כדי להשלים</span>`:''}</div><div class="panel-b">
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:11px;">
     ${list.map(s=>`<div onclick="showStudentDetails(${STUDENTS_DATA.indexOf(s)})" style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:11px;display:flex;align-items:center;gap:10px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.04);">
       ${avatar(s,50,GRP_CLR[s.g]||clr)}
@@ -1875,9 +1934,11 @@ function viewRoster(names, clr){
         <div style="font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.n}</div>
         <div style="font-size:11px;color:var(--text3);margin-top:2px;">${s.cls||''}${s.city?' · '+s.city:''}</div>
         ${s.ph?`<div style="font-size:10.5px;color:var(--text3);margin-top:1px;">📱 ${s.ph}</div>`:''}
-      </div></div>`).join('')}
+        ${sfMiss(s).length?`<div class="sf-miss">חסר: ${sfMiss(s).join(' · ')}</div>`:''}
+      </div>${sfCan()?`<button class="sf-ed${sfMiss(s).length?' need':''}" title="השלמת פרטים" aria-label="השלמת פרטים" onclick="event.stopPropagation();sfOpen(this.dataset.n)" data-n="${sfEsc(s.n)}">✏️</button>`:''}</div>`).join('')}
     </div></div></div>`;
 }
+function viewRoster(names, clr){ const id='ro'+(++RO_N); window.RO[id]={names,clr}; return `<div id="${id}">${rosterInner(names,clr)}</div>`; }
 
 /* ═══════ מצב לימודי מסמרט סקול — נטען מהאזור המוגן (portal/bogeret/secure/limudi) ═══════ */
 const LIM_LV={'אדום':'#C0261F','כתום':'#FC5028','צהוב':'#E9B949','ירוק':'#2E8B57'};
@@ -1886,15 +1947,15 @@ const LIM_ORDER={'אדום':0,'כתום':1,'צהוב':2,'ירוק':3};
 const LIM_OWN={eili:['שחף'], arbel:['שיר'], udi:['שלדג'], sharon:['yb'], eran:['yb'], itai:['yb'], ami:['academy']};
 function limCan(g){ if(!ME) return false; if(ME.mode==='admin') return true; if(ME.mode!=='edit') return false; return (LIM_OWN[ME.id]||[]).includes(g); }
 /* ניהול קבוצה — סדר הלשוניות (בקשת יובל 28.11.2026): יומן קבוצה · חניכי הקבוצה · בית ספר · תוכנית חינוכית · רמזור · מרכז למידה · הורים · ואחריהם השאר */
-const GRP_NEW={cal:'📅 יומן קבוצה',school:'🏫 בית ספר',lc:'📖 מרכז למידה',parents:'👪 הורים'};
+const GRP_NEW={cal:'📅 יומן קבוצה',contact:'📞 קשר עם חניכים',school:'🏫 בית ספר',lc:'📖 מרכז למידה',parents:'👪 הורים'};
 function grpOrder(items,subs,key,famG){
   const lbl=Object.fromEntries(items.map(x=>[x.k,x]));
-  const order=['cal','roster','school','edu','ramzor','lc','parents'];
+  const order=['cal','roster','contact','school','edu','ramzor','lc','parents'];
   const rest=items.map(x=>x.k).filter(k=>!order.includes(k)&&k!=='limudi');
   const ks=order.concat(rest);
   const it=ks.map(k=>Object.assign({},lbl[k]||{k,label:GRP_NEW[k]},{hl:false}));
   const box=(kind)=>`<div data-grpx="${kind}" data-key="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`;
-  const add={cal:box('cal'),school:box('school'),lc:box('lc'),parents:`<div data-famgrp="${String(famG).replace(/"/g,'&quot;')}"></div>`};
+  const add={cal:box('cal'),contact:`<div data-msggrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,school:box('school'),lc:box('lc'),parents:`<div data-famgrp="${String(famG).replace(/"/g,'&quot;')}"></div>`};
   const sb={}; ks.forEach(k=>{ sb[k]=add[k]!==undefined?add[k]:subs[k]; });
   return {items:it,subs:sb};
 }
@@ -5361,11 +5422,12 @@ function viewAcademyRooms(){
       ${rmHost('ac', {edit:true, layer:true, color:'var(--purple)', bld:'ג׳נטילי'})}
     </div></div>`;
 }
-function viewAcademyRoster(){
+function viewAcademyRoster(innerOnly){
   const st=acadLoad(); const all=acadAll();
+  if(!innerOnly) return `<div id="acRosterBox">${viewAcademyRoster(true)}</div>`;
   return info('👥','שחקני האקדמיה','רשימת השחקנים לפי חדר ושכבה. אפשר להוסיף טלפון והערה לכל שחקן.')
    + `<div class="panel"><div class="panel-h"><h2>👥 שחקנים (${all.length})</h2></div><div class="panel-b">
-      <table class="tbl"><thead><tr><th>#</th><th>שם</th><th>שכבה</th><th>חדר</th><th>טלפון</th><th>הערה</th></tr></thead>
+      <table class="tbl"><thead><tr><th>#</th><th>שם</th><th>שכבה</th><th>חדר</th><th>טלפון</th><th>הערה</th>${sfCan()?'<th>פרטים והורים</th>':''}</tr></thead>
       <tbody>${all.map((x,i)=>{const e=st[x.n]||{}; const q=x.n.replace(/'/g,"\\'");
         return `<tr style="background:#fff;">
           <td style="padding:6px 9px;color:var(--text3);">${i+1}</td>
@@ -5374,6 +5436,7 @@ function viewAcademyRoster(){
           <td style="padding:6px 9px;font-weight:600;">חדר ${x.room}</td>
           <td style="padding:5px 6px;"><input value="${(e.ph||'').replace(/"/g,'&quot;')}" oninput="acadSet('${q}','ph',this.value)" placeholder="—" style="width:118px;border:1px solid var(--border);border-radius:5px;padding:3px 7px;font-family:'Heebo';font-size:12px;direction:ltr;text-align:right;"></td>
           <td style="padding:5px 6px;"><input value="${(e.note||'').replace(/"/g,'&quot;')}" oninput="acadSet('${q}','note',this.value)" placeholder="—" style="width:100%;min-width:150px;border:1px solid var(--border);border-radius:5px;padding:3px 7px;font-family:'Heebo';font-size:12px;"></td>
+          ${sfCan()?`<td style="padding:5px 6px;white-space:nowrap;"><button class="sf-ed sf-ed-in${sfMiss(Object.assign({},ACAD_STUDENTS.find(a=>a.n===x.n)||{},{ph:e.ph||(ACAD_STUDENTS.find(a=>a.n===x.n)||{}).ph})).length?' need':''}" onclick="sfOpen(this.dataset.n)" data-n="${sfEsc(x.n)}">✏️ השלמה</button></td>`:''}
         </tr>`;}).join('')}</tbody></table>
     </div></div>`;
 }
@@ -8440,7 +8503,7 @@ window.syncRamzorFromSheet = async function() {
   }
 };
 </script>
-<script src="msg.js?v=7"></script>
+<script src="msg.js?v=8"></script>
 <script src="tik.js?v=16"></script>
 <script src="forum.js?v=4"></script>
 <script src="weather.js?v=1"></script>
