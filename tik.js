@@ -114,7 +114,7 @@ async function migrate(dbm,rdb){ if(MIGR||!isAdmin()) return; MIGR=true;
     try{ await dbm.set(dbm.ref(rdb,CONF+'/'+r.g+'/'+r.id),{f:r.f||{},tr:r.tr||'',bm:'',at:r.at||Date.now()});
       await dbm.update(dbm.ref(rdb,ROOT+'/r/'+r.id),{f:null,tr:null,conf:1}); }catch(e){ console.warn('tik migrate',e); } } }
 function start(){ if(T.started||!me()) return; T.started=true;
-  db().then(({dbm,rdb})=>{ confListen(dbm,rdb); lcListen(dbm,rdb); rlListen(dbm,rdb); return dbm.onValue(dbm.ref(rdb,ROOT),snap=>{ const v=snap.val()||{}; T.r=v.r||{}; T.fmt=v.fmt||{}; T.cal=v.cal||{}; T.tch=v.tch||{}; T.ok=true; mineFetch(dbm,rdb); migrate(dbm,rdb); refresh(); },
+  db().then(({dbm,rdb})=>{ confListen(dbm,rdb); lcListen(dbm,rdb); rlListen(dbm,rdb); return dbm.onValue(dbm.ref(rdb,ROOT),snap=>{ const v=snap.val()||{}; T.r=v.r||{}; T.fmt=v.fmt||{}; T.cal=v.cal||{}; T.tch=v.tch||{}; alParse(v.alfon); T.ok=true; mineFetch(dbm,rdb); migrate(dbm,rdb); refresh(); },
     e=>{ console.warn('tik listen',e); T.started=false; DB=null; setTimeout(start,3000); }); }).catch(()=>{ T.started=false; DB=null; setTimeout(start,3000); }); }
 function refresh(){ const ae=document.activeElement; if(T.ed||T.rec) return; if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.closest('#sec-tik,.tik-modal')) return;
   if(active()) render(); if(window.grpRefresh) grpRefresh(); if(window.grpContactFill) grpContactFill(); document.querySelectorAll('[data-tikgrp]').forEach(el=>{ el.innerHTML=grpHtml(el.dataset.tikgrp,el.dataset.tikt); }); }
@@ -721,6 +721,45 @@ function grpInsights(G){
     ${topA.length?`<div class="tk-ins"><b>מקצועות עם היעדרות גבוהה</b><div class="tk-cnt" style="margin-top:6px">${topA.map(([k,a])=>`<span>${E(k)} <b>${a.length}</b></span>`).join('')}</div></div>`:''}
     <div class="tk-note">מבוסס על העדכון האחרון מסמרט סקול${window.LIMUDI&&LIMUDI.date?' ('+E(LIMUDI.date)+')':''}.</div>`;
 }
+
+/* ═══ אלפון מורים (בקשת יובל 1.12.2026) ═══
+   מקור: הקובץ של חיותה גור "אלפון מורים תשפ"ז" (רמות ים). נשמר ב-secure/tik/alfon = JSON {date,src,items:[{f,l,ph,em}]}
+   — שם, טלפון ומייל בלבד (בלי כתובות). פתיחה: סרגל צדי ← כלים ← 📒 אלפון מורים. בלשונית "קשר עם מורים" הטלפון נלקח מכאן
+   אוטומטית לפי השם במערכת השעות (אלא אם מישהו הזין פרטים ידנית — אז הם גוברים). */
+const AL={items:null,date:'',src:'',raw:null,cache:{}};
+function alParse(raw){ if(raw===AL.raw) return; AL.raw=raw; AL.cache={}; try{ const v=JSON.parse(raw||'null'); AL.items=v&&Array.isArray(v.items)?v.items:null; AL.date=v&&v.date||''; AL.src=v&&v.src||''; }catch(e){ AL.items=null; } }
+const alTok=s=>String(s||'').replace(/[()׳'`"״\-.]/g,' ').split(/\s+/).filter(Boolean).map(t=>t.replace(/[וי]/g,'')).filter(Boolean);
+function alLev1(a,b){ if(a===b) return true; if(Math.min(a.length,b.length)<4||Math.abs(a.length-b.length)>1) return false;
+  let i=0,j=0,d=0; while(i<a.length&&j<b.length){ if(a[i]===b[j]){i++;j++;continue;} if(++d>1) return false; if(a.length>b.length) i++; else if(b.length>a.length) j++; else {i++;j++;} } return d+(a.length-i)+(b.length-j)<=1; }
+/* מורה לפי השם במערכת השעות ("משפחה פרטי"): כל המילים תואמות (כולל טעות כתיב של אות אחת ושמות משפחה מחוברים),
+   או 2 מילים זהות, או מילה זהה אחת + השאר מתחילות באותן 2 אותיות. רק תוצאה יחידה מתקבלת. */
+window.tikAlfonFind=function(n){
+  if(!AL.items) return null; if(AL.cache[n]!==undefined) return AL.cache[n];
+  const a=alTok(n); if(!a.length) return AL.cache[n]=null;
+  const sc=x=>{ const b0=alTok(x.f+' '+x.l), b=b0.concat(b0.slice(1).map((t,i)=>b0[i]+t)); let ex=0, ok=0, pre=0;
+    a.forEach(w=>{ if(b.includes(w)) {ex++;ok++;} else if(b.some(v=>alLev1(w,v))) ok++; else if(b.some(v=>v.length>=2&&w.length>=2&&v.slice(0,2)===w.slice(0,2))) pre++; });
+    const bLeft=b0.filter(v=>!a.some(w=>w===v||alLev1(w,v))).length;   /* מילים בשם באלפון שאין להן מקבילה — אם גם לשם במערכת נשארו מילים, זה כנראה אדם אחר */
+    return (a.length>=2&&ok===a.length)?3:(ex>=2&&(ok===a.length||!bLeft))?2:(ex>=1&&ok+pre===a.length&&a.length>=2&&bLeft<=1)?1:0; };
+  let best=0, hit=[]; AL.items.forEach(x=>{ const s=sc(x); if(s>best){ best=s; hit=[x]; } else if(s&&s===best) hit.push(x); });
+  return AL.cache[n]=hit.length===1?hit[0]:null; };
+window.tikAlfon=()=>AL;
+window.alfonImport=async function(obj){ if(!isAdmin()) throw new Error('רק לרכז'); if(!obj||!Array.isArray(obj.items)||!obj.items.length) throw new Error('אין מורים');
+  const ok=await put('alfon',JSON.stringify(obj)); if(!ok) throw new Error('השמירה נכשלה'); return obj.items.length; };
+const AQ={q:''};
+window.alfonOpen=function(){
+  let m=document.getElementById('alfonDlg'); if(!m){ m=document.createElement('div'); m.id='alfonDlg'; m.className='tik-modal'; m.onclick=e=>{ if(e.target===m) m.remove(); }; document.body.appendChild(m); }
+  if(!T.started&&typeof start==='function') start();
+  const L=AL.items||[], q=AQ.q.trim(), f=L.filter(x=>!q||[x.f,x.l,x.f+' '+x.l,x.l+' '+x.f,x.ph,x.em].some(v=>String(v||'').includes(q))).sort((a,b)=>(a.l+a.f).localeCompare(b.l+b.f,'he'));
+  m.innerHTML=`<div class="tk-dlg al-dlg"><div class="tk-dlh"><b>📒 אלפון מורים — רמות ים</b><button onclick="document.getElementById('alfonDlg').remove()" aria-label="סגירה">✕</button></div>
+    ${L.length?`<input class="tk-q al-q" placeholder="🔍 חיפוש לפי שם, טלפון או מייל" value="${E(AQ.q)}"><div class="tk-sub">${f.length} מתוך ${L.length} מורים${AL.date?' · עודכן '+E(AL.date):''}</div>
+    <div class="al-list">${f.map(x=>{ const ph=String(x.ph||'').replace(/[^\d+]/g,''), wa=ph.replace(/^0/,'972');
+      return `<div class="al-row"><b>${E(x.l)} ${E(x.f)}</b><span class="al-ct">${ph?`<a class="tk-tel" dir="ltr" href="tel:${E(ph)}">📞 ${E(x.ph)}</a><a href="https://wa.me/${E(wa)}" target="_blank" rel="noopener" title="וואטסאפ">💬</a>`:''}${x.em?`<a href="mailto:${E(x.em)}" title="${E(x.em)}">✉️</a>`:''}</span></div>`; }).join('')||'<div class="tk-empty">לא נמצא</div>'}</div>
+    <div class="tk-note">מקור: ${E(AL.src||'אלפון המורים של בית הספר')}. מוצג לצוות המחובר בלבד.</div>`
+    :`<div class="tk-empty">${T.ok?'האלפון עוד לא הועלה לפורטל.':'טוען…'}</div>`}</div>`;
+  const qi=m.querySelector('.al-q'); if(qi){ qi.oninput=()=>{ AQ.q=qi.value; const p=qi.selectionStart; alfonOpen(); const n=document.querySelector('#alfonDlg .al-q'); n.focus(); n.setSelectionRange(p,p); }; }
+  if(!L.length&&!T.ok) setTimeout(()=>{ if(document.getElementById('alfonDlg')) alfonOpen(); },1500);
+};
+
 function grpTeachers(G,may){
   const tm={}; G.names.forEach(s=>{ const r=typeof limFind==='function'?limFind(s.n):null; (r&&r['מערכת']||[]).forEach(x=>{ const t=String(x[3]||'').trim(), sub=String(x[2]||'').trim(); if(!t||/שחרית|שהייה/.test(sub)) return;
     const o=tm[t]=tm[t]||{subs:new Set(),stu:new Set(),home:false}; o.subs.add(sub); o.stu.add(s.n); if(/^חינוך$/.test(sub)) o.home=true; }); });
@@ -728,9 +767,9 @@ function grpTeachers(G,may){
   const C=T.tch||{}, key=n=>'t'+Array.from(n).reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7).toString(36);
   if(!may&&!L.length) return '<div class="tk-empty">🔒 רשימת המורים נבנית מנתוני סמרט סקול — גלויה לרכז ולמדריך/ה של הקבוצה</div>';
   if(!L.length) return '<div class="tk-empty">עוד אין מערכת שעות מסמרט סקול לקבוצה</div>';
-  return `<div class="tk-note">המורים של חניכי הקבוצה, לפי מערכת השעות. אפשר להוסיף טלפון ומייל לכל מורה (נשמר לכל הצוות). בהמשך: צ'אט ישיר בין המורה למדריך/ה.</div>
+  return `<div class="tk-note">המורים של חניכי הקבוצה, לפי מערכת השעות. הטלפון והמייל נלקחים מאלפון המורים של בית הספר${AL.items?'':' (נטען…)'}. אפשר לתקן או להוסיף פרטים לכל מורה בכפתור ✏️ (נשמר לכל הצוות).</div>
     <div class="tk-tblw"><table class="tk-tbl"><tr><th>מורה</th><th>מקצועות</th><th>חניכים</th><th>קשר</th></tr>
-    ${L.map(([n,o])=>{ const c=C[key(n)]||{}, ph=String(c.ph||'').replace(/[^\d+]/g,''), wa=ph?ph.replace(/^0/,'972'):'';
+    ${L.map(([n,o])=>{ const c0=C[key(n)]||{}, al=(c0.ph||c0.em)?null:tikAlfonFind(n), c=al?{ph:al.ph,em:al.em}:c0, ph=String(c.ph||'').replace(/[^\d+]/g,''), wa=ph?ph.replace(/^0/,'972'):'';
       return `<tr><td><b>${E(n)}</b>${o.home?' <span class="tk-pill" style="--c:#8E033C">מחנך/ת</span>':''}</td><td>${[...o.subs].map(E).join(', ')}</td><td>${o.stu.size}</td>
         <td style="white-space:nowrap">${ph?`<a class="tk-tel" dir="ltr" href="tel:${E(ph)}">📞 ${E(c.ph)}</a> <a href="https://wa.me/${E(wa)}" target="_blank" rel="noopener">💬</a>`:''}${c.em?` <a href="mailto:${E(c.em)}">✉️</a>`:''}
           ${canEdit()?` <button class="tk-btn2 sm" onclick="tikTch('${jq(n)}','${key(n)}')">${ph||c.em?'✏️':'➕ פרטי קשר'}</button>`:''}</td></tr>`; }).join('')}</table></div>`;
@@ -902,6 +941,9 @@ const css=document.createElement('style'); css.textContent=`
 .tk-fmtd{background:#fff;border:1px solid #F3C2B0;border-radius:12px;padding:7px 12px;margin-bottom:10px}.tk-fmtd summary{cursor:pointer;font:700 14px Heebo,sans-serif;color:#8E033C}
 .tk-fmtr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-top:1px solid #FFF1EB}.tk-fmtr>b{font:700 13.5px Heebo,sans-serif;min-width:120px}
 .tik-modal{position:fixed;inset:0;background:rgba(15,30,46,.45);z-index:9100;display:flex;align-items:flex-start;justify-content:center;padding:30px 10px;overflow:auto}
+.al-dlg{width:min(560px,100%)}.al-list{max-height:62vh;overflow:auto;border:1px solid #F3C2B0;border-radius:10px}
+.al-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-top:1px solid #f6e3dc;flex-wrap:wrap}.al-row:first-child{border-top:0}
+.al-ct{display:flex;gap:10px;align-items:center;white-space:nowrap}.al-ct a{text-decoration:none}
 .tk-dlg{background:#fff;border-radius:16px;padding:16px 18px;width:min(680px,100%);display:flex;flex-direction:column;gap:9px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .tk-dlg label{display:flex;flex-direction:column;gap:4px;font:700 13px Heebo,sans-serif;color:#7A6A66}
 .tk-dlg input,.tk-dlg select,.tk-dlg textarea{border:1px solid #F3C2B0;border-radius:9px;padding:8px 10px;font:15px Assistant,Heebo,sans-serif;background:#fff;width:100%;box-sizing:border-box;color:#222}
