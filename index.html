@@ -357,6 +357,7 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 /* כשאין מספיק גובה (מסך נמוך / הרבה פריטים): קודם מצמצמים — בלי שורות התיאור ועם ריווח קטן; ואם עדיין לא נכנס — גלילה בתוך הסרגל */
 #lnkSide.tight .lnk-a{padding:4px 8px}#lnkSide.tight .lnk-a small{display:none}#lnkSide.tight .lnk-h{margin-bottom:4px}#lnkSide.tight .lnk-a .i{font-size:17px}
 #lnkSide.on{display:flex;flex-direction:column}
+.nv-lock{align-self:center;font:600 13px Assistant,sans-serif;color:#7A6A66;background:#FFF1EB;border:1px solid #F3C2B0;border-radius:999px;padding:5px 12px;margin-inline-start:8px;white-space:normal}
 #lnkSide .lnk-a{padding:6px 8px}
 #lnkSide .lnk-a small{white-space:normal;overflow-wrap:anywhere}
 .lnk-tool{background:#FFF1EB;border:1px solid #F3C2B0;margin-bottom:4px}.lnk-tool:hover{background:#ffe3d8}
@@ -1208,6 +1209,12 @@ const USERS = [
    {id:'paz',  eh:'<hash>', em:'..***@..', n:'פז רוזן',  r:'רכזת המח"מ וההדרכה', mode:'edit', scope:'all', lc:'mahat',   limited:true, tabs:['lc','msg','calendar']},
    {id:'roni', eh:'<hash>', em:'..***@..', n:'רוני רובין', r:'קב"ס ואחראי הבוגרים', mode:'view', scope:'all', lc:'madrich', limited:true, tabs:['graduates','attendance','msg','calendar']}, */
 const isLimited=()=>!!(window.ME&&ME.limited);
+/* שלב ההשקה (בקשת יובל 1.12.2026): עד שיובל מציג את הפורטל החדש לכל הצוות ב-13.12.2026,
+   כל מי שאינו רכז רואה רק את "ניהול קבוצה" (ומשם אפשר לפתוח תיק חניך). הרכז רואה הכל.
+   כדי לפתוח מוקדם / להאריך — לשנות את התאריך כאן. */
+const STAFF_LOCK_UNTIL='2026-12-13';
+const staffLocked=()=>!!(window.ME&&ME.mode!=='admin'&&new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'})<STAFF_LOCK_UNTIL);
+window.staffLocked=staffLocked;
 const SCOPE_GROUPS ={ all:null, ya:['שלדג','שחף','שיר'], yb:['yb'], academy:['academy'] };
 
 var ME=null;
@@ -4867,6 +4874,7 @@ function lnkIco(x){ let h=''; try{ h=new URL(x.u).hostname; }catch(e){ return x.
   const src=x.fav||LNK_FAV[h]||`https://www.google.com/s2/favicons?domain=${h}&sz=64`;
   return `<img src="${src}" alt="" width="22" height="22" style="border-radius:5px;vertical-align:middle" onerror="this.replaceWith(document.createTextNode('${x.ic}'))">`; }
 window.lnkSideRender=function(){ const a=document.getElementById('lnkSide'), f=document.getElementById('lnkFab'); if(!a) return;
+  if(staffLocked()){ a.classList.remove('on'); if(f) f.classList.remove('on'); return; }
   a.innerHTML=lnkHtml(); a.classList.add('on'); lnkFit(); setTimeout(lnkFit,800); setTimeout(lnkFit,2500); if(f) f.classList.add('on'); document.querySelector('#lnkDrawer .lnk-dr').innerHTML=lnkHtml(); };
 /* הסרגל הצדי נמתח עד תחתית המסך, בלי גלילה */
 window.lnkFit=lnkFit;
@@ -6587,6 +6595,7 @@ const NAV_LAYOUT={
 };
 const navRole=()=>ME&&ME.mode==='admin'?'admin':'staff';
 function navVisible(){
+  if(staffLocked()) return NEW_TABS.filter(x=>x.id==='groups').map(x=>Object.assign({},x,{tier:'main',grp:null}));
   if(ME&&ME.lcOnly) return NEW_TABS.filter(x=>x.id==='lc');
   if(isLimited()) return (ME.tabs||[]).map(id=>NEW_TABS.find(x=>x.id===id)).filter(Boolean).map(x=>Object.assign({},x,{tier:'main',grp:null}));
   const adm=ME&&ME.mode==='admin', main=NAV_LAYOUT[navRole()];
@@ -6597,10 +6606,11 @@ function navVisible(){
     .sort((a,b)=>{ const ia=main.indexOf(a.id), ib=main.indexOf(b.id); return (ia<0?99:ia)-(ib<0?99:ib); });
 }
 /* דף הנחיתה אחרי הכניסה */
-const navLanding=()=>ME&&ME.lcOnly?'lc':isLimited()?(ME.tabs||['msg'])[0]:NAV_MODE==='classic'?'overview':(ME&&ME.mode==='admin'?'home':'mine');
+const navLanding=()=>staffLocked()?'groups':ME&&ME.lcOnly?'lc':isLimited()?(ME.tabs||['msg'])[0]:NAV_MODE==='classic'?'overview':(ME&&ME.mode==='admin'?'home':'mine');
 function navBuild(list){
   const B=x=>`<button onclick="show('${x.id}')" id="tab-${x.id}"${x.danger?' class="nv-danger"':''}>${x.icon} ${x.label}</button>`;
   const isAdm=ME&&ME.mode==='admin';
+  if(staffLocked()) return list.map(B).join('')+'<span class="nv-lock">🔒 בשלב זה פתוח רק ניהול קבוצה · שאר הפורטל ייפתח ב-13.12</span>';
   if(NAV_MODE==='classic'||(ME&&ME.lcOnly)||isLimited()){
     const ord=isLimited()?list:CLASSIC_ORDER.map(id=>list.find(x=>x.id===id)).filter(Boolean);
     return ord.map(B).join('')+(isAdm&&!(ME&&ME.lcOnly)?`<span class="nv-sp"></span><button class="nv-mode" onclick="navSetMode('new')" title="מעבר לסרגל החדש">✨ לסרגל החדש</button>`:'');
@@ -6697,6 +6707,7 @@ function navSync(){
   navClose();
 }
 function show(id) {
+  if(staffLocked()&&id!=='groups'&&id!=='tik') id='groups';
   if (id==='calendar'){ document.querySelectorAll('#sec-calendar .subsec').forEach(x=>x.classList.toggle('active',x.id==='cal-board')); setTimeout(()=>{ if(window.pcalRender) pcalRender(); },60); }
   if (id==='sums' && window.renderSumLib) setTimeout(renderSumLib,0);
   if (id==='lc'){ const f=document.getElementById('lcFrame'); if(f && !f.getAttribute('src')){ f.dataset.mode=NAV_MODE; f.setAttribute('src',lcSrc()); } }
