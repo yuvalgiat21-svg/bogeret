@@ -1843,7 +1843,8 @@ function refreshPhotos(){
   /* כל שאר המקומות שמציגים תמונת חניך (אלפוני הקבוצות, גופי מנהיגות וכו') */
   const ph=window.PHOTOS||{};
   document.querySelectorAll('[data-av]').forEach(el=>{
-    if(el.tagName==='IMG') return; const n=el.dataset.av, d=ph[n]; if(!d) return;
+    const n=el.dataset.av, d=ph[n]; if(!d) return;
+    if(el.tagName==='IMG'){ if(el.getAttribute('src')!==d) el.setAttribute('src',d); return; }   /* תמונה חדשה מחליפה גם תמונה ישנה שכבר מוצגת */
     el.outerHTML=avatar({n,p:d},+el.dataset.avs||50,el.dataset.avc||'#94a3b8');
   });
 }
