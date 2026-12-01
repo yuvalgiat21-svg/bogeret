@@ -263,8 +263,10 @@ function libSums(s){
   if(window.SECLIB===undefined){ if(!LIBREQ&&typeof libLoadSec==='function'){ LIBREQ=true; libLoadSec().then(()=>refresh()).catch(()=>{}); } return []; }
   const L=window.SECLIB; if(!L||!L.summaries) return [];
   const p=String(s.n).trim().split(/\s+/); if(p.length<2) return [];
-  const f=p[0], l=p[p.length-1];
-  return L.summaries.filter(x=>x&&x.u&&!['staff','formats'].includes(x.cat)&&(x.t.includes(s.n)||(x.t.includes(f)&&x.t.includes(l))))
+  /* כתיב מלא/חסר: "סוויסה" = "סויסה" (וו/ו, יי/י) — בקשת יובל 1.12.2026 */
+  const nv=t=>String(t).replace(/וו/g,'ו').replace(/יי/g,'י');
+  const f=nv(p[0]), l=nv(p[p.length-1]), full=nv(s.n);
+  return L.summaries.filter(x=>{ if(!x||!x.u||['staff','formats'].includes(x.cat)) return false; const t=nv(x.t); return t.includes(full)||(t.includes(f)&&t.includes(l)); })
     .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
 }
 function evCounts(L){ const c={}; L.forEach(r=>{ const k=r.cat||'אחר'; c[k]=(c[k]||0)+1; }); return Object.entries(c).sort((a,b)=>b[1]-a[1]); }
