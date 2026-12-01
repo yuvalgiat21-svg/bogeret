@@ -24,6 +24,12 @@ const TYPES={
   meetings:{i:'📋',l:'סיכום פגישה',f:['משתתפים','נושאים','החלטות','משימות ואחראים']},
   weekly:{i:'📅',l:'סיכום שבועי',f:['מה היה השבוע','הצלחות','קשיים','חניכים במעקב','יעדים לשבוע הבא']},
 };
+/* 3 השיחות האישיות של השנה (בקשת יובל 1.12.2026): תחילת שנה · אמצע שנה · סוף שנה. שיחות נוספות = '' */
+const PH={start:'תחילת שנה',mid:'אמצע שנה',end:'סוף שנה'};
+const phOfDate=d=>{ const m=+String(d||'').slice(5,7); return !m?'':m>=9?'start':m<=3?'mid':'end'; };
+window.TIK_PH=PH; window.tikPhOfDate=phOfDate;
+/* לכל חניך/ה: השיחות האישיות עם השלב שלהן (לשונית "קשר עם חניכים" בניהול קבוצה) */
+window.tikPersonal=function(n){ return Object.entries(T.r||{}).filter(([,r])=>r&&r.t==='personal'&&r.stu===n).map(([id,r])=>({id,d:r.d,ph:r.ph===undefined?phOfDate(r.d):r.ph,by:r.by})).sort((a,b)=>String(a.d).localeCompare(String(b.d))); };
 const EV_CAT=['איחור','היעדרות / יציאה בלי אישור','אלימות פיזית','אלימות מילולית','ונדליזם','עישון / אלכוהול','הפרעה בכיתה','טלפון ומסכים','סדר וניקיון בחדר','אחר'];
 const EV_SEV={1:{l:'קל',c:'#b45309'},2:{l:'בינוני',c:'#c2410c'},3:{l:'חמור',c:'#b91c1c'}};
 const CONF='bogeret_conf';
@@ -111,7 +117,7 @@ function start(){ if(T.started||!me()) return; T.started=true;
   db().then(({dbm,rdb})=>{ confListen(dbm,rdb); lcListen(dbm,rdb); rlListen(dbm,rdb); return dbm.onValue(dbm.ref(rdb,ROOT),snap=>{ const v=snap.val()||{}; T.r=v.r||{}; T.fmt=v.fmt||{}; T.cal=v.cal||{}; T.tch=v.tch||{}; T.ok=true; mineFetch(dbm,rdb); migrate(dbm,rdb); refresh(); },
     e=>{ console.warn('tik listen',e); T.started=false; DB=null; setTimeout(start,3000); }); }).catch(()=>{ T.started=false; DB=null; setTimeout(start,3000); }); }
 function refresh(){ const ae=document.activeElement; if(T.ed||T.rec) return; if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.closest('#sec-tik,.tik-modal')) return;
-  if(active()) render(); if(window.grpRefresh) grpRefresh(); document.querySelectorAll('[data-tikgrp]').forEach(el=>{ el.innerHTML=grpHtml(el.dataset.tikgrp,el.dataset.tikt); }); }
+  if(active()) render(); if(window.grpRefresh) grpRefresh(); if(window.grpContactFill) grpContactFill(); document.querySelectorAll('[data-tikgrp]').forEach(el=>{ el.innerHTML=grpHtml(el.dataset.tikgrp,el.dataset.tikt); }); }
 const active=()=>{ const s=document.getElementById('sec-tik'); return s&&s.classList.contains('active'); };
 
 /* חדר + מבנה (ורד / זית / ג׳נטילי) — מתוך שיבוץ החדרים בפועל */
@@ -378,11 +384,11 @@ function ttHtml(TT){ if(!TT) return '<div class="tk-empty">מערכת השעות
     return `<div class="tk-tblw"><table class="tk-tbl tk-tt"><tr><th>שעה</th>${days.map(d=>`<th>${E(d)}</th>`).join('')}</tr>${hrs.map(h=>`<tr><td><b>${E(h)}</b></td>${days.map(d=>{ const c=TT.filter(r=>r[0]===d&&r[1]===h); return `<td>${c.map(r=>`<b>${E(r[2])}</b>${r[3]?`<br><small>${E(r[3])}</small>`:''}${r[4]?`<br><small>חדר ${E(r[4])}</small>`:''}`).join('<hr>')}</td>`; }).join('')}</tr>`).join('')}</table></div>`; }
   return '<div class="tk-empty">מערכת השעות לא בפורמט מוכר</div>'; }
 /* ═══════════ עורך רשומה (כולל הקלטה ותמלול) ═══════════ */
-window.tikNew=function(t,stu,g){ if(!canEdit()) return; T.ed={id:null,t,stu:stu||'',g:g||(stuBy(stu)||{}).g||'',d:todayIso(),f:{},cat:'',sev:'1',tr:''}; edRender(); };
+window.tikNew=function(t,stu,g,ph){ if(!canEdit()) return; T.ed={id:null,t,stu:stu||'',g:g||(stuBy(stu)||{}).g||'',d:todayIso(),f:{},cat:'',sev:'1',tr:'',ph:t==='personal'?(ph===undefined?phOfDate(todayIso()):ph):''}; edRender(); };
 window.tikEdit=function(id){ const r0=T.r[id]; if(!r0) return; const r=Object.assign({id},r0); if(r.conf&&!cont(r)){ toast('🔒 אין הרשאה לתוכן החסוי'); return; }
   T.ed=Object.assign({id},JSON.parse(JSON.stringify(r0)),{f:Object.assign({},rf(r)),tr:rtr(r)}); T.ed.sev=String(r.sev||1); edRender(); };
 function edRead(){ const e=T.ed, g=k=>document.getElementById('te-'+k); if(!e) return;
-  ['stu','d','cat','sev','tr'].forEach(k=>{ if(g(k)) e[k]=g(k).value; });
+  ['stu','d','cat','sev','tr','ph'].forEach(k=>{ if(g(k)) e[k]=g(k).value; });
   TYPES[e.t].f.forEach((k,i)=>{ const el=g('f'+i); if(el) e.f[k]=el.value; }); }
 function edRender(){
   let m=document.getElementById('tikEd'); const e=T.ed; if(!e){ if(m) m.remove(); return; }
@@ -392,6 +398,7 @@ function edRender(){
     <div class="tk-g2">${t.stu?`<label>חניך/ה<input id="te-stu" list="te-stul" value="${E(e.stu)}" placeholder="חובה — התחילו להקליד שם"><datalist id="te-stul">${students().map(s=>`<option value="${E(s.n)}">${E(s.g)}</option>`).join('')}</datalist></label>`
       :`<label>חניך/ה (לא חובה)<input id="te-stu" list="te-stul" value="${E(e.stu)}"><datalist id="te-stul">${students().map(s=>`<option value="${E(s.n)}">${E(s.g)}</option>`).join('')}</datalist></label>`}
       <label>תאריך<input type="date" id="te-d" value="${E(e.d)}"></label>
+      ${e.t==='personal'?`<label>איזו שיחה<select id="te-ph">${Object.entries(PH).map(([k,l])=>`<option value="${k}" ${(e.ph===undefined?phOfDate(e.d):e.ph)===k?'selected':''}>שיחה אישית — ${l}</option>`).join('')}<option value="" ${(e.ph===undefined?phOfDate(e.d):e.ph)===''?'selected':''}>שיחה אישית נוספת</option></select></label>`:''}
       ${t.ev?`<label>סוג האירוע<select id="te-cat">${EV_CAT.map(c=>`<option ${e.cat===c?'selected':''}>${c}</option>`).join('')}</select></label>
         <label>חומרה<select id="te-sev">${Object.entries(EV_SEV).map(([k,v])=>`<option value="${k}" ${String(e.sev)===k?'selected':''}>${v.l}</option>`).join('')}</select></label>`:''}</div>
     ${t.priv||e.t==='meetings'?`<div class="tk-recbox">
@@ -413,7 +420,7 @@ window.tikSave=function(){ edRead(); const e=T.ed, t=TYPES[e.t];
   if(!Object.values(e.f).some(v=>String(v).trim())&&!e.tr.trim()){ toast('מלאו לפחות שדה אחד'); return; }
   if(T.rec) tikRecStop();
   const s=stuBy(e.stu), o={t:e.t,stu:e.stu||'',g:s?s.g:(e.g||''),d:e.d||todayIso(),f:e.f,upd:Date.now()};
-  if(e.tr.trim()) o.tr=e.tr.trim(); if(t.ev){ o.cat=e.cat||'אחר'; o.sev=+e.sev||1; }
+  if(e.tr.trim()) o.tr=e.tr.trim(); if(t.ev){ o.cat=e.cat||'אחר'; o.sev=+e.sev||1; } if(e.t==='personal') o.ph=e.ph===undefined?phOfDate(o.d):(e.ph||'');
   const id=e.id||uid(), old=e.id?(T.r[e.id]||{}):null; o.by=old?old.by||me().id:me().id; o.at=old?old.at||Date.now():Date.now();
   if(t.priv&&o.g){ const c={f:o.f,tr:o.tr||'',bm:(old&&old.conf&&cont(Object.assign({id},old))||{}).bm||myEmail(),at:o.at};
     if(old&&old.conf&&old.g&&old.g!==o.g) run((dbm,rdb)=>dbm.remove(dbm.ref(rdb,CONF+'/'+old.g+'/'+id)));

@@ -412,24 +412,31 @@ const GK_MAP={yb:'קהילת יב',academy:'אקדמיה'};
 const GC={};
 const inGrp=()=>{ const s=document.getElementById('sec-groups'); return !!(s&&s.classList.contains('active')); };
 function grpContactHtml(key){
-  const g=GK_MAP[key]||key, st=GC[key]=GC[key]||{w:'all'};
-  if(!M.ok) return `<div class="m-empty">${M.err?E(M.err):'טוען…'}</div>`;
-  const cm=contactMap(), al=openAlerts(), wk=Date.now()-7*864e5;
-  const all=students().filter(s=>s.g===g).map(s=>{ const c=cm[s.n], d=c?daysAgo(c.t):null; return {s,c,d,rot:d==null||d>=ROT,al:al.filter(a=>a.stu===s.n)}; });
-  let A=st.w==='rot'?all.filter(r=>r.rot):st.w==='alert'?all.filter(r=>r.al.length):all;
-  A=A.slice().sort((a,b)=>(b.al.length-a.al.length)||((b.d==null?1e4:b.d)-(a.d==null?1e4:a.d))||a.s.n.localeCompare(b.s.n,'he'));
-  const names=new Set(all.map(r=>r.s.n)), nWeek=list(M.logs).filter(l=>l.k!=='note'&&l.at>wk&&names.has(l.stu)).length;
+  const g=GK_MAP[key]||key, st=GC[key]=GC[key]||{w:''};
+  const PH=window.TIK_PH, pod=window.tikPhOfDate, tp=window.tikPersonal;
+  if(!PH||!tp) return '<div class="m-empty">טוען…</div>';
+  const now=pod(todayIso()), order=['start','mid','end'], due=order.slice(0,order.indexOf(now)+1);
+  const cm=M.ok?contactMap():{}, canT=canTask()&&typeof window.tikNew==='function';
+  const all=students().filter(s=>s.g===g).map(s=>{ const L=tp(s.n), by={}; L.forEach(x=>{ if(x.ph&&!by[x.ph]) by[x.ph]=x; });
+    const c=cm[s.n]; return {s,by,extra:L.filter(x=>!x.ph).length,c,miss:due.filter(p=>!by[p])}; });
+  const cnt=p=>all.filter(r=>r.by[p]).length;
+  const A=(st.w?all.filter(r=>!r.by[st.w]):all).slice().sort((a,b)=>(b.miss.length-a.miss.length)||a.s.n.localeCompare(b.s.n,'he'));
   const k=jq(key);
-  const tile=(n,l,c,w)=>`<div class="m-tile m-click" style="--c:${c}" onclick="msgGrpF('${k}','${w}')"><b>${n}</b><small>${l}</small></div>`;
-  return `<div class="m-tiles">${tile(all.filter(r=>r.rot).length,`בלי קשר מעל ${ROT} יום`,'#c2410c','rot')}${tile(all.filter(r=>r.al.length).length,'עם התרעת דאגה פתוחה','#b91c1c','alert')}${tile(nWeek,'מגעים שתועדו השבוע','#047857','all')}</div>
-    <div class="m-bar" style="margin-top:12px">${[['all','כולם'],['rot',`🕰️ בלי קשר ${ROT}+ יום`],['alert','⚠️ עם התרעה']].map(([w,l])=>`<button class="m-f${st.w===w?' on':''}" onclick="msgGrpF('${k}','${w}')">${l}</button>`).join('')}
-      ${canTask()?`<button class="m-btn" onclick="msgLog()">➕ תיעוד מגע</button>`:''}</div>
-    <div class="m-tblw"><table class="m-tbl"><thead><tr><th>חניך/ה</th><th>מגע אחרון</th><th></th></tr></thead><tbody>
-    ${A.map(r=>`<tr class="${r.al.length?'m-ral':r.rot?'m-rrot':''}"><td><a href="#" onclick="msgOpenStu('${jq(r.s.n)}');return false"><b>${E(r.s.n)}</b></a>${r.al.length?' <span class="m-urg">⚠️ התרעה</span>':''}</td>
-      <td>${r.c?`${KINDS[r.c.l.k]?KINDS[r.c.l.k].i:''} ${agoTxt(r.d)} <small>· ${E(uName(r.c.l.by))}</small>`:'<span class="m-sub">עוד לא תועד קשר</span>'}</td>
-      <td>${canTask()?`<button class="m-btn2 sm" onclick="msgLog('${jq(r.s.n)}')">➕ תיעוד</button>`:''}</td></tr>`).join('')||`<tr><td colspan="3" class="m-empty">${st.w==='rot'?'כל החניכים בקשר שוטף 👏':'אין חניכים להצגה'}</td></tr>`}
+  const tile=p=>{ const n=cnt(p), on=due.includes(p), done=n===all.length&&all.length;
+    return `<div class="m-tile${on?' m-click':''}" style="--c:${done?'#047857':p===now?'#c2410c':on?'#b91c1c':'#94a3b8'}"${on?` onclick="msgGrpF('${k}','${st.w===p?'':p}')"`:''}><b>${n}<small style="font-size:14px;color:#7A6A66"> / ${all.length}</small></b><small>${PH[p]}${p===now?' · עכשיו':on?'':' · עוד לא הגיע הזמן'}</small></div>`; };
+  const cell=(r,p)=>{ const x=r.by[p];
+    if(x) return `<td class="ct-ok"><a href="#" onclick="tikView('${x.id}');return false">✓ ${E(String(x.d).split('-').reverse().slice(0,2).join('.'))}</a></td>`;
+    if(!due.includes(p)) return '<td class="ct-na">—</td>';
+    return `<td class="${p===now?'ct-now':'ct-late'}">${canT?`<button class="m-btn2 sm" onclick="tikNew('personal','${jq(r.s.n)}','','${p}')">➕ תיעוד</button>`:'<span class="m-sub">חסרה</span>'}</td>`; };
+  return `<div class="m-sub" style="margin-bottom:10px;font-size:13.5px">כל מדריך/ה מקיים/ת <b>3 שיחות אישיות בשנה</b> עם כל חניך/ה: <b>תחילת שנה</b> (ספטמבר–דצמבר), <b>אמצע שנה</b> (ינואר–מרץ) ו<b>סוף שנה</b> (אפריל–יוני). השיחה נרשמת בתיק החניך/ה, והתוכן שלה חסוי.</div>
+    <div class="m-tiles">${order.map(tile).join('')}</div>
+    ${st.w?`<div class="m-bar" style="margin-top:10px"><span class="m-sub">מוצגים רק מי שחסרה להם שיחת ${PH[st.w]}</span><button class="m-f on" onclick="msgGrpF('${k}','')">✕ להציג את כולם</button></div>`:''}
+    <div class="m-tblw" style="margin-top:10px"><table class="m-tbl ct-tbl"><thead><tr><th>חניך/ה</th>${order.map(p=>`<th>${PH[p]}</th>`).join('')}<th>שיחות לא פורמליות <small>(לא חובה)</small></th></tr></thead><tbody>
+    ${A.map(r=>`<tr><td><a href="#" onclick="tikOpen('${jq(r.s.n)}','talks');return false"><b>${E(r.s.n)}</b></a>${r.extra?` <small class="m-sub">+${r.extra} שיחות נוספות</small>`:''}</td>
+      ${order.map(p=>cell(r,p)).join('')}
+      <td>${r.c?`<small>${KINDS[r.c.l.k]?KINDS[r.c.l.k].i:''} ${agoTxt(daysAgo(r.c.t))}</small> `:''}${canTask()?`<button class="m-btn2 sm" onclick="msgLog('${jq(r.s.n)}')">➕</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="m-empty">כל השיחות התקיימו 👏</td></tr>'}
     </tbody></table></div>
-    <div class="m-sub" style="margin-top:8px">שיחה עם החניך/ה, שיחה עם ההורים, פגישה, ביקור או הודעה — כל מגע נרשם כאן ומופיע גם בתיק החניך/ה. מי שלא תועד איתו/ה קשר ${ROT} יום מסומן/ת בכתום.</div>`;
+    <div class="m-sub" style="margin-top:8px">לחיצה על ✓ פותחת את סיכום השיחה, ולחיצה על שם פותחת את תיק החניך/ה. בעמודה האחרונה אפשר לרשום בקצרה שיחה לא פורמלית, שיחה עם הורים או דאגה — לא חובה.</div>`;
 }
 window.msgGrpF=function(key,w){ (GC[key]=GC[key]||{}).w=w; grpContactFill(); };
 function grpContactFill(){
@@ -629,6 +636,8 @@ const css=document.createElement('style'); css.textContent=`
 .m-meta{font-size:13px;color:#52637a;line-height:1.7}.m-meta .y{color:#047857}.m-meta .n{color:#b45309}
 .m-sts{display:flex;gap:6px}.m-sts button{flex:1;border:2px solid var(--c);background:#fff;color:var(--c);border-radius:10px;padding:8px;font:800 14px Heebo,sans-serif;cursor:pointer}.m-sts button.on{background:var(--c);color:#fff}
 .m-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.ct-tbl td,.ct-tbl th{text-align:center}.ct-tbl td:first-child,.ct-tbl th:first-child{text-align:right}
+.ct-ok a{color:#047857;font-weight:800;text-decoration:none}.ct-now{background:#fff7ed}.ct-late{background:#fef2f2}.ct-na{color:#cbd5e1}
 .m-tile{background:#fff;border:1px solid #F3C2B0;border-top:4px solid var(--c);border-radius:12px;padding:12px;text-align:center}.m-tile b{display:block;font:800 28px Heebo,sans-serif;color:var(--c)}.m-tile small{color:#7A6A66;font-weight:600}
 .m-tblw{overflow-x:auto}.m-tbl{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-size:13.5px}
 .m-tbl th{background:#8E033C;color:#fff;padding:8px;font:700 13px Heebo,sans-serif;text-align:right}.m-tbl td{padding:7px 8px;border-bottom:1px solid #FFF1EB}.m-tbl td small{color:#8496ab}
