@@ -553,7 +553,7 @@ function schCal(){ if(SC||SC_LOADING) return SC; SC_LOADING=true;
   fetch('school_cal.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{ SC=j; grpRefresh(); }).catch(()=>{ SC={ev:[]}; }); return null; }
 const EXRX=/מבחן|בחינ|בגרות|בוחן|מתכונ|מבדק|מועד [אב]/;
 const GST={};   /* מצב פנימי לכל קבוצה: לשונית בתוך "בית ספר", חודש ביומן וכו' */
-const gst=key=>GST[key]=GST[key]||{sch:'exams',m:null,sel:null};
+const gst=key=>GST[key]=GST[key]||{sch:'over',m:null,sel:null};
 window.grpSet=function(key,k,v){ const g=gst(key);
   if(k==='layer'){ g.off=g.off||{}; g.off[v]=!g.off[v]; }
   else if(k==='m'){ const d=new Date((g.m||todayIso().slice(0,7))+'-01T12:00:00'); d.setMonth(d.getMonth()+v); g.m=isoD(d).slice(0,7); g.sel=null; }
@@ -607,8 +607,9 @@ function grpCal(key){
 /* 🏫 בית ספר */
 function grpSchool(key){
   const G=GK(key), g=gst(key), jk=jq(key), may=isAdmin()||(typeof limCan==='function'&&limCan(G.lim));
-  const tabs=[['exams','📝 לוח מבחנים'],['events','🏫 אירועי השכבה'],['grades','📊 ציונים']].concat(may&&RL.items&&rlOfGroup(G).length?[['red',`🚨 נורות אדומות${rlOpenCnt(G)?` (${rlOpenCnt(G)})`:''}`]]:[]).concat([['insights','💡 תובנות ונושאים לטיפול'],['teachers','👩‍🏫 קשר עם מורים']]);
+  const tabs=(may?[['over','✨ תמונת מצב']]:[]).concat([['exams','📝 לוח מבחנים']]).concat([['events','🏫 אירועי השכבה'],['grades','📊 ציונים']]).concat(may&&RL.items&&rlOfGroup(G).length?[['red',`🚨 נורות אדומות${rlOpenCnt(G)?` (${rlOpenCnt(G)})`:''}`]]:[]).concat([['insights','💡 תובנות ונושאים לטיפול'],['teachers','👩‍🏫 קשר עם מורים']]);
   if(g.sch==='red'&&!(may&&RL.items)) g.sch='grades';
+  if(g.sch==='over'&&!may) g.sch='exams';
   let body='';
   if(g.sch==='exams'||g.sch==='events'){ const sc=schCal(); if(!sc) body='<div class="tk-empty">טוען את לוחות בית הספר…</div>'; else {
       const today=todayIso(), ex=g.sch==='exams';
@@ -617,11 +618,16 @@ function grpSchool(key){
       body=Object.keys(byW).sort().map(w=>`<div class="tk-cal-day"><div class="tk-cal-dh">שבוע ${fmtD(w)}${w<=today?' · השבוע':''}</div>${byW[w].map(x=>`<div class="tk-cal-it" style="--c:${ex?'#c2410c':'#b45309'}"><b>${LDAYS[new Date(x.s+'T12:00:00').getDay()]||'שבת'} ${fmtD(x.s)}${x.e&&x.e!==x.s?'–'+fmtD(x.e):''}</b> ${E(x.t)}</div>`).join('')}</div>`).join('')
         ||`<div class="tk-empty">${ex?'אין מבחנים קרובים בלוח':'אין אירועים קרובים'}</div>`;
       body+=`<div class="tk-note">מקור: יומני בית הספר רמות ים${sc.updated?' · עודכן '+new Date(sc.updated).toLocaleDateString('he-IL'):''}</div>`; } }
+  else if(g.sch==='over'){ const rows=[], map={}; G.names.forEach(s=>{ const r=typeof limFind==='function'?limFind(s.n):null; if(r&&!map[r['שם']]){ map[r['שם']]=s.n; rows.push(r); } });
+    const ro=may&&RL.items?rlOpenCnt(G):0;
+    body=typeof schDash==='function'?schDash({rows,title:G.title,sub:`${G.title} · תשפ"ז · ${G.lay.includes('sch_yb')&&!G.lay.includes('sch_ya')?"שכבת יב'":G.lay.length>1?"יא'–יב'":"שכבת יא'"}`,lay:G.lay,link:n=>map[n]||null,
+      extra:ro?[[ro,'נורות אדומות פתוחות','30 הימים האחרונים · בלשונית נורות אדומות','#C0261F']]:[]})
+      +`<div class="tk-note">הפירוט המלא לכל חניך/ה — בלשונית 📊 ציונים. תובנות ונושאים לטיפול — בלשונית 💡.</div>`:''; }
   else if(g.sch==='grades'){ body=!may?'<div class="tk-empty">🔒 הציונים גלויים לרכז ולמדריך/ה של הקבוצה</div>':(typeof viewLimudi==='function'?viewLimudi(G.names,G.title):''); }
   else if(g.sch==='red') body=rlView(G,key);
   else if(g.sch==='insights') body=!may?'<div class="tk-empty">🔒 גלוי לרכז ולמדריך/ה של הקבוצה</div>':grpInsights(G);
   else body=grpTeachers(G,may);
-  return `<div class="tk-sub2">${tabs.map(([k,l])=>`<button class="${g.sch===k?'on':''}" onclick="grpSet('${jk}','sch','${k}')">${l}</button>`).join('')}</div>${body}`;
+  return `<div class="tk-sub2 sd-tabs">${tabs.map(([k,l])=>`<button class="${g.sch===k?'on':''}" onclick="grpSet('${jk}','sch','${k}')">${l}</button>`).join('')}</div>${body}`;
 }
 /* ═══ 🚨 נורות אדומות — מהגיליון של חני מירו, מנהלת מרכז הלמידה (בקשת יובל 30.11.2026) ═══
    הנתונים: secure/redl/latest = JSON {date,src,items:[{k,d,g,n,c,t,sev,det,hw,hs,hn}]} — הרכז מעדכן דרך redlImport (בעדכון השבועי).

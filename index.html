@@ -2268,6 +2268,8 @@ function limExtras(all, groups){
   const gapB=gaps.length?gaps.map(([g,m])=>`<div style="margin-bottom:6px;font-size:12.5px;"><b>${limEsc(g)} (${m.length}):</b> ${m.map(limEsc).join(' · ')}</div>`).join('')+'<div style="font-size:11.5px;color:var(--text3);">חניכים שרשומים בפנימייה אבל לא נמצאו בהרשאות של הרכז בסמרט סקול.</div>':'<div style="font-size:12.5px;">כל החניכים נמצאו ✓</div>';
   return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:16px;">${box('🎯 תגבור מומלץ (ציון מתחת ל-55)',tgB)}${box('🧮 5 יח"ל ומגמות',fiveB)}${box('🔎 בקרת פערים',gapB)}</div>`;
 }
+function limLinkMap(groups){ const m={}; groups.forEach(([g,names])=>names.forEach(s=>{ const r=limFind(s.n); if(r&&!m[r['שם']]) m[r['שם']]=s.n; })); return n=>m[n]||null; }
+function limDash(all,groups,title,sub,lay){ return typeof schDash==='function'?schDash({rows:all,title,sub,lay,link:limLinkMap(groups)}):''; }
 function viewLimudiLayer(){
   const L=window.LIMUDI;
   if(!ME||ME.mode!=='admin'||!L||!L.students) return '';
@@ -2278,8 +2280,9 @@ function viewLimudiLayer(){
     return `<tr style="border-bottom:1px solid #eef2f7;"><td style="padding:6px 8px;font-weight:600;">${limEsc(g)}</td><td style="padding:6px 8px;">${rows.length}</td>${['אדום','כתום','צהוב','ירוק'].map(k=>`<td style="padding:6px 8px;color:${LIM_LV[k]};font-weight:700;">${c(k)}</td>`).join('')}<td style="padding:6px 8px;">${av}${av==='—'?'':'%'}</td><td style="padding:6px 8px;color:var(--text3);">${miss.length||''}</td></tr>`; }).join('');
   const zeros=all.reduce((s,r)=>s+(+r['ציוני_אפס']||0),0);
   const hab=limCount(all,'היעדרות_במקצוע'), low=limCount(all,'ציונים_נמוכים'), bag=limCount(all,'בגרות_מתחת_55');
-  return `<div class="panel" style="margin-bottom:16px;"><div class="panel-h"><h2>📚 מצב לימודי עדכני — מסמרט סקול</h2><span class="pill">${limStamp()}</span></div><div class="panel-b">
-    ${limTiles(all)}
+  const dash=limDash(all,groups,'השכבה הבוגרת',`שכבה בוגרת · תשפ"ז · יא'–יב' ואקדמיה`,['sch_ya','sch_yb']);
+  return dash+`<div class="panel" style="margin-bottom:16px;"><div class="panel-h"><h2>📚 פירוט לפי קבוצה ומקצוע — מסמרט סקול</h2><span class="pill">${limStamp()}</span></div><div class="panel-b">
+    ${dash?'':limTiles(all)}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:14px;">
       <div><h3 style="font-size:14px;margin:0 0 6px;">לפי קבוצה</h3><div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12.5px;"><thead><tr>${['קבוצה','חניכים','אדום','כתום','צהוב','ירוק','חיסור ממוצע','לא בסמרט סקול'].map(h=>`<th style="padding:6px 8px;text-align:right;background:#FFF1EB;border-bottom:2px solid #F3C2B0;">${h}</th>`).join('')}</tr></thead><tbody>${grpRows}</tbody></table></div></div>
       <div><h3 style="font-size:14px;margin:0 0 6px;">היעדרות 40%+ לפי מקצוע (מספר חניכים)</h3>${limBars(hab,'#8E033C','חניכים')}</div>
@@ -2332,8 +2335,9 @@ function viewLimudiFor(groups, title){
     ${grp.map(([g,rs])=>{ const c=k=>rs.filter(r=>r['רמה']===k).length, av=rs.length?Math.round(rs.reduce((s,r)=>s+(+r['אחוז_חיסור']||0),0)/rs.length*10)/10:'—';
       return `<tr><td><b>${limEsc(g)}</b></td><td>${rs.length}</td>${['אדום','כתום','צהוב','ירוק'].map(k=>`<td style="color:${LIM_LV[k]};font-weight:700">${c(k)}</td>`).join('')}<td>${av}%</td></tr>`; }).join('')}</tbody></table></div></div>`:'';
   const hab=limCount(all,'היעדרות_במקצוע'), low=limCount(all,'ציונים_נמוכים'), bag=limCount(all,'בגרות_מתחת_55');
-  return info('📚',`מעקב לימודי — ${limEsc(title)}`, limStamp())
-    + limTiles(all)
+  const lay=/יב/.test(title)?['sch_yb']:/יא/.test(title)?['sch_ya']:['sch_ya','sch_yb'];
+  const dash=limDash(all,groups,title,`${title} · תשפ"ז · מעקב לימודי`,lay);
+  return (dash||info('📚',`מעקב לימודי — ${limEsc(title)}`, limStamp())+limTiles(all))
     + `<div class="panel"><div class="panel-h"><h2>🚦 רמזור לימודי</h2></div><div class="panel-b">${limRamzorStrip(all)}</div></div>`
     + `<div class="panel"><div class="panel-h"><h2>💡 תובנות</h2></div><div class="panel-b">${limInsights(all,title)}</div></div>`
     + `<div class="panel"><div class="panel-h"><h2>📊 גרפים מרכזיים</h2></div><div class="panel-b"><div class="lim-charts">
@@ -8789,8 +8793,9 @@ window.syncRamzorFromSheet = async function() {
   }
 };
 </script>
+<script src="school.js?v=1"></script>
 <script src="msg.js?v=9"></script>
-<script src="tik.js?v=18"></script>
+<script src="tik.js?v=19"></script>
 <script src="forum.js?v=4"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=9"></script>
