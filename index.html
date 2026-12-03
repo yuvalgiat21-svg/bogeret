@@ -357,6 +357,7 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 /* כשאין מספיק גובה (מסך נמוך / הרבה פריטים): קודם מצמצמים — בלי שורות התיאור ועם ריווח קטן; ואם עדיין לא נכנס — גלילה בתוך הסרגל */
 #lnkSide.tight .lnk-a{padding:4px 8px}#lnkSide.tight .lnk-a small{display:none}#lnkSide.tight .lnk-h{margin-bottom:4px}#lnkSide.tight .lnk-a .i{font-size:17px}
 #lnkSide.on{display:flex;flex-direction:column}
+.lp-box{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}.lp-ic{font-size:44px;line-height:1}.lp-box b{font:800 18px Heebo,sans-serif;color:#8E033C}.lp-d{font-size:13.5px;color:#7A6A66;margin:6px 0 12px;max-width:560px}.lp-go{display:inline-block;background:#FC5028;color:#fff;border-radius:10px;padding:10px 20px;font:800 15px Heebo,sans-serif;text-decoration:none}
 .af-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.af-tabs button{border:1.5px solid #F3C2B0;background:#fff;border-radius:999px;padding:6px 13px;font:700 13px Heebo,sans-serif;color:#8E033C;cursor:pointer}.af-tabs button.on{background:#8E033C;color:#fff;border-color:#8E033C}
 .af-2col{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:12px}.af-box,.af-grp{background:#fff;border:1px solid #F3C2B0;border-radius:12px;padding:12px;min-width:0;margin-bottom:12px}.af-2col>.af-box,.af-2col>.af-grp{margin-bottom:0}
 .af-box h3,.af-grp h4{margin:0 0 8px;font:800 15px Heebo,sans-serif;color:#8E033C}.af-box h3 small,.af-grp h4 small{background:#FFF1EB;border-radius:999px;padding:0 8px;font-size:12px;color:#7A6A66}
@@ -1940,6 +1941,16 @@ window.masterImport=async function(key,obj){
   return Object.keys(obj.students).length;
 };
 
+
+
+/* ═══ פורטל לימודי של קבוצה (בקשת יובל 3.12.2026) — אתר חיצוני שהקבוצה בנתה (שחף: עילי). מוגן בכניסה של Cloudflare,
+   ולכן לא ניתן להטמיע אותו בתוך הפורטל — נפתח בלשונית חדשה. להוספת קבוצה: שורה ב-GRP_LP. */
+const GRP_LP={'שחף':{u:'https://shahaf.ilaythe123.workers.dev/',by:'עילי'}};
+function viewGrpLP(g){ const x=GRP_LP[g];
+  return info('📚',`הפורטל הלימודי של קבוצת ${g}`,`אתר הלמידה של הקבוצה${x.by?' (נבנה ע"י '+x.by+')':''}. נפתח בלשונית חדשה.`)
+   +`<div class="panel"><div class="panel-b lp-box"><div class="lp-ic">📚</div><div><b>הפורטל הלימודי של ${g}</b>
+     <div class="lp-d">בכניסה הראשונה מתבקשים להזין כתובת מייל ומקבלים קוד אימות למייל. רק מי שקיבל הרשאה מבעל/ת האתר יכול/ה להיכנס.</div>
+     <a class="lp-go" href="${x.u}" target="_blank" rel="noopener">כניסה לפורטל הלימודי ←</a></div></div></div>`; }
 
 /* ═══ היום שאחרי — קהילת יב (בקשת יובל 3.12.2026) ═══
    מקור: הגיליון של עדן "היום שאחרי שכבת מפרש" (13Px3FNeD9wmTmvg4wKrqiIYCLsBHddSinOqMSYEDKfU), מתעדכן אוטומטית
@@ -6290,7 +6301,7 @@ function reorganize(){
                  {k:'visits',label:'🏡 ביקורי בית'},{k:'pocket',label:'💰 דמי כיס'},
                  {k:'hug',label:'🎨 חוגים'},{k:'aft',label:'📖 לימודי אחה"צ'},
                  {k:'med',label:'🏥 רפואי'},{k:'diet',label:'🥗 תזונה'},
-                 {k:'kn',label:'📋 סיכומי פגישות'}].concat(limItem(g));
+                 {k:'kn',label:'📋 סיכומי פגישות'}].concat(limItem(g)).concat(GRP_LP[g]?[{k:'lp',label:'📚 הפורטל הלימודי',hl:true}]:[]);
     sec.innerHTML = info('👥',`קבוצת ${g} — יא'`,
       `${names.length} חניכים. כאן המדריך מזין את הנתונים של הקבוצה, והם מתגלגלים אוטומטית לסקירה השכבתית.`);
     window.aggViews['gr'+g+'-ramzor']={names:names,title:g};
@@ -6298,7 +6309,7 @@ function reorganize(){
                 rooms:viewRoomsGroup(g),edu:viewEdu(eduItems(g).length? g : "יא'",g,g),visits:viewVisits(names,'vis-'+g,VIS_PHASES_YA),pocket:viewPocket(names,'pm-'+g),
                 hug:viewHugim(names,'hug-'+g),aft:viewAfter(names,'aft-'+g),
                 med:viewMed(names,'med-'+g),diet:viewDiet(names,'diet-'+g),
-                kn:viewKnowledge(g,g)};
+                kn:viewKnowledge(g,g),lp:GRP_LP[g]?viewGrpLP(g):''};
     const {items:items2,subs}=grpOrder(items,subs0,g,g);
     const nav=mkNav('gr'+g,items2,pickIn(inner,'gr'+g),{grid:true}); sec.appendChild(nav);
     Object.entries(subs).forEach(([k,html],n)=>{ const d=mkSub('gr'+g+'-'+k,n===0); d.innerHTML=html; inner.appendChild(d); });
