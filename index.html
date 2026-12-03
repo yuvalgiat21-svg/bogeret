@@ -357,6 +357,17 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 /* כשאין מספיק גובה (מסך נמוך / הרבה פריטים): קודם מצמצמים — בלי שורות התיאור ועם ריווח קטן; ואם עדיין לא נכנס — גלילה בתוך הסרגל */
 #lnkSide.tight .lnk-a{padding:4px 8px}#lnkSide.tight .lnk-a small{display:none}#lnkSide.tight .lnk-h{margin-bottom:4px}#lnkSide.tight .lnk-a .i{font-size:17px}
 #lnkSide.on{display:flex;flex-direction:column}
+.af-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.af-tabs button{border:1.5px solid #F3C2B0;background:#fff;border-radius:999px;padding:6px 13px;font:700 13px Heebo,sans-serif;color:#8E033C;cursor:pointer}.af-tabs button.on{background:#8E033C;color:#fff;border-color:#8E033C}
+.af-2col{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:12px}.af-box,.af-grp{background:#fff;border:1px solid #F3C2B0;border-radius:12px;padding:12px;min-width:0;margin-bottom:12px}.af-2col>.af-box,.af-2col>.af-grp{margin-bottom:0}
+.af-box h3,.af-grp h4{margin:0 0 8px;font:800 15px Heebo,sans-serif;color:#8E033C}.af-box h3 small,.af-grp h4 small{background:#FFF1EB;border-radius:999px;padding:0 8px;font-size:12px;color:#7A6A66}
+.af-bar{margin:7px 0}.af-bl{display:flex;justify-content:space-between;gap:8px;font-size:13px}.af-bl span{color:#7A6A66;white-space:nowrap}.af-bt{height:9px;background:#f1f5f9;border-radius:999px;overflow:hidden;margin-top:3px}.af-bt i{display:block;height:100%;border-radius:999px}
+.af-ins{margin:0;padding-inline-start:18px;font-size:13.5px;line-height:1.6}.af-mut{color:#7A6A66;font-size:12.5px}
+.af-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.af-chip{font:700 12px Assistant,sans-serif;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;border-radius:999px;padding:2px 9px;cursor:pointer}span.af-chip{cursor:default}
+.af-row{padding:6px 0;border-top:1px solid #f6e3dc}.af-row:first-of-type{border-top:0}.af-li{font-size:13px;padding:2px 0}.af-li a,.af-hl a{color:#8E033C;text-decoration:none}
+.af-hl{display:flex;flex-direction:column;gap:2px;padding:7px 0;border-top:1px solid #f6e3dc;font-size:13px}.af-hl span{color:#334155;white-space:pre-wrap;overflow-wrap:anywhere}
+.af-plg{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;margin-top:8px}.af-pl{background:#fff;border:1px solid #F3C2B0;border-right:5px solid var(--c);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.af-pt{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.af-pt b{font:800 14px Heebo,sans-serif}.af-pst{font:700 11.5px Heebo,sans-serif;color:#fff;background:var(--c);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.af-pf{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.af-pf select,.af-pf input{border:1px solid #F3C2B0;border-radius:8px;padding:4px 6px;font:500 13px Assistant,sans-serif;max-width:100%}.af-pf .af-pn{flex:1;min-width:140px}.af-del{border:0;background:none;cursor:pointer;font-size:15px}
 .af-sub{font-size:13px;color:#7A6A66;margin:6px 0}.af-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-top:8px}
 .af-card{background:#fff;border:1px solid #F3C2B0;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}.af-card.help{border-right:5px solid #b91c1c}
 .af-top{display:flex;gap:8px;align-items:center}.af-top b{display:block;font:800 14.5px Heebo,sans-serif}.af-top b a{color:#8E033C;text-decoration:none}.af-top small{display:block;color:#7A6A66;font-size:12.5px}
@@ -1931,45 +1942,149 @@ window.masterImport=async function(key,obj){
 
 
 /* ═══ היום שאחרי — קהילת יב (בקשת יובל 3.12.2026) ═══
-   מקור: הגיליון "היום שאחרי שכבת מפרש" (13Px3FNeD9wmTmvg4wKrqiIYCLsBHddSinOqMSYEDKfU). נשמר באזור המוגן:
-   secure/afterday/yb = JSON {date,src,rows:[{n,tz,d100,q,mi,want,sy,syw,sl,gy,nt}]}. עדכון: afImport(obj) (רכז). */
-const AF={d:null,f:'',q:''};
+   מקור: הגיליון של עדן "היום שאחרי שכבת מפרש" (13Px3FNeD9wmTmvg4wKrqiIYCLsBHddSinOqMSYEDKfU), מתעדכן אוטומטית
+   (tools/push/afterday.mjs) ל-secure/afterday/yb = JSON {date,src,rows:[{n,tz,d100,q,mi,want,sy,syw,sl,gy,nt}]}.
+   לשוניות: סקירה · תובנות · תוכנית התערבות · צו ראשון · יום המאה · מכינה/שנת שירות · גיוס ומיונים · בקשות עזרה.
+   תוכנית ההתערבות: הצעות שנבנות אוטומטית מהנתונים + משימות ידניות. מצב/אחראי/תאריך/הערה נשמרים ב-secure/afterday/plan/<key>
+   = {st,who,due,note,t?,stu?,by,at} (t/stu רק במשימה ידנית). עריכה: רכז וצוות עם הרשאת עריכה. */
+const AF={d:null,f:'',q:'',tab:'over',plan:{},pl:false};
 window.afLoad=async function(n){ n=n||0;
-  try{ const {dbm,rdb}=await secureDb(); const v=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/afterday/yb'))).val(); AF.d=v?JSON.parse(v):{rows:[]}; afRender(); }
-  catch(e){ if(n<5) setTimeout(()=>afLoad(n+1),3000); } };
+  try{ const {dbm,rdb}=await secureDb();
+    dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/afterday/yb'),sn=>{ const v=sn.val(); try{ AF.d=v?JSON.parse(v):{rows:[]}; }catch(e){ AF.d={rows:[]}; } afRender(); },()=>{});
+    if(!AF.pl){ AF.pl=true; dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/afterday/plan'),sn=>{ AF.plan=sn.val()||{}; if(AF.tab==='plan') afRender(); },()=>{}); }
+  }catch(e){ if(n<5) setTimeout(()=>afLoad(n+1),3000); } };
 window.afImport=async function(o){ if(!ME||ME.mode!=='admin') throw new Error('רק לרכז'); if(!o||!Array.isArray(o.rows)) throw new Error('אין נתונים');
   const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/afterday/yb'),JSON.stringify(o)); AF.d=o; afRender(); return o.rows.length; };
-window.afF=function(k,v){ AF[k]=v; afRender(k==='q'); };
-window.afRender=function(keepFocus){
-  const el=document.getElementById('afBody'); if(!el) return; const E=lbEsc;
-  if(!AF.d){ el.innerHTML='<div style="color:var(--text3);padding:14px">טוען…</div>'; return; }
+window.afF=function(k,v){ AF[k]=v; if(k==='tab'){ AF.f=''; } afRender(k==='q'); };
+const afCan=()=>!!(ME&&(ME.mode==='admin'||ME.mode==='edit'));
+const afYes=v=>/^v$/i.test(String(v||'').trim()), afNo=v=>/^x$/i.test(String(v||'').trim());
+const afHelp=r=>String(r.nt||'').trim().length>0, afMech=r=>/מכינה|תקם|תק"ם|צופים|שנת שירות|עמותת/.test(r.sy||'');
+/* סיווג יעד הגיוס */
+const AF_ROLE=[['🎓 עתודה',/עתודה/],['🧑‍🏫 הדרכה',/מדריכ|מכית|מש"?ק|הדרכה|חינוך/],['🛡️ קרבי',/קרבי|גולני|גבעתי|דובדבן|סיירת|שלדג|שייטת|סנפיר|עוקץ|מגב|מג"ב|לוחמ|חוד|פרמדיק|תותחנים|נהיגה מבצעית|פיקוד/],
+  ['💻 מודיעין וטכנולוגיה',/מודיעין|8200|איסוף|תקשוב|טייס|מכונאי|מדאגית|סייבר/],['⚓ חיל הים',/חיל הים|שחם|ימי/]];
+const afRole=r=>{ const w=String(r.want||''); if(!w) return '❔ עוד לא יודעים'; const x=AF_ROLE.find(([,re])=>re.test(w)); return x?x[0]:'📌 אחר'; };
+/* נושאי בקשות העזרה */
+const AF_HELP=[['🏃 מיונים, יום סיירות ושיבוץ',/מיונ|סיירות|גיבוש|שיבוץ|תפקיד/],['🧭 מכינות',/מכינה/],['💰 חיים בוגרים וכלכלה',/פיננס|כלכל|ביטוח|מיס|חיים בוגרים|גיל 18|חוקיות/],
+  ['💛 רגשי, מוטיבציה וכיוון',/מוטיבציה|מפחד|פחד|לחץ|רגשי|כיוון|לא יודע|אין לו ידע|אין לה|הסבר/],['📝 השלמת צו ראשון / יום המאה',/יום המאה|צו ראשון|חסר|חלקי/],['🏠 חייל/ת בודד/ה',/בודד/]];
+const afThemes=r=>{ const t=String(r.nt||''); const L=AF_HELP.filter(([,re])=>re.test(t)).map(x=>x[0]); return L.length?L:(t?['💬 אחר']:[]); };
+const AF_ST={open:['פתוח','#b91c1c'],doing:['בטיפול','#b45309'],done:['בוצע','#047857']};
+/* מיונים: מאחדים כתיבים שונים של אותו יום ("13.1 יום סיירות" = "יום סיירות ב13/1") */
+const afTry=v=>{ v=String(v||'').trim(); if(!v) return ''; const m=v.match(/(\d{1,2})[./](\d{1,2})/), d=m?` ${+m[1]}.${+m[2]}`:'';
+  if(/סיירות/.test(v)) return 'יום סיירות'+d; return v.replace(/(\d{1,2})[./](\d{1,2})/,'').replace(/\s+ב?\s*$/,'').trim()+d; };
+const afTryGroups=rows=>{ const g={}; rows.filter(r=>r.mi).forEach(r=>{ const k=afTry(r.mi); (g[k]=g[k]||[]).push(r); }); return Object.entries(g).sort((a,b)=>b[1].length-a[1].length); };
+function afRows(){
   const yb=stuOfLayer("יב'"), srt=t=>t.split('').sort().join('');
   /* התאמת שם: כל המילים / 2 מילים משותפות / שם פרטי זהה ושם משפחה עם אותן אותיות בסדר אחר (חווטאו = חואטו) */
   const afWho=nm=>{ const a=limTok(nm); let h=cmpResolve(nm); if(h) return h;
     let L=yb.filter(s=>limTok(s.n).filter(t=>a.includes(t)).length>=2); if(L.length===1) return L[0].n;
     L=yb.filter(s=>{ const b=limTok(s.n); return b.some(t=>a.includes(t))&&b.some(t=>!a.includes(t)&&a.some(w=>w!==t&&w.length>=3&&srt(w)===srt(t))); }); return L.length===1?L[0].n:null; };
-  const rows=(AF.d.rows||[]).map(r=>Object.assign({},r,{who:afWho(r.n)}));
-  const yes=v=>/^v$/i.test(String(v||'').trim()), no=v=>/^x$/i.test(String(v||'').trim());
-  const help=r=>String(r.nt||'').trim().length>0, mech=r=>/מכינה|תקם|צופים|שנת שירות/.test(r.sy||'');
-  const F={'':()=>true, help, tz:r=>!yes(r.tz), d100:r=>!yes(r.d100), q:r=>!yes(r.q), mech};
-  const cnt=k=>rows.filter(F[k]).length, n=rows.length;
-  const q=AF.q.trim(), L=rows.filter(F[AF.f]||F['']).filter(r=>!q||[r.n,r.who,r.want,r.sy,r.syw,r.nt].some(v=>String(v||'').includes(q))).sort((a,b)=>(help(b)-help(a))||String(a.n).localeCompare(String(b.n),'he'));
-  const st=(v,l)=>`<span class="af-st ${yes(v)?'ok':no(v)?'no':'na'}">${yes(v)?'✓':no(v)?'✗':'—'} ${l}</span>`;
-  const tile=(k,v,l,c)=>`<button class="fam-tile${AF.f===k?' on':''}" style="--c:${c}" onclick="afF('f','${k}')"><span></span><b>${v}</b><small>${l}</small></button>`;
-  const all=STUDENTS_DATA.concat(typeof ACAD_STUDENTS!=='undefined'?ACAD_STUDENTS:[]), idx=nm=>all.findIndex(s=>s.n===nm);
-  const missing=yb.filter(s=>!rows.some(r=>r.who===s.n)).map(s=>s.n);
-  el.innerHTML=`<div class="fam-tiles">${tile('',n,'חניכים בגיליון','#8E033C')}${tile('tz',n-cnt('tz'),'עברו צו ראשון','#047857')}${tile('d100',n-cnt('d100'),'עברו יום המאה','#0e7490')}${tile('q',n-cnt('q'),'מילאו שאלון העדפות','#6d28d9')}${tile('mech',cnt('mech'),'מכינה / שנת שירות / תק"ם','#b45309')}${tile('help',cnt('help'),'עם הערה או בקשת עזרה','#b91c1c')}</div>
-    <div class="af-sub">${AF.f==='tz'?'מוצגים מי שעוד לא עברו צו ראשון':AF.f==='d100'?'מוצגים מי שעוד לא עברו יום המאה':AF.f==='q'?'מוצגים מי שעוד לא מילאו שאלון העדפות':AF.f==='help'?'מוצגים מי שיש להם הערה או בקשת עזרה':AF.f==='mech'?'מוצגים מי שמתכננים מכינה, שנת שירות או תק"ם':''}</div>
-    <div class="fam-bar"><input class="fam-q af-q" placeholder="🔍 חיפוש חניך/ה, תפקיד, מכינה או הערה" value="${E(AF.q)}" oninput="afF('q',this.value)"><small style="color:var(--text3)">${L.length} חניכים</small></div>
-    <div class="af-grid">${L.map(r=>{ const i=r.who?idx(r.who):-1, s=i>=0?all[i]:null;
-      return `<div class="af-card${help(r)?' help':''}"><div class="af-top">${s?avatar(s,40,'#0891b2'):''}<div><b>${i>=0?`<a href="#" onclick="showStudentDetails(${i});return false">${E(r.who)}</a>`:E(r.n)}</b>${r.want?`<small>🎯 ${E(r.want)}</small>`:''}</div></div>
-        <div class="af-sts">${st(r.tz,'צו ראשון')}${st(r.d100,'יום המאה')}${st(r.q,'שאלון')}</div>
-        ${r.mi?`<div class="af-ln">🏃 מיונים: <b>${E(r.mi)}</b></div>`:''}
-        ${r.sy?`<div class="af-ln">🧭 ${E(r.sy)}${r.syw?` — <b>${E(r.syw)}</b>`:''}</div>`:''}
-        ${r.sl?`<div class="af-ln">🤝 שירות לאומי: <b>${E(r.sl)}</b></div>`:''}${r.gy?`<div class="af-ln">📅 גיוס: <b>${E(r.gy)}</b></div>`:''}
-        ${r.nt?`<div class="af-nt">💬 ${E(r.nt)}</div>`:''}</div>`; }).join('')||'<div style="color:var(--text3)">אין חניכים להצגה</div>'}</div>
-    ${missing.length&&!AF.f&&!q?`<div class="af-sub" style="margin-top:10px">⚠️ חניכי יב שלא מופיעים בגיליון: ${missing.map(E).join(' · ')}</div>`:''}
-    <div style="font-size:12px;color:var(--text3);margin-top:8px">מקור: הגיליון "היום שאחרי שכבת מפרש"${AF.d.date?' · עודכן '+E(AF.d.date):''}.</div>`;
+  return (AF.d.rows||[]).map(r=>Object.assign({},r,{who:afWho(r.n)}));
+}
+/* הצעות לתוכנית ההתערבות — נבנות מהנתונים */
+function afSuggest(rows){
+  const S=[], add=(key,ic,t,act,L)=>{ if(L.length) S.push({key,ic,t,act,stu:L.map(r=>r.who||r.n)}); };
+  add('tz','📋','השלמת צו ראשון','לברר מה חסר ולתאם מועד מול לשכת הגיוס.',rows.filter(r=>!afYes(r.tz)));
+  add('d100','💯','השלמת יום המאה','לברר מי לא עשה ומי עשה חלקית, ולתאם השלמה.',rows.filter(r=>!afYes(r.d100)));
+  add('q','📝','מילוי שאלון העדפות','לשבת עם כל חניך/ה ולמלא יחד את השאלון.',rows.filter(r=>!afYes(r.q)));
+  add('dir','🧭','שיחת כיוון — עוד אין יעד גיוס','שיחה אישית על חוזקות ותחומי עניין, ולהכיר אפשרויות.',rows.filter(r=>!String(r.want||'').trim()));
+  afTryGroups(rows).forEach(([k,L])=>add('mi_'+k.replace(/[^֐-׿\w]+/g,'_').slice(0,40),'🏃','הכנה ל'+k,'הכנה גופנית ומנטלית, תיאום הסעה ושחרור מהלימודים.',L));
+  add('mech','🧭','ליווי הרשמה למכינות / שנת שירות / תק"ם','לוודא הרשמה, מועדי מיונים וימי גיבוש, ולעקוב.',rows.filter(afMech));
+  add('lone','🏠','חייל/ת בודד/ה — תיאום עם עו"ס','לפתוח תיק חייל בודד ולבדוק זכויות ומגורים.',rows.filter(r=>/בודד/.test(r.nt||'')));
+  AF_HELP.forEach(([th],i)=>{ if(/השלמת צו|בודד/.test(th)) return; add('help'+i,'🙋','בקשות עזרה: '+th.replace(/^\S+\s/,''),'מפגש קבוצתי או שיחה אישית בנושא.',rows.filter(r=>afThemes(r).includes(th))); });
+  return S;
+}
+window.afPlanSet=async function(key,f,v){ if(!afCan()) return; const o=Object.assign({},AF.plan[key]||{}); o[f]=v; o.by=ME.id; o.at=Date.now(); AF.plan[key]=o;
+  try{ const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/afterday/plan/'+key),o); }catch(e){ alert('השמירה נכשלה. נסו שוב.'); } };
+window.afPlanAdd=async function(){ if(!afCan()) return; const t=prompt('מה המשימה? (למשל: מפגש קבוצתי על מכינות)'); if(!t||!t.trim()) return;
+  const stu=prompt('לאילו חניכים? (שמות מופרדים בפסיק — לא חובה)')||'';
+  await afPlanSet('m_'+Date.now().toString(36),'t',t.trim()); const k=Object.keys(AF.plan).filter(x=>x.startsWith('m_')).sort().pop(); if(stu.trim()) await afPlanSet(k,'stu',stu.trim()); afRender(); };
+window.afPlanDel=async function(key){ if(!afCan()||!confirm('למחוק את המשימה?')) return; delete AF.plan[key];
+  try{ const {dbm,rdb}=await secureDb(); await dbm.remove(dbm.ref(rdb,'portal/bogeret/secure/afterday/plan/'+key)); }catch(e){} afRender(); };
+window.afRender=function(keepFocus){
+  const el=document.getElementById('afBody'); if(!el) return; const E=lbEsc;
+  if(!AF.d){ el.innerHTML='<div style="color:var(--text3);padding:14px">טוען…</div>'; return; }
+  const rows=afRows(), n=rows.length, all=STUDENTS_DATA.concat(typeof ACAD_STUDENTS!=='undefined'?ACAD_STUDENTS:[]), idx=nm=>all.findIndex(s=>s.n===nm);
+  const nameLink=r=>{ const i=r.who?idx(r.who):-1; return i>=0?`<a href="#" onclick="showStudentDetails(${i});return false">${E(r.who)}</a>`:E(r.n); };
+  const chip=r=>{ const i=r.who?idx(r.who):-1; return i>=0?`<button class="af-chip" onclick="showStudentDetails(${i})">${E(r.who)}</button>`:`<span class="af-chip">${E(r.n)}</span>`; };
+  const chipN=nm=>{ const r=rows.find(x=>(x.who||x.n)===nm)||{n:nm}; return chip(r); };
+  const st=(v,l)=>`<span class="af-st ${afYes(v)?'ok':afNo(v)?'no':'na'}">${afYes(v)?'✓':afNo(v)?'✗':'—'} ${l}</span>`;
+  const bar=(a,b,l,c)=>`<div class="af-bar"><div class="af-bl"><b>${l}</b><span><bdi dir="ltr">${a} / ${b}</bdi> · ${b?Math.round(a*100/b):0}%</span></div><div class="af-bt"><i style="width:${b?a*100/b:0}%;background:${c}"></i></div></div>`;
+  const group=(title,L,extra)=>`<div class="af-grp"><h4>${title} <small>${L.length}</small></h4>${extra||''}<div class="af-chips">${L.map(chip).join('')||'<span class="af-mut">אין</span>'}</div></div>`;
+  const TABS=[['over','📋 סקירה'],['ins','💡 תובנות'],['plan','🎯 תוכנית התערבות'],['tz','✅ צו ראשון'],['d100','💯 יום המאה'],['mech','🧭 מכינה / שנת שירות'],['role','🪖 גיוס ומיונים'],['help','🙋 בקשות עזרה']];
+  const nav=`<div class="af-tabs">${TABS.map(([k,l])=>`<button class="${AF.tab===k?'on':''}" onclick="afF('tab','${k}')">${l}</button>`).join('')}</div>`;
+  let body='';
+  if(AF.tab==='over'){
+    const F={'':()=>true, help:afHelp, tz:r=>!afYes(r.tz), d100:r=>!afYes(r.d100), q:r=>!afYes(r.q), mech:afMech}, cnt=k=>rows.filter(F[k]).length;
+    const q=AF.q.trim(), L=rows.filter(F[AF.f]||F['']).filter(r=>!q||[r.n,r.who,r.want,r.sy,r.syw,r.nt].some(v=>String(v||'').includes(q))).sort((a,b)=>(afHelp(b)-afHelp(a))||String(a.n).localeCompare(String(b.n),'he'));
+    const tile=(k,v,l,c)=>`<button class="fam-tile${AF.f===k?' on':''}" style="--c:${c}" onclick="afF('f','${k}')"><span></span><b>${v}</b><small>${l}</small></button>`;
+    const miss=stuOfLayer("יב'").filter(s=>!rows.some(r=>r.who===s.n)).map(s=>s.n);
+    body=`<div class="fam-tiles">${tile('',n,'חניכים בגיליון','#8E033C')}${tile('tz',n-cnt('tz'),'עברו צו ראשון','#047857')}${tile('d100',n-cnt('d100'),'עברו יום המאה','#0e7490')}${tile('q',n-cnt('q'),'מילאו שאלון העדפות','#6d28d9')}${tile('mech',cnt('mech'),'מכינה / שנת שירות / תק"ם','#b45309')}${tile('help',cnt('help'),'עם הערה או בקשת עזרה','#b91c1c')}</div>
+      <div class="af-sub">${{tz:'מוצגים מי שעוד לא עברו צו ראשון',d100:'מוצגים מי שעוד לא עברו יום המאה',q:'מוצגים מי שעוד לא מילאו שאלון העדפות',help:'מוצגים מי שיש להם הערה או בקשת עזרה',mech:'מוצגים מי שמתכננים מכינה, שנת שירות או תק"ם'}[AF.f]||''}</div>
+      <div class="fam-bar"><input class="fam-q af-q" placeholder="🔍 חיפוש חניך/ה, תפקיד, מכינה או הערה" value="${E(AF.q)}" oninput="afF('q',this.value)"><small style="color:var(--text3)">${L.length} חניכים</small></div>
+      <div class="af-grid">${L.map(r=>{ const i=r.who?idx(r.who):-1, s=i>=0?all[i]:null;
+        return `<div class="af-card${afHelp(r)?' help':''}"><div class="af-top">${s?avatar(s,40,'#0891b2'):''}<div><b>${nameLink(r)}</b>${r.want?`<small>🎯 ${E(r.want)}</small>`:''}</div></div>
+          <div class="af-sts">${st(r.tz,'צו ראשון')}${st(r.d100,'יום המאה')}${st(r.q,'שאלון')}</div>
+          ${r.mi?`<div class="af-ln">🏃 מיונים: <b>${E(r.mi)}</b></div>`:''}${r.sy?`<div class="af-ln">🧭 ${E(r.sy)}${r.syw?` — <b>${E(r.syw)}</b>`:''}</div>`:''}
+          ${r.sl?`<div class="af-ln">🤝 שירות לאומי: <b>${E(r.sl)}</b></div>`:''}${r.gy?`<div class="af-ln">📅 גיוס: <b>${E(r.gy)}</b></div>`:''}
+          ${r.nt?`<div class="af-nt">💬 ${E(r.nt)}</div>`:''}</div>`; }).join('')||'<div style="color:var(--text3)">אין חניכים להצגה</div>'}</div>
+      ${miss.length&&!AF.f&&!q?`<div class="af-sub" style="margin-top:10px">⚠️ חניכי יב שלא מופיעים בגיליון: ${miss.map(E).join(' · ')}</div>`:''}`;
+  } else if(AF.tab==='ins'){
+    const c=f=>rows.filter(f).length, roles={}; rows.forEach(r=>{ const k=afRole(r); (roles[k]=roles[k]||[]).push(r); });
+    const themes={}; rows.forEach(r=>afThemes(r).forEach(t=>{ (themes[t]=themes[t]||[]).push(r); }));
+    const trg=afTryGroups(rows);
+    const allDone=c(r=>afYes(r.tz)&&afYes(r.d100)&&afYes(r.q)), none=c(r=>!afYes(r.d100)&&!afYes(r.q));
+    const ins=[];
+    ins.push(`<b>${allDone} מתוך ${n}</b> (${Math.round(allDone*100/n)}%) השלימו את שלושת השלבים — צו ראשון, יום המאה ושאלון העדפות.`);
+    if(c(r=>!afYes(r.d100))) ins.push(`<b>${c(r=>!afYes(r.d100))} חניכים</b> עוד לא עברו יום המאה במלואו — זה הפער הגדול ביותר כרגע${none?`, ו-${none} מהם גם לא מילאו שאלון העדפות`:''}.`);
+    if(c(r=>!String(r.want||'').trim())) ins.push(`<b>${c(r=>!String(r.want||'').trim())} חניכים</b> עוד לא יודעים לאן רוצים להתגייס — כדאי לתת להם שיחת כיוון.`);
+    trg.filter(([,L])=>L.length>1).forEach(([k,L])=>ins.push(`<b>${E(k)}</b>: ${L.length} חניכים — שווה הכנה משותפת.`));
+    const one=trg.filter(([,L])=>L.length===1); if(one.length) ins.push(`עוד ${one.length} מיונים אישיים: ${one.map(([k])=>E(k)).join(', ')}.`);
+    if(c(afMech)) ins.push(`<b>${c(afMech)} חניכים</b> מתכננים מכינה, שנת שירות או תק"ם — ${E(Object.entries(rows.filter(afMech).reduce((m,r)=>{ String(r.syw||'').split(/[,/]/).map(x=>x.trim()).filter(Boolean).forEach(x=>m[x]=(m[x]||0)+1); return m; },{})).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>k+' ('+v+')').join(', ')||'')} הם היעדים הנפוצים.`);
+    const topT=Object.entries(themes).sort((a,b)=>b[1].length-a[1].length)[0]; if(topT) ins.push(`הנושא שהכי הרבה חניכים ביקשו בו עזרה: <b>${E(topT[0].replace(/^\S+\s/,''))}</b> (${topT[1].length}).`);
+    body=`<div class="af-2col"><div class="af-box"><h3>📈 התקדמות בתהליך</h3>${bar(c(r=>afYes(r.tz)),n,'צו ראשון','#047857')}${bar(c(r=>afYes(r.d100)),n,'יום המאה','#0e7490')}${bar(c(r=>afYes(r.q)),n,'שאלון העדפות','#6d28d9')}${bar(allDone,n,'השלימו את כל השלבים','#8E033C')}</div>
+      <div class="af-box"><h3>💡 תובנות</h3><ul class="af-ins">${ins.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>
+      <div class="af-2col"><div class="af-box"><h3>🪖 לאן רוצים להתגייס</h3>${Object.entries(roles).sort((a,b)=>b[1].length-a[1].length).map(([k,L])=>bar(L.length,n,k,'#FC5028')).join('')}</div>
+      <div class="af-box"><h3>🙋 נושאי בקשות העזרה</h3>${Object.entries(themes).sort((a,b)=>b[1].length-a[1].length).map(([k,L])=>bar(L.length,c(afHelp),k,'#b91c1c')).join('')||'<span class="af-mut">אין בקשות</span>'}</div></div>`;
+  } else if(AF.tab==='plan'){
+    const can=afCan(), staff=USERS.filter(u=>u.mode!=='view'&&(u.mode==='admin'||u.scope==='yb'));
+    const card=(key,ic,t,act,stu,manual)=>{ const p=AF.plan[key]||{}, s=p.st||'open', S=AF_ST[s];
+      return `<div class="af-pl" style="--c:${S[1]}"><div class="af-pt"><b>${ic} ${E(t)}</b><span class="af-pst">${S[0]}</span></div>
+        ${act?`<div class="af-mut">➡️ ${E(act)}</div>`:''}
+        ${stu&&stu.length?`<div class="af-chips">${stu.map(chipN).join('')}</div>`:''}
+        <div class="af-pf">${can?`<select onchange="afPlanSet('${key}','st',this.value);afRender()">${Object.entries(AF_ST).map(([k,v])=>`<option value="${k}" ${k===s?'selected':''}>${v[0]}</option>`).join('')}</select>
+          <select onchange="afPlanSet('${key}','who',this.value)"><option value="">אחראי/ת…</option>${staff.map(u=>`<option value="${u.id}" ${p.who===u.id?'selected':''}>${E(u.n)}</option>`).join('')}</select>
+          <input type="date" value="${E(p.due||'')}" onchange="afPlanSet('${key}','due',this.value)" title="עד מתי">
+          <input class="af-pn" value="${E(p.note||'')}" placeholder="הערה / מה נעשה" onchange="afPlanSet('${key}','note',this.value)">${manual?`<button class="af-del" onclick="afPlanDel('${key}')" title="מחיקה">🗑️</button>`:''}`
+          :`<span class="af-mut">${p.who?'אחראי/ת: '+E((USERS.find(u=>u.id===p.who)||{}).n||p.who):''}${p.due?' · עד '+E(p.due):''}${p.note?' · '+E(p.note):''}</span>`}</div></div>`; };
+    const sug=afSuggest(rows), man=Object.entries(AF.plan).filter(([k,p])=>k.startsWith('m_')&&p.t);
+    const order=k=>({open:0,doing:1,done:2}[(AF.plan[k]||{}).st||'open']);
+    body=`<div class="af-sub">ההצעות נבנות אוטומטית מהגיליון ומתעדכנות איתו. לכל משימה אפשר לסמן מצב, אחראי/ת, תאריך ומה נעשה — נשמר לכל צוות יב.${can?' <button class="m-btn2 sm" onclick="afPlanAdd()">➕ משימה נוספת</button>':''}</div>
+      <div class="af-plg">${sug.slice().sort((a,b)=>order(a.key)-order(b.key)).map(x=>card(x.key,x.ic,x.t,x.act,x.stu,false)).join('')}
+      ${man.map(([k,p])=>card(k,'📌',p.t,'',String(p.stu||'').split(',').map(x=>x.trim()).filter(Boolean),true)).join('')}</div>`;
+  } else if(AF.tab==='tz'||AF.tab==='d100'){
+    const k=AF.tab, lbl=k==='tz'?'צו ראשון':'יום המאה';
+    body=`<div class="af-2col">${group(`✅ עברו ${lbl}`,rows.filter(r=>afYes(r[k])))}${group(`❌ לא עברו / חלקי (${lbl})`,rows.filter(r=>afNo(r[k])),'<div class="af-mut">מסומנים X בגיליון — לברר מה חסר</div>')}</div>
+      ${group(`❔ אין סימון (${lbl})`,rows.filter(r=>!afYes(r[k])&&!afNo(r[k])),'<div class="af-mut">השדה ריק בגיליון — לבדוק</div>')}
+      ${k==='d100'?group('📝 לא מילאו שאלון העדפות',rows.filter(r=>!afYes(r.q))):''}`;
+  } else if(AF.tab==='mech'){
+    const types=[['🎒 מכינה',/מכינה/],['🧭 תק"ם',/תקם|תק"ם/],['⚜️ צופים (שנת שירות)',/צופים/],['🤝 עמותות ושנת שירות אחרת',/עמותת|שנת שירות/]];
+    const yes=rows.filter(afMech), no=rows.filter(r=>/לא מעוניין/.test(r.sy||'')), blank=rows.filter(r=>!String(r.sy||'').trim());
+    const places={}; yes.forEach(r=>String(r.syw||'').split(/[,/]/).map(x=>x.trim()).filter(Boolean).forEach(x=>{ (places[x]=places[x]||[]).push(r); }));
+    body=`<div class="af-sub">${yes.length} חניכים מתכננים מכינה / שנת שירות / תק"ם · ${no.length} לא מעוניינים · ${blank.length} בלי תשובה</div>
+      <div class="af-2col">${types.map(([t,re])=>group(t,yes.filter(r=>re.test(r.sy||'')))).join('')}</div>
+      <div class="af-box"><h3>📍 לפי מקום</h3>${Object.entries(places).sort((a,b)=>b[1].length-a[1].length).map(([p,L])=>`<div class="af-row"><b>${E(p)}</b><div class="af-chips">${L.map(chip).join('')}</div></div>`).join('')||'<span class="af-mut">לא צוינו מקומות</span>'}</div>
+      ${group('❔ בלי תשובה',blank)}`;
+  } else if(AF.tab==='role'){
+    const roles={}; rows.forEach(r=>{ const k=afRole(r); (roles[k]=roles[k]||[]).push(r); });
+    body=`<div class="af-box"><h3>🏃 מיונים וימי גיבוש קרובים</h3>${afTryGroups(rows).map(([k,L])=>`<div class="af-row"><b>${E(k)}</b><div class="af-chips">${L.map(chip).join('')}</div></div>`).join('')||'<span class="af-mut">לא צוינו מיונים</span>'}</div>
+      <div class="af-2col">${Object.entries(roles).sort((a,b)=>b[1].length-a[1].length).map(([k,L])=>`<div class="af-grp"><h4>${k} <small>${L.length}</small></h4>${L.map(r=>`<div class="af-li">${nameLink(r)}${r.want?` — <span class="af-mut">${E(r.want)}</span>`:''}</div>`).join('')}</div>`).join('')}</div>
+      ${rows.some(r=>r.gy)?group('📅 עם תאריך גיוס',rows.filter(r=>r.gy)):''}`;
+  } else if(AF.tab==='help'){
+    const themes={}; rows.forEach(r=>afThemes(r).forEach(t=>{ (themes[t]=themes[t]||[]).push(r); }));
+    body=`<div class="af-sub">${rows.filter(afHelp).length} חניכים עם הערה או בקשת עזרה. חניך/ה יכול/ה להופיע ביותר מנושא אחד.</div>
+      ${Object.entries(themes).sort((a,b)=>b[1].length-a[1].length).map(([k,L])=>`<div class="af-box"><h3>${k} <small>${L.length}</small></h3>${L.map(r=>`<div class="af-hl"><b>${nameLink(r)}</b><span>${E(r.nt)}</span></div>`).join('')}</div>`).join('')||'<span class="af-mut">אין בקשות עזרה</span>'}`;
+  }
+  el.innerHTML=nav+body+`<div style="font-size:12px;color:var(--text3);margin-top:10px">מקור: הגיליון של עדן "היום שאחרי שכבת מפרש" — מתעדכן אוטומטית כמה דקות אחרי כל שינוי${AF.d.date?' · עודכן '+E(AF.d.date):''}.</div>`;
   if(keepFocus){ const i=el.querySelector('.af-q'); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } }
 };
 
