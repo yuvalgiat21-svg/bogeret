@@ -357,6 +357,7 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 /* כשאין מספיק גובה (מסך נמוך / הרבה פריטים): קודם מצמצמים — בלי שורות התיאור ועם ריווח קטן; ואם עדיין לא נכנס — גלילה בתוך הסרגל */
 #lnkSide.tight .lnk-a{padding:4px 8px}#lnkSide.tight .lnk-a small{display:none}#lnkSide.tight .lnk-h{margin-bottom:4px}#lnkSide.tight .lnk-a .i{font-size:17px}
 #lnkSide.on{display:flex;flex-direction:column}
+.mst-wrap{background:#fff;border:1px solid #F3C2B0;border-radius:14px;overflow:hidden}.mst-frame{display:block;width:100%;height:calc(100vh - 170px);min-height:560px;border:0}
 /* שיחות רכז */
 .rk-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.rk-tabs button{border:1.5px solid #F3C2B0;background:#fff;border-radius:999px;padding:7px 16px;font:800 14px Heebo,sans-serif;color:#8E033C;cursor:pointer}.rk-tabs button.on{background:#8E033C;color:#fff;border-color:#8E033C}
 .rk-head{background:#FFF1EB;border:1px solid #F3C2B0;border-radius:16px;padding:14px 16px;margin-bottom:14px}.rk-head h2{margin:0 0 10px;font:800 20px Heebo,sans-serif;color:#8E033C}
@@ -1895,6 +1896,26 @@ window.photosUpload=async function(obj){
 };
 
 
+
+/* ═══ מאסטר בגרויות (בקשת יובל 3.12.2026) ═══
+   מערכת "מעקב בגרויות – פנימייה" (תיקיית בגרויות-פנימייה) בתוך הפורטל: הקוד ב-master/, הנתונים מהמאסטר באזור המוגן
+   secure/master/<שכבה> (מתעדכן כל בוקר במשימה bagrut-pnimiya-sync דרך masterImport), והסימולציות/הערות/תוכניות
+   ב-secure/master/store/<שכבה> — משותף לרכז ולמדריכי קהילת יב. לרכז: בית ספר ← מאסטר בגרויות. לצוות יב: ניהול קבוצה ← קהילת יב. */
+function masterFrame(q){ return `<div class="mst-wrap"><iframe class="mst-frame" data-src="master/index.html?v=1${q||''}" title="מעקב בגרויות"></iframe></div>`; }
+function masterLazy(){
+  const go=f=>{ if(!f.getAttribute('src')) f.setAttribute('src',f.dataset.src); };
+  const L=document.querySelectorAll('iframe.mst-frame[data-src]');
+  if(!('IntersectionObserver' in window)){ L.forEach(go); return; }
+  const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ go(e.target); io.unobserve(e.target); } }));
+  L.forEach(f=>io.observe(f));
+}
+window.masterImport=async function(key,obj){
+  if(!ME||ME.mode!=='admin') throw new Error('רק לרכז');
+  if(!/^(ya|yb)$/.test(key)||!obj||!obj.students) throw new Error('נתונים לא תקינים');
+  Object.values(obj.students).forEach(st=>{ delete st.student_id; delete st.debug; });   /* בלי מספרי זהות */
+  const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/master/'+key),JSON.stringify(obj));
+  return Object.keys(obj.students).length;
+};
 
 /* ═══ שיחות רכז (בקשת יובל 1.12.2026) ═══
    מקור: תיקיית הדרייב "שיחות רכז תשפ''ז" (יא — מהעצמי אל העולם, יב — מסע אל העצמי; 9 מפגשים בכל שכבה).
@@ -6090,7 +6111,7 @@ function reorganize(){
                  {k:'aft',label:'📖 לימודי אחה"צ'},{k:'med',label:'🏥 רפואי'},
                  {k:'diet',label:'🥗 תזונה'},{k:'kn',label:'📋 סיכומי פגישות'},
                  {k:'kb',label:'🗂️ שימור ידע'},
-                 {k:'siyum',label:'🎓 מכלול סיום',hl:true}].concat(limItem('yb'));
+                 {k:'siyum',label:'🎓 מכלול סיום',hl:true}].concat(limItem('yb')).concat(limCan('yb')?[{k:'master',label:'📈 מאסטר בגרויות',hl:true}]:[]);
   secYB.innerHTML = info('🌊',"קהילת יב'",
     `${yb.length} חניכים. כאן מנוהלים הנתונים של הקהילה כולה, כולל מכלול הסיום.`);
   window.aggViews['gryb-ramzor']={names:yb,title:"קהילת יב'"};
@@ -6098,7 +6119,7 @@ function reorganize(){
                 rooms:viewRoomsYB(),edu:viewEdu("יב'","קהילת יב'",'קהילת יב'),visits:viewVisits(yb,'vis-yb',VIS_PHASES_YB),pocket:viewPocket(yb,'pm-yb'),
                 hug:viewHugim(yb,'hug-yb'),aft:viewAfter(yb,'aft-yb'),
                 med:viewMed(yb,'med-yb'),diet:viewDiet(yb,'diet-yb'),
-                kn:viewKnowledge('yb',"קהילת יב'"),kb:viewKB('yb',"קהילת יב'")};
+                kn:viewKnowledge('yb',"קהילת יב'"),kb:viewKB('yb',"קהילת יב'"),master:limCan('yb')?masterFrame('&only=yb'):''};
   const {items:ybItems2,subs:ybSubs}=grpOrder(ybItems.filter(x=>x.k!=='siyum'),ybSubs0,'yb','קהילת יב');
   const siyumIt=Object.assign({},ybItems.find(x=>x.k==='siyum'),{hl:false});
   secYB.appendChild(mkNav('gryb',[ybItems2[0],siyumIt].concat(ybItems2.slice(1)),pickIn(innerYB,'gryb'),{grid:true}));
@@ -6193,7 +6214,7 @@ function reorganize(){
   /* ---------- מעקב לימודי + תוכנית חינוכית ---------- */
   const pd=mkSec('pedagogy');
   pd.appendChild(mkNav('pd',[{k:'all',label:'📊 מעקב לימודי כללי'},{k:'ya',label:"📘 מעקב לימודי יא'"},{k:'yb',label:"📗 מעקב לימודי יב'"},
-    {k:'acad',label:'🏀 מעקב לימודי אקדמיה לכדורסל'},{k:'soc',label:'🤝 מעורבות חברתית'},{k:'exams',label:'📝 מבחנים צפויים'}], k=>{ pickIn(pd,'pd')(k); if(k==='exams') renderExams(); if(k==='soc') socRender(); }));
+    {k:'acad',label:'🏀 מעקב לימודי אקדמיה לכדורסל'},{k:'soc',label:'🤝 מעורבות חברתית'},{k:'exams',label:'📝 מבחנים צפויים'}].concat(ME&&ME.mode==='admin'?[{k:'master',label:'📈 מאסטר בגרויות'}]:[]), k=>{ pickIn(pd,'pd')(k); if(k==='exams') renderExams(); if(k==='soc') socRender(); }));
   const pAll=mkSub('pd-all',true);
   pAll.innerHTML=viewLimudiLayer()||info('📚','מעקב לימודי כללי','התמונה הכוללת זמינה לרכז. הנתונים מתעדכנים מסמרט סקול פעם בשבוע.');
   const pYa=mkSub('pd-ya'); pYa.innerHTML=viewLimudiFor(GROUPS_YA.map(g=>[g,stuOf(g)]),"שכבת יא'");
@@ -6202,7 +6223,8 @@ function reorganize(){
   const pEx=mkSub('pd-exams'); pEx.innerHTML=info('📝','מבחנים צפויים','כל המבחנים, הבחנים, המתכונות והמועדים מלוחות בית הספר, מהיום והלאה, לפי שכבה ושבוע.')
     +`<div class="panel"><div class="panel-b" id="examsBody">טוען…</div></div>`;
   const pSoc=mkSub('pd-soc'); pSoc.innerHTML=info('🤝','מעורבות חברתית','שעות המעורבות החברתית של חניכי יב — מי רשום ואיפה, ומי עוד צריך להשלים.')+'<div class="panel"><div class="panel-b" id="socBody"></div></div>';
-  [pAll,pYa,pYb,pAc,pSoc,pEx].forEach(x=>pd.appendChild(x));
+  const pMs=mkSub('pd-master'); if(ME&&ME.mode==='admin') pMs.innerHTML=masterFrame('');
+  [pAll,pYa,pYb,pAc,pSoc,pEx,pMs].forEach(x=>pd.appendChild(x));
   main.appendChild(pd);
   /* תוכנית מלווה — חוגי פנאי (עברו ממעקב לימודי) */
   const cp=mkSec('companion');
@@ -6668,6 +6690,7 @@ function initApp() {
   if (window.pazCalLoad) pazCalLoad();
   if (window.hpLoad) hpLoad();
   if (window.rkLoad) rkLoad();
+  masterLazy();
   if (window.renderGrads) renderGrads('');
   if (window.homeMount) homeMount();
   navRender();

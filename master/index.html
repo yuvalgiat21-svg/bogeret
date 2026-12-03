@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מעקב בגרויות – פנימייה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+<style>html.in-portal .logo{display:none} html.in-portal header.top{padding-top:8px;padding-bottom:8px}</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-text">
+    <div class="kicker">שכבה בוגרת · פנימיית מבואות ים</div>
+    <h1>מעקב בגרויות</h1>
+    <div class="sub" id="syncInfo"></div>
+  </div>
+  <div class="top-controls">
+    <label class="grade-pick">שכבה
+      <select id="gradeSel"></select>
+    </label>
+    <button class="btn ghost" id="btnBackup" title="שמירת קובץ גיבוי של ההערות, התוכניות והסימולציות">גיבוי</button>
+    <label class="btn ghost" title="טעינת קובץ גיבוי">שחזור<input type="file" id="fileRestore" accept=".json" hidden></label>
+  </div>
+  <img class="logo" src="assets/logo.jpg" alt="עתיד מבואות ים">
+</header>
+<nav class="tabs" id="tabs"></nav>
+<div id="simBanner" class="sim-banner" hidden></div>
+<main id="view"></main>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true">
+    <button class="modal-x" id="modalX" aria-label="סגירה">✕</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script src="config.js?v=1"></script>
+<script src="engine.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
