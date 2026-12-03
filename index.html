@@ -357,6 +357,11 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 /* כשאין מספיק גובה (מסך נמוך / הרבה פריטים): קודם מצמצמים — בלי שורות התיאור ועם ריווח קטן; ואם עדיין לא נכנס — גלילה בתוך הסרגל */
 #lnkSide.tight .lnk-a{padding:4px 8px}#lnkSide.tight .lnk-a small{display:none}#lnkSide.tight .lnk-h{margin-bottom:4px}#lnkSide.tight .lnk-a .i{font-size:17px}
 #lnkSide.on{display:flex;flex-direction:column}
+.af-sub{font-size:13px;color:#7A6A66;margin:6px 0}.af-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-top:8px}
+.af-card{background:#fff;border:1px solid #F3C2B0;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}.af-card.help{border-right:5px solid #b91c1c}
+.af-top{display:flex;gap:8px;align-items:center}.af-top b{display:block;font:800 14.5px Heebo,sans-serif}.af-top b a{color:#8E033C;text-decoration:none}.af-top small{display:block;color:#7A6A66;font-size:12.5px}
+.af-sts{display:flex;flex-wrap:wrap;gap:4px}.af-st{font:700 12px Assistant,sans-serif;border-radius:999px;padding:2px 8px}.af-st.ok{background:#dcfce7;color:#047857}.af-st.no{background:#fee2e2;color:#b91c1c}.af-st.na{background:#f1f5f9;color:#94a3b8}
+.af-ln{font-size:13px;color:#334155}.af-nt{font-size:12.5px;background:#FFF1EB;border-radius:8px;padding:6px 8px;color:#7a2e0e;white-space:pre-wrap;overflow-wrap:anywhere}
 .sf-dlg.ldb-dlg{width:min(760px,100%)}.ldb-note{font-size:13px;color:#7A6A66;background:#FFF1EB;border:1px solid #F3C2B0;border-radius:10px;padding:8px 12px}.ldb-note b{color:#b91c1c}
 .ldb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .ldb-card{border:1px solid #F3C2B0;border-top:5px solid var(--c);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -1922,6 +1927,50 @@ window.masterImport=async function(key,obj){
   Object.values(obj.students).forEach(st=>{ delete st.student_id; delete st.debug; });   /* בלי מספרי זהות */
   const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/master/'+key),JSON.stringify(obj));
   return Object.keys(obj.students).length;
+};
+
+
+/* ═══ היום שאחרי — קהילת יב (בקשת יובל 3.12.2026) ═══
+   מקור: הגיליון "היום שאחרי שכבת מפרש" (13Px3FNeD9wmTmvg4wKrqiIYCLsBHddSinOqMSYEDKfU). נשמר באזור המוגן:
+   secure/afterday/yb = JSON {date,src,rows:[{n,tz,d100,q,mi,want,sy,syw,sl,gy,nt}]}. עדכון: afImport(obj) (רכז). */
+const AF={d:null,f:'',q:''};
+window.afLoad=async function(n){ n=n||0;
+  try{ const {dbm,rdb}=await secureDb(); const v=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/afterday/yb'))).val(); AF.d=v?JSON.parse(v):{rows:[]}; afRender(); }
+  catch(e){ if(n<5) setTimeout(()=>afLoad(n+1),3000); } };
+window.afImport=async function(o){ if(!ME||ME.mode!=='admin') throw new Error('רק לרכז'); if(!o||!Array.isArray(o.rows)) throw new Error('אין נתונים');
+  const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/afterday/yb'),JSON.stringify(o)); AF.d=o; afRender(); return o.rows.length; };
+window.afF=function(k,v){ AF[k]=v; afRender(k==='q'); };
+window.afRender=function(keepFocus){
+  const el=document.getElementById('afBody'); if(!el) return; const E=lbEsc;
+  if(!AF.d){ el.innerHTML='<div style="color:var(--text3);padding:14px">טוען…</div>'; return; }
+  const yb=stuOfLayer("יב'"), srt=t=>t.split('').sort().join('');
+  /* התאמת שם: כל המילים / 2 מילים משותפות / שם פרטי זהה ושם משפחה עם אותן אותיות בסדר אחר (חווטאו = חואטו) */
+  const afWho=nm=>{ const a=limTok(nm); let h=cmpResolve(nm); if(h) return h;
+    let L=yb.filter(s=>limTok(s.n).filter(t=>a.includes(t)).length>=2); if(L.length===1) return L[0].n;
+    L=yb.filter(s=>{ const b=limTok(s.n); return b.some(t=>a.includes(t))&&b.some(t=>!a.includes(t)&&a.some(w=>w!==t&&w.length>=3&&srt(w)===srt(t))); }); return L.length===1?L[0].n:null; };
+  const rows=(AF.d.rows||[]).map(r=>Object.assign({},r,{who:afWho(r.n)}));
+  const yes=v=>/^v$/i.test(String(v||'').trim()), no=v=>/^x$/i.test(String(v||'').trim());
+  const help=r=>String(r.nt||'').trim().length>0, mech=r=>/מכינה|תקם|צופים|שנת שירות/.test(r.sy||'');
+  const F={'':()=>true, help, tz:r=>!yes(r.tz), d100:r=>!yes(r.d100), q:r=>!yes(r.q), mech};
+  const cnt=k=>rows.filter(F[k]).length, n=rows.length;
+  const q=AF.q.trim(), L=rows.filter(F[AF.f]||F['']).filter(r=>!q||[r.n,r.who,r.want,r.sy,r.syw,r.nt].some(v=>String(v||'').includes(q))).sort((a,b)=>(help(b)-help(a))||String(a.n).localeCompare(String(b.n),'he'));
+  const st=(v,l)=>`<span class="af-st ${yes(v)?'ok':no(v)?'no':'na'}">${yes(v)?'✓':no(v)?'✗':'—'} ${l}</span>`;
+  const tile=(k,v,l,c)=>`<button class="fam-tile${AF.f===k?' on':''}" style="--c:${c}" onclick="afF('f','${k}')"><span></span><b>${v}</b><small>${l}</small></button>`;
+  const all=STUDENTS_DATA.concat(typeof ACAD_STUDENTS!=='undefined'?ACAD_STUDENTS:[]), idx=nm=>all.findIndex(s=>s.n===nm);
+  const missing=yb.filter(s=>!rows.some(r=>r.who===s.n)).map(s=>s.n);
+  el.innerHTML=`<div class="fam-tiles">${tile('',n,'חניכים בגיליון','#8E033C')}${tile('tz',n-cnt('tz'),'עברו צו ראשון','#047857')}${tile('d100',n-cnt('d100'),'עברו יום המאה','#0e7490')}${tile('q',n-cnt('q'),'מילאו שאלון העדפות','#6d28d9')}${tile('mech',cnt('mech'),'מכינה / שנת שירות / תק"ם','#b45309')}${tile('help',cnt('help'),'עם הערה או בקשת עזרה','#b91c1c')}</div>
+    <div class="af-sub">${AF.f==='tz'?'מוצגים מי שעוד לא עברו צו ראשון':AF.f==='d100'?'מוצגים מי שעוד לא עברו יום המאה':AF.f==='q'?'מוצגים מי שעוד לא מילאו שאלון העדפות':AF.f==='help'?'מוצגים מי שיש להם הערה או בקשת עזרה':AF.f==='mech'?'מוצגים מי שמתכננים מכינה, שנת שירות או תק"ם':''}</div>
+    <div class="fam-bar"><input class="fam-q af-q" placeholder="🔍 חיפוש חניך/ה, תפקיד, מכינה או הערה" value="${E(AF.q)}" oninput="afF('q',this.value)"><small style="color:var(--text3)">${L.length} חניכים</small></div>
+    <div class="af-grid">${L.map(r=>{ const i=r.who?idx(r.who):-1, s=i>=0?all[i]:null;
+      return `<div class="af-card${help(r)?' help':''}"><div class="af-top">${s?avatar(s,40,'#0891b2'):''}<div><b>${i>=0?`<a href="#" onclick="showStudentDetails(${i});return false">${E(r.who)}</a>`:E(r.n)}</b>${r.want?`<small>🎯 ${E(r.want)}</small>`:''}</div></div>
+        <div class="af-sts">${st(r.tz,'צו ראשון')}${st(r.d100,'יום המאה')}${st(r.q,'שאלון')}</div>
+        ${r.mi?`<div class="af-ln">🏃 מיונים: <b>${E(r.mi)}</b></div>`:''}
+        ${r.sy?`<div class="af-ln">🧭 ${E(r.sy)}${r.syw?` — <b>${E(r.syw)}</b>`:''}</div>`:''}
+        ${r.sl?`<div class="af-ln">🤝 שירות לאומי: <b>${E(r.sl)}</b></div>`:''}${r.gy?`<div class="af-ln">📅 גיוס: <b>${E(r.gy)}</b></div>`:''}
+        ${r.nt?`<div class="af-nt">💬 ${E(r.nt)}</div>`:''}</div>`; }).join('')||'<div style="color:var(--text3)">אין חניכים להצגה</div>'}</div>
+    ${missing.length&&!AF.f&&!q?`<div class="af-sub" style="margin-top:10px">⚠️ חניכי יב שלא מופיעים בגיליון: ${missing.map(E).join(' · ')}</div>`:''}
+    <div style="font-size:12px;color:var(--text3);margin-top:8px">מקור: הגיליון "היום שאחרי שכבת מפרש"${AF.d.date?' · עודכן '+E(AF.d.date):''}.</div>`;
+  if(keepFocus){ const i=el.querySelector('.af-q'); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } }
 };
 
 /* ═══ שיחות רכז (בקשת יובל 1.12.2026) ═══
@@ -6150,7 +6199,7 @@ function reorganize(){
                  {k:'aft',label:'📖 לימודי אחה"צ'},{k:'med',label:'🏥 רפואי'},
                  {k:'diet',label:'🥗 תזונה'},{k:'kn',label:'📋 סיכומי פגישות'},
                  {k:'kb',label:'🗂️ שימור ידע'},
-                 {k:'siyum',label:'🎓 מכלול סיום',hl:true}].concat(limItem('yb')).concat(limCan('yb')?[{k:'master',label:'📈 מאסטר בגרויות',hl:true}]:[]);
+                 {k:'siyum',label:'🎓 מכלול סיום',hl:true},{k:'after',label:'🎖️ היום שאחרי',hl:true}].concat(limItem('yb')).concat(limCan('yb')?[{k:'master',label:'📈 מאסטר בגרויות',hl:true}]:[]);
   secYB.innerHTML = info('🌊',"קהילת יב'",
     `${yb.length} חניכים. כאן מנוהלים הנתונים של הקהילה כולה, כולל מכלול הסיום.`);
   window.aggViews['gryb-ramzor']={names:yb,title:"קהילת יב'"};
@@ -6158,7 +6207,8 @@ function reorganize(){
                 rooms:viewRoomsYB(),edu:viewEdu("יב'","קהילת יב'",'קהילת יב'),visits:viewVisits(yb,'vis-yb',VIS_PHASES_YB),pocket:viewPocket(yb,'pm-yb'),
                 hug:viewHugim(yb,'hug-yb'),aft:viewAfter(yb,'aft-yb'),
                 med:viewMed(yb,'med-yb'),diet:viewDiet(yb,'diet-yb'),
-                kn:viewKnowledge('yb',"קהילת יב'"),kb:viewKB('yb',"קהילת יב'"),master:limCan('yb')?masterFrame('&only=yb'):''};
+                kn:viewKnowledge('yb',"קהילת יב'"),kb:viewKB('yb',"קהילת יב'"),master:limCan('yb')?masterFrame('&only=yb'):'',
+                after:info('🎖️','היום שאחרי — קהילת יב','לכל חניך/ה: צו ראשון, יום המאה, שאלון העדפות, מיונים, לאן רוצה להתגייס, מכינה או שנת שירות — והערות ובקשות עזרה. לחיצה על משבצת מסננת.')+'<div class="panel"><div class="panel-b" id="afBody">טוען…</div></div>'};
   const {items:ybItems2,subs:ybSubs}=grpOrder(ybItems.filter(x=>x.k!=='siyum'),ybSubs0,'yb','קהילת יב');
   const siyumIt=Object.assign({},ybItems.find(x=>x.k==='siyum'),{hl:false});
   secYB.appendChild(mkNav('gryb',[ybItems2[0],siyumIt].concat(ybItems2.slice(1)),pickIn(innerYB,'gryb'),{grid:true}));
@@ -6729,6 +6779,7 @@ function initApp() {
   if (window.pazCalLoad) pazCalLoad();
   if (window.hpLoad) hpLoad();
   if (window.rkLoad) rkLoad();
+  if (window.afLoad) afLoad();
   if (window.lnkSecLoad) lnkSecLoad();
   masterLazy();
   if (window.renderGrads) renderGrads('');
