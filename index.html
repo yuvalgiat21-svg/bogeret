@@ -357,6 +357,7 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 /* כשאין מספיק גובה (מסך נמוך / הרבה פריטים): קודם מצמצמים — בלי שורות התיאור ועם ריווח קטן; ואם עדיין לא נכנס — גלילה בתוך הסרגל */
 #lnkSide.tight .lnk-a{padding:4px 8px}#lnkSide.tight .lnk-a small{display:none}#lnkSide.tight .lnk-h{margin-bottom:4px}#lnkSide.tight .lnk-a .i{font-size:17px}
 #lnkSide.on{display:flex;flex-direction:column}
+#lnkSide .lnk-a small.lnk-cred,.lnk-a small.lnk-cred{display:block!important;text-align:left;font:600 10.5px Assistant,sans-serif;color:#8E033C;margin-top:2px;user-select:all;white-space:nowrap;overflow-wrap:normal;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .mst-wrap{background:#fff;border:1px solid #F3C2B0;border-radius:14px;overflow:hidden}.mst-frame{display:block;width:100%;height:calc(100vh - 170px);min-height:560px;border:0}
 /* שיחות רכז */
 .rk-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.rk-tabs button{border:1.5px solid #F3C2B0;background:#fff;border-radius:999px;padding:7px 16px;font:800 14px Heebo,sans-serif;color:#8E033C;cursor:pointer}.rk-tabs button.on{background:#8E033C;color:#fff;border-color:#8E033C}
@@ -4957,6 +4958,8 @@ const LINKS=[
   /* רשתות חברתיות של מבואות ים (בקשת יובל 29.11.2026) */
   {ic:'📘',t:'פייסבוק מבואות ים',d:'הדף הרשמי של כפר הנוער עתיד מבואות ים',u:'https://www.facebook.com/mevootyam/',fav:'https://www.google.com/s2/favicons?sz=64&domain=facebook.com'},
   {ic:'📸',t:'אינסטגרם מבואות ים',d:'@mevootyam — תמונות וסרטונים מהכפר',u:'https://www.instagram.com/mevootyam/',fav:'https://www.google.com/s2/favicons?sz=64&domain=instagram.com'},
+  /* מגזין אפוק (בקשת יובל 3.12.2026) — המינוי הבית ספרי של רמות ים. פרטי הכניסה לא בקוד: נטענים מהאזור המוגן secure/links/epoch = {user,pass,upd} ומוצגים רק למחוברים */
+  {ic:'📰',t:'מגזין אפוק',d:'המינוי הבית ספרי של רמות ים',u:'https://epoch.org.il/',sec:'epoch'},
 ];
 /* סרגל צדי — נבנה אחרי הכניסה מאותה רשימת LINKS */
 const TOOLS=[
@@ -4993,7 +4996,14 @@ window.guidesOpen=function(){ let m=document.getElementById('guidesDlg');
 let _pcRz=null; window.addEventListener('resize',()=>{ clearTimeout(_pcRz); _pcRz=setTimeout(()=>{ const b=document.getElementById('cal-board'); if(b&&b.classList.contains('active')&&b.offsetParent&&window.pcalRender) pcalRender(); },250); });
 window.calTool=function(k){ show('calendar'); document.querySelectorAll('#sec-calendar .subsec').forEach(x=>x.classList.remove('active')); const e=document.getElementById('cal-'+k); if(e) e.classList.add('active'); if(k==='board'&&window.pcalRender) pcalRender(); };
 function lnkHtml(){ return `<div class="lnk-h">🧰 כלים</div>`+TOOLS.map(x=>`<a class="lnk-a lnk-tool" href="#" onclick="lnkDrawer(false);${x.go};return false;"><span class="i">${x.ic}</span><span><b>${x.t}</b><small>${x.d}</small></span></a>`).join('')+`
-  <div class="lnk-h" style="margin-top:12px">🔗 לינקים שימושיים</div>`+LINKS.filter(x=>x.u).map(x=>`<a class="lnk-a lnk-tool" href="${x.u}" target="_blank" rel="noopener"><span class="i">${lnkIco(x)}</span><span><b>${x.t}</b><small>${x.d}</small></span></a>`).join(''); }
+  <div class="lnk-h" style="margin-top:12px">🔗 לינקים שימושיים</div>`+LINKS.filter(x=>x.u).map(x=>`<a class="lnk-a lnk-tool" href="${x.u}" target="_blank" rel="noopener"><span class="i">${lnkIco(x)}</span><span><b>${x.t}</b><small>${x.d}</small>${lnkSec(x)}</span></a>`).join(''); }
+/* פרטי כניסה לאתר (רק למחוברים, מהאזור המוגן secure/links) */
+window.LNK_SEC={};
+function lnkSec(x){ const c=x.sec&&window.LNK_SEC[x.sec]; if(!c) return ''; const E=v=>String(v||'').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  return `<small class="lnk-cred" dir="ltr">👤 ${E(c.user)}<br>🔑 ${E(c.pass)}</small>`; }
+window.lnkSecLoad=async function(n){ n=n||0;
+  try{ const {dbm,rdb}=await secureDb(); window.LNK_SEC=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/links'))).val()||{}; if(window.lnkSideRender) lnkSideRender(); }
+  catch(e){ if(n<4) setTimeout(()=>lnkSecLoad(n+1),3000); } };
 /* האייקון המקורי של כל אתר (favicon); אם לא נטען — האימוג'י */
 const LNK_FAV={'docs.google.com':'https://ssl.gstatic.com/docs/spreadsheets/favicon3.ico'};
 function lnkIco(x){ let h=''; try{ h=new URL(x.u).hostname; }catch(e){ return x.ic; }
@@ -6690,6 +6700,7 @@ function initApp() {
   if (window.pazCalLoad) pazCalLoad();
   if (window.hpLoad) hpLoad();
   if (window.rkLoad) rkLoad();
+  if (window.lnkSecLoad) lnkSecLoad();
   masterLazy();
   if (window.renderGrads) renderGrads('');
   if (window.homeMount) homeMount();
