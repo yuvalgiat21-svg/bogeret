@@ -126,13 +126,13 @@ function ctlRisk(S,abs,G14){
     .sort((a,b)=>(a.r.cur==='red'?0:1)-(b.r.cur==='red'?0:1)||String(a.x.s.n).localeCompare(String(b.x.s.n),'he'));
   if(!rz.length) return '<div class="hm-empty">אין כרגע חניכים באדום או בכתום ברמזור הנשירה 🙌</div>';
   const lc=lastContact();
-  return `<div class="ct-risk">${rz.map(({x,r})=>{ const s=x.s, red=r.cur==='red', c=red?'#dc2626':'#ea580c', lr=limOf(s.n), a=((G14.out[s.n]||{}).bad)||0, ct=lc[s.n];
+  return `<div class="ct-risk">${rz.map(({x,r})=>{ const s=x.s, red=r.cur==='red', c=red?'#c1121f':'#f59e0b', lr=limOf(s.n), a=((G14.out[s.n]||{}).bad)||0, ct=lc[s.n];
     const hints=[];
     if(r.prev&&r.prev!=='none'&&r.prev!==r.cur) hints.push(r.prev==='red'?'השתפר מאדום':(red||r.prev==='green'||r.prev==='yellow')?'החמיר מהחודש הקודם':'');
     if(a) hints.push(`${a} ימים עם היעדרות מדאיגה בשבועיים האחרונים`);
     if(lr&&(lr['רמה']==='אדום'||lr['רמה']==='כתום')) hints.push(`מצב לימודי ${lr['רמה']}${lr['אחוז_חיסור']!=null?` · ${lr['אחוז_חיסור']}% חיסור`:''}`);
     const days=ct?ageDays(ct):null; hints.push(days==null?'אין תיעוד קשר בפורטל':days>=14?`אין קשר מתועד ${days} ימים`:'');
-    return `<button class="ct-rc" style="--c:${c}" onclick="${openTik(s.n)}">
+    return `<button class="ct-rc ${red?'is-red':'is-or'}" style="--c:${c}" onclick="${openTik(s.n)}">
       ${typeof avatar==='function'?avatar(s,58,c):''}
       <div class="ct-rb"><b>${E(s.n)}</b><span class="ct-rl">${red?'🔴 נשירה גלויה':'🟠 נשירה סמויה'}</span><small>${E(s.g||'')}${r.month&&r.month!==curMonth()?` · סימון מ${E(r.month)}`:''}</small></div>
       <div class="ct-why">${r.note?`<b>למה ברמזור:</b> ${E(r.note.length>160?r.note.slice(0,160)+'…':r.note)}`:'<i>לא נכתבה סיבה ברמזור — כדאי להוסיף הערה בגיליון</i>'}${hints.filter(Boolean).length?`<div class="ct-hint">${hints.filter(Boolean).map(E).join(' · ')}</div>`:''}</div>
@@ -420,10 +420,11 @@ const css=document.createElement('style'); css.textContent=`
 .hm-empty{color:#8496ab;padding:10px;font-size:13.5px}
 .ct-wide{margin-bottom:12px}.ct-redsum{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:0 0 8px}.ct-redsum em{color:#C0261F;font-style:normal;font-weight:700}.ct-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}@media (max-width:860px){.ct-two{grid-template-columns:minmax(0,1fr)}}
 .ct-risk{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
-.ct-rc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;text-align:right;font-family:inherit;background:color-mix(in srgb,var(--c) 6%,#fff);border:2px solid var(--c);border-radius:14px;padding:10px;cursor:pointer}
+.ct-rc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;text-align:right;font-family:inherit;background:color-mix(in srgb,var(--c) 10%,#fff);border:4px solid var(--c);border-top-width:10px;border-radius:14px;padding:10px;cursor:pointer}
+.ct-rc.is-red{background:#fde8ea;box-shadow:0 0 0 1px #c1121f33}.ct-rc.is-or{background:#fff6e0}
 .ct-rc:hover{box-shadow:0 4px 14px rgba(142,3,60,.15)}
 .ct-rb{display:flex;flex-direction:column;min-width:0}.ct-rb b{font:800 15px Heebo,sans-serif;color:#0f1e2e}.ct-rb small{color:#7A6A66;font-size:12px}
-.ct-rl{font:800 12.5px Heebo,sans-serif;color:var(--c)}
+.ct-rl{font:800 12.5px Heebo,sans-serif;color:#fff;background:var(--c);border-radius:999px;padding:1px 10px;align-self:flex-start;margin:2px 0}.ct-rc.is-or .ct-rl{color:#5a3200}
 .ct-why{grid-column:1/-1;background:#fff;border-radius:9px;padding:7px 9px;font-size:13px;line-height:1.5;color:#33414f}.ct-why b{color:var(--c)}.ct-why i{color:#7A6A66}
 .ct-hint{margin-top:4px;font-size:12px;color:#7A6A66}
 .ct-pri{font-size:11.5px;font-weight:700;white-space:nowrap}
