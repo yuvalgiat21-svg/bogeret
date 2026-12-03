@@ -35,3 +35,8 @@ jobs:
         working-directory: tools/push
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+      - run: node afterday.mjs       # היום שאחרי: קריאה מהגיליון של עדן (קהילת יב)
+        if: always()
+        working-directory: tools/push
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
