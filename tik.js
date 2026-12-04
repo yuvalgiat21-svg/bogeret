@@ -636,8 +636,12 @@ const RL={items:null,st:{},date:''};
 if(/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) window.__RL=RL;   /* לבדיקה מקומית בלבד */
 const RL_SEV={'אדום':'#C0261F','כתום':'#FC5028','צהוב':'#d4a017'}, RL_SO={'אדום':0,'כתום':1,'צהוב':2};
 function rlListen(dbm,rdb){
-  try{ dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/redl/latest'),sn=>{ try{ const v=JSON.parse(sn.val()||'null'); RL.items=v&&Array.isArray(v.items)?v.items:null; RL.date=v&&v.date||''; RL.src=v&&v.src||''; RL.map=null;
-      (RL.items||[]).forEach(x=>{ x._h=sha256hex('redl:'+x.k).slice(0,16); }); }catch(e){ RL.items=null; } grpRefresh(); rlHome(); },()=>{}); }catch(e){}
+  /* שני גיליונות של חני: latest = יא (שלדג/שחף/שיר), yb = יב (חוף/צוק, מ-4.12.2026). מאוחדים לרשימה אחת */
+  RL.parts=RL.parts||{};
+  const merge=()=>{ const P=Object.values(RL.parts).filter(Boolean), it=[].concat(...P.map(v=>v.items||[]));
+    RL.items=P.length?it:null; RL.map=null; const ds=P.map(v=>v.date||'').filter(Boolean); RL.date=ds.join(' · '); RL.src=P.map(v=>v.src||'').filter(Boolean).join(' · ');
+    (RL.items||[]).forEach(x=>{ if(!x._h) x._h=sha256hex('redl:'+x.k).slice(0,16); }); grpRefresh(); rlHome(); };
+  ['latest','yb'].forEach(pt=>{ try{ dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/redl/'+pt),sn=>{ try{ const v=JSON.parse(sn.val()||'null'); RL.parts[pt]=v&&Array.isArray(v.items)?v:null; }catch(e){ RL.parts[pt]=null; } merge(); },()=>{}); }catch(e){} });
   try{ dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/redl_st'),sn=>{ RL.st=sn.val()||{}; grpRefresh(); rlHome(); },()=>{}); }catch(e){}
 }
 function rlHome(){ clearTimeout(RL.t); RL.t=setTimeout(()=>{ if(document.querySelector('#sec-home.active,#sec-mine.active')&&window.homeRender) homeRender(); },400); }
@@ -665,11 +669,12 @@ window.rlSet=function(hs,s){ if(!canEdit()) return; const ids=String(hs).split('
   ids.forEach(h=>{ if(v) RL.st[h]=v; else delete RL.st[h]; }); grpRefresh();
   run((dbm,rdb)=>{ const up={}; ids.forEach(h=>{ up['portal/bogeret/secure/redl_st/'+h]=v; }); return dbm.update(dbm.ref(rdb),up); }).then(ok=>{ if(ok) toast(s==='done'?'✅ סומן כמטופל':s==='mine'?'✋ סומן שאת/ה מטפל/ת':'↩︎ נפתח מחדש'); }); };
 /* עדכון הנורות מהגיליון של חני (רכז בלבד) */
-window.redlImport=async function(obj){
+window.redlImport=async function(obj,part){
   if(!isAdmin()) throw new Error('admin only');
   if(!obj||!Array.isArray(obj.items)||!obj.items.length) throw new Error('no items');
+  const pt=part==='yb'?'yb':'latest';   /* 'yb' = הגיליון של יב (חוף/צוק) */
   const {dbm,rdb}=await db(); const txt=JSON.stringify(obj);
-  await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/redl/latest'),txt);
+  await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/redl/'+pt),txt);
   return obj.items.length; };
 function rlView(G,key){
   const g=gst(key), jk=jq(key), f=g.rf=g.rf||{st:'open',sev:'ro',per:30};
@@ -693,7 +698,7 @@ function rlView(G,key){
       <div class="rl-act">${chip(x)}<span style="flex:1"></span>${acts(x)}</div></div>`; };
   const tile=(v,l,c)=>`<div class="tk-tile" style="--c:${c}"><b>${v}</b><small>${l}</small></div>`;
   const per={14:'14 יום',30:'30 יום',0:'מתחילת השנה'}[f.per]||'';
-  return `<div class="tk-note" style="margin:0 0 10px">התראות אוטומטיות מסמרט סקול שמרכז הלמידה (חני מירו) מרכז: חיסור ביום מבחן, ציון נמוך או חסר, איחורים חוזרים, חיסור בחלק מהיום והערות מדאיגות של מורים. כל נורה שמטפלים בה מסמנים כאן, וכך כולם יודעים מי מטפל.${RL.date?` · עודכן ${E(RL.date)}`:''}</div>
+  return `<div class="tk-note" style="margin:0 0 10px">התראות אוטומטיות מסמרט סקול שמרכז הלמידה (חני מירו) מרכז: חיסור ביום מבחן, ציון נמוך או חסר, איחורים חוזרים, חיסור בחלק מהיום והערות מדאיגות של מורים. כל נורה שמטפלים בה מסמנים כאן, וכך כולם יודעים מי מטפל.${(()=>{ const pt=G.lay.length===1&&G.lay[0]==='sch_yb'?'yb':G.lay.length===1?'latest':''; const d=pt&&RL.parts&&RL.parts[pt]?RL.parts[pt].date:RL.date; return d?` · עודכן ${E(d)}`:''; })()}</div>
     <div class="tk-tiles">${tile(P.filter(x=>x.sev==='אדום'&&rlStat(x)==='new').length,'אדומות שאף אחד לא לקח','#C0261F')}${tile(cnt('new'),'חדשות','#FC5028')}${tile(cnt('mine'),'בטיפול','#b45309')}${tile(cnt('done'),'טופלו','#059669')}</div>
     <div class="rl-flt"><span class="tk-sub2">${btn('st','open','פתוחות')}${btn('st','mine','בטיפול')}${btn('st','done','טופלו')}${btn('st','all','הכול')}</span>
       <span class="tk-sub2">${btn('sev','ro','אדום + כתום')}${btn('sev','r','רק אדום')}${btn('sev','all','כולל צהוב')}</span>
@@ -784,7 +789,17 @@ window.tikTch=function(n,k){ const c=(T.tch||{})[k]||{}; const ph=prompt(`טלפ
   put('tch/'+k,{n,ph:ph.trim().slice(0,20),em:em.trim().slice(0,80),by:me().id,at:Date.now()}).then(ok=>ok&&toast('✓ נשמר')); };
 
 /* 📖 מרכז למידה — כל התגבורים של הקבוצה */
+/* 📖 מרכז למידה — בתוך הקבוצה: תגבורים + 🚨 נורות אדומות של חני (בקשת יובל 4.12.2026) */
 function grpLc(key){
+  const G=GK(key), g=gst(key), jk=jq(key), may=isAdmin()||(typeof limCan==='function'&&limCan(G.lim));
+  const hasRl=may&&RL.items&&rlOfGroup(G).length;
+  if(!hasRl) return grpLcTut(key);
+  if(!g.lcv) g.lcv='red';
+  const n=rlOpenCnt(G);
+  return `<div class="tk-sub2 sd-tabs"><button class="${g.lcv==='red'?'on':''}" onclick="grpSet('${jk}','lcv','red')">🚨 נורות אדומות${n?` (${n})`:''}</button><button class="${g.lcv==='tut'?'on':''}" onclick="grpSet('${jk}','lcv','tut')">📖 תגבורים וקבוצות</button></div>`
+    +(g.lcv==='red'?rlView(G,key):grpLcTut(key));
+}
+function grpLcTut(key){
   const G=GK(key), NM=new Set(G.names.map(s=>s.n)), tch=id=>((LC.tch||[]).find(t=>t.id===id)||{}).name||'', today=todayIso();
   const ses=Object.entries(LC.ses||{}).map(([k,v])=>{ if(!v) return null; const who=(v.students||[]).filter(n=>NM.has(n)); if(!who.length) return null; const [w,d,h,t]=k.split('|'); const dt=new Date(w+'T12:00:00'); dt.setDate(dt.getDate()+(+d||0));
     return {iso:isoD(dt),d:+d,h:+h,t,v,who}; }).filter(Boolean);
