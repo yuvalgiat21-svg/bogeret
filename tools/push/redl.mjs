@@ -4,6 +4,7 @@
    נכתב לפורטל רק כשמשהו השתנה:
      portal/bogeret/secure/redl/latest = יא (שלדג/שחף/שיר)
      portal/bogeret/secure/redl/yb     = יב (חוף/צוק)
+     portal/bogeret/secure/redl/kad    = אקדמיה לכדורסל רב גילאי (ח'–יב', המדריך עמי)
      JSON {date, src, items:[{k,d,g,n,c,t,sev,det,hw?,hs?,hn?}]}
    כל גיליון צריך להיות משותף (צפייה מספיקה) עם firebase-adminsdk-fbsvc@yudbet-almog.iam.gserviceaccount.com.
    גיליון שלא שותף — מדלגים עליו בשקט (ונשארים הנתונים שהועלו ידנית).
@@ -14,6 +15,7 @@ import { JWT } from 'google-auth-library';
 const SHEETS = [
   { part: 'latest', id: '1WZ_Ryfd0mfZ1x9MfHy_6vnGrxKeIAh43476XbbWUxto', src: 'גיליון "שלדג יא1, שחף יא2, שיר יא3 – מיפוי ונורות אדומות" — חני מירו' },
   { part: 'yb', id: '1fa6uEzQOTYltJzrA2ygJLczXeM3ANMyVRXdmuxxoK18', src: 'גיליון "שכבה יב\' (חוף יב1, צוק יב2) – מיפוי ונורות אדומות" — חני מירו' },
+  { part: 'kad', id: '1gDMwjUQrL3hM4mDNT9tKXJnPoWMEnAq1cTlkgCcQhQA', src: 'גיליון "אקדמיה כדורסל רב גילאי – מיפוי ונורות אדומות" — חני מירו' },
 ];
 const TAB = 'נורות אדומות';
 const DRY = process.argv.includes('--dry');

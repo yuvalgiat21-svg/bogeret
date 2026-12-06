@@ -636,12 +636,12 @@ const RL={items:null,st:{},date:''};
 if(/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) window.__RL=RL;   /* לבדיקה מקומית בלבד */
 const RL_SEV={'אדום':'#C0261F','כתום':'#FC5028','צהוב':'#d4a017'}, RL_SO={'אדום':0,'כתום':1,'צהוב':2};
 function rlListen(dbm,rdb){
-  /* שני גיליונות של חני: latest = יא (שלדג/שחף/שיר), yb = יב (חוף/צוק, מ-4.12.2026). מאוחדים לרשימה אחת */
+  /* הגיליונות של חני: latest = יא (שלדג/שחף/שיר), yb = יב (חוף/צוק, מ-4.12.2026), kad = אקדמיה לכדורסל (מ-6.12.2026). מאוחדים לרשימה אחת */
   RL.parts=RL.parts||{};
   const merge=()=>{ const P=Object.values(RL.parts).filter(Boolean), it=[].concat(...P.map(v=>v.items||[]));
     RL.items=P.length?it:null; RL.map=null; const ds=P.map(v=>v.date||'').filter(Boolean); RL.date=ds.join(' · '); RL.src=P.map(v=>v.src||'').filter(Boolean).join(' · ');
     (RL.items||[]).forEach(x=>{ if(!x._h) x._h=sha256hex('redl:'+x.k).slice(0,16); }); grpRefresh(); rlHome(); };
-  ['latest','yb'].forEach(pt=>{ try{ dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/redl/'+pt),sn=>{ try{ const v=JSON.parse(sn.val()||'null'); RL.parts[pt]=v&&Array.isArray(v.items)?v:null; }catch(e){ RL.parts[pt]=null; } merge(); },()=>{}); }catch(e){} });
+  ['latest','yb','kad'].forEach(pt=>{ try{ dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/redl/'+pt),sn=>{ try{ const v=JSON.parse(sn.val()||'null'); RL.parts[pt]=v&&Array.isArray(v.items)?v:null; }catch(e){ RL.parts[pt]=null; } merge(); },()=>{}); }catch(e){} });
   try{ dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/redl_st'),sn=>{ RL.st=sn.val()||{}; grpRefresh(); rlHome(); },()=>{}); }catch(e){}
 }
 function rlHome(){ clearTimeout(RL.t); RL.t=setTimeout(()=>{ if(document.querySelector('#sec-home.active,#sec-mine.active')&&window.homeRender) homeRender(); },400); }
@@ -653,7 +653,10 @@ function rlStu(n,g){ RL.map=RL.map||{}; const ck=n+'|'+(g||''); if(ck in RL.map)
     sc+=0.5*a.filter(t=>!b.includes(t)&&b.some(y=>!a.includes(y)&&near(t,y))).length;
     if(g&&s.g&&String(g).startsWith(s.g)) sc+=0.25;
     if(sc>bs){ bs=sc; best=s; } });
-  return RL.map[ck]=(best&&(bs>=1.5||(bs>=1&&Math.min(a.length,rlTok(best.n).length)===1)))?best:null; }
+  if(best&&(bs>=1.5||(bs>=1&&Math.min(a.length,rlTok(best.n).length)===1))) return RL.map[ck]=best;
+  /* שם מפוצל/מחובר (הר פז ↔ הרפז) או שם שאין לו התאמה מלאה — רק כשיש בדיוק חניך/ה אחד/ת מאותה קבוצה עם מילה משותפת (אקדמיה לכדורסל, 6.12.2026) */
+  const j2=a.slice(1).map((t,i)=>a[i]+t), inG=students().filter(s=>g&&s.g&&String(g).startsWith(s.g)).filter(s=>{ const b=rlTok(s.n); return a.some(t=>b.includes(t))||j2.some(t=>b.includes(t)); });
+  return RL.map[ck]=inG.length===1?inG[0]:(inG.find(s=>j2.some(t=>rlTok(s.n).includes(t)))||null); }
 const rlSt=x=>RL.st[x._h]||null, rlStat=x=>{ const s=rlSt(x); return s&&s.s||'new'; };
 function rlOfGroup(G){ if(!RL.items) return []; const NM=new Set(G.names.map(s=>s.n));
   return RL.items.filter(x=>{ const s=rlStu(x.n,x.g); return s?NM.has(s.n):String(x.g||'').startsWith(G.title); }); }
@@ -672,7 +675,7 @@ window.rlSet=function(hs,s){ if(!canEdit()) return; const ids=String(hs).split('
 window.redlImport=async function(obj,part){
   if(!isAdmin()) throw new Error('admin only');
   if(!obj||!Array.isArray(obj.items)||!obj.items.length) throw new Error('no items');
-  const pt=part==='yb'?'yb':'latest';   /* 'yb' = הגיליון של יב (חוף/צוק) */
+  const pt=part==='yb'||part==='kad'?part:'latest';   /* 'yb' = הגיליון של יב (חוף/צוק), 'kad' = אקדמיה לכדורסל */
   const {dbm,rdb}=await db(); const txt=JSON.stringify(obj);
   await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/redl/'+pt),txt);
   return obj.items.length; };
@@ -698,7 +701,7 @@ function rlView(G,key){
       <div class="rl-act">${chip(x)}<span style="flex:1"></span>${acts(x)}</div></div>`; };
   const tile=(v,l,c)=>`<div class="tk-tile" style="--c:${c}"><b>${v}</b><small>${l}</small></div>`;
   const per={14:'14 יום',30:'30 יום',0:'מתחילת השנה'}[f.per]||'';
-  return `<div class="tk-note" style="margin:0 0 10px">התראות אוטומטיות מסמרט סקול שמרכז הלמידה (חני מירו) מרכז: חיסור ביום מבחן, ציון נמוך או חסר, איחורים חוזרים, חיסור בחלק מהיום והערות מדאיגות של מורים. כל נורה שמטפלים בה מסמנים כאן, וכך כולם יודעים מי מטפל.${(()=>{ const pt=G.lay.length===1&&G.lay[0]==='sch_yb'?'yb':G.lay.length===1?'latest':''; const d=pt&&RL.parts&&RL.parts[pt]?RL.parts[pt].date:RL.date; return d?` · עודכן ${E(d)}`:''; })()}</div>
+  return `<div class="tk-note" style="margin:0 0 10px">התראות אוטומטיות מסמרט סקול שמרכז הלמידה (חני מירו) מרכז: חיסור ביום מבחן, ציון נמוך או חסר, איחורים חוזרים, חיסור בחלק מהיום והערות מדאיגות של מורים. כל נורה שמטפלים בה מסמנים כאן, וכך כולם יודעים מי מטפל.${(()=>{ const pt=G.lim==='academy'?'kad':G.lay.length===1&&G.lay[0]==='sch_yb'?'yb':G.lay.length===1?'latest':''; const d=pt&&RL.parts&&RL.parts[pt]?RL.parts[pt].date:RL.date; return d?` · עודכן ${E(d)}`:''; })()}</div>
     <div class="tk-tiles">${tile(P.filter(x=>x.sev==='אדום'&&rlStat(x)==='new').length,'אדומות שאף אחד לא לקח','#C0261F')}${tile(cnt('new'),'חדשות','#FC5028')}${tile(cnt('mine'),'בטיפול','#b45309')}${tile(cnt('done'),'טופלו','#059669')}</div>
     <div class="rl-flt"><span class="tk-sub2">${btn('st','open','פתוחות')}${btn('st','mine','בטיפול')}${btn('st','done','טופלו')}${btn('st','all','הכול')}</span>
       <span class="tk-sub2">${btn('sev','ro','אדום + כתום')}${btn('sev','r','רק אדום')}${btn('sev','all','כולל צהוב')}</span>
