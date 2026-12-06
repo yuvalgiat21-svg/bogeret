@@ -20,12 +20,22 @@ const SA = JSON.parse(process.env.FIREBASE_SA);
 if (!admin.apps.length) admin.initializeApp({ credential: admin.credential.cert(SA), databaseURL: 'https://yudbet-almog-default-rtdb.europe-west1.firebasedatabase.app' });
 const db = admin.database();
 const jwt = new JWT({ email: SA.client_email, key: SA.private_key, scopes: ['https://www.googleapis.com/auth/spreadsheets'] });
+/* תקלה רגעית מול גוגל (רשת, 429, 5xx) — עוד 2 ניסיונות לפני שנכשלים (2 כשלים בודדים ב-5.12.2026) */
 async function api(path, opt = {}) {
-  const { token } = await jwt.getAccessToken();
-  const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET}${path}`, { ...opt, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(`sheets ${r.status}: ${(j.error && j.error.message) || ''}`.slice(0, 200));
-  return j;
+  for (let i = 0; ; i++) {
+    let r, j;
+    try {
+      const { token } = await jwt.getAccessToken();
+      r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET}${path}`, { ...opt, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } });
+      j = await r.json().catch(() => ({}));
+    } catch (e) {
+      if (i < 2) { console.warn('sheets retry', i + 1, e.message); await new Promise(s => setTimeout(s, 3000 * (i + 1))); continue; }
+      throw e;
+    }
+    if (!r.ok && (r.status === 429 || r.status >= 500) && i < 2) { console.warn('sheets retry', i + 1, r.status); await new Promise(s => setTimeout(s, 3000 * (i + 1))); continue; }
+    if (!r.ok) throw new Error(`sheets ${r.status}: ${(j.error && j.error.message) || ''}`.slice(0, 200));
+    return j;
+  }
 }
 const q = t => `'${t.replace(/'/g, "''")}'`;
 const iso = d => d.toISOString().slice(0, 10);
