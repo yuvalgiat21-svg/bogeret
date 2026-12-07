@@ -357,6 +357,11 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 /* כשאין מספיק גובה (מסך נמוך / הרבה פריטים): קודם מצמצמים — בלי שורות התיאור ועם ריווח קטן; ואם עדיין לא נכנס — גלילה בתוך הסרגל */
 #lnkSide.tight .lnk-a{padding:4px 8px}#lnkSide.tight .lnk-a small{display:none}#lnkSide.tight .lnk-h{margin-bottom:4px}#lnkSide.tight .lnk-a .i{font-size:17px}
 #lnkSide.on{display:flex;flex-direction:column}
+/* עוד שתי דרגות צמצום, כדי שכל הכלים והלינקים ייכנסו בלי גלילה (בקשת יובל 7.12.2026) */
+#lnkSide.t2{padding:6px 6px}#lnkSide.t2 .lnk-a{padding:2px 6px;gap:6px;font-size:12.5px;line-height:1.2}#lnkSide.t2 .lnk-tool{margin-bottom:2px}#lnkSide.t2 .lnk-a b{font-size:12.5px}
+#lnkSide.t2 .lnk-a .i{font-size:15px;width:20px}#lnkSide.t2 .lnk-a .i img{width:17px;height:17px}#lnkSide.t2 .lnk-h{font-size:13px;margin:0 2px 3px}#lnkSide.t2 .lnk-h+.lnk-a{margin-top:0}#lnkSide.t2 .lnk-h[style]{margin-top:6px!important}
+#lnkSide.t3 .lnk-a{padding:1px 5px;font-size:11.5px;line-height:1.12}#lnkSide.t3 .lnk-tool{margin-bottom:1px}#lnkSide.t3 .lnk-a b{font-size:11.5px}#lnkSide.t3 .lnk-a .i{font-size:13px;width:17px}#lnkSide.t3 .lnk-a .i img{width:15px;height:15px}
+#lnkSide.t3 .lnk-h{font-size:12px;margin:0 2px 2px}#lnkSide.t3 .lnk-h[style]{margin-top:4px!important}#lnkSide.t3 .lnk-a small.lnk-cred{font-size:9.5px;margin-top:0}
 .lp-box{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}.lp-ic{font-size:44px;line-height:1}.lp-box b{font:800 18px Heebo,sans-serif;color:#8E033C}.lp-d{font-size:13.5px;color:#7A6A66;margin:6px 0 12px;max-width:560px}.lp-go{display:inline-block;background:#FC5028;color:#fff;border-radius:10px;padding:10px 20px;font:800 15px Heebo,sans-serif;text-decoration:none}
 .af-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.af-tabs button{border:1.5px solid #F3C2B0;background:#fff;border-radius:999px;padding:6px 13px;font:700 13px Heebo,sans-serif;color:#8E033C;cursor:pointer}.af-tabs button.on{background:#8E033C;color:#fff;border-color:#8E033C}
 .af-2col{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:12px}.af-box,.af-grp{background:#fff;border:1px solid #F3C2B0;border-radius:12px;padding:12px;min-width:0;margin-bottom:12px}.af-2col>.af-box,.af-2col>.af-grp{margin-bottom:0}
@@ -5225,7 +5230,8 @@ window.lnkSideRender=function(){ const a=document.getElementById('lnkSide'), f=d
 window.lnkFit=lnkFit;
 function lnkFit(){ const a=document.getElementById('lnkSide'); if(!a||!a.classList.contains('on')) return;
   const top=Math.max(12,a.getBoundingClientRect().top); a.style.height=Math.max(300,window.innerHeight-top-14)+'px';
-  a.classList.remove('tight'); if(a.scrollHeight>a.clientHeight+2) a.classList.add('tight'); }
+  a.classList.remove('tight','t2','t3');
+  for(const c of ['tight','t2','t3']){ if(a.scrollHeight<=a.clientHeight+2) break; a.classList.add(c); } }
 window.addEventListener('resize',()=>lnkFit()); window.addEventListener('scroll',()=>lnkFit(),{passive:true});
 window.lnkDrawer=function(o){ document.getElementById('lnkDrawer').classList.toggle('open',!!o); };
 function viewLinks(){
