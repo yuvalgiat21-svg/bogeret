@@ -2109,6 +2109,11 @@ window.afRender=function(keepFocus){
    הקישורים נשמרים באזור המוגן: secure/rakaz = JSON {year,folder,doc,layers:[{k,t,folder,plan,flyer,deck,extra,ses:[{n,t,m,folder,deck,ws,guide}]}]}.
    הקבצים עצמם נשארים בדרייב ולא משתנים. */
 const RK={d:null,k:'ya'};
+/* מצגות HTML בלחיצות לכל מפגש (בקשת יובל 8.12.2026): decks/rakaz/<ya|yb>-NN.html, תוכן כללי בלבד בלי שמות חניכים */
+const RK_LOCAL={ya:{t:'יא — מהעצמי אל העולם',s:['להתחיל עם הלמה','מטרות, יעדים וניהול עצמי','הרגלים','הזמנה לפילוסופיה','אמנות שאילת שאלות','תקשורת אפקטיבית','קיצור תולדות הישראליות','הסכסוך הישראלי-פלסטיני','בינה מלאכותית והעתיד']},
+  yb:{t:'יב — מסע אל העצמי',s:['התפתחות אישית','הצבת מטרות','כסף','בריאות','מערכות יחסים','תקשורת ופרזנטציה','מנהיגות','למידה מואצת','מורשת ותרומה']}};
+const RK_MON=['אוקטובר','נובמבר','דצמבר','ינואר','פברואר','מרץ','אפריל','מאי','יוני'];
+const rkDeck=(k,n)=>`decks/rakaz/${k}-${String(n).padStart(2,'0')}.html`;
 const rkU=x=>x?`https://drive.google.com/file/d/${encodeURIComponent(x.id)}/view`:'';
 const rkF=id=>`https://drive.google.com/drive/folders/${encodeURIComponent(id)}`;
 window.rkLoad=async function(n){ n=n||0;
@@ -2120,17 +2125,17 @@ window.rkPick=function(k){ RK.k=k; rkRender(); };
 window.rkRender=function(){
   const el=document.getElementById('rkBody'); if(!el) return; const E=lbEsc;
   if(!RK.d){ el.innerHTML='<div style="color:var(--text3);padding:14px">טוען…</div>'; return; }
-  const Ls=RK.d.layers||[]; if(!Ls.length){ el.innerHTML='<div style="color:var(--text3);padding:14px">עוד לא הועלו קישורים לשיחות הרכז.</div>'; return; }
+  let Ls=RK.d.layers||[]; if(!Ls.length) Ls=Object.entries(RK_LOCAL).map(([k,v])=>({k,t:v.t,ses:v.s.map((t,i)=>({n:i+1,t,m:RK_MON[i]}))}));
   const L=Ls.find(x=>x.k===RK.k)||Ls[0];
   const mNow=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'][new Date().getMonth()];
   const btn=(u,ic,l,cls)=>u?`<a class="rk-b${cls?' '+cls:''}" href="${E(u)}" target="_blank" rel="noopener">${ic} ${E(l)}</a>`:'';
   el.innerHTML=`<div class="rk-tabs">${Ls.map(x=>`<button class="${x.k===L.k?'on':''}" onclick="rkPick('${x.k}')">${x.k==='ya'?'יא':'יב'} · ${E(String(x.t).split('—').pop().trim())}</button>`).join('')}</div>
     <div class="rk-head"><h2>${E(L.t)}</h2><div class="rk-hb">
       ${btn(rkU(L.plan),'📄','התוכנית השנתית','main')}${btn(rkU(L.deck),'🎞️','מצגת התוכנית')}${btn(rkU(L.flyer),'🖼️','פלייר')}
-      ${(L.extra||[]).map(x=>btn(rkU(x),'📎',x.lbl||x.t)).join('')}${btn(rkF(L.folder),'📁','כל התיקייה')}</div></div>
+      ${(L.extra||[]).map(x=>btn(rkU(x),'📎',x.lbl||x.t)).join('')}${btn(L.folder&&rkF(L.folder),'📁','כל התיקייה')}</div></div>
     <div class="rk-grid">${(L.ses||[]).map(x=>`<div class="rk-card${x.m===mNow?' now':''}">
       <div class="rk-top"><span class="rk-n">${x.n}</span><div><b>${E(x.t)}</b><small>${E(x.m)}${x.m===mNow?' · החודש':''}</small></div></div>
-      <div class="rk-ln">${btn(rkU(x.deck),'🎞️','מצגת','main')}${btn(rkU(x.ws),'📝','דף עבודה')}${btn(rkU(x.guide),'🧭','מדריך מנחה')}${btn(rkF(x.folder),'📁','תיקייה')}</div></div>`).join('')}</div>
+      <div class="rk-ln">${btn(rkDeck(L.k,x.n),'▶️','מצגת בלחיצות','main')}${btn(rkU(x.deck),'🎞️','מצגת בדרייב')}${btn(rkU(x.ws),'📝','דף עבודה')}${btn(rkU(x.guide),'🧭','מדריך מנחה')}${btn(x.folder&&rkF(x.folder),'📁','תיקייה')}</div></div>`).join('')}</div>
     ${RK.d.doc?`<div class="rk-foot">📚 ${btn(rkU(RK.d.doc),'📄','מסמך שיחות הרכז תשפ"ז (שתי השכבות)')}</div>`:''}`;
 };
 
@@ -6421,7 +6426,7 @@ function reorganize(){
   const pFo=mkSub('pr-forum'); pFo.innerHTML='<div id="forumBody"></div>';
   /* סיכומי שיחות — לשונית ראשית */
   const sm=mkSec('sums'); sm.innerHTML=viewSumLib(); main.appendChild(sm);
-  const rk=mkSec('rakaz'); rk.innerHTML=info('🎤','שיחות רכז תשפ"ז','מפגש חודשי של הרכז עם כל שכבה, 9 מפגשים מאוקטובר עד יוני. לכל שכבה: התוכנית השנתית, ולכל מפגש המצגת, דף העבודה ומדריך המנחה.')+'<div id="rkBody"><div style="color:var(--text3);padding:14px">טוען…</div></div>'; main.appendChild(rk);
+  const rk=mkSec('rakaz'); rk.innerHTML=info('🎤','שיחות רכז תשפ"ז','מפגש חודשי של הרכז עם כל שכבה, 9 מפגשים מאוקטובר עד יוני. לכל שכבה: התוכנית השנתית, ולכל מפגש מצגת בלחיצות (עם תרגול בכיתה ושיעורי בית), המצגת בדרייב, דף העבודה ומדריך המנחה.')+'<div id="rkBody"><div style="color:var(--text3);padding:14px">טוען…</div></div>'; main.appendChild(rk);
   const pB=mkSub('pr-bluebook');
   pB.innerHTML = info('📘','הספר הכחול – קובץ נהלים לפנימייה החינוכית בכפר הנוער',
     'משרד החינוך, המינהל לחינוך התיישבותי, פנימייתי ועליית הנוער. מהדורה שנייה, תשס"ז (2007). לחיצה על פרק פותחת את הקובץ בעמוד שלו.')
