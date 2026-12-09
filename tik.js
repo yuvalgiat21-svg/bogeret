@@ -117,7 +117,9 @@ function start(){ if(T.started||!me()) return; T.started=true;
   db().then(({dbm,rdb})=>{ confListen(dbm,rdb); lcListen(dbm,rdb); rlListen(dbm,rdb); return dbm.onValue(dbm.ref(rdb,ROOT),snap=>{ const v=snap.val()||{}; T.r=v.r||{}; T.fmt=v.fmt||{}; T.cal=v.cal||{}; T.tch=v.tch||{}; alParse(v.alfon); T.ok=true; mineFetch(dbm,rdb); migrate(dbm,rdb); refresh(); },
     e=>{ console.warn('tik listen',e); T.started=false; DB=null; setTimeout(start,3000); }); }).catch(()=>{ T.started=false; DB=null; setTimeout(start,3000); }); }
 function refresh(){ const ae=document.activeElement; if(T.ed||T.rec) return; if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.closest('#sec-tik,.tik-modal')) return;
-  if(active()) render(); if(window.grpRefresh) grpRefresh(); if(window.grpContactFill) grpContactFill(); document.querySelectorAll('[data-tikgrp]').forEach(el=>{ el.innerHTML=grpHtml(el.dataset.tikgrp,el.dataset.tikt); }); }
+  if(active()) render(); if(window.grpRefresh) grpRefresh();
+  /* יומני הקבוצות ביומן הראשי של הרכז מתעדכנים כשמגיעים תגבורים/יציאות/יומנים */
+  if(isAdmin()&&window.pcalRender&&window.pcGrpOn&&pcGrpOn()&&!(ae&&ae.closest&&ae.closest('#sec-calendar'))){ const b=document.getElementById('cal-board'), c=document.getElementById('sec-calendar'); if(c&&c.classList.contains('active')&&b&&b.classList.contains('active')&&!document.querySelector('#sec-calendar .pc-pop,#sec-calendar form')) pcalRender(); } if(window.grpContactFill) grpContactFill(); document.querySelectorAll('[data-tikgrp]').forEach(el=>{ el.innerHTML=grpHtml(el.dataset.tikgrp,el.dataset.tikt); }); }
 const active=()=>{ const s=document.getElementById('sec-tik'); return s&&s.classList.contains('active'); };
 
 /* חדר + מבנה (ורד / זית / ג׳נטילי) — מתוך שיבוץ החדרים בפועל */
@@ -587,6 +589,20 @@ document.addEventListener('click',e=>{ if(e.target.closest('.subnav,.nav-grid,[d
 function grpHtml2(kind,key){ return kind==='lcall'?lcAll():kind==='cal'?grpCal(key):kind==='school'?grpSchool(key):kind==='lc'?grpLc(key):''; }
 
 /* 📅 יומן קבוצה */
+/* האירועים שייחודיים לקבוצה (תגבורים, יציאות, אישי, יומני הגוגל של החניכים) — משותף ליומן הקבוצה וליומן הראשי של הרכז */
+function grpOwnItems(key,from,to,withStu){ const G=GK(key), inR=d=>d&&d>=from&&d<=to, items=[], NM=new Set(G.names.map(s=>s.n));
+  Object.entries(LC.ses||{}).forEach(([k2,v])=>{ if(!v) return; const who=(v.students||[]).filter(n=>NM.has(n)); if(!who.length) return; const [w,d,h]=k2.split('|'); const dt=new Date(w+'T12:00:00'); dt.setDate(dt.getDate()+(+d||0)); const di=isoD(dt);
+    if(inR(di)) items.push({d:di,tm:String(h).padStart(2,'0')+':00',t:'📖 תגבור '+(v.subject||'')+' · '+who.join(', '),k:'lc'}); });
+  (LC.exits||[]).forEach(x=>{ if(!x||!NM.has(x.sid)||!x.date) return; const dt=new Date(x.date+'T12:00:00'), e=new Date((x.rdate||x.retDate||x.date)+'T12:00:00');
+    while(dt<=e){ const di=isoD(dt); if(inR(di)) items.push({d:di,tm:di===x.date&&x.from!=null?String(x.from).padStart(2,'0')+':00':'',t:'🚪 '+x.sid+(di===x.date?' יוצא/ת':' מחוץ לכפר')+(x.status==='approved'?' ✓':' ⏳'),k:'exit'}); dt.setDate(dt.getDate()+1); } });
+  Object.values(T.cal||{}).forEach(x=>{ if(x&&NM.has(x.stu)&&inR(x.d)) items.push({d:x.d,tm:x.tm||'',t:'👤 '+x.stu+': '+x.t,k:'me'}); });
+  /* 🧑‍🎓 יומני הגוגל של החניכים — רק כשמבקשים */
+  let gvOn=0; if(withStu) G.names.forEach(s0=>{ const L=gvItems(s0.n,from,to,'📅 '+String(s0.n).split(' ')[0]+': '); if(((gvGet(s0.n).gc)||{}).ok) gvOn++; L.forEach(x=>{ x.L='stu'; items.push(x); }); });
+  return {items,gvOn};
+}
+/* ליומן הראשי (רכז): יומני כל הקבוצות (בקשת יובל 9.12.2026) */
+window.grpCalFeed=function(from,to){ if(!isAdmin()) return [];
+  return ['שלדג','שחף','שיר','yb','academy'].map(key=>({key,title:GK(key).title,items:grpOwnItems(key,from,to,true).items})); };
 function grpCal(key){
   const G=GK(key), g=gst(key), m=g.m||todayIso().slice(0,7), first=new Date(m+'-01T12:00:00'), y=first.getFullYear(), mo=first.getMonth();
   const start=new Date(first); start.setDate(1-first.getDay()); const last=new Date(y,mo+1,0,12), end=new Date(last); end.setDate(last.getDate()+(6-last.getDay()));
@@ -600,14 +616,7 @@ function grpCal(key){
   const sc=schCal(); (sc&&sc.ev||[]).forEach(x=>{ if(!(G.lay.includes(x.l)||x.l==='sch_all')) return; const dt=new Date(x.s+'T12:00:00'), e=new Date((x.e||x.s)+'T12:00:00');
     while(dt<=e){ const d=isoD(dt); if(inR(d)) items.push({d,t:(EXRX.test(x.t)?'📝 ':'🏫 ')+x.t,k:EXRX.test(x.t)?'task':'visit',L:'sch'}); dt.setDate(dt.getDate()+1); } });
   if(typeof PC!=='undefined'&&PC.custom) PC.custom.forEach(x=>{ if(x&&(x.grp===G.title||x.grp===key||(key==='yb'&&/יב/.test(x.grp||'')))&&inR(x.s)) items.push({d:x.s,tm:x.tm||'',t:'📌 '+(x.t||''),k:'me',L:'grp'}); });
-  const per={}; const add=(d,k,t)=>{ (per[d+'|'+k]=per[d+'|'+k]||{d,k,t,n:[]}); };
-  Object.entries(LC.ses||{}).forEach(([k2,v])=>{ if(!v) return; const who=(v.students||[]).filter(n=>NM.has(n)); if(!who.length) return; const [w,d,h]=k2.split('|'); const dt=new Date(w+'T12:00:00'); dt.setDate(dt.getDate()+(+d||0)); const di=isoD(dt);
-    if(inR(di)) items.push({d:di,tm:String(h).padStart(2,'0')+':00',t:'📖 תגבור '+(v.subject||'')+' · '+who.join(', '),k:'lc'}); });
-  (LC.exits||[]).forEach(x=>{ if(!x||!NM.has(x.sid)||!x.date) return; const dt=new Date(x.date+'T12:00:00'), e=new Date((x.rdate||x.retDate||x.date)+'T12:00:00');
-    while(dt<=e){ const di=isoD(dt); if(inR(di)) items.push({d:di,tm:di===x.date&&x.from!=null?String(x.from).padStart(2,'0')+':00':'',t:'🚪 '+x.sid+(di===x.date?' יוצא/ת':' מחוץ לכפר')+(x.status==='approved'?' ✓':' ⏳'),k:'exit'}); dt.setDate(dt.getDate()+1); } });
-  Object.values(T.cal||{}).forEach(x=>{ if(x&&NM.has(x.stu)&&inR(x.d)) items.push({d:x.d,tm:x.tm||'',t:'👤 '+x.stu+': '+x.t,k:'me'}); });
-  /* 🧑‍🎓 יומני הגוגל של החניכים — רק כשהשכבה מסומנת */
-  let gvOn=0; if(!(g.off||{}).stu) G.names.forEach(s0=>{ const L=gvItems(s0.n,from,to,'📅 '+String(s0.n).split(' ')[0]+': '); if(((gvGet(s0.n).gc)||{}).ok) gvOn++; L.forEach(x=>{ x.L='stu'; items.push(x); }); });
+  const own=grpOwnItems(key,from,to,!(g.off||{}).stu), gvOn=own.gvOn; own.items.forEach(x=>items.push(x));
   items.forEach(x=>{ if(!x.L) x.L='grp'; });
   const off=g.off||{}, LAYS=[['pnim','🏠 יומן פנימייה','הלו"ז של פז','#1d4ed8'],['bog','🎓 יומן בוגרת','אירועי השכבה מהרכז','#FC5028'],['sch','🏫 יומן בית ספר','מבחנים ואירועי בית הספר','#c2410c'],['grp','👥 יומן קבוצה','אירועי קבוצה, אישי, תגבורים ויציאות','#8E033C'],['stu','🧑‍🎓 יומני חניכים','מיומני הגוגל של החניכים','#64748b']];
   const cnt={}; items.forEach(x=>cnt[x.L]=(cnt[x.L]||0)+1);

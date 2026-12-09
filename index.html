@@ -4375,7 +4375,13 @@ const PC_LAYERS=[
   {id:'sch_ya',g:'🏫 יומן בית ספר',n:"יא' — מבחנים ואירועים",c:'#6d28d9'},
   {id:'sch_yb',g:'🏫 יומן בית ספר',n:"יב' — מבחנים ואירועים",c:'#2563eb'},
   {id:'sch_all',g:'🏫 יומן בית ספר',n:'בית-ספרי כללי',c:'#64748b'},
-  {id:'grp',g:'👥 יומן קבוצה',n:'יומני הקבוצות (של המדריכים)',c:'#7c3aed'},
+  {id:'grp',g:'👥 יומן קבוצה',n:'אירועים שהמדריכים הוסיפו (כל הקבוצות)',c:'#7c3aed'},
+  /* יומני הקבוצות בתוך היומן הראשי — לרכז בלבד (בקשת יובל 9.12.2026): תגבורים, יציאות, אירועים אישיים ויומני הגוגל של החניכים */
+  {id:'g_שלדג',g:'👥 יומן קבוצה',n:'שלדג — תגבורים, יציאות, אישי ויומני חניכים',c:'#0e7490',adm:1,off:true},
+  {id:'g_שחף',g:'👥 יומן קבוצה',n:'שחף — תגבורים, יציאות, אישי ויומני חניכים',c:'#0369a1',adm:1,off:true},
+  {id:'g_שיר',g:'👥 יומן קבוצה',n:'שיר — תגבורים, יציאות, אישי ויומני חניכים',c:'#6d28d9',adm:1,off:true},
+  {id:'g_yb',g:'👥 יומן קבוצה',n:'קהילת יב — תגבורים, יציאות, אישי ויומני חניכים',c:'#be185d',adm:1,off:true},
+  {id:'g_academy',g:'👥 יומן קבוצה',n:'אקדמיה — תגבורים, יציאות, אישי ויומני חניכים',c:'#b45309',adm:1,off:true},
   {id:'fixed',g:'כללי',n:'ישיבות קבועות (לו״ז רכז)',c:'#7A6A66',off:true},
   {id:'heb',g:'כללי',n:'חגים ומועדים',c:'#ca8a04'},
 ];
@@ -4479,7 +4485,16 @@ async function pcLoadCustom(){
     PC.custom=Object.entries(v).map(([id,x])=>({...x, k:'c_'+id, id, l:x.grp?'grp':'mine', src:pcSrcOf(x)}));
   }catch(e){ PC.custom=[]; }
 }
-const pcAll=()=>(PC.ev||[]).concat(PC.custom||[]);
+/* יומני הקבוצות (רכז): נבנים מ-tik.js (grpCalFeed) לטווח סביב התאריך המוצג */
+function pcGrpEv(){ if(!(ME&&ME.mode==='admin')||!window.grpCalFeed) return [];
+  const pf=pcPrefs(); if(!PC_LAYERS.some(l=>l.adm&&pcLayerOn(pf,l.id))) return [];
+  const from=pcAdd(PC.anchor,-45), to=pcAdd(PC.anchor,80), out=[], ck=from+JSON.stringify(pf.layers);
+  if(PC._gx&&PC._gx.ck===ck&&Date.now()-PC._gx.t<1500) return PC._gx.v;
+  try{ grpCalFeed(from,to).forEach(g=>{ if(!pcLayerOn(pf,'g_'+g.key)) return; g.items.forEach((x,i)=>out.push({k:'gx_'+g.key+'_'+i, s:x.d, e:x.d, tm:x.tm||'', t:x.t, l:'g_'+g.key, src:'יומן קבוצת '+g.title})); }); }catch(e){ console.warn('grp feed',e); }
+  PC._gx={ck,t:Date.now(),v:out}; return out; }
+window.pcGrpOn=()=>{ const pf=pcPrefs(); return PC_LAYERS.some(l=>l.adm&&pcLayerOn(pf,l.id)); };
+const pcLayersFor=()=>PC_LAYERS.filter(l=>!l.adm||(ME&&ME.mode==='admin'));
+const pcAll=()=>(PC.ev||[]).concat(PC.custom||[],pcGrpEv());
 function pcVisible(pf){
   const q=(PC.q||'').trim();
   return pcAll().filter(e=>pcLayerOn(pf,e.l)).filter(e=>!q||e.t.includes(q)||(e.note||'').includes(q)||(e.p||'').includes(q));
@@ -4558,10 +4573,10 @@ function pcStep(mode,a,n){
 }
 function pcPanel(pf){
   const cnt={}; pcAll().forEach(e=>cnt[e.l]=(cnt[e.l]||0)+1);
-  const groups=[...new Set(PC_LAYERS.map(l=>l.g))];
+  const LAY=pcLayersFor(), groups=[...new Set(LAY.map(l=>l.g))];
   return `<aside class="pc-layers"><div class="pc-lh">שכבות מידע</div>
     ${groups.map(g=>`<div class="pc-grp"><div class="pc-gh">${g}<span><a href="#" data-grp="${g}" data-on="1">הכול</a> · <a href="#" data-grp="${g}" data-on="0">כלום</a></span></div>
-      ${PC_LAYERS.filter(l=>l.g===g).map(l=>`<label><input type="checkbox" data-layer="${l.id}" ${pcLayerOn(pf,l.id)?'checked':''}><span class="pc-sw" style="background:${l.c}"></span>${l.n}<small>${cnt[l.id]||0}</small></label>`).join('')}</div>`).join('')}
+      ${LAY.filter(l=>l.g===g).map(l=>`<label><input type="checkbox" data-layer="${l.id}" ${pcLayerOn(pf,l.id)?'checked':''}><span class="pc-sw" style="background:${l.c}"></span>${l.n}<small>${cnt[l.id]||0}</small></label>`).join('')}</div>`).join('')}
     <div class="pc-note">הבחירה נשמרת במכשיר הזה. כדי למנוע הצפה כדאי להשאיר דלוקות רק את השכבות שרלוונטיות עכשיו.</div></aside>`;
 }
 function pcDetails(k){
@@ -4644,7 +4659,7 @@ window.pcalRender=async function(){
   el.querySelectorAll('[data-close]').forEach(b=>b.onclick=e=>{ if(e.target!==b) return; PC.pop=null; PC.form=null; rr(); });
   el.querySelectorAll('input[data-layer]').forEach(b=>b.onchange=()=>{ const p=pcPrefs(); p.layers[b.dataset.layer]=b.checked; pcSavePrefs({layers:p.layers}); rr(); });
   el.querySelectorAll('[data-grp]').forEach(a=>a.onclick=e=>{ e.preventDefault(); const p=pcPrefs(), on=a.dataset.on==='1';
-    PC_LAYERS.filter(l=>l.g===a.dataset.grp).forEach(l=>p.layers[l.id]=on); pcSavePrefs({layers:p.layers}); rr(); });
+    pcLayersFor().filter(l=>l.g===a.dataset.grp).forEach(l=>p.layers[l.id]=on); pcSavePrefs({layers:p.layers}); rr(); });
   const nb=el.querySelector('[data-new]'); if(nb) nb.onclick=()=>{ PC.form={s:PC.mode==='day'?PC.anchor:pcIso(new Date())}; PC.pop=null; rr(); };
   el.querySelectorAll('.pc-cell[data-day]').forEach(c=>c.ondblclick=()=>{ if(!pcCanEdit()) return; PC.form={s:c.dataset.day}; rr(); });
   el.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{ const x=(PC.custom||[]).find(y=>y.id===b.dataset.edit); if(x){ PC.form={...x}; PC.pop=null; rr(); } });
@@ -8831,7 +8846,7 @@ window.syncRamzorFromSheet = async function() {
 </script>
 <script src="school.js?v=1"></script>
 <script src="msg.js?v=9"></script>
-<script src="tik.js?v=22"></script>
+<script src="tik.js?v=23"></script>
 <script src="forum.js?v=4"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=9"></script>
