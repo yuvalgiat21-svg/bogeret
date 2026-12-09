@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>חיבור יומן הגוגל — פורטל בוגרת</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="guide.css">
+<style>
+.mail{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border:1.5px dashed var(--o);border-radius:10px;padding:8px 12px;margin:8px 0}
+.mail code{direction:ltr;font-size:13.5px;word-break:break-all;flex:1;min-width:200px}
+.mail button{font:700 14px Assistant,sans-serif;background:var(--o);color:#fff;border:0;border-radius:8px;padding:6px 14px;cursor:pointer}
+.mock{border:1px solid var(--bd);border-radius:12px;background:#fff;padding:10px 12px;margin:8px 0 12px;font-size:14px;max-width:460px;break-inside:avoid}
+.mock .h{font-weight:800;color:#3c4043;margin-bottom:6px;font-family:Heebo,sans-serif}
+.mock .row{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #eee;padding:6px 0}
+.mock .sel{background:#e8f0fe;border-radius:6px;padding:2px 8px;color:#1a73e8;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.two{grid-template-columns:1fr}}
+@media print{.mail button,.bar{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="t"><div class="k">שכבה בוגרת · תשפ"ז</div><h1>חיבור יומן הגוגל</h1><div class="s">לחניכים ולמדריכים — פעם אחת, ומאז הכל מגיע ליומן לבד</div></div>
+  <img src="atid-logo.jpg" alt="עתיד מבואות ים">
+</header>
+<div class="ver">גרסה 1.0 · דצמבר 2026</div>
+<div class="bar"><a class="sec" href="#" onclick="print();return false">🖨️ הדפסה</a></div>
+
+<div class="toc"><a href="#what">מה מקבלים</a><a href="#stu">לחניכים: איך מחברים</a><a href="#staff">למדריכים: איך רואים את היומן של חניך/ה</a><a href="#faq">שאלות ותקלות</a></div>
+
+<h2 id="what"><span class="n">1</span>מה מקבלים</h2>
+<p>אחרי חיבור אחד של כמה דקות, הפורטל ויומן הגוגל של החניך/ה מדברים ביניהם לבד:</p>
+<table>
+<tr><th>מהפורטל ליומן הגוגל של החניך/ה</th><th>מיומן הגוגל לפורטל</th></tr>
+<tr><td>📖 תגבורים ו-📚 קבוצות לימוד קבועות<br>🎨 חוגים (כל שבוע)<br>🚪 יציאות הביתה ויציאות מהכפר שאושרו<br>👥 אירועי הקבוצה מהמדריך/ה<br>🎓 אירועי השכבה הבוגרת<br>🏠 שבתות, חופשות ואירועי הפנימייה<br>📝 מבחנים ואירועי בית הספר של השכבה<br>👤 אירועים אישיים שהמדריך/ה הוסיף/ה</td>
+<td>האירועים שהחניך/ה רושם/ת ביומן שלו/ה (אימון, תור, משחק, יום הולדת…) מופיעים למדריך/ה בתיק החניך/ה וביומן הקבוצה, כדי שיהיה קל לתאם תגבורים, יציאות ושיחות.</td></tr>
+</table>
+<div class="note"><b>כל שינוי בפורטל מגיע ליומן תוך כמה דקות.</b> תגבור שבוטל נמחק מהיומן, יציאה שאושרה נכנסת אליו. אירועים שהגיעו מהפורטל מסומנים באימוג'י בתחילת השם, ומשנים אותם רק בפורטל.</div>
+
+<h2 id="stu"><span class="n">2</span>לחניכים: איך מחברים (פעם אחת)</h2>
+<p>צריך: חשבון גוגל (ג'ימייל) ויומן גוגל, ואת האפליקציה "בוגרת שלי" עם הקוד האישי.</p>
+<ol class="steps">
+<li><b>מעתיקים את כתובת השרת של בוגרת:</b>
+  <div class="mail"><code id="sa">firebase-adminsdk-fbsvc@yudbet-almog.iam.gserviceaccount.com</code><button onclick="navigator.clipboard.writeText(document.getElementById('sa').textContent).then(()=>this.textContent='הועתק ✓')">העתקה</button></div>
+  (הכתובת מופיעה גם באפליקציה "בוגרת שלי", בכרטיס "📅 חיבור ליומן הגוגל שלך", עם כפתור העתקה.)</li>
+<li><b>פותחים את הגדרות יומן גוגל:</b> <a href="https://calendar.google.com/calendar/u/0/r/settings" target="_blank" rel="noopener">calendar.google.com ← הגדרות</a>.
+  <div class="warn"><b>בטלפון אי אפשר לשתף מתוך אפליקציית היומן.</b> פותחים את הקישור בכרום (או בספארי), ואז: <b>אנדרואיד</b> — ⋮ ← מסמנים "אתר למחשב". <b>אייפון</b> — לוחצים על "aA" בשורת הכתובת ← "בקשת אתר למחשב". אפשר גם פשוט לעשות את זה במחשב.</div></li>
+<li><b>בוחרים את היומן שלך:</b> בצד ימין, תחת "ההגדרות של היומנים שלי", לוחצים על השם שלך.</li>
+<li><b>משתפים עם בוגרת:</b> יורדים ל-<b>"שיתוף עם אנשים ספציפיים או קבוצות"</b> ← <b>"הוספת אנשים וקבוצות"</b> ← מדביקים את הכתובת מהשלב הראשון ← בהרשאות בוחרים <b>"ביצוע שינויים באירועים"</b> ← <b>"שליחה"</b>.
+  <div class="mock"><div class="h">שיתוף עם אנשים ספציפיים</div>
+   <div class="row"><span dir="ltr" style="font-size:12px">firebase-adminsdk-fbsvc@yudbet-almog…</span></div>
+   <div class="row"><span>הרשאות</span><span class="sel">ביצוע שינויים באירועים ▾</span></div>
+   <div class="row" style="justify-content:flex-end"><span class="sel">שליחה</span></div></div>
+  אם מופיעה הודעה שהכתובת "מחוץ לארגון" — מאשרים.</li>
+<li><b>חוזרים לאפליקציה "בוגרת שלי"</b>, כותבים בכרטיס "📅 חיבור ליומן הגוגל שלך" את הג'ימייל שלך ולוחצים <b>"חיבור"</b>.</li>
+<li><b>מחכים עד 10 דקות.</b> כשהחיבור מצליח, הכרטיס משתנה ל-<b>"📅 יומן גוגל — מחובר ✓"</b>, והאירועים מתחילים להופיע ביומן.</li>
+</ol>
+<div class="tip"><b>רוצים לנתק?</b> באפליקציה: הכרטיס של היומן ← "פרטים" ← "ניתוק היומן". אירועי הפורטל יימחקו מהיומן שלך. אחר כך אפשר גם להסיר את השיתוף בהגדרות של יומן גוגל.</div>
+
+<h2 id="staff"><span class="n">3</span>למדריכים: איך רואים את היומן של חניך/ה</h2>
+<div class="two">
+<div class="card"><h3>📇 יומן של חניך/ה אחד/ת</h3><ol class="steps">
+<li>לוחצים על השם של החניך/ה בכל מקום בפורטל — נפתח התיק האישי.</li>
+<li>עוברים ל<b>"יומן"</b> בתיק. האירועים מיומן הגוגל שלו/ה מופיעים באפור (📅), יחד עם התגבורים, היציאות וכל השאר.</li>
+<li>בראש היומן רואים אם החניך/ה מחובר/ת: <span class="k2">📅 יומן גוגל מחובר</span> / <span class="k2">לא מחובר</span> / <span class="k2">השיתוף לא הושלם</span>.</li>
+</ol></div>
+<div class="card"><h3>👥 כל הקבוצה ביחד</h3><ol class="steps">
+<li>ניהול קבוצה ← בוחרים את הקבוצה ← <b>יומן קבוצה</b>.</li>
+<li>בצד מסמנים את השכבה <b>"🧑‍🎓 יומני חניכים"</b>. כל אירוע מופיע עם השם הפרטי של החניך/ה.</li>
+<li>מתחת לשכבות כתוב כמה מהקבוצה כבר חיברו יומן.</li>
+</ol></div>
+</div>
+<h3>מה שהמדריך/ה מוסיף/ה מגיע לחניכים</h3>
+<ul>
+<li><b>אירוע לכל הקבוצה:</b> יומן ← "אירוע חדש" ← בוחרים את הקבוצה. הוא מגיע ליומן הגוגל של כל חניכי הקבוצה שחיברו אותו.</li>
+<li><b>אירוע לחניך/ה אחד/ת:</b> בתיק החניך/ה ← יומן ← "➕ אירוע". הוא מגיע רק ליומן של החניך/ה.</li>
+<li>תגבורים, חוגים ויציאות שאושרו נכנסים לבד — לא צריך לעשות כלום.</li>
+</ul>
+<div class="warn"><b>פרטיות:</b> כל מה שנכתב באירוע מגיע ליומן של החניך/ה. לא כותבים באירוע פרטים רגישים (שיחות משמעת, בריאות, משפחה). את מה שהחניך/ה רושם/ת ביומן הפרטי רואה רק הצוות המחובר לפורטל — משתמשים בזה רק לתיאום.</div>
+<h3>עזרה לחניכים בחיבור</h3>
+<p>הכי קל לעשות את זה יחד, בשיחת קבוצה, עם מחשב או טלפון ב"אתר למחשב". אם בתיק כתוב <span class="k2">השיתוף לא הושלם</span> — לבדוק עם החניך/ה שהכתובת הודבקה במלואה ושהג'ימייל באפליקציה נכון. אם כתוב <span class="k2">צריך הרשאת "ביצוע שינויים"</span> — לשנות את ההרשאה בהגדרות השיתוף.</p>
+
+<h2 id="faq"><span class="n">4</span>שאלות ותקלות</h2>
+<table>
+<tr><th>מה קרה</th><th>מה עושים</th></tr>
+<tr><td>אין לי ג'ימייל / יש לי רק חשבון של בית הספר</td><td>פותחים חשבון ג'ימייל רגיל. חשבונות של בית הספר לפעמים חוסמים שיתוף החוצה.</td></tr>
+<tr><td>אין לי באפליקציית היומן אפשרות "שיתוף"</td><td>נכון — השיתוף נעשה רק באתר של יומן גוגל, במצב "אתר למחשב" (שלב 2).</td></tr>
+<tr><td>שיניתי ביומן אירוע שהגיע מהפורטל</td><td>השינוי יימחק בסנכרון הבא. משנים בפורטל (או מבקשים מהמדריך/ה).</td></tr>
+<tr><td>עברו 10 דקות ועדיין "מתחבר"</td><td>בודקים את השיתוף ואת הג'ימייל, ולוחצים שוב "חיבור". אם עדיין לא — פונים למדריך/ה.</td></tr>
+<tr><td>אני לא רוצה שיראו את היומן שלי</td><td>את האירועים שלך רואים רק אנשי הצוות של השכבה, ורק לתיאום. החיבור הוא בחירה: אפשר לא לחבר, ואפשר לנתק בכל רגע.</td></tr>
+</table>
+</body>
+</html>

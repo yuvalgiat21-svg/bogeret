@@ -87,7 +87,7 @@ const norm=c=>String(c||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
 /* חלון הבדיקה: בוקר 05:00–13:59 · ערב 17:00–23:59 */
 function curSlot(){const d=new Date(),h=d.getHours();if(h>=5&&h<14)return {c:iso(d)+'_m',l:'בוקר',t:'08:00'};if(h>=17)return {c:iso(d)+'_e',l:'ערב',t:'20:00'};return null}
 
-let K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, OPENM=null, unsub=[], VIEW='home';
+let GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, OPENM=null, unsub=[], VIEW='home';
 
 /* ── כניסה ── */
 function loginView(msg){
@@ -116,6 +116,7 @@ authM.onAuthStateChanged(auth,async u=>{
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/xs`),s=>{XS=s.val()||{};render();passRefresh()}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/in`),s=>{IN=s.val()||{};render()}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/inr`),s=>{INR=s.val()||{};render()}));
+  unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/gc`),s=>{GC=s.val();render()},()=>{}));
   watchChk();
   render(); pushRefresh();
   setInterval(()=>{ const s=curSlot(); if((s&&s.c)!==CUR){ watchChk(); render(); } },60000);
@@ -137,6 +138,7 @@ function render(){
    ${msgCard()}
    <div class="card"><h2>🚪 יציאה מהכפר</h2><div class="mut">ממלאים בקשה → שולחים להורה בוואטסאפ → ההורה מאשר/ת → המדריך/ה מאשר/ת → מקבלים כאן אישור לשער.</div>
     <button class="btn pri" id="nx">בקשת יציאה חדשה</button>${exitsList()}</div>
+   ${calCard()}
    ${pushCard()}
    <div style="text-align:center;margin-top:18px"><a href="#" id="lo" class="mut">יציאה מהחשבון</a></div>`;
   if(keep&&$('#dt')){ $('#rs').value=keep.r; $('#dt').value=keep.d; }
@@ -185,10 +187,45 @@ function bindHome(){
   on('nx',()=>{VIEW='exit';render()});
   on('lo',e=>{e.preventDefault();if(confirm('לצאת מהחשבון? כדי להיכנס שוב צריך את הקוד.'))authM.signOut(auth)});
   on('pushOn',pushEnable);
+  bindCal(on);
   document.querySelectorAll('[data-pass]').forEach(b=>b.onclick=()=>openPass(b.dataset.pass));
   document.querySelectorAll('[data-msg]').forEach(b=>b.onclick=()=>{ const id=b.dataset.msg; OPENM=OPENM===id?null:id;
     if(!INR[id]) set(ref(rdb,`${ROOT}/stu/${K}/inr/${id}`),Date.now()).catch(()=>{}); render(); });
   document.querySelectorAll('[data-wa]').forEach(b=>b.onclick=()=>shareParent(b.dataset.wa));
+}
+
+/* ── 📅 חיבור ליומן הגוגל (בקשת יובל 9.12.2026) ──
+   החניך/ה משתף/ת את יומן הגוגל עם חשבון השרת ורושם/ת כאן את הג'ימייל. השרת (tools/push/gcal.mjs) כותב ליומן
+   את התגבורים, החוגים, היציאות ואירועי הקבוצה, ומעביר למדריך/ה את האירועים שביומן. */
+const SA_EMAIL='firebase-adminsdk-fbsvc@yudbet-almog.iam.gserviceaccount.com';
+const GUIDE='docs/guides/gcal.html';
+function calCard(){
+  const g=GC||{}, on=g.em&&!g.off;
+  if(on&&g.ok&&!g.err&&!GCOPEN) return `<div class="card done"><h2>📅 יומן גוגל — מחובר ✓</h2><div class="mut">${esc(g.em)} · ${g.n||0} אירועים מהפורטל ביומן שלך. כל שינוי בפורטל מגיע ליומן תוך כמה דקות.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sec" id="gcMore">פרטים</button></div></div>`;
+  const err=g.err==='not_shared'?'עוד לא רואים את השיתוף. בדקו שהוספתם בדיוק את הכתובת שלמטה, ושהג׳ימייל נכון.'
+    :g.err==='no_write'?'השיתוף קיים, אבל ההרשאה צריכה להיות "ביצוע שינויים באירועים".':g.err?'משהו לא עבד ('+esc(g.err)+'). נסו שוב או פנו למדריך/ה.':'';
+  return `<div class="card"><h2>📅 חיבור ליומן הגוגל שלך</h2>
+   <div class="mut">אחרי החיבור, התגבורים, החוגים, היציאות הביתה ואירועי הקבוצה יופיעו לבד ביומן הגוגל שלך, והמדריך/ה יראה את היומן שלך כדי לתאם איתך.</div>
+   ${on&&!g.off?`<div class="mut" style="margin-top:8px">${g.ok&&!g.err?'✓ מחובר: ':'⏳ מתחבר: '}<b>${esc(g.em)}</b>${!g.ok&&!g.err?' — זה לוקח עד 10 דקות.':''}</div>`:''}
+   ${err?`<div class="err" style="margin-top:8px;color:#b91c1c">${err}</div>`:''}
+   <ol style="padding-inline-start:20px;margin:10px 0;line-height:1.7">
+    <li>מעתיקים את הכתובת הזו:<input readonly value="${SA_EMAIL}" dir="ltr" style="margin-top:4px;font-size:13px;padding:10px"><button class="btn sec" id="gcCopy">📋 העתקת הכתובת</button></li>
+    <li>פותחים את <a href="https://calendar.google.com/calendar/u/0/r/settings" target="_blank" rel="noopener">הגדרות יומן גוגל</a> (בטלפון: בכרום ← ⋮ ← "אתר למחשב"). בוחרים מימין את היומן שלך ← <b>"שיתוף עם אנשים ספציפיים"</b> ← <b>"הוספת אנשים"</b>, מדביקים את הכתובת, בוחרים <b>"ביצוע שינויים באירועים"</b> ושולחים.</li>
+    <li>כותבים כאן את הג׳ימייל שלך ולוחצים "חיבור":<input id="gcEm" type="email" dir="ltr" placeholder="name@gmail.com" value="${esc(on?g.em:'')}" style="margin-top:4px"><button class="btn pri" id="gcGo">חיבור</button></li>
+   </ol>
+   <div class="mut"><a href="${GUIDE}" target="_blank" rel="noopener">📖 הסבר מלא, שלב אחרי שלב</a>${on?' · <a href="#" id="gcOff">ניתוק היומן</a>':''}${GCOPEN?' · <a href="#" id="gcLess">סגירה</a>':''}</div></div>`;
+}
+function bindCal(on){
+  on('gcMore',()=>{GCOPEN=true;render()});
+  on('gcLess',e=>{e.preventDefault();GCOPEN=false;render()});
+  on('gcCopy',async()=>{ try{ await navigator.clipboard.writeText(SA_EMAIL); toast('הכתובת הועתקה'); }catch(e){ const i=document.querySelector('#gcCopy').previousElementSibling; i.select(); document.execCommand('copy'); toast('הכתובת הועתקה'); } });
+  on('gcGo',async()=>{ const em=($('#gcEm').value||'').trim().toLowerCase();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return alert('צריך לכתוב כתובת ג׳ימייל מלאה, למשל name@gmail.com');
+    try{ await set(ref(rdb,`${ROOT}/stu/${K}/gc`),{em,at:Date.now()}); GCOPEN=false; toast('נשמר. החיבור ייבדק בדקות הקרובות.'); }
+    catch(e){ alert('השמירה לא הצליחה. נסו שוב בעוד רגע או פנו למדריך/ה.'); } });
+  on('gcOff',async e=>{ e.preventDefault(); if(!confirm('לנתק את היומן? האירועים של הפורטל יימחקו מהיומן שלך.')) return;
+    try{ await set(ref(rdb,`${ROOT}/stu/${K}/gc`),{em:(GC||{}).em||'',at:Date.now(),off:true}); GCOPEN=false; toast('היומן ינותק תוך כמה דקות'); }catch(err){ alert('לא הצליח. פנו למדריך/ה.'); } });
 }
 
 /* ── הודעות מהצוות ── */

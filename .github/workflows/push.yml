@@ -11,7 +11,7 @@ concurrency:
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,6 +41,11 @@ jobs:
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
       - run: node redl.mjs           # נורות אדומות: קריאה מהגיליונות של חני (יא + יב)
+        if: always()
+        working-directory: tools/push
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+      - run: node gcal.mjs           # יומני גוגל של החניכים: מהפורטל ליומן ובחזרה (רק מי שחיבר/ה)
         if: always()
         working-directory: tools/push
         env:

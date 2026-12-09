@@ -4367,16 +4367,17 @@ const PC_LAYERS=[
   /* שמות הקבוצות כמו ביומן הקבוצה בניהול קבוצה (בקשת יובל 7.12.2026) */
   {id:'b_shabbat',g:'🏠 יומן פנימייה',n:'שבתות בפנימייה',c:'#1d4ed8'},
   {id:'b_holiday',g:'🏠 יומן פנימייה',n:'חופשות ויציאות',c:'#15803d'},
-  {id:'b_bogeret',g:'🏠 יומן פנימייה',n:'אירועי בוגרת',c:'#8E033C'},
   {id:'b_milestone',g:'🏠 יומן פנימייה',n:'ציוני דרך',c:'#b45309'},
   {id:'b_event',g:'🏠 יומן פנימייה',n:'אירועי פנימייה',c:'#0e7490'},
-  {id:'sch_ya',g:'🎓 יומן בוגרת',n:"יא' — מבחנים ואירועים",c:'#6d28d9'},
-  {id:'sch_yb',g:'🎓 יומן בוגרת',n:"יב' — מבחנים ואירועים",c:'#2563eb'},
-  {id:'sch_all',g:'🎓 יומן בוגרת',n:'בית-ספרי כללי',c:'#64748b'},
+  /* יומן בוגרת = השכבה של הרכז: אירועי בוגרת מהלו"ז + מה שהרכז מוסיף בפורטל. בית הספר = שכבה נפרדת (בקשת יובל 9.12.2026) */
+  {id:'b_bogeret',g:'🎓 יומן בוגרת',n:'אירועי בוגרת (מהלו״ז)',c:'#8E033C'},
+  {id:'mine',g:'🎓 יומן בוגרת',n:'אירועים שהרכז הוסיף בפורטל',c:'#FC5028'},
+  {id:'sch_ya',g:'🏫 יומן בית ספר',n:"יא' — מבחנים ואירועים",c:'#6d28d9'},
+  {id:'sch_yb',g:'🏫 יומן בית ספר',n:"יב' — מבחנים ואירועים",c:'#2563eb'},
+  {id:'sch_all',g:'🏫 יומן בית ספר',n:'בית-ספרי כללי',c:'#64748b'},
   {id:'grp',g:'👥 יומן קבוצה',n:'יומני הקבוצות (של המדריכים)',c:'#7c3aed'},
   {id:'fixed',g:'כללי',n:'ישיבות קבועות (לו״ז רכז)',c:'#7A6A66',off:true},
   {id:'heb',g:'כללי',n:'חגים ומועדים',c:'#ca8a04'},
-  {id:'mine',g:'כללי',n:'אירועים שנוספו בפורטל',c:'#FC5028'},
 ];
 const PCL=Object.fromEntries(PC_LAYERS.map(l=>[l.id,l]));
 const PC_DAYS=['א','ב','ג','ד','ה','ו','ש'];
@@ -4589,7 +4590,7 @@ function pcForm(){
       return `<label>באיזה יומן?<select name="grp">${adm?`<option value="" ${!f.grp?'selected':''}>יומן הפנימייה (כללי — לכל הצוות)</option>`:''}${G.map(g=>`<option ${f.grp===g?'selected':''}>${pcEsc(g)}</option>`).join('')}</select></label>`; })()}
     <label>מקום<input name="p" maxlength="80" value="${pcEsc(f.p||'')}"></label>
     <label>הערה<input name="note" maxlength="200" value="${pcEsc(f.note||'')}"></label>
-    <div class="pc-note">האירוע נשמר באזור המוגן ומוצג לצוות המחובר. אירוע ביומן קבוצה יוצג בעתיד גם לחניכי הקבוצה ויסונכרן ליומן הגוגל שלהם. לא לכתוב פרטים אישיים של חניכים.</div>
+    <div class="pc-note">האירוע נשמר באזור המוגן ומוצג לצוות המחובר. אירוע ביומן קבוצה (ואירוע של הרכז ביומן בוגרת) מופיע לבד גם ביומן הגוגל של החניכים שחיברו אותו. לא לכתוב פרטים אישיים של חניכים.</div>
     <div class="pc-acts"><button class="btn" type="submit" style="background:#FC5028;color:#fff;border-color:#FC5028">שמירה</button><button class="btn" type="button" data-close="1">ביטול</button></div>
   </form></div>`;
 }
@@ -8830,7 +8831,7 @@ window.syncRamzorFromSheet = async function() {
 </script>
 <script src="school.js?v=1"></script>
 <script src="msg.js?v=9"></script>
-<script src="tik.js?v=21"></script>
+<script src="tik.js?v=22"></script>
 <script src="forum.js?v=4"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=9"></script>
