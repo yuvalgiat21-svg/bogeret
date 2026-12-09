@@ -1804,6 +1804,7 @@ const NEW_TABS = [
   {id:'eduplan',  icon:'🎓', label:'תוכנית חינוכית', tier:'main', grp:'plan'},
   {id:'companion',icon:'🧭', label:'תוכנית מלווה',   tier:'main', grp:'plan'},
   {id:'rakaz',    icon:'🎤', label:'שיחות רכז',      tier:'main', grp:'plan', admin:true},
+  {id:'nfl',      icon:'🚗', label:'הנהג את מציאות חייך', tier:'main', grp:'plan', admin:true},
   {id:'calendar', icon:'📅', label:'יומן',           tier:'main'},
   {id:'sums',     icon:'🧠', label:'סיכומי שיחות',   tier:'main'},
   {id:'wa',       icon:'🤖', label:'עדכוני ווצאפ',   tier:'main', admin:true},
@@ -2138,6 +2139,22 @@ window.rkRender=function(){
       <div class="rk-top"><span class="rk-n">${x.n}</span><div><b>${E(x.t)}</b><small>${E(x.m)}${x.m===mNow?' · החודש':''}</small></div></div>
       <div class="rk-ln">${btn(rkDeck(L.k,x.n),'▶️','מצגת בלחיצות','main')}${btn(rkU(x.deck),'🎞️','מצגת בדרייב')}${btn(rkU(x.ws),'📝','דף עבודה')}${btn(rkU(x.guide),'🧭','מדריך מנחה')}${btn(x.folder&&rkF(x.folder),'📁','תיקייה')}</div></div>`).join('')}</div>
     ${RK.d.doc?`<div class="rk-foot">📚 ${btn(rkU(RK.d.doc),'📄','מסמך שיחות הרכז תשפ"ז (שתי השכבות)')}</div>`:''}`;
+};
+
+/* ═══ הנהג את מציאות חייך (בקשת יובל 9.12.2026) ═══
+   סדרת 12 הרצאות לחניכי בוגרת לפי הספר של בוב פרוקטור (פרק לכל הרצאה), באותו מבנה של שיחות רכז.
+   מצגות בלחיצות: decks/nf/nf-NN.html. דפי עבודה ומדריכי מנחה בדרייב, בתיקייה "הנהג את מציאות חייך – סדרת הרצאות"
+   (בתוך "שיחות רכז תשפ''ז"). תוכן כללי בלבד, בלי שמות חניכים. */
+const NFL_FOLDER='1pbhmmZy0jkPmmtKtYh_msqm7zxehuVFW';
+const NFL=[['מילת הקסם','1NmB2EHEsMtthQwqFu-uidtP81XZ_pg2R','1z_mEbf91okEqH5TtbyuW6T4RjeN9psKy'],['כרי דשא ירוקים יותר','1vJ9TdI9_WMp1GRvqzQF-mVbB-Pdws_tt','1Oflq18TCdpQyT5FExyrTZ9wZS-MogYqo'],['יעד בעל ערך','1RZ4QsZczBmy47Sv9KMj4Wnovkkkx6HAt','1EiF0p7r3rhr-SLbeE7-QqyA75KGwmvDW'],['נפלאות התודעה','17aTXUcL0mCzjG3ucF3sEA_CuKZsYMXaC','1CrsBuSk7tk7VEoa9S_wAXg_PxlrTJz7P'],['יעוד על כף המאזניים','1tUifCpig6pZrb1Y8InOQ45zASjCXfsat','1Sb3f2_GbY_xLbwsxBq2CY_xI5QZYBjRl'],['זרע ההישג','1KnVskoEVemtijXjhQaeDfaPH4xp6aSux','1TFN5P0h77HRfaDIHE-_sGkxv5kIZezC-'],['קל יותר לנצח','169f65daBN-fDSgMP5WDInhIgXtsf1RFJ','1hHDV4QjKNz7XUiTOpCiC1gyCXjA3TdXp'],['כמה אני שווה?','1vjMMm2kU6Q-eGu3DNrKs5m2O8j2tEWuB','1wu0y_vojp9gkWs4IIS3WTqkBCfZVXaIK'],['בואו נדבר על כסף','1sn2TN9och1YKdfAR54b6gypOOomSpNwK','12OPPY15I33xPBLyEMf7ALkG3CUXrjHCn'],['הדבר שאי אפשר להסתיר','1021z92_oWO3qYFB0fQVPczNrcjCxX0Dn','15FXe8OGKDGJRnWETsfpnrmKXavhhXbNe'],['ההרפתקה הגדולה של היום','15OlHq2CeMCzGWVivxZ_FpsxzbxJaXKik','10G8uwI0rZ00HMdZTHuk2K9lQ_6ZrN9Po'],['מנהיגות בעולם משתנה','1WT5Pa_BGWtzQAUi-mw24TYiRPfjfg4kc','1_SG1BLHmcScTYa8Iu4v7Qx-jAtUqqfa_']];
+window.nflRender=function(){
+  const el=document.getElementById('nflBody'); if(!el) return; const E=lbEsc;
+  const btn=(u,ic,l,cls)=>`<a class="rk-b${cls?' '+cls:''}" href="${E(u)}" target="_blank" rel="noopener">${ic} ${E(l)}</a>`;
+  const dr=id=>`https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
+  el.innerHTML=`<div class="rk-head"><h2>🚗 הנהג את מציאות חייך — 12 הרצאות לחניכי בוגרת</h2><div class="rk-hb">${btn(rkF(NFL_FOLDER),'📁','כל התיקייה')}</div></div>
+    <div class="rk-grid">${NFL.map((x,i)=>{const n=i+1,nn=String(n).padStart(2,'0');return `<div class="rk-card">
+      <div class="rk-top"><span class="rk-n">${n}</span><div><b>${E(x[0])}</b><small>הרצאה ${n} מתוך 12</small></div></div>
+      <div class="rk-ln">${btn('decks/nf/nf-'+nn+'.html','▶️','מצגת בלחיצות','main')}${btn(dr(x[1]),'📝','דף עבודה')}${btn(dr(x[2]),'🧭','מדריך מנחה')}</div></div>`}).join('')}</div>`;
 };
 
 /* ═══ השלמת פרטי חניכים ע"י הצוות (בקשת יובל 1.12.2026) ═══
@@ -6430,6 +6447,7 @@ function reorganize(){
   /* סיכומי שיחות — לשונית ראשית */
   const sm=mkSec('sums'); sm.innerHTML=viewSumLib(); main.appendChild(sm);
   const rk=mkSec('rakaz'); rk.innerHTML=info('🎤','שיחות רכז תשפ"ז','מפגש חודשי של הרכז עם כל שכבה, 9 מפגשים מאוקטובר עד יוני. לכל שכבה: התוכנית השנתית, ולכל מפגש מצגת בלחיצות (עם תרגול בכיתה ושיעורי בית), המצגת בדרייב, דף העבודה ומדריך המנחה.')+'<div id="rkBody"><div style="color:var(--text3);padding:14px">טוען…</div></div>'; main.appendChild(rk);
+  const nf=mkSec('nfl'); nf.innerHTML=info('🚗','הנהג את מציאות חייך','סדרת 12 הרצאות לחניכי בוגרת לפי הספר של בוב פרוקטור, פרק לכל הרצאה. לכל הרצאה: מצגת בלחיצות (עם תרגול בכיתה ושיעורי בית), דף עבודה ומדריך מנחה.')+'<div id="nflBody"></div>'; main.appendChild(nf); nflRender();
   const pB=mkSub('pr-bluebook');
   pB.innerHTML = info('📘','הספר הכחול – קובץ נהלים לפנימייה החינוכית בכפר הנוער',
     'משרד החינוך, המינהל לחינוך התיישבותי, פנימייתי ועליית הנוער. מהדורה שנייה, תשס"ז (2007). לחיצה על פרק פותחת את הקובץ בעמוד שלו.')
@@ -6958,7 +6976,7 @@ function lcMount(){
 /* ── סרגל לשוניות עם לשוניות אב ותפריט נפתח ── */
 /* סרגל לפי תפקיד: מה בשורה הראשית ומה תחת "עוד" */
 const NAV_LAYOUT={
-  admin:['home','overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','rakaz','tik','parents','graduates','evacplan','sums','wa','users'],
+  admin:['home','overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','rakaz','nfl','tik','parents','graduates','evacplan','sums','wa','users'],
   staff:['mine','tik','groups','msg','sums','calendar','attendance','parents']
 };
 const navRole=()=>ME&&ME.mode==='admin'?'admin':'staff';
