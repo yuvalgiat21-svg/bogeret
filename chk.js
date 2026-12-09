@@ -42,7 +42,8 @@ async function listen(){
   C.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/chk/${c}`),s=>{C.ans=s.val()||{};paint();},e=>console.warn('chk',e)));
   C.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/chkv/${c}`),s=>{C.ver=s.val()||{};paint();},e=>console.warn('chkv',e)));
   if(C.cfg==null) dbm.get(dbm.ref(rdb,`${ROOT}/chk_cfg`)).then(s=>{C.cfg=s.val()||{};paint();}).catch(()=>{C.cfg={};});
-  if(ME.mode==='admin'&&C.codes==null) C.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/st_codes`),s=>{C.codes=s.val()||{};paint();},e=>console.warn('codes',e)));
+  /* קודי כניסה: הרכז מנהל את כולם; מדריך/ה רואה רק את הקודים של הקבוצה שלו/ה (בקשת יובל 9.12.2026) */
+  if(C.codes==null) C.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/st_codes`),s=>{C.codes=s.val()||{};paint();},e=>{console.warn('codes',e);C.codes={};C.codesErr=1;paint();}));
 }
 
 /* מצב סופי של חניך/ה: תיקון המדריך/ה (לא נשמר עדיין) ← הרשימה המאושרת ← תשובת החניך/ה */
@@ -86,7 +87,7 @@ function paint(){
   const tbl=`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>חניך/ה</th><th>מה ענה/תה בטלפון</th><th>הסטטוס הסופי (אפשר לתקן)</th></tr></thead><tbody>${list.map(rowHtml).join('')||'<tr><td colspan="3" class="ad-mut">אין חניכים בקבוצה</td></tr>'}</tbody></table></div>`;
   const foot=canEdit?`<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn" data-approve style="background:#FC5028;color:#fff;border-color:#FC5028">✓ אישור הרשימה של ${esc(C.grp)}</button>
     <span class="ad-mut" style="font-size:12.5px">תשובה שלא תוקנה נשמרת כמו שהחניך/ה ענה/תה. מי שלא ענה/תה — צריך לבחור לו/ה סטטוס.</span></div>`:'';
-  el.innerHTML=head+`<div class="panel" style="margin-bottom:16px"><div class="panel-b">${ctrl}${tbl}${foot}</div></div>`+(admin?adminHtml():'');
+  el.innerHTML=head+`<div class="panel" style="margin-bottom:16px"><div class="panel-b">${ctrl}${tbl}${foot}</div></div>`+(admin?adminHtml():staffCodesHtml(list));
   bind(el);
 }
 
@@ -118,9 +119,22 @@ async function setCodes(arr){
   for(const [k,v] of Object.entries(up)) await dbm.set(dbm.ref(rdb,`${ROOT}/st_codes/${k}`),v);
   toast(`🔑 נוצרו ${arr.length} קודים — החשבונות ייפתחו תוך כמה דקות`);
 }
+/* מדריך/ה: הקודים של הקבוצה שבחר/ה — לראות, להעתיק לוואטסאפ ולהדפיס (את הקודים עצמם יוצר רק הרכז) */
+function staffCodesHtml(list){
+  if(C.codesErr||!C.codes) return '';
+  const cs=C.codes, has=list.filter(s=>cs[kOf(s.n)]&&cs[kOf(s.n)].c), url=location.origin+location.pathname.replace(/[^/]*$/,'')+'me.html';
+  const st=c=>c.err?'<span style="color:#b91c1c">תקלה — לפנות לרכז</span>':c.ok?'<span style="color:#15803d">✓ פעיל</span>':'<span style="color:#b45309">⏳ נפתח תוך כמה דקות</span>';
+  return `<div class="panel" style="margin-bottom:16px"><div class="panel-b">
+   <div style="cursor:pointer;font-weight:800" data-ctg>🔑 קודי כניסה של ${esc(C.grp)} לאפליקציית החניכים (${has.length} מתוך ${list.length}) ${C.codesOpen?'▾':'◂'}</div>
+   ${C.codesOpen?`<div class="ad-mut" style="font-size:12.5px;margin:6px 0">כל חניך/ה נכנס/ת לכתובת <b dir="ltr" style="word-break:break-all">${esc(url)}</b> עם הקוד האישי — פעם אחת, והאפליקציה זוכרת. חניך/ה שאיבד/ה את הקוד או שאין לו/ה קוד — לפנות לרכז.</div>
+   <div class="ad-filt"><button class="btn" data-copy>📋 העתקה לוואטסאפ</button><button class="btn" data-print>🖨️ כרטיסים להדפסה</button></div>
+   <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>חניך/ה</th><th>קוד</th><th>מצב</th></tr></thead><tbody>
+   ${list.map(s=>{const c=cs[kOf(s.n)];return `<tr><td>${esc(s.n)}</td><td dir="ltr" style="font-family:monospace;font-weight:700;white-space:nowrap">${c&&c.c?show(c.c):'—'}</td><td>${c&&c.c?st(c):'<span class="ad-mut">אין עדיין קוד</span>'}</td></tr>`;}).join('')}
+   </tbody></table></div>`:''}</div></div>`;
+}
 function codesText(){
-  const cs=C.codes||{}, url=location.origin+location.pathname.replace(/[^/]*$/,'')+'me.html';
-  const list=students().filter(s=>(!C.cgrp||s.g===C.cgrp)&&cs[kOf(s.n)]&&cs[kOf(s.n)].c);
+  const cs=C.codes||{}, url=location.origin+location.pathname.replace(/[^/]*$/,'')+'me.html', g=ME.mode==='admin'?C.cgrp:C.grp;
+  const list=students().filter(s=>(!g||s.g===g)&&cs[kOf(s.n)]&&cs[kOf(s.n)].c);
   return {url,list,cs};
 }
 
