@@ -1401,6 +1401,7 @@ function renderLogin(){
     <button onclick="fbSignInEmail()">כניסה</button>
     <div class="error" id="loginError"></div>
     <button onclick="fbResetMail()" style="background:none;border:none;color:#8496ab;font-family:'Heebo';font-size:12px;margin-top:11px;cursor:pointer;text-decoration:underline;">שכחתי סיסמה</button>
+    <a href="docs/demos/staff.html" target="_blank" rel="noopener" style="display:block;margin-top:10px;font-family:'Heebo';font-size:13px;font-weight:700;color:#8E033C;text-decoration:none;">🎬 איך עובדים בפורטל? לומדה קצרה</a>
     <div style="font-size:11.5px;color:#8496ab;margin-top:12px;line-height:1.7;background:#f4f7fb;border-radius:9px;padding:10px 12px;">
       <b style="color:#52637a;">כניסה ראשונה?</b><br>
       הזן את המייל שלך ובחר סיסמה (6 תווים לפחות) — החשבון ייווצר אוטומטית.<br>
@@ -5170,14 +5171,15 @@ const TOOLS=[
   {ic:'📘',t:'מדריכי שימוש',d:'לצוות ולחניכים — פתיחה והורדה ב-PDF',go:"guidesOpen()"},
 ];
 /* מדריכי שימוש (docs/guides): כל מדריך — פתיחה בלשונית חדשה + הורדה כ-PDF. כשמעדכנים מדריך: לעדכן את ה-HTML ולהפיק מחדש את ה-PDF */
-const GUIDES=[{ic:'🧑‍🏫',t:'מדריך שימוש לצוות',d:'כל יכולות הפורטל: קשר ומעקב, נוכחות, הורים, ניהול קבוצה ועוד',f:'staff',dl:'מדריך שימוש לצוות - פורטל בוגרת.pdf'},
-  {ic:'🎓',t:'מדריך שימוש לחניכים',d:'האפליקציה "בוגרת שלי": כניסה, בדיקת נוכחות, בקשת יציאה והודעות',f:'students',dl:'מדריך שימוש לחניכים - בוגרת שלי.pdf'}];
+const GUIDES=[{ic:'🧑‍🏫',t:'מדריך שימוש לצוות',d:'כל יכולות הפורטל: קשר ומעקב, נוכחות, הורים, ניהול קבוצה ועוד',f:'staff',dl:'מדריך שימוש לצוות - פורטל בוגרת.pdf',demo:'staff'},
+  {ic:'🎓',t:'מדריך שימוש לחניכים',d:'האפליקציה "בוגרת שלי": כניסה, בדיקת נוכחות, בקשת יציאה והודעות',f:'students',dl:'מדריך שימוש לחניכים - בוגרת שלי.pdf',demo:'student'}];
+/* לומדות (docs/demos): סיור מודרך בלחיצות או כסרטון, לטלפון ולמחשב — נתוני דמה בלבד */
 window.guidesOpen=function(){ let m=document.getElementById('guidesDlg');
   if(!m){ m=document.createElement('div'); m.id='guidesDlg'; m.onclick=e=>{ if(e.target===m) m.remove(); }; document.body.appendChild(m); }
   m.innerHTML=`<div class="gd-box"><div class="gd-h"><b>📘 מדריכי שימוש</b><button onclick="document.getElementById('guidesDlg').remove()" title="סגירה">✕</button></div>
-    <div class="gd-sub">המדריכים מתעדכנים יחד עם המערכת.</div>
+    <div class="gd-sub">המדריכים מתעדכנים יחד עם המערכת. 🎬 לומדה = סיור מודרך קצר, בלחיצות או כסרטון.</div>
     ${GUIDES.map(g=>`<div class="gd-row"><span class="gd-ic">${g.ic}</span><div style="flex:1;min-width:0"><b>${g.t}</b><small>${g.d}</small></div>
-      <div class="gd-acts"><a href="docs/guides/${g.f}.html" target="_blank" rel="noopener">פתיחה</a><a class="gd-pdf" href="docs/guides/${g.f}.pdf" download="${g.dl}">⬇️ PDF</a></div></div>`).join('')}</div>`; };
+      <div class="gd-acts"><a class="gd-demo" href="docs/demos/${g.demo}.html" target="_blank" rel="noopener" title="סיור מודרך — בלחיצות או כסרטון">🎬 לומדה</a><a href="docs/guides/${g.f}.html" target="_blank" rel="noopener">פתיחה</a><a class="gd-pdf" href="docs/guides/${g.f}.pdf" download="${g.dl}">⬇️ PDF</a></div></div>`).join('')}</div>`; };
 (function(){ const c=document.createElement('style'); c.textContent=`
 #guidesDlg{position:fixed;inset:0;background:rgba(15,30,46,.45);z-index:9500;display:flex;align-items:flex-start;justify-content:center;padding:60px 12px;overflow:auto}
 #guidesDlg .gd-box{background:#fff;border-radius:16px;padding:16px 18px;width:min(560px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3);font-family:Assistant,Heebo,sans-serif}
@@ -5187,7 +5189,8 @@ window.guidesOpen=function(){ let m=document.getElementById('guidesDlg');
 #guidesDlg .gd-row{display:flex;align-items:center;gap:10px;border:1px solid #F3C2B0;border-radius:12px;padding:10px 12px;margin-bottom:8px;flex-wrap:wrap}
 #guidesDlg .gd-ic{font-size:26px}#guidesDlg .gd-row b{display:block;font:800 15px Heebo,sans-serif}#guidesDlg .gd-row small{color:#7A6A66;font-size:13px}
 #guidesDlg .gd-acts{display:flex;gap:6px}#guidesDlg .gd-acts a{background:#FC5028;color:#fff;text-decoration:none;border-radius:9px;padding:7px 14px;font:700 13.5px Heebo,sans-serif;white-space:nowrap}
-#guidesDlg .gd-acts a.gd-pdf{background:#fff;color:#8E033C;border:1px solid #F3C2B0}`; document.head.appendChild(c); })();
+#guidesDlg .gd-acts a.gd-pdf{background:#fff;color:#8E033C;border:1px solid #F3C2B0}#guidesDlg .gd-acts a.gd-demo{background:#8E033C}
+@media (max-width:560px){#guidesDlg .gd-row{flex-wrap:wrap}#guidesDlg .gd-acts{width:100%;flex-wrap:wrap}#guidesDlg .gd-acts a{flex:1;text-align:center}}`; document.head.appendChild(c); })();
 /* פתיחת לשונית מתוך היומן (שורת הלשוניות של היומן הוסתרה — הכול דרך "כלים") */
 /* שינוי גודל החלון — היומן מתאים את עצמו לגובה המסך */
 let _pcRz=null; window.addEventListener('resize',()=>{ clearTimeout(_pcRz); _pcRz=setTimeout(()=>{ const b=document.getElementById('cal-board'); if(b&&b.classList.contains('active')&&b.offsetParent&&window.pcalRender) pcalRender(); },250); });

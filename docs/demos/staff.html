@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#8E033C">
+<title>לומדה לצוות — פורטל בוגרת</title>
+<link rel="icon" href="../../favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800;900&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="demo.css">
+<!-- לומדה: כניסת מדריך/ה לפורטל בוגרת (index.html). שחזור של המסכים עם נתוני דמה בלבד — אין כאן שמות או נתונים אמיתיים. -->
+</head>
+<body>
+<script>
+const CSS=`
+.pt{background:#eef2f7;min-height:100%;font-family:Heebo,Assistant,sans-serif;color:#0f1e2e;font-size:15px;position:relative}
+.pt b{font-weight:800}
+.pt .hdr{background:#fff;border-bottom:1px solid #d7dfea;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pt .hdr .r{display:flex;align-items:center;gap:12px}.pt .hdr img{height:40px}
+.pt .hdr h1{font-size:18px;font-weight:800;margin:0}.pt .hdr small{font-size:12px;color:#52637a}
+.pt .sync{display:flex;align-items:center;gap:7px;background:#fff;border:1.5px solid #93b8e8;border-radius:99px;padding:6px 14px;font-size:13px;font-weight:700;color:#1d4ed8}
+.pt .sync i{width:9px;height:9px;border-radius:50%;background:#16a34a;display:inline-block}
+.pt .nav{display:flex;gap:6px;padding:10px 22px;background:#fff;border-bottom:1px solid #d7dfea;overflow:hidden}
+.pt .nav span{flex-shrink:0;padding:6px 11px;border-radius:10px;font-size:13.5px;font-weight:600;color:#52637a;border:1.5px solid #F3C2B0;background:#fff;white-space:nowrap}
+.pt .nav span.on{background:#FC5028;border-color:#FC5028;color:#fff}
+.pt .main{padding:18px 22px 30px}
+.pt .row{display:flex;gap:14px;align-items:stretch}.pt .row>*{flex:1;min-width:0}
+.pt .pn{background:#fff;border:1px solid #d7dfea;border-radius:16px;padding:14px 16px;margin-bottom:14px;box-shadow:0 2px 14px rgba(15,30,46,.06)}
+.pt .pn h2{font-size:16.5px;font-weight:800;margin:0 0 10px;color:#8E033C}
+.pt .it{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #eef2f7;font-size:14.5px}.pt .it:first-of-type{border-top:0}
+.pt .it .sp{flex:1;min-width:0}
+.pt .mut{color:#52637a;font-size:13px}
+.pt .tg{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700;background:#f1f5f9;color:#52637a;white-space:nowrap}
+.pt .tg.r{background:#fee2e2;color:#b91c1c}.pt .tg.y{background:#fef3c7;color:#b45309}.pt .tg.g{background:#dcfce7;color:#15803d}.pt .tg.o{background:#FFF1EB;color:#c2410c}
+.pt .bt{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #F3C2B0;background:#fff;color:#8E033C;border-radius:10px;padding:7px 12px;font:700 13.5px Heebo,sans-serif;white-space:nowrap}
+.pt .bt.pri{background:#FC5028;border-color:#FC5028;color:#fff}.pt .bt.ok{background:#15803d;border-color:#15803d;color:#fff}.pt .bt.no{color:#b91c1c;border-color:#fecaca}
+.pt .av{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:linear-gradient(135deg,#8E033C,#FC5028)}
+.pt .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pt .stc{border:1px solid #d7dfea;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;background:#fff}
+.pt .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pt .chips span{padding:6px 12px;border-radius:99px;border:1.5px solid #d7dfea;background:#fff;font-size:13.5px;font-weight:700;color:#52637a}
+.pt .chips span.on{background:#8E033C;border-color:#8E033C;color:#fff}
+.pt .sub span.on{background:#FFF1EB;border-color:#FC5028;color:#c2410c}
+.pt table{width:100%;border-collapse:collapse;font-size:14px}
+.pt th{background:#FC5028;color:#fff;font-weight:700;padding:8px;text-align:right}.pt th:first-child{border-radius:0 10px 0 0}.pt th:last-child{border-radius:10px 0 0 0}
+.pt td{padding:8px;border-bottom:1px solid #eef2f7}
+.pt .ok{color:#15803d;font-weight:800}
+.pt .lg{min-height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#8E033C,#FC5028);padding:30px 16px}
+.pt .lg-box{background:#fff;border-radius:20px;padding:26px 24px;width:100%;max-width:380px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.pt .lg-box img{height:56px}.pt .lg-box h2{margin:10px 0 2px;font-size:22px;font-weight:800}.pt .lg-box p{margin:0 0 14px;color:#52637a;font-size:14px}
+.pt .lg-box input{width:100%;font:15px Assistant,sans-serif;padding:12px;border:1.5px solid #d7dfea;border-radius:10px;margin-top:9px;direction:ltr;text-align:left;box-sizing:border-box}
+.pt .lg-box .go{width:100%;margin-top:12px;border:0;border-radius:10px;padding:12px;background:#FC5028;color:#fff;font:800 16px Heebo,sans-serif}
+.pt .lg-box .fg{display:inline-block;color:#8496ab;font-size:12.5px;margin-top:10px;text-decoration:underline}
+.pt .lg-box .first{font-size:12px;color:#52637a;margin-top:10px;background:#f4f7fb;border-radius:9px;padding:9px 11px;line-height:1.6;text-align:right}
+.pt .tk{background:#fff;border-radius:18px;border:1px solid #d7dfea;box-shadow:0 10px 30px rgba(15,30,46,.12);overflow:hidden}
+.pt .tk-h{background:linear-gradient(135deg,#8E033C,#FC5028);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px}
+.pt .tk-h .av{background:#fff;color:#8E033C;width:46px;height:46px;font-size:18px}
+.pt .tk-h b{font-size:20px}.pt .tk-h small{display:block;opacity:.9;font-size:13px}
+.pt .tk-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px;border-bottom:1px solid #eef2f7}
+.pt .tk-tabs span{padding:5px 10px;border-radius:9px;font-size:13px;font-weight:700;background:#f4f7fb;color:#52637a}
+.pt .tk-tabs span.on{background:#FFF1EB;color:#c2410c;box-shadow:inset 0 0 0 1.5px #FC5028}
+.pt .tk-b{padding:14px 16px}
+.pt .rec{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid #eef2f7;border-radius:12px;margin-top:8px}
+.pt .lock{background:#fef3c7;color:#92400e;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800}
+.pt .side{position:absolute;top:0;bottom:0;left:0;width:300px;background:#fff;border-right:1px solid #d7dfea;box-shadow:8px 0 30px rgba(15,30,46,.12);padding:16px}
+.pt .side h3{margin:4px 0 10px;font-size:15px;color:#8E033C}
+.pt .side .t{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;font-size:14px;font-weight:700}
+.pt .side .t small{display:block;font-weight:400;color:#52637a;font-size:12px}
+.pt .side .t.hl{background:#FFF1EB;box-shadow:inset 0 0 0 1.5px #FC5028}
+.pt .push{display:flex;gap:10px;align-items:center;background:#FFF1EB;border:1.5px dashed #FC5028;border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+/* טלפון */
+.dev.ph .pt .hdr{padding:52px 14px 10px}.dev.ph .pt .hdr img{height:30px}.dev.ph .pt .hdr h1{font-size:15px}.dev.ph .pt .hdr small{display:none}
+.dev.ph .pt .sync{padding:5px 10px;font-size:12px}
+.dev.ph .pt .nav{padding:8px 12px}
+.dev.ph .pt .main{padding:12px 12px 24px}
+.dev.ph .pt .row{flex-direction:column;gap:0}
+.dev.ph .pt .grid{grid-template-columns:1fr}
+.dev.ph .pt .side{width:86%}
+.dev.ph .pt table{font-size:13px}.dev.ph .pt th,.dev.ph .pt td{padding:6px 5px}
+.dev.ph .pt .hide-ph{display:none}
+`;
+const LOGO='../guides/atid-logo.jpg';
+/* ── נתוני דמה (שמות מומצאים בלבד) ── */
+const ST=[['דנה','דוגמה'],['יואב','דמו'],['שירה','לדוגמה'],['עומר','ניסיון'],['נועם','דוגמה'],['מאיה','דמו']];
+const nm=s=>s[0]+' '+s[1], ini=s=>s[0][0]+s[1][0];
+const NAV=[['🏠','הקבוצה שלי','mine'],['🧑‍🎓','חניכים','tik'],['👥','ניהול קבוצה','groups'],['💬','קשר ומעקב','msg'],['🧠','סיכומי שיחות'],['📅','יומן'],['✅','נוכחות','att'],['👪','הורים']];
+function frame(on,body,extra){
+  return `<div class="pt"><div class="hdr"><div class="r"><img src="${LOGO}" alt=""><div><h1>שכבה בוגרת – מבואות ים</h1><small>מדריך/ה לדוגמה · פורטל ניהולי תשפ"ז</small></div></div>
+   <div class="r"><span class="sync" id="sync"><i></i>מסונכרן</span></div></div>
+   <div class="nav" id="nav">${NAV.map(n=>`<span class="${n[2]===on?'on':''}" ${n[2]?`id="nv-${n[2]}"`:''}>${n[0]} ${n[1]}</span>`).join('')}</div>
+   <div class="main">${body}</div>${extra||''}</div>`;
+}
+const stuRow=(s,tags,id)=>`<div class="it" ${id?`id="${id}"`:''}><span class="av">${ini(s)}</span><span class="sp"><b>${nm(s)}</b><div class="mut">יא 1 (קבוצה לדוגמה)</div></span>${tags}</div>`;
+window.DEMO={
+  title:'לומדה לצוות — פורטל בוגרת', sub:'כניסה, הקבוצה שלי, תיק חניך, שיחות, נורות אדומות ונוכחות', icon:'🧑‍🏫',
+  url:'yuvalgiat21-svg.github.io/bogeret', css:CSS, dk:{w:1080,h:700}, guide:'../guides/staff.html',
+  other:{href:'student.html',t:'🎓 ללומדה של החניכים'},
+  intro:{h:'ברוכים הבאים לפורטל בוגרת',p:'סיור קצר במה שמדריך/ה צריך/ה ביום-יום: כניסה, מסך הקבוצה, תיק חניך, תיעוד שיחות, נורות אדומות, נוכחות ואישורי יציאה.',s:'כל השמות והנתונים כאן הם לדוגמה בלבד. המסכים בפורטל האמיתי יכולים להיראות מעט שונה.'},
+  outro:{h:'מוכנים לעבודה!',p:'נכנסים עם המייל והסיסמה, מתחילים כל יום ב"הקבוצה שלי", מתעדים בתיק, ומאשרים נוכחות עד 09:00 ו-21:00. שאלות? פונים לרכז.'},
+  screens:{
+    login:()=>`<div class="pt"><div class="lg"><div class="lg-box" id="lgbox"><img src="${LOGO}" alt=""><h2>פורטל ניהולי</h2><p>שכבה בוגרת – מבואות ים תשפ"ז</p>
+      <input id="em" placeholder="כתובת המייל שלך" readonly><input id="pw" placeholder="סיסמה" readonly><button class="go" id="lgo">כניסה</button>
+      <span class="fg" id="fg">שכחתי סיסמה</span><div class="first" id="first"><b>כניסה ראשונה?</b> מזינים את המייל ובוחרים סיסמה (6 תווים לפחות) — החשבון נוצר לבד. הגישה רק לכתובות מורשות.</div></div></div></div>`,
+    mine:()=>frame('mine',`
+      <div class="push" id="push">🔔 <span class="sp" style="flex:1"><b>התראות לטלפון</b> — משימה חדשה, הודעה דחופה ועוד.</span><span class="bt pri">הפעלת התראות</span></div>
+      <div class="row"><div class="pn" id="today"><h2>📅 היום והשבוע</h2>
+        <div class="it"><span class="tg o">היום 20:30</span><span class="sp">פעילות קבוצה במועדון</span></div>
+        <div class="it"><span class="tg">חמישי</span><span class="sp">מבחן במתמטיקה (יא)</span></div>
+        <div class="it"><span class="tg">שבת</span><span class="sp">שבת בפנימייה</span></div></div>
+       <div class="pn" id="wait"><h2>⚡ מחכה לטיפול שלך</h2>
+        <div class="it"><span class="tg r">עד 21:00</span><span class="sp">אישור רשימת הנוכחות של הערב</span></div>
+        <div class="it"><span class="tg y">2</span><span class="sp">בקשות יציאה לאישור</span></div>
+        <div class="it"><span class="tg r">🚨</span><span class="sp">נורה אדומה חדשה מבית הספר</span></div></div></div>
+      <div class="pn" id="myst"><h2>👥 החניכים שלי</h2><div class="grid">
+        ${ST.map((s,k)=>`<div class="stc" ${k===0?'id="s0"':''}><span class="av">${ini(s)}</span><span style="flex:1;min-width:0"><b>${nm(s)}</b><div>${k===1?'<span class="tg y">📚⚠️ חלש/ה בלי תגבור</span>':k===3?'<span class="tg r">לא היה קשר 14 יום</span>':'<span class="tg g">הכל תקין</span>'}</div></span></div>`).join('')}</div></div>`),
+    groups:()=>frame('groups',`<div class="pn"><div class="chips" id="gsel"><span class="on">יא 1 (קבוצה לדוגמה)</span><span>יא 2</span><span>יא 3</span><span>קהילת יב</span><span>אקדמיה</span></div>
+      <div class="chips sub" id="gsub"><span>📅 יומן קבוצה</span><span class="on">👥 חניכי הקבוצה</span><span id="sb-ct">📞 קשר עם חניכים</span><span id="sb-sc">🏫 בית ספר</span><span>🎓 תוכנית חינוכית</span><span>🚦 רמזור</span><span>📖 מרכז למידה</span><span>👪 הורים</span></div>
+      <div class="grid">${ST.map((s,k)=>`<div class="stc" ${k===2?'id="miss"':''}><span class="av">${ini(s)}</span><span style="flex:1;min-width:0"><b>${nm(s)}</b><div class="mut">${k===2?'<span style="color:#b91c1c">חסר: טלפון הורה, כתובת</span>':'חדר ורד 1 · יא 1'}</div></span><span class="bt" ${k===2?'id="edit"':''}>✏️</span></div>`).join('')}</div></div>`),
+    tik:()=>frame('tik',`<div class="tk" id="tk"><div class="tk-h"><span class="av">דד</span><div><b>${nm(ST[0])}</b><small>יא 1 (קבוצה לדוגמה) · חדר ורד 1 · כיתה יא 1</small></div></div>
+      <div class="tk-tabs" id="tktabs"><span>📇 פרטים</span><span>📅 יומן אישי</span><span class="on">💬 שיחות ותיעוד</span><span>📊 מונה אירועים</span><span>🏡 ביקורי בית</span><span>🎨 חוגים ומלווה</span><span>🏫 בית ספר</span><span>📖 מרכז למידה</span><span>🚦 רמזור</span><span>🏥 בריאות</span></div>
+      <div class="tk-b"><div style="display:flex;flex-wrap:wrap;gap:6px" id="newrec"><span class="bt pri" id="newtalk">➕ שיחה אישית</span><span class="bt">⚖️ שיחת משמעת</span><span class="bt">👪 שיחה עם הורים</span><span class="bt">📌 אירוע</span><span class="bt">📝 חוזה</span><span class="bt">✍️ תיעוד מגע</span></div>
+       <div class="rec" id="r1"><span class="tg o">10.12</span><span style="flex:1"><b>שיחה אישית — תחילת שנה</b><div class="mut">מדריך/ה לדוגמה</div></span><span class="lock" id="lock">🔒 חסוי</span></div>
+       <div class="rec"><span class="tg">03.12</span><span style="flex:1"><b>תיעוד מגע — שיחה קצרה במסדרון</b><div class="mut">מדריך/ה לדוגמה</div></span></div>
+       <div class="rec"><span class="tg">25.11</span><span style="flex:1"><b>שיחה עם הורים</b><div class="mut">רכז/ת</div></span><span class="lock">🔒 חסוי</span></div></div></div>`),
+    talk:()=>frame('tik',`<div class="tk"><div class="tk-h"><span class="av">דד</span><div><b>שיחה אישית — ${nm(ST[0])}</b><small>הטופס נכנס לתיק של החניך/ה</small></div></div>
+      <div class="tk-b"><label style="display:flex;gap:8px;align-items:center;font-size:14px" id="agree"><input type="checkbox" checked> המשתתפים יודעים ומסכימים להקלטה</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" id="recb"><span class="bt pri">🎙️ התחלת הקלטה</span><span class="bt">📋 העתקה ל-Claude</span><span class="bt">📥 הדבקת הסיכום</span></div>
+      <div class="pn" style="margin-top:12px;background:#f8fafc" id="trans"><h2 style="font-size:14px;color:#52637a">תמלול (מופיע תוך כדי השיחה)</h2><div id="tx" style="min-height:44px;font-size:14px"></div></div>
+      <div class="mut">ההקלטה עצמה לא נשמרת — רק הטקסט. השם מוחלף לפני ההעתקה ל-Claude.</div>
+      <div style="margin-top:10px"><span class="bt ok" id="save">💾 שמירה בתיק</span></div></div></div>`),
+    contact:()=>frame('groups',`<div class="pn"><div class="chips sub"><span>👥 חניכי הקבוצה</span><span class="on">📞 קשר עם חניכים</span><span>🏫 בית ספר</span></div>
+      <h2>📞 3 שיחות אישיות בשנה</h2><table id="ct"><tr><th>חניך/ה</th><th>תחילת שנה</th><th>אמצע שנה</th><th>סוף שנה</th><th class="hide-ph">לא פורמלי</th></tr>
+      ${ST.map((s,k)=>`<tr><td><b>${nm(s)}</b></td><td>${k%3===2?`<span class="bt" ${k===2?'id="addct"':''}>➕ תיעוד</span>`:'<span class="ok">✓ '+(10-k)+'.12</span>'}</td><td class="mut">ינו׳–מרץ</td><td class="mut">אפר׳–יוני</td><td class="hide-ph mut">${k===0?'2 שיחות':'—'}</td></tr>`).join('')}</table></div>`),
+    redl:()=>frame('groups',`<div class="pn"><div class="chips sub"><span>✨ תמונת מצב</span><span>📝 לוח מבחנים</span><span class="on">🚨 נורות אדומות</span><span>💡 תובנות</span><span>👩‍🏫 קשר עם מורים</span></div>
+      <h2>🚨 נורות אדומות ממרכז הלמידה</h2>
+      <div class="rec" id="rl1"><span class="tg r">חיסור ביום מבחן</span><span style="flex:1"><b>${nm(ST[1])}</b><div class="mut">מתמטיקה · 08.12</div></span><span class="bt" id="mine">✋ אני מטפל/ת</span><span class="bt ok">✅ טופל</span></div>
+      <div class="rec"><span class="tg y">ציון נמוך</span><span style="flex:1"><b>${nm(ST[3])}</b><div class="mut">אנגלית · 52 · <span style="color:#1d4ed8">✋ מדריך/ה לדוגמה מטפל/ת</span></div></span><span class="bt ok">✅ טופל</span></div>
+      <div class="rec"><span class="tg">איחורים חוזרים</span><span style="flex:1"><b>${nm(ST[4])}</b><div class="mut">✅ טופל — שיחה עם החניך/ה ועם המחנכת</div></span></div></div>`),
+    att:()=>frame('att',`<div class="pn"><h2>✅ בדיקת ערב (20:00) — יא 1 (קבוצה לדוגמה)</h2><div id="attl">
+      ${ST.map((s,k)=>stuRow(s,k===2?'<span class="tg r">✕ לא בכפר · בבית / חופשה</span>':k===4?'<span class="tg y">טרם ענה/תה</span>':k===5?'<span class="tg o">🚪 יציאה מאושרת</span>':'<span class="tg g">✓ בכפר</span>')).join('')}</div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><span class="bt pri" id="attok">✓ אישור הרשימה</span><span class="mut">עד 21:00 = דיווח בזמן</span></div></div>`),
+    exits:()=>frame('att',`<div class="pn"><div class="chips sub"><span>✅ בדיקת נוכחות</span><span class="on">🚪 אישורי יציאה</span></div><h2>🚪 בקשות יציאה לאישור</h2>
+      <div class="rec" id="ex1"><span style="flex:1"><b>${nm(ST[0])}</b><div class="mut">חמישי 17.12 · 16:00–20:00 · רפואי — תור לרופא שיניים</div><div><span class="tg g">✓ הורים</span><span class="tg y">⏳ מדריך/ה</span></div></span><span class="bt ok" id="exok">✓ אישור</span><span class="bt no">✕ דחייה</span></div>
+      <div class="rec"><span style="flex:1"><b>${nm(ST[3])}</b><div class="mut">רביעי 16.12 · 14:00–18:00 · יציאה לאם הדרך</div><div><span class="tg g">✓ הורים</span><span class="tg y">⏳ מדריך/ה</span><span class="tg r">⚠️ בזמן תגבור — גם מרכז הלמידה</span></div></span><span class="bt ok">✓ אישור</span><span class="bt no">✕ דחייה</span></div></div>`),
+    msg:()=>frame('msg',`<div class="pn"><div class="chips sub" id="msub"><span class="on">📥 היום שלי</span><span>✅ משימות</span><span>🧑‍🎓 חניכים</span><span>📢 הודעות</span><span id="stm">🎓 הודעות לחניכים</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span class="bt pri" id="nt">➕ משימה חדשה</span><span class="bt" id="lg">📝 תיעוד מגע</span></div>
+      <div class="row"><div><h2>📋 המשימות שלי</h2>
+        <div class="it"><span class="tg r">באיחור</span><span class="sp">להחזיר טופס טיול להורים</span></div>
+        <div class="it"><span class="tg o">היום</span><span class="sp">שיחה עם ${nm(ST[3])} 🔁</span></div>
+        <div class="it"><span class="tg">השבוע</span><span class="sp">להכין פעילות קבוצה</span></div></div>
+       <div id="alerts"><h2>⚠️ לשים לב</h2>
+        <div class="it"><span class="tg r">דאגה</span><span class="sp">${nm(ST[1])} — פתוח עד "טופל"</span></div>
+        <div class="it"><span class="tg y">14 יום</span><span class="sp">${nm(ST[3])} — אין קשר</span></div></div></div></div>`),
+    tools:()=>frame('mine',`<div class="pn" style="opacity:.5"><h2>📅 היום והשבוע</h2><div class="it">…</div></div>`,
+      `<div class="side" id="side"><h3>🧰 כלים</h3>
+       <div class="t">🏘️ <span>שריון מתחמים<small>חדר ישיבות, אולם, מגרש</small></span></div>
+       <div class="t">📚 <span>מאגר חינוך<small>חומרים מוכנים לפעולות</small></span></div>
+       <div class="t">📒 <span>אלפון מורים<small>טלפון, וואטסאפ ומייל</small></span></div>
+       <div class="t">🌦️ <span>מזג אוויר<small>תחזית לשבועיים</small></span></div>
+       <div class="t hl" id="guides">📘 <span>מדריכי שימוש ולומדות<small>לצוות ולחניכים — כולל הלומדה הזו</small></span></div>
+       <h3 style="margin-top:14px">🔗 לינקים</h3><div class="t">🔗 <span>מערכות שעובדים איתן</span></div></div>`)
+  },
+  steps:[
+    {s:'login',ch:'כניסה',t:'נכנסים לפורטל',x:'פותחים בטלפון או במחשב את הכתובת <b dir="ltr">yuvalgiat21-svg.github.io/bogeret</b>. זה מסך הכניסה.',sel:'#lgbox',bub:'מסך הכניסה',rad:22},
+    {s:'login',ch:'כניסה',t:'מייל וסיסמה',x:'מקלידים את <b>כתובת המייל</b> ואת <b>הסיסמה האישית</b>. את הסיסמה הראשונה מקבלים מהרכז.',sel:'#em',bub:'המייל שלך',type:{sel:'#em',text:'madrich@example.com',speed:70},prep:v=>{v.querySelector('#pw').value='••••••••'}},
+    {s:'login',ch:'כניסה',t:'כניסה ראשונה? שכחת סיסמה?',x:'בכניסה ראשונה בוחרים סיסמה (6 תווים לפחות) והחשבון נוצר לבד. שכחת? לוחצים <span class="k2">שכחתי סיסמה</span> ומגיע מייל לאיפוס.',sel:'#first',bub:'בלי לחכות לאף אחד',prep:v=>{v.querySelector('#em').value='madrich@example.com';v.querySelector('#pw').value='••••••••'}},
+    {s:'login',ch:'כניסה',t:'לוחצים "כניסה"',x:'לוחצים <span class="k2">כניסה</span>.',sel:'#lgo',bub:'נכנסים',tap:true,prep:v=>{v.querySelector('#em').value='madrich@example.com';v.querySelector('#pw').value='••••••••'}},
+    {s:'mine',ch:'המסך',t:'"מסונכרן" = הכל נשמר',x:'למעלה מופיע <span class="k2">מסונכרן</span>: כל מה שעושים נשמר ומגיע לכל הצוות מיד.',sel:'#sync',bub:'הכל נשמר בענן',rad:99},
+    {s:'mine',ch:'המסך',t:'סרגל הלשוניות',x:'כל העבודה היומיומית כאן. כל אחד/ת רואה רק את מה שמתאים לתפקיד. <b>מספר אדום</b> על לשונית = משהו מחכה לך.',sel:'#nav',bub:'הלשוניות שלך'},
+    {s:'mine',ch:'הקבוצה שלי',t:'מתחילים כל יום כאן',x:'<span class="k2">🏠 הקבוצה שלי</span>: מה קורה היום והשבוע, ו<b>מה מחכה לטיפול שלך</b> — רשימת נוכחות לאישור, יציאות, נורות אדומות.',sel:'#wait',bub:'מה מחכה לך'},
+    {s:'mine',ch:'הקבוצה שלי',t:'החניכים שלך במבט אחד',x:'לכל חניך/ה סימון קצר: מי חלש/ה בלי תגבור, עם מי לא היה קשר 14 יום. <b>לחיצה על שם</b> (בכל מקום בפורטל) פותחת את התיק.',sel:'#s0',bub:'לחיצה = תיק אישי',tap:true},
+    {s:'tik',ch:'תיק חניך',t:'התיק האישי',x:'כל המידע במקום אחד: פרטים, יומן אישי, שיחות, מונה אירועים, ביקורי בית, חוגים, בית ספר, מרכז למידה, רמזור ובריאות.',sel:'#tktabs',bub:'כל הלשוניות של התיק'},
+    {s:'tik',ch:'תיק חניך',t:'מתעדים שיחה',x:'ב<span class="k2">💬 שיחות ותיעוד</span> פותחים שיחה אישית, משמעת, הורים, אירוע, חוזה או תיעוד מגע קצר — כל אחד בפורמט קבוע.',sel:'#newrec',bub:'פותחים תיעוד חדש'},
+    {s:'tik',ch:'תיק חניך',t:'🔒 חסוי',x:'שיחות אישיות, משמעת והורים <b>חסויות</b>: התוכן גלוי רק לכותב/ת, למדריך/ה של הקבוצה, לעו"ס ולרכז. שאר הצוות רואה רק שהתקיימה שיחה.',sel:'#lock',bub:'רק למי שצריך',rad:8},
+    {s:'tik',ch:'שיחה עם הקלטה',t:'שיחה אישית חדשה',x:'לוחצים <span class="k2">➕ שיחה אישית</span>.',sel:'#newtalk',bub:'פותחים שיחה',tap:true},
+    {s:'talk',ch:'שיחה עם הקלטה',t:'הקלטה ותמלול',x:'מסמנים שהמשתתפים מסכימים ולוחצים <span class="k2">🎙️ התחלת הקלטה</span>. התמלול מופיע תוך כדי.',sel:'#trans',bub:'התמלול נכתב לבד',type:{sel:'#tx',text:'מדריך/ה: איך עובר עלייך השבוע? … חניך/ה: יותר טוב, הספקתי ללמוד למבחן.',speed:45}},
+    {s:'talk',ch:'שיחה עם הקלטה',t:'סיכום אוטומטי',x:'בסוף: <span class="k2">📋 העתקה ל-Claude</span>, מדביקים את התשובה ב-<span class="k2">📥 הדבקת הסיכום</span> — והשדות מתמלאים לבד. בודקים ו<b>שומרים בתיק</b>.',sel:'#recb',bub:'העתקה ← הדבקה ← שמירה',prep:v=>{v.querySelector('#tx').textContent='מדריך/ה: איך עובר עלייך השבוע? … חניך/ה: יותר טוב, הספקתי ללמוד למבחן.'}},
+    {s:'contact',ch:'ניהול קבוצה',t:'3 שיחות אישיות בשנה',x:'<span class="k2">👥 ניהול קבוצה ← 📞 קשר עם חניכים</span>: תחילת שנה, אמצע שנה וסוף שנה. ✓ = התקיימה. חסרה? לוחצים <span class="k2">➕ תיעוד</span>.',sel:'#addct',bub:'השיחה הזו עוד חסרה'},
+    {s:'groups',ch:'ניהול קבוצה',t:'חניכי הקבוצה',x:'בוחרים קבוצה, ובתוכה את הנושא. מתחת לכל שם כתוב <b>מה חסר</b> — לוחצים <span class="k2">✏️</span> ומשלימים.',sel:'#miss',bub:'משלימים פרטים חסרים'},
+    {s:'redl',ch:'נורות אדומות',t:'🚨 נורות אדומות',x:'בבית ספר / מרכז למידה: התראות מבית הספר — חיסור ביום מבחן, ציון נמוך, איחורים. לוחצים <span class="k2">✋ אני מטפל/ת</span>, ובסוף <span class="k2">✅ טופל</span> עם מה שנעשה. כולם רואים מי מטפל.',sel:'#rl1',bub:'לוקחים אחריות'},
+    {s:'att',ch:'נוכחות',t:'בדיקת נוכחות',x:'החניכים עונים מהטלפון ב-08:00 וב-20:00. רואים את התשובות, מתקנים אם צריך ולוחצים <span class="k2">✓ אישור הרשימה</span> — <b>עד 09:00 בבוקר ועד 21:00 בערב</b>.',sel:'#attok',bub:'זו הרשימה הרשמית',tap:true},
+    {s:'exits',ch:'נוכחות',t:'אישורי יציאה',x:'אחרי שההורה אישר/ה, הבקשה מגיעה אליך: <span class="k2">✓ אישור</span> או <span class="k2">✕ דחייה</span>. בשעות לימוד או תגבור — גם מרכז הלמידה מאשר.',sel:'#ex1',bub:'ההורה כבר אישר/ה'},
+    {s:'msg',ch:'קשר ומעקב',t:'משימות ותיעוד מגע',x:'<span class="k2">➕ משימה חדשה</span>: אחראי, תאריך ודחיפות (אפשר גם 🔁 חוזרת). <span class="k2">📝 תיעוד מגע</span>: מה היה, ו"צעד הבא" שהופך לבד למשימה.',sel:'#nt',bub:'משימה חדשה'},
+    {s:'msg',ch:'קשר ומעקב',t:'הודעה לחניכים',x:'ב<span class="k2">🎓 הודעות לחניכים</span> שולחים הודעה לקבוצה או לחניכים מסוימים — היא מגיעה לאפליקציה שלהם עם התראה.',sel:'#stm',bub:'ישר לטלפון של החניכים'},
+    {s:'tools',ch:'כלים',t:'הסרגל הצדי',x:'במחשב בצד, בטלפון בכפתור צף: שריון מתחמים, מאגר חינוך, אלפון מורים, מזג אוויר — ו<b>מדריכי השימוש והלומדות</b>.',sel:'#guides',bub:'המדריכים והלומדות כאן'},
+    {s:'mine',ch:'התראות',t:'מפעילים התראות',x:'בכל מכשיר לוחצים פעם אחת <span class="k2">🔔 הפעלת התראות</span>. באייפון — קודם "הוספה למסך הבית".',sel:'#push',bub:'פעם אחת בכל מכשיר'}
+  ]
+};
+</script>
+<script src="demo.js"></script>
+</body>
+</html>

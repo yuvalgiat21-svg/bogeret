@@ -95,7 +95,8 @@ function loginView(msg){
   <div class="card"><h2>כניסה עם הקוד האישי</h2>
    <div class="mut">את הקוד קיבלת מהמדריך/ה. הוא אישי — לא מעבירים אותו לאף אחד.</div>
    <input id="code" class="code" maxlength="9" placeholder="XXXX-XXXX" autocomplete="one-time-code" inputmode="latin" autocapitalize="characters" spellcheck="false" style="margin-top:12px">
-   <button class="btn pri" id="go">כניסה</button><div class="err" id="er">${esc(msg||'')}</div></div>`;
+   <button class="btn pri" id="go">כניסה</button><div class="err" id="er">${esc(msg||'')}</div></div>
+  <div style="text-align:center"><a href="docs/demos/student.html" style="font-weight:700;text-decoration:none">🎬 איך זה עובד? לומדה קצרה</a></div>`;
   const c=$('#code'); c.oninput=()=>{let v=norm(c.value).slice(0,8);c.value=v.length>4?v.slice(0,4)+'-'+v.slice(4):v};
   c.onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
   $('#go').onclick=async()=>{

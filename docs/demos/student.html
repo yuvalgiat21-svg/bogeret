@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#8E033C">
+<title>לומדה לחניכים — בוגרת שלי</title>
+<link rel="icon" href="../../favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800;900&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="demo.css">
+<!-- לומדה: כניסת חניך/ה לאפליקציה "בוגרת שלי" (me.html). שחזור של המסכים עם נתוני דמה בלבד. -->
+</head>
+<body>
+<script>
+/* ── עיצוב האפליקציה (מועתק מ-me.html, מוגבל לתוך המסך של הלומדה) ── */
+const CSS=`
+.app{--ok:#15803d;--err:#b91c1c;--warn:#b45309;background:#FFF1EB;min-height:100%;font-family:Assistant,Heebo,Arial,sans-serif;color:#2b1d1a;font-size:16px;position:relative}
+.dev.dk .app{min-height:654px}
+.app h1,.app h2{font-family:Heebo,Arial,sans-serif}
+.app .wrap{max-width:480px;margin:0 auto;padding:16px 16px 40px}
+.dev.ph .app .wrap{padding-top:16px}
+.app .top{background:linear-gradient(135deg,#8E033C,#FC5028);color:#fff;padding:22px 18px 18px;border-radius:0 0 24px 24px;margin:-16px -16px 16px}
+.dev.ph .app .top{padding-top:58px}
+.app .top h1{margin:0;font-size:24px;font-weight:900}.app .top small{opacity:.9}
+.app .card{background:#fff;border:1px solid #F3C2B0;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(142,3,60,.06)}
+.app .card h2{margin:0 0 10px;font-size:18px;font-weight:800}
+.app .btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:800 17px Heebo,sans-serif;cursor:pointer;margin-top:8px;text-align:center;text-decoration:none}
+.app .btn.pri{background:#FC5028;color:#fff}.app .btn.sec{background:#fff;color:#8E033C;border:2px solid #F3C2B0}
+.app .btn.yes{background:var(--ok);color:#fff}.app .btn.no{background:#fff;color:var(--err);border:2px solid #fecaca}
+.app .row2{display:flex;gap:10px}.app .row2>*{flex:1}
+.app label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
+.app input,.app select,.app textarea{width:100%;font:16px Assistant,sans-serif;padding:12px;border:1.5px solid #F3C2B0;border-radius:12px;background:#fff;color:inherit}
+.app textarea{min-height:64px;resize:none}
+.app .mut{color:#7A6A66;font-size:14px}
+.app .tag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;margin:2px;background:#f3f4f6}
+.app .tag.ok{background:#dcfce7;color:var(--ok)}.app .tag.w{background:#fef3c7;color:var(--warn)}.app .tag.e{background:#fee2e2;color:var(--err)}
+.app .done{background:#f0fdf4;border-color:#bbf7d0}
+.app .code{font:900 28px monospace;letter-spacing:3px;text-align:center;direction:ltr;text-transform:uppercase}
+.app .ex{border-top:1px solid #f1e4df;padding:12px 0}.app .ex:first-child{border-top:0}
+.app .sheet{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:5}
+.app .sheet .card{width:100%;max-width:480px;margin:0 auto;border-radius:22px 22px 0 0;margin-bottom:0}
+.app .pass{position:absolute;inset:0;background:#f0fdf4;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:70px!important;padding:20px;text-align:center}
+.app .pbox{border:4px solid var(--ok);border-radius:22px;padding:22px 18px;background:#fff;width:100%;max-width:420px}
+.app .clock{font:900 44px Heebo,monospace;color:var(--ok);direction:ltr}
+.app .pulse{animation:pp 1.6s infinite}@keyframes pp{50%{opacity:.45}}
+.app .lo{text-align:center;margin-top:18px}.app .lo a{color:#7A6A66}
+`;
+/* ── נתוני דמה ── */
+const N='דנה', FULL='דנה דוגמה', G='יא 1 (קבוצה לדוגמה)';
+const hdr=(h,s)=>`<div class="top"><h1>${h}</h1><small>${s}</small></div>`;
+const chk={
+  ask:`<div class="card" id="chk"><h2>📍 בדיקת ערב (20:00) — איפה את/ה עכשיו?</h2><button class="btn yes" id="here">✓ אני בכפר</button><button class="btn no" id="away">✕ אני לא בכפר</button></div>`,
+  done:`<div class="card done" id="chk"><h2>📍 בדיקת ערב — ענית ✓</h2><div style="font-size:18px;font-weight:800;color:#15803d">אני בכפר</div><button class="btn sec" id="chg">שינוי התשובה</button></div>`,
+  away:`<div class="card" id="chk"><h2>📍 בדיקת ערב (20:00) — איפה את/ה עכשיו?</h2><div id="why"><label>מה הסיבה?</label><select id="rs"><option>בבית / חופשה</option></select>
+    <label>פירוט קצר</label><textarea id="dt" placeholder="למשל: בבית אצל ההורים, חוזר/ת ביום ראשון"></textarea></div>
+    <button class="btn pri" id="sendAway">שליחה</button><button class="btn sec">חזרה</button></div>`
+};
+const msgs=`<div class="card" id="msgs"><h2>📩 הודעות מהצוות <span class="tag e">1 חדשות</span></h2>
+  <div class="ex"><b>🔴 פעילות קבוצה מחר</b><div class="mut" style="font-size:13px">המדריך/ה · 16.12, 18:40</div><div style="margin-top:6px">היי לכולם, מחר ב-20:30 פעילות קבוצה במועדון. להביא מחברת 🙂</div></div>
+  <div class="ex"><b>שינוי בשעת ארוחת ערב</b><div class="mut" style="font-size:13px">הרכז · 14.12, 12:10</div></div></div>`;
+const EXW='חמישי 17.12 · 16:00–20:00';
+function exits(st){
+  if(!st) return '';
+  const tags=st==='ok'?'<span class="tag ok">✓ אושר</span>':st==='par'?'<span class="tag ok">✓ הורים</span><span class="tag w">⏳ מדריך/ה</span>':'<span class="tag w">⏳ הורים</span><span class="tag w">⏳ מדריך/ה</span>';
+  return `<div style="margin-top:14px"><div class="ex" id="ex1"><b>${EXW}</b><div class="mut">רפואי — תור לרופא שיניים, אמא אוספת מהשער</div><div id="tags">${tags}</div>
+   ${st==='ok'?'<button class="btn yes" data-pass="1" id="gopass">🎫 אישור יציאה לשער</button>':''}
+   ${st==='pend'?'<button class="btn sec" id="again">📲 שליחה שוב להורה בוואטסאפ</button>':''}</div></div>`;
+}
+function home(c,ex,extra){
+  return `<div class="app"><div class="wrap">${hdr(`שלום ${N} 👋`,`${G} · השכבה הבוגרת, מבואות ים`)}
+   ${chk[c||'ask']}${msgs}
+   <div class="card" id="exc"><h2>🚪 יציאה מהכפר</h2><div class="mut">ממלאים בקשה → שולחים להורה בוואטסאפ → ההורה מאשר/ת → המדריך/ה מאשר/ת → מקבלים כאן אישור לשער.</div>
+    <button class="btn pri" id="nx">בקשת יציאה חדשה</button>${exits(ex)}</div>
+   <div class="card" id="push"><h2>🔔 התראות לטלפון</h2><div class="mut">כדי לקבל את הבדיקה של 08:00 ו-20:00 ועדכונים על היציאות.</div><button class="btn pri" id="pushOn">הפעלת התראות</button></div>
+   <div class="lo"><a href="#" id="lo">יציאה מהחשבון</a></div></div>${extra||''}</div>`;
+}
+window.DEMO={
+  title:'לומדה לחניכים — "בוגרת שלי"', sub:'כניסה, בדיקת נוכחות, יציאות והודעות — צעד אחר צעד', icon:'🎓',
+  dk:{w:980,h:700}, url:'yuvalgiat21-svg.github.io/bogeret/me.html', css:CSS, guide:'../guides/students.html',
+  other:{href:'staff.html',t:'🧑‍🏫 ללומדה של הצוות'},
+  intro:{h:'ברוכים הבאים ל"בוגרת שלי"',p:'בכמה דקות נעבור יחד על האפליקציה של השכבה: איך נכנסים, איך עונים לבדיקת הנוכחות, איך מבקשים יציאה ואיך מקבלים אישור לשער.'},
+  outro:{h:'זהו, את/ה מוכנ/ה!',p:'נכנסים עם הקוד האישי, עונים בזמן על בדיקת הנוכחות, ומבקשים יציאה מהטלפון. שאלות? פונים למדריך/ה של הקבוצה.'},
+  screens:{
+    login:()=>`<div class="app"><div class="wrap">${hdr('שלום 👋','האפליקציה של השכבה הבוגרת · מבואות ים')}
+      <div class="card" id="lcard"><h2>כניסה עם הקוד האישי</h2><div class="mut">את הקוד קיבלת מהמדריך/ה. הוא אישי — לא מעבירים אותו לאף אחד.</div>
+      <input id="code" class="code" placeholder="XXXX-XXXX" style="margin-top:12px" readonly><button class="btn pri" id="go">כניסה</button></div></div></div>`,
+    home:()=>home('ask'),
+    homeDone:()=>home('done'),
+    homeAway:()=>home('away'),
+    exit:()=>`<div class="app"><div class="wrap">${hdr('🚪 בקשת יציאה',FULL+' · '+G)}
+      <div class="card"><div id="when"><div class="row2"><div><label>יציאה ביום</label><input value="17.12.2026" readonly></div><div><label>חזרה ביום</label><input value="17.12.2026" readonly></div></div>
+      <div class="row2"><div><label>יציאה בשעה</label><select><option>16:00</option></select></div><div><label>חזרה בשעה</label><select><option>20:00</option></select></div></div></div>
+      <div id="why"><label>סיבת היציאה</label><select id="rc"><option>רפואי</option></select>
+      <label>פירוט</label><textarea id="r" placeholder="למשל: תור לרופא שיניים בחדרה, אמא אוספת מהשער"></textarea></div>
+      <div class="mut" style="margin-top:8px">אחרי השליחה תקבלו קישור לשלוח להורה בוואטסאפ.</div>
+      <button class="btn pri" id="sx">שליחת הבקשה</button><button class="btn sec">ביטול</button></div></div></div>`,
+    wa:()=>home('done','pend',`<div class="sheet"><div class="card" id="sh"><h2>✓ הבקשה נשמרה — עכשיו להורה</h2><div class="mut">שלחו להורה את הקישור. ההורה פותח/ת, מאשר/ת, והבקשה עוברת למדריך/ה.</div>
+      <a class="btn yes" id="wa">📲 שליחה בוואטסאפ</a><button class="btn sec">📋 העתקת הקישור</button><button class="btn sec">סגירה</button></div></div>`),
+    pend:()=>home('done','pend'),
+    par:()=>home('done','par'),
+    ok:()=>home('done','ok'),
+    pass:()=>home('done','ok',`<div class="pass"><div class="pbox" id="pbox"><div style="color:#15803d;font-weight:800">מבואות ים · שכבה בוגרת</div>
+      <div style="font:900 30px Heebo,sans-serif;margin:6px 0">${FULL}</div><div class="mut">${G}</div>
+      <div style="font:800 21px Heebo,sans-serif;margin:14px 0">יציאה: חמישי 17.12 16:00<br>חזרה: חמישי 17.12 20:00</div>
+      <div class="pulse" style="font:900 20px Heebo,sans-serif;color:#15803d">✓ יציאה מאושרת</div>
+      <div class="clock" id="clk">16:02:11</div><div class="mut">חמישי 17.12.2026</div>
+      <div class="mut" style="font-size:13px;margin-top:8px">הורים ✓ · מדריך/ה ✓</div><div class="mut" style="font-size:12px">מספר אישור 0000 (דוגמה)</div></div>
+      <button class="btn sec" style="max-width:420px">סגירה</button></div>`)
+  },
+  steps:[
+    {s:'login',ch:'כניסה',t:'פותחים את הקישור',x:'המדריך/ה שולח/ת לך קישור לאפליקציה. פותחים אותו <b>בטלפון</b> — וזה המסך הראשון שמופיע.',sel:'.top',bub:'זה מסך הכניסה'},
+    {s:'login',ch:'כניסה',t:'מקלידים את הקוד האישי',x:'מקלידים את <b>הקוד האישי</b> (8 תווים, אותיות באנגלית ומספרים). את הקוד מקבלים מהמדריך/ה.',sel:'#code',bub:'הקוד האישי שלך',type:{sel:'#code',text:'AB3K-7QXM',speed:140}},
+    {s:'login',ch:'כניסה',t:'לוחצים "כניסה"',x:'לוחצים <span class="k2">כניסה</span> — וזהו. מעכשיו האפליקציה <b>זוכרת אותך</b> ולא צריך להקליד שוב.<br>🔒 הקוד אישי: לא מעבירים אותו לאף אחד.',sel:'#go',bub:'לחיצה אחת',tap:true,prep:v=>{v.querySelector('#code').value='AB3K-7QXM'}},
+    {s:'home',ch:'מסך הבית',t:'זה מסך הבית שלך',x:'למעלה רואים את השם והקבוצה. מתחת: <b>בדיקת הנוכחות</b>, <b>הודעות מהצוות</b>, <b>יציאה מהכפר</b> והתראות.',sel:'.top',bub:'השם והקבוצה שלך'},
+    {s:'home',ch:'בדיקת נוכחות',t:'בדיקת נוכחות — פעמיים ביום',x:'ב-<b>08:00</b> וב-<b>20:00</b> מגיעה התראה. פותחים את האפליקציה ועונים בלחיצה אחת איפה את/ה.',sel:'#chk',bub:'עונים פה בבוקר ובערב'},
+    {s:'home',ch:'בדיקת נוכחות',t:'בכפר? לוחצים ✓',x:'נמצא/ת בכפר? לוחצים <span class="k2">✓ אני בכפר</span> — וזה כבר נשלח למדריך/ה.',sel:'#here',bub:'אני בכפר',tap:true},
+    {s:'homeDone',ch:'בדיקת נוכחות',t:'ענית ✓',x:'הכרטיס נצבע בירוק. טעית? לוחצים <span class="k2">שינוי התשובה</span>.',sel:'#chk',bub:'התשובה נשלחה'},
+    {s:'homeAway',ch:'בדיקת נוכחות',t:'לא בכפר? בוחרים סיבה',x:'לוחצים <span class="k2">✕ אני לא בכפר</span>, בוחרים <b>סיבה</b> וכותבים פירוט קצר. חשוב לענות <b>בזמן ובאמת</b> — זו רשימת הנוכחות הרשמית.',sel:'#why',bub:'סיבה + פירוט קצר',type:{sel:'#dt',text:'בבית אצל ההורים, חוזרת ביום ראשון',speed:55}},
+    {s:'home',ch:'הודעות',t:'הודעות מהצוות',x:'כל ההודעות מהמדריכים ומהרכז במקום אחד. הודעה חדשה מסומנת ב-🔴, ולחיצה עליה פותחת אותה.',sel:'#msgs',bub:'הודעה חדשה מהמדריך/ה'},
+    {s:'home',ch:'יציאה מהכפר',t:'בקשת יציאה מהטלפון',x:'צריך לצאת מהכפר? לוחצים <span class="k2">בקשת יציאה חדשה</span>.',sel:'#nx',bub:'מתחילים כאן',tap:true},
+    {s:'exit',ch:'יציאה מהכפר',t:'מתי יוצאים ומתי חוזרים',x:'בוחרים <b>יום ושעת יציאה</b> ו<b>יום ושעת חזרה</b>.',sel:'#when',bub:'יציאה וחזרה'},
+    {s:'exit',ch:'יציאה מהכפר',t:'למה יוצאים',x:'בוחרים <b>סיבה</b> (אם הדרך, אלונית, הביתה, רפואי, חופשה, מחלה, אחר) וכותבים <b>פירוט</b> קצר.',sel:'#why',bub:'סיבה ופירוט',type:{sel:'#r',text:'תור לרופא שיניים, אמא אוספת מהשער',speed:55}},
+    {s:'exit',ch:'יציאה מהכפר',t:'שולחים את הבקשה',x:'לוחצים <span class="k2">שליחת הבקשה</span>.',sel:'#sx',bub:'שליחה',tap:true,prep:v=>{v.querySelector('#r').value='תור לרופא שיניים, אמא אוספת מהשער'}},
+    {s:'wa',ch:'אישור הורים',t:'שולחים להורה בוואטסאפ',x:'מופיע קישור. לוחצים <span class="k2">📲 שליחה בוואטסאפ</span> ושולחים להורה. ההורה פותח/ת את הקישור ומאשר/ת.',sel:'#wa',bub:'הקישור נשלח להורה',tap:true},
+    {s:'pend',ch:'מעקב',t:'איפה הבקשה עומדת?',x:'⏳ = מחכים. קודם <b>ההורה</b> מאשר/ת, אחר כך <b>המדריך/ה</b>. ההורה לא קיבל/ה? לוחצים <span class="k2">📲 שליחה שוב להורה</span>.',sel:'#ex1',bub:'⏳ ממתין לאישורים'},
+    {s:'par',ch:'מעקב',t:'ההורה אישר/ה ✓',x:'עכשיו מחכים ל<b>מדריך/ה</b>. אם היציאה בשעות לימוד או תגבור — גם <b>מרכז הלמידה</b> צריך לאשר.',sel:'#tags',bub:'✓ הורים · ⏳ מדריך/ה'},
+    {s:'ok',ch:'אישור לשער',t:'אושר! 🎫',x:'כשהכל אושר מופיע הכפתור <span class="k2">🎫 אישור יציאה לשער</span>.',sel:'#gopass',bub:'פותחים את האישור',tap:true},
+    {s:'pass',ch:'אישור לשער',t:'מראים בשער',x:'בשער מראים את המסך: שם, קבוצה, זמני יציאה וחזרה, <b>שעון חי</b> ומספר אישור. <b>צילום מסך לא נחשב</b> — מראים את האפליקציה עצמה.',sel:'#pbox',bub:'השעון זז — זה האישור',rad:24},
+    {s:'home',ch:'התראות',t:'מפעילים התראות',x:'לוחצים <span class="k2">הפעלת התראות</span> ומאשרים. באייפון: קודם <b>שיתוף ← "הוספה למסך הבית"</b>, ופותחים תמיד מהאייקון.',sel:'#push',bub:'פעם אחת בכל טלפון'},
+    {s:'home',ch:'כללים',t:'ארבעה כללים',x:'🔒 הקוד אישי — לא משתפים.<br>⏰ עונים לבדיקת הנוכחות בזמן ובאמת.<br>🚪 יוצאים רק עם אישור תקף.<br>🙋 יש בעיה? פונים למדריך/ה.',sel:'.top',bub:'בהצלחה!'}
+  ]
+};
+setInterval(()=>{const c=document.getElementById('clk');if(c){const d=new Date(),p=n=>String(n).padStart(2,'0');c.textContent=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())}},1000);
+</script>
+<script src="demo.js"></script>
+</body>
+</html>
