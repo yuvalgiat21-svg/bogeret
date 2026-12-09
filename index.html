@@ -1255,6 +1255,8 @@ const USERS = [
   {id:'noa', eh:'01759b10ad2161b6fa2bd42fd0c3f46818be1d452709f0b08ea24d935276cb14', em:'no***@gmail.com',     n:'נעה רוזנברג',  r:'שינשינית שיר',         mode:'view',  scope:'ya'},
   {id:'ido', eh:'166a5fee68c21c3a87e35091a2e19fafbdddeb2ea223de8c8897c91c1544d1f4', em:'id***@gmail.com',     n:'עידו ניסן',    r:'שינשין שחף',           mode:'view',  scope:'ya'},
   {id:'ami', eh:'54d4ed0cdec59959340a6fba5e5578059c8844db7d6db8559aa31450d7bfa67d', em:'am***@gmail.com',     n:'עמי גרינגרס',  r:'מדריך אקדמיה לכדורסל', mode:'edit',  scope:'academy'},
+  /* חני מירו — מנהלת מרכז הלמידה (נוספה 9.12.2026 בבקשת יובל). תצוגה מוגבלת: מרכז למידה, נוכחות, הודעות ויומן — בלי המידע הרגיש. המייל כבר בכללי האבטחה מ-27.11 */
+  {id:'hani', eh:'a44da6edfdb2dba3041376bf307ff0dfe537c7c21ac25394462faed6690ffa13', em:'ha***@gmail.com', n:'חני מירו', r:'מנהלת מרכז הלמידה', mode:'edit', scope:'all', lc:'manager', limited:true, tabs:['lc','attendance','msg','calendar']},
 ];
 /* מרכז למידה — כשיגיעו המיילים יתווספו כאן (lcOnly = רואות רק את לשונית מרכז הלמידה):
    {id:'lc_manager', eh:'<hash>', em:'..***@..', n:'<שם>', r:'מנהלת מרכז למידה', mode:'edit', scope:'all', lc:'manager', lcOnly:true},
@@ -1270,7 +1272,7 @@ const isLimited=()=>!!(window.ME&&ME.limited);
    כל מי שאינו רכז רואה רק את "ניהול קבוצה" (ומשם אפשר לפתוח תיק חניך). הרכז רואה הכל.
    כדי לפתוח מוקדם / להאריך — לשנות את התאריך כאן. */
 const STAFF_LOCK_UNTIL='2026-12-13';
-const staffLocked=()=>!!(window.ME&&ME.mode!=='admin'&&new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'})<STAFF_LOCK_UNTIL);
+const staffLocked=()=>!!(window.ME&&ME.mode!=='admin'&&!ME.limited&&new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'})<STAFF_LOCK_UNTIL);
 window.staffLocked=staffLocked;
 const SCOPE_GROUPS ={ all:null, ya:['שלדג','שחף','שיר'], yb:['yb'], academy:['academy'] };
 
