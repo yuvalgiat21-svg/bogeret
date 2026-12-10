@@ -534,6 +534,17 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 .lb-cd{background:#FFF1EB;color:#FC5028;font-weight:800;font-family:'Heebo';border-radius:9px;padding:8px 9px;min-width:62px;text-align:center;font-size:13px;}
 .lb-ct{font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .lb-cs{font-size:11.5px;color:#7A6A66;}
 .lb-cb{display:flex;flex-direction:column;gap:4px;} .lb-cb .btn{padding:4px 10px;font-size:11.5px;text-align:center;}
+.lb-cb button.btn{font-family:'Heebo';cursor:pointer;white-space:nowrap;}
+/* חלון צפייה בישיבות (קנבה מוטמעת / מצגת HTML) */
+.mtv-bg{position:fixed;inset:0;background:rgba(15,23,42,.82);z-index:10050;display:flex;align-items:center;justify-content:center;padding:10px;}
+.mtv{width:min(100%,calc((100dvh - 76px) * 16 / 9));max-width:1500px;display:flex;flex-direction:column;gap:8px;}
+.mtv-h{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#fff;font-family:'Heebo';min-width:0;}
+.mtv-h b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+.mtv-a{display:flex;gap:6px;flex-shrink:0;} .mtv-a .btn{padding:5px 10px;font-size:12.5px;font-family:'Heebo';cursor:pointer;}
+.mtv-f{position:relative;width:100%;aspect-ratio:16/9;background:#111;border-radius:10px;overflow:hidden;}
+.mtv-f iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
+.mtv-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Heebo';font-size:15px;text-align:center;padding:16px;}
+@media (max-width:560px){ .mtv-h b{font-size:13px;} .mtv-a .btn{padding:4px 8px;font-size:11.5px;} }
 .lb-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border-bottom:1px solid #F3C2B0;text-decoration:none;color:inherit;}
 .lb-row:hover{background:#FFF1EB;} .lb-main{display:flex;align-items:center;gap:9px;flex:1;min-width:0;text-decoration:none;color:inherit;}
 .lb-dl{text-decoration:none;font-size:15px;padding:2px 6px;border-radius:6px;opacity:.75;} .lb-dl:hover{background:#F3C2B0;opacity:1;}
@@ -3970,29 +3981,123 @@ async function libEdSave(k,patch){
 const lbTrash=(list)=>{ const D=list.filter(x=>x._del); if(!libIsAdmin()||!D.length) return '';
   return `<details class="lb-trash"><summary>🗑️ קבצים שהוסרו מהפורטל (${D.length})</summary>${D.map(x=>`<div class="lb-row"><span class="lb-main"><span class="lb-ic">${x.ic||lbIc(x.ext)}</span><span class="lb-t">${lbEsc(x.t)}</span></span><button class="btn btn-secondary" onclick="libEdRestore('${x._k}')">↩️ שחזור</button></div>`).join('')}</details>`; };
 
-/* ---------- ישיבות בוגרת לפי שנים וחודשים ---------- */
+/* ---------- ישיבות בוגרת לפי שנים וחודשים ----------
+   (בקשת יובל 10.12.2026) הישיבות הקודמות נשארות בקנבה, ונפתחות בחלון בתוך הפורטל דרך קישור ההטמעה של קנבה (?embed).
+   הקישורים נשמרים רק באזור המוגן: secure/meet/emb = JSON {"YYYY-MM-DD":"https://www.canva.com/design/<id>/<token>/view?embed"}.
+   מ-13.12.2026 כל ישיבה חדשה = מצגת HTML (סקיל itsuv-matzeget). יש בה שמות ותמונות, ולכן היא לא בריפו:
+   secure/meet/decks/<YYYY-MM-DD> = {title,from,n,size,at}; הקובץ עצמו בחלקים secure/meet/deckc/<YYYY-MM-DD>/<i>.
+   from = מאיזה יום הצוות רואה את המצגת (הרכז רואה תמיד). העלאה: כפתור "⬆️ מצגת ישיבה" (רכז) או mtDeckImport. */
+const MT_SEC='portal/bogeret/secure/meet';
+const MT={emb:null,decks:null,cache:{},url:null};
 let MT_Y=null;
+const mtIsAdmin=()=>typeof ME!=='undefined'&&ME&&ME.mode==='admin';
+const mtToday=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const MT_HEB_Y={2023:'תשפ"ג',2024:'תשפ"ד',2025:'תשפ"ה',2026:'תשפ"ו',2027:'תשפ"ז',2028:'תשפ"ח',2029:'תשפ"ט',2030:'תש"צ'};
+const MT_MON=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+function mtMeta(ds){ const [y,m,d]=ds.split('-').map(Number);
+  return {year:MT_HEB_Y[m>=8?y+1:y]||String(y),month:MT_MON[m-1]+' '+y,label:`${d}.${m}.${String(y).slice(2)}`}; }
+async function mtLoadSec(force){
+  if(!force&&MT.emb&&MT.decks) return MT;
+  if(typeof ME==='undefined'||!ME){ MT.emb=MT.emb||{}; MT.decks=MT.decks||{}; return MT; }
+  try{ const {dbm,rdb}=await secureDb();
+    const [e,d]=await Promise.all([dbm.get(dbm.ref(rdb,MT_SEC+'/emb')),dbm.get(dbm.ref(rdb,MT_SEC+'/decks'))]);
+    MT.emb=e.val()?JSON.parse(e.val()):{}; MT.decks=d.val()||{};
+  }catch(err){ MT.emb=MT.emb||{}; MT.decks=MT.decks||{}; }
+  return MT;
+}
 function viewMeetArchive(){
   return info('🗂️','ישיבות בוגרת — ארכיון',
-    'כל מצגות ישיבת בוגרת, מסודרות לפי שנת לימודים וחודש. "צפייה" פותח את המצגת בקנבה; "PowerPoint" פותח את העותק השמור בדרייב (למי שיש הרשאה).')
-   + `<div class="panel"><div class="panel-h"><h2>🗂️ ארכיון ישיבות בוגרת</h2><input id="mtSearch" class="lb-search" placeholder="🔎 חיפוש לפי תאריך…" oninput="renderMeetArchive()"></div><div class="panel-b" id="mtArchBody">טוען…</div></div>`;
+    'כל מצגות ישיבת בוגרת, לפי שנת לימודים וחודש. "▶️ צפייה" פותח את המצגת בחלון כאן בפורטל. מצגות HTML חדשות נפתחות בלחיצות (חיצים או לחיצה), ואפשר להגדיל למסך מלא.')
+   + `<div class="panel"><div class="panel-h"><h2>🗂️ ארכיון ישיבות בוגרת</h2><div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="mtSearch" class="lb-search" placeholder="🔎 חיפוש לפי תאריך…" oninput="renderMeetArchive()">${mtIsAdmin()?'<button class="btn btn-secondary" onclick="mtUploadDeck()">⬆️ מצגת ישיבה (HTML)</button>':''}</div></div><div class="panel-b" id="mtArchBody">טוען…</div></div>`;
 }
 window.mtPickY=y=>{ MT_Y=y; renderMeetArchive(); };
 window.renderMeetArchive=async function(){
   const el=document.getElementById('mtArchBody'); if(!el) return;
-  const A=(await libLoadMeet()).archive||[];
+  const [J,S]=await Promise.all([libLoadMeet(),mtLoadSec()]);
+  const adm=mtIsAdmin(), today=mtToday();
+  const A=(J.archive||[]).map(x=>({...x}));
+  Object.entries(S.decks||{}).forEach(([ds,v])=>{ if(!v||(!adm&&(v.from||ds)>today)) return;
+    let x=A.find(a=>a.date===ds); if(!x){ x={date:ds,...mtMeta(ds),title:v.title||('ישיבת בוגרת '+mtMeta(ds).label)}; A.push(x); }
+    x.deck=v; });
+  A.sort((p,q)=>(q.date||'').localeCompare(p.date||''));
   if(!A.length){ el.innerHTML='אין עדיין ישיבות בארכיון.'; return; }
   const years=[...new Set(A.map(x=>x.year))];
   if(!MT_Y||!years.includes(MT_Y)) MT_Y=years[0];
   const q=(document.getElementById('mtSearch')||{}).value||'';
   const list=A.filter(x=>q?(x.label+' '+x.title+' '+x.month).includes(q):x.year===MT_Y);
   const months=[...new Set(list.map(x=>x.month))];
+  const E=lbEsc;
+  const btns=x=>{ const emb=(S.emb||{})[x.date]; let h='';
+    if(x.deck) h+=`<button class="btn" onclick="mtOpenDeck('${E(x.date)}')">▶️ מצגת בלחיצות</button>`;
+    if(emb) h+=`<button class="btn${x.deck?' btn-secondary':''}" onclick="mtOpenEmb('${E(x.date)}')">▶️ צפייה</button>`;
+    if(x.view) h+=`<a class="btn btn-secondary" href="${E(x.view)}" target="_blank" rel="noopener">${emb||x.deck?'קנבה ↗':'צפייה בקנבה ↗'}</a>`;
+    if(x.drive) h+=`<a class="btn btn-secondary" href="${E(x.drive)}" target="_blank" rel="noopener">PowerPoint</a>`;
+    return h; };
   el.innerHTML = (q?'':lbChips('mtY',years.map(y=>({k:y,l:y,n:A.filter(x=>x.year===y).length})),MT_Y,'mtPickY'))
-   + (months.length?months.map(m=>`<div class="lb-month"><div class="lb-mh">📅 ${lbEsc(m)}</div><div class="lb-grid">
-      ${list.filter(x=>x.month===m).map(x=>`<div class="lb-card"><div class="lb-cd">${lbEsc(x.label)}</div>
-        <div style="flex:1;min-width:0;"><div class="lb-ct">${lbEsc(x.title)}</div>${x.pages?`<div class="lb-cs">${x.pages} שקפים</div>`:''}</div>
-        <div class="lb-cb">${x.view?`<a class="btn" href="${lbEsc(x.view)}" target="_blank" rel="noopener">צפייה</a>`:''}${x.drive?`<a class="btn btn-secondary" href="${lbEsc(x.drive)}" target="_blank" rel="noopener">PowerPoint</a>`:''}</div></div>`).join('')}
+   + (months.length?months.map(m=>`<div class="lb-month"><div class="lb-mh">📅 ${E(m)}</div><div class="lb-grid">
+      ${list.filter(x=>x.month===m).map(x=>`<div class="lb-card"><div class="lb-cd">${E(x.label)}</div>
+        <div style="flex:1;min-width:0;"><div class="lb-ct">${E(x.title)}</div><div class="lb-cs">${x.deck?'מצגת HTML':(x.pages?`${x.pages} שקפים · קנבה`:'קנבה')}${x.deck&&adm&&(x.deck.from||x.date)>today?` · 🔒 הצוות יראה מ-${E(mtMeta(x.deck.from||x.date).label)}`:''}</div></div>
+        <div class="lb-cb">${btns(x)}</div></div>`).join('')}
      </div></div>`).join(''):'<div style="color:var(--text2)">לא נמצאו ישיבות.</div>');
+};
+/* חלון הצפייה — אותו חלון לקנבה ולמצגות HTML */
+function mtViewer(title){
+  mtClose();
+  const m=document.createElement('div'); m.id='mtView'; m.className='mtv-bg';
+  m.onclick=e=>{ if(e.target===m) mtClose(); };
+  m.innerHTML=`<div class="mtv"><div class="mtv-h"><b>${lbEsc(title)}</b><span class="mtv-a"><button class="btn btn-secondary" onclick="mtFull()">⛶ מסך מלא</button><button class="btn btn-secondary" onclick="mtClose()">✕ סגירה</button></span></div>
+    <div class="mtv-f" id="mtvF"><div class="mtv-load">טוען את המצגת…</div></div></div>`;
+  document.body.appendChild(m); document.body.style.overflow='hidden';
+  return m.querySelector('#mtvF');
+}
+function mtFrame(box,src){ box.innerHTML=`<iframe src="${lbEsc(src)}" allow="fullscreen; autoplay" allowfullscreen></iframe>`; const f=box.querySelector('iframe'); f.onload=()=>{ try{ f.focus(); }catch(e){} }; }
+window.mtClose=function(){ const m=document.getElementById('mtView'); if(m){ m.remove(); document.body.style.overflow=''; }
+  if(MT.url){ URL.revokeObjectURL(MT.url); MT.url=null; } };
+window.mtFull=function(){ const f=document.querySelector('#mtView iframe'); if(f&&f.requestFullscreen) f.requestFullscreen().catch(()=>{}); };
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('mtView')&&!document.fullscreenElement) mtClose(); });
+window.mtOpenEmb=async function(ds){
+  const S=await mtLoadSec(); const u=(S.emb||{})[ds]; if(!u) return;
+  const x=((await libLoadMeet()).archive||[]).find(a=>a.date===ds)||{title:'ישיבת בוגרת '+mtMeta(ds).label};
+  mtFrame(mtViewer(x.title),u);
+};
+window.mtOpenDeck=async function(ds){
+  const S=await mtLoadSec(); const v=(S.decks||{})[ds]; if(!v) return;
+  const box=mtViewer(v.title||('ישיבת בוגרת '+mtMeta(ds).label));
+  try{
+    let html=MT.cache[ds];
+    if(!html){ const {dbm,rdb}=await secureDb();
+      const parts=await Promise.all(Array.from({length:v.n||1},(_,i)=>dbm.get(dbm.ref(rdb,`${MT_SEC}/deckc/${ds}/${i}`)).then(s=>s.val()||'')));
+      html=parts.join(''); if(!html) throw new Error('empty'); MT.cache[ds]=html; }
+    MT.url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+    if(document.getElementById('mtvF')===box) mtFrame(box,MT.url);
+  }catch(e){ box.innerHTML='<div class="mtv-load">לא הצלחנו לטעון את המצגת. נסו שוב בעוד רגע.</div>'; }
+};
+/* רכז: העלאת מצגת ישיבה (קובץ HTML מאוחד) לאזור המוגן */
+window.mtDeckImport=async function(ds,title,html,from){
+  if(!mtIsAdmin()) throw new Error('רק לרכז');
+  if(!/^\d{4}-\d\d-\d\d$/.test(ds)||!html) throw new Error('חסר תאריך או קובץ');
+  const {dbm,rdb}=await secureDb(); const C=3*1024*1024, n=Math.ceil(html.length/C);
+  await dbm.set(dbm.ref(rdb,`${MT_SEC}/deckc/${ds}`),null);
+  for(let i=0;i<n;i++) await dbm.set(dbm.ref(rdb,`${MT_SEC}/deckc/${ds}/${i}`),html.slice(i*C,(i+1)*C));
+  await dbm.set(dbm.ref(rdb,`${MT_SEC}/decks/${ds}`),{title:title||('ישיבת בוגרת '+mtMeta(ds).label),from:from||ds,n,size:html.length,at:Date.now()});
+  delete MT.cache[ds]; await mtLoadSec(true); renderMeetArchive(); return n;
+};
+window.mtDeckRemove=async function(ds){ if(!mtIsAdmin()) throw new Error('רק לרכז'); const {dbm,rdb}=await secureDb();
+  await dbm.set(dbm.ref(rdb,`${MT_SEC}/deckc/${ds}`),null); await dbm.set(dbm.ref(rdb,`${MT_SEC}/decks/${ds}`),null); await mtLoadSec(true); renderMeetArchive(); };
+/* רכז: קישורי ההטמעה של קנבה. obj = {"YYYY-MM-DD":"https://www.canva.com/design/.../view?embed"} — מתמזג עם הקיים */
+window.mtEmbImport=async function(obj){ if(!mtIsAdmin()) throw new Error('רק לרכז'); const {dbm,rdb}=await secureDb();
+  const cur=(await mtLoadSec(true)).emb||{}; Object.entries(obj||{}).forEach(([k,u])=>{ if(u&&/^https:\/\/www\.canva\.com\/design\/[^?]+\/view\?embed$/.test(u)) cur[k]=u; else if(!u) delete cur[k]; });
+  await dbm.set(dbm.ref(rdb,MT_SEC+'/emb'),JSON.stringify(cur)); MT.emb=cur; renderMeetArchive(); return Object.keys(cur).length; };
+window.mtUploadDeck=function(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.html,text/html';
+  inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return;
+    const mm=f.name.match(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})/); let ds='';
+    if(mm){ const y=mm[3].length===2?'20'+mm[3]:mm[3]; ds=`${y}-${mm[2].padStart(2,'0')}-${mm[1].padStart(2,'0')}`; }
+    ds=prompt('תאריך הישיבה (YYYY-MM-DD):',ds); if(!ds) return;
+    const from=prompt('מאיזה תאריך הצוות יראה את המצגת? (YYYY-MM-DD)',ds); if(!from) return;
+    try{ const n=await mtDeckImport(ds,'ישיבת בוגרת '+mtMeta(ds).label,await f.text(),from); alert('המצגת הועלתה ('+n+' חלקים).'); }
+    catch(e){ alert('ההעלאה נכשלה: '+(e.message||e)); } };
+  inp.click();
 };
 
 /* ---------- קבצים חשובים לשימוש קבוע ---------- */
