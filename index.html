@@ -535,6 +535,27 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 .lb-ct{font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .lb-cs{font-size:11.5px;color:#7A6A66;}
 .lb-cb{display:flex;flex-direction:column;gap:4px;} .lb-cb .btn{padding:4px 10px;font-size:11.5px;text-align:center;}
 .lb-cb button.btn{font-family:'Heebo';cursor:pointer;white-space:nowrap;}
+/* ארכיון ישיבות — כרטיס הישיבה הקרובה + שורות */
+.mt-hero{display:flex;align-items:center;gap:18px;background:#fff;border:2px solid #FC5028;border-radius:16px;padding:16px 20px;margin:12px 0 16px;}
+.mt-hd{display:flex;flex-direction:column;align-items:center;min-width:64px;font-family:'Heebo';color:#7A6A66;font-size:13px;}
+.mt-hd b{font-size:34px;line-height:1;color:#8E033C;font-weight:900;}
+.mt-hb{flex:1;min-width:0;} .mt-hk{color:#FC5028;font-size:12.5px;font-weight:700;font-family:'Heebo';}
+.mt-ht{font-family:'Heebo';font-weight:800;font-size:18px;color:#2A1A16;margin:2px 0;}
+.mt-ha,.mt-ra{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.mt-go{background:#FC5028!important;color:#fff!important;border-color:#FC5028!important;font-family:'Heebo';cursor:pointer;padding:7px 16px;white-space:nowrap;text-decoration:none;}
+.mt-list{background:#fff;border:1px solid #F3C2B0;border-radius:12px;overflow:visible;}
+.mt-row{display:flex;align-items:center;gap:12px;padding:9px 14px;border-top:1px solid #F8E1D8;}
+.mt-row:first-child{border-top:0;}
+.mt-date{background:#FFF1EB;color:#8E033C;border-radius:8px;padding:4px 10px;font-family:'Heebo';font-weight:800;font-size:13px;min-width:58px;text-align:center;}
+.mt-rt{flex:1;min-width:0;display:flex;flex-direction:column;font-size:14px;color:#2A1A16;}
+.mt-rt span:first-child{overflow-wrap:anywhere;line-height:1.35;}
+.mt-row .mt-go{background:#fff!important;color:#FC5028!important;padding:5px 12px;font-size:12.5px;}
+.mt-lock{font-size:12px;color:#7A6A66;}
+.mt-more{position:relative;} .mt-more summary{list-style:none;cursor:pointer;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#7A6A66;font-size:18px;border:1px solid #F3C2B0;background:#fff;}
+.mt-more summary::-webkit-details-marker{display:none;}
+.mt-menu{position:absolute;left:0;top:36px;z-index:20;background:#fff;border:1px solid #F3C2B0;border-radius:10px;box-shadow:0 10px 24px rgba(42,26,22,.12);padding:6px;display:flex;flex-direction:column;min-width:160px;}
+.mt-menu a{padding:7px 10px;border-radius:6px;color:#2A1A16;text-decoration:none;font-size:13px;white-space:nowrap;} .mt-menu a:hover{background:#FFF1EB;}
+@media (max-width:600px){ .mt-hero{flex-wrap:wrap;gap:10px;padding:14px;} .mt-hb{flex-basis:calc(100% - 90px);} .mt-ha{width:100%;justify-content:flex-start;} .mt-row{gap:8px;padding:9px 10px;} .mt-date{min-width:50px;padding:4px 6px;} }
 /* חלון צפייה בישיבות (קנבה מוטמעת / מצגת HTML) */
 .mtv-bg{position:fixed;inset:0;background:rgba(15,23,42,.82);z-index:10050;display:flex;align-items:center;justify-content:center;padding:10px;}
 .mtv{width:min(100%,calc((100dvh - 76px) * 16 / 9));max-width:1500px;display:flex;flex-direction:column;gap:8px;}
@@ -4025,20 +4046,35 @@ window.renderMeetArchive=async function(){
   if(!MT_Y||!years.includes(MT_Y)) MT_Y=years[0];
   const q=(document.getElementById('mtSearch')||{}).value||'';
   const list=A.filter(x=>q?(x.label+' '+x.title+' '+x.month).includes(q):x.year===MT_Y);
-  const months=[...new Set(list.map(x=>x.month))];
   const E=lbEsc;
-  const btns=x=>{ const emb=(S.emb||{})[x.date]; let h='';
-    if(x.deck) h+=`<button class="btn" onclick="mtOpenDeck('${E(x.date)}')">▶️ מצגת בלחיצות</button>`;
-    if(emb) h+=`<button class="btn${x.deck?' btn-secondary':''}" onclick="mtOpenEmb('${E(x.date)}')">▶️ צפייה</button>`;
-    if(x.view) h+=`<a class="btn btn-secondary" href="${E(x.view)}" target="_blank" rel="noopener">${emb||x.deck?'קנבה ↗':'צפייה בקנבה ↗'}</a>`;
-    if(x.drive) h+=`<a class="btn btn-secondary" href="${E(x.drive)}" target="_blank" rel="noopener">PowerPoint</a>`;
-    return h; };
+  const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+  const main=x=>{ const emb=(S.emb||{})[x.date];
+    if(x.deck) return `<button class="btn mt-go" onclick="mtOpenDeck('${E(x.date)}')">▶️ הצגה</button>`;
+    if(emb) return `<button class="btn mt-go" onclick="mtOpenEmb('${E(x.date)}')">▶️ צפייה</button>`;
+    if(x.view) return `<a class="btn mt-go" href="${E(x.view)}" target="_blank" rel="noopener">צפייה ↗</a>`;
+    return ''; };
+  const more=x=>{ const emb=(S.emb||{})[x.date]; const L=[];
+    if(x.view&&(emb||x.deck)) L.push(`<a href="${E(x.view)}" target="_blank" rel="noopener">פתיחה בקנבה ↗</a>`);
+    if(x.drive) L.push(`<a href="${E(x.drive)}" target="_blank" rel="noopener">קובץ PowerPoint ↗</a>`);
+    return L.length?`<details class="mt-more"><summary aria-label="עוד">⋯</summary><div class="mt-menu">${L.join('')}</div></details>`:''; };
+  const lock=x=>x.deck&&adm&&(x.deck.from||x.date)>today?`<span class="mt-lock">🔒 הצוות יראה מ-${E(mtMeta(x.deck.from||x.date).label)}</span>`:'';
+  const dd=x=>{ const [y,m,d]=x.date.split('-').map(Number); return {d,m:MT_MON[m-1],w:DAYS[new Date(y,m-1,d).getDay()]}; };
+  let hero=null;
+  if(!q){ const up=A.filter(x=>x.date>=today&&x.year===MT_Y).sort((p,r)=>p.date.localeCompare(r.date))[0]; hero=up||list[0]||null; }
+  const heroHtml=hero?(()=>{ const t=dd(hero), up=hero.date>=today; return `<div class="mt-hero">
+      <div class="mt-hd"><b>${t.d}</b><span>${E(t.m)}</span></div>
+      <div class="mt-hb"><div class="mt-hk">${up?(hero.date===today?'הישיבה של היום':'הישיבה הקרובה')+' · יום '+t.w:'הישיבה האחרונה · יום '+t.w}</div>
+        <div class="mt-ht">${E(hero.title)}</div>${lock(hero)}</div>
+      <div class="mt-ha">${main(hero)}${more(hero)}</div></div>`; })():'';
+  const rest=list.filter(x=>x!==hero);
+  const months=[...new Set(rest.map(x=>x.month))];
   el.innerHTML = (q?'':lbChips('mtY',years.map(y=>({k:y,l:y,n:A.filter(x=>x.year===y).length})),MT_Y,'mtPickY'))
-   + (months.length?months.map(m=>`<div class="lb-month"><div class="lb-mh">📅 ${E(m)}</div><div class="lb-grid">
-      ${list.filter(x=>x.month===m).map(x=>`<div class="lb-card"><div class="lb-cd">${E(x.label)}</div>
-        <div style="flex:1;min-width:0;"><div class="lb-ct">${E(x.title)}</div><div class="lb-cs">${x.deck?'מצגת HTML':(x.pages?`${x.pages} שקפים · קנבה`:'קנבה')}${x.deck&&adm&&(x.deck.from||x.date)>today?` · 🔒 הצוות יראה מ-${E(mtMeta(x.deck.from||x.date).label)}`:''}</div></div>
-        <div class="lb-cb">${btns(x)}</div></div>`).join('')}
-     </div></div>`).join(''):'<div style="color:var(--text2)">לא נמצאו ישיבות.</div>');
+   + heroHtml
+   + (months.length?months.map(m=>`<div class="lb-month"><div class="lb-mh">📅 ${E(m)}</div><div class="mt-list">
+      ${rest.filter(x=>x.month===m).map(x=>`<div class="mt-row"><span class="mt-date">${E(x.label)}</span>
+        <div class="mt-rt"><span>${E(x.title)}</span>${lock(x)}</div>
+        <div class="mt-ra">${main(x)}${more(x)}</div></div>`).join('')}
+     </div></div>`).join(''):(hero?'':'<div style="color:var(--text2)">לא נמצאו ישיבות.</div>'));
 };
 /* חלון הצפייה — אותו חלון לקנבה ולמצגות HTML */
 function mtViewer(title){
