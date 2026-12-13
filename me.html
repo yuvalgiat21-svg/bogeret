@@ -62,7 +62,8 @@ const VAPID='BOQ6aLW_3pNxIj8JwWTH76OIv-uTAx68RxDsLx9oav1I0NOXJVF4W3oNuuyWcnMdggF
 const ROOT='portal/bogeret/secure';
 const V='10.12.0', G=`https://www.gstatic.com/firebasejs/${V}/`;
 const appM=await import(G+'firebase-app.js'), authM=await import(G+'firebase-auth.js'), dbM=await import(G+'firebase-database.js');
-const app=appM.getApps().length?appM.getApp():appM.initializeApp(FB_CONFIG);
+/* אפליקציה בשם משלה ('me') = כניסה נפרדת מהפורטל. אחרת כניסה עם קוד של חניך/ה מנתקת את איש/ת הצוות מהפורטל באותו דפדפן (13.12.2026) */
+const app=appM.getApps().find(a=>a.name==='me')||appM.initializeApp(FB_CONFIG,'me');
 const auth=authM.getAuth(app), rdb=dbM.getDatabase(app);
 await authM.setPersistence(auth,authM.browserLocalPersistence).catch(()=>{});
 const {ref,get,set,update,onValue}=dbM;
@@ -87,7 +88,7 @@ const norm=c=>String(c||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
 /* חלון הבדיקה: בוקר 05:00–13:59 · ערב 17:00–23:59 */
 function curSlot(){const d=new Date(),h=d.getHours();if(h>=5&&h<14)return {c:iso(d)+'_m',l:'בוקר',t:'08:00'};if(h>=17)return {c:iso(d)+'_e',l:'ערב',t:'20:00'};return null}
 
-let GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, OPENM=null, unsub=[], VIEW='home';
+let GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
 
 /* ── כניסה ── */
 function loginView(msg){
@@ -116,6 +117,7 @@ authM.onAuthStateChanged(auth,async u=>{
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/xs`),s=>{XS=s.val()||{};render();passRefresh()}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/in`),s=>{IN=s.val()||{};render()}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/inr`),s=>{INR=s.val()||{};render()}));
+  unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/rep`),s=>{REP=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/gc`),s=>{GC=s.val();render()},()=>{}));
   watchChk();
   render(); pushRefresh(); markSeen();
@@ -192,6 +194,15 @@ function bindHome(){
   document.querySelectorAll('[data-msg]').forEach(b=>b.onclick=()=>{ const id=b.dataset.msg; OPENM=OPENM===id?null:id;
     if(!INR[id]) set(ref(rdb,`${ROOT}/stu/${K}/inr/${id}`),Date.now()).catch(()=>{}); render(); });
   document.querySelectorAll('[data-wa]').forEach(b=>b.onclick=()=>shareParent(b.dataset.wa));
+  document.querySelectorAll('[data-rtx]').forEach(t=>t.oninput=()=>{ RDRAFT[t.dataset.rtx]=t.value; });
+  document.querySelectorAll('[data-rsend]').forEach(b=>b.onclick=()=>sendReply(b.dataset.rsend));
+}
+/* תשובה להודעה מהצוות (בקשת יובל 13.12.2026): stu/<k>/rep/<מזהה ההודעה>/<מזהה> = {t,at} — הצוות רואה בקשר ומעקב ← הודעות לחניכים */
+async function sendReply(id){
+  const t=String(RDRAFT[id]||'').trim(); if(!t) return alert('כתבו תשובה');
+  const rid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/${id}/${rid}`),{t:t.slice(0,1000),at:Date.now()}); RDRAFT[id]=''; toast('📤 התשובה נשלחה לצוות'); render(); }
+  catch(e){ alert('התשובה לא נשלחה. פנו למדריך/ה.'); }
 }
 
 /* ── 📅 חיבור ליומן הגוגל (בקשת יובל 9.12.2026) ──
@@ -234,9 +245,13 @@ function msgCard(){
   if(!L.length) return '';
   const un=L.filter(([id])=>!INR[id]).length;
   return `<div class="card"><h2>📩 הודעות מהצוות ${un?`<span class="tag e">${un} חדשות</span>`:''}</h2>${L.map(([id,m])=>{ const open=OPENM===id||(!OPENM&&!INR[id]&&L.findIndex(x=>!INR[x[0]])===L.findIndex(x=>x[0]===id));
-    return `<div class="ex" data-msg="${id}" style="cursor:pointer"><b>${INR[id]?'':'🔴 '}${esc(m.title||String(m.body||'').slice(0,40))}</b>
+    const R=Object.values(REP[id]||{}).filter(r=>r&&r.at).sort((a,b)=>a.at-b.at);
+    return `<div class="ex"><div data-msg="${id}" style="cursor:pointer"><b>${INR[id]?'':'🔴 '}${esc(m.title||String(m.body||'').slice(0,40))}</b>${R.length?' <span class="tag">✓ ענית</span>':''}
       <div class="mut" style="font-size:13px">${esc(m.by||'')} · ${new Date(m.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}</div>
-      ${open?`<div style="white-space:pre-wrap;margin-top:6px">${esc(m.body||'')}</div>`:''}</div>`; }).join('')}</div>`;
+      ${open?`<div style="white-space:pre-wrap;margin-top:6px">${esc(m.body||'')}</div>`:''}</div>
+      ${open?`${R.map(r=>`<div style="background:#FFF1EB;border-radius:10px;padding:8px 10px;margin-top:8px;white-space:pre-wrap"><b>התשובה שלך:</b> ${esc(r.t)}<div class="mut" style="font-size:12px">${new Date(r.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}</div></div>`).join('')}
+        <textarea data-rtx="${id}" placeholder="כתיבת תשובה לצוות…" style="margin-top:8px">${esc(RDRAFT[id]||'')}</textarea>
+        <button class="btn sec" data-rsend="${id}" style="margin-top:6px">📤 שליחת תשובה</button>`:''}</div>`; }).join('')}</div>`;
 }
 
 /* ── בקשת יציאה ── */

@@ -337,6 +337,19 @@ function stuTargets(m){ const to=m.to||{}; return students().filter(s=>(to.n||[]
 const sKey=n=>typeof sha256hex==='function'?sha256hex('stu:'+n).slice(0,12):'';
 let STU_ACC=null;
 async function stuAcc(){ if(STU_ACC) return STU_ACC; try{ const {dbm,rdb}=await db(); STU_ACC=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/stu'))).val()||{}; }catch(e){ STU_ACC={}; } setTimeout(()=>{STU_ACC=null},60000); return STU_ACC; }
+/* מי קרא ומה ענו (בקשת יובל 13.12.2026): קריאה = stu/<k>/inr/<id>, תשובות = stu/<k>/rep/<id>/<rid> = {t,at} (נכתב ב-me.html) */
+function stuEcho(m){
+  if(!STU_ACC){ if(!M.accW){ M.accW=1; stuAcc().then(()=>{ M.accW=0; if(M.view==='stu') msgRender(); }); } return ''; }
+  const got=stuTargets(m).filter(s=>{ const u=STU_ACC[sKey(s.n)]; return u&&u.in&&u.in[m.id]; });
+  if(!got.length) return '';
+  const rd=got.filter(s=>((STU_ACC[sKey(s.n)].inr)||{})[m.id]);
+  const reps=[]; got.forEach(s=>Object.values(((STU_ACC[sKey(s.n)].rep)||{})[m.id]||{}).forEach(r=>{ if(r&&r.at) reps.push({n:s.n,t:r.t,at:r.at}); }));
+  reps.sort((a,b)=>a.at-b.at);
+  const notRd=got.filter(s=>!rd.includes(s));
+  return `<div class="m-sub" style="margin-top:8px">👀 קראו באפליקציה: <b>${rd.length}</b> מתוך ${got.length}${notRd.length&&notRd.length<=8?` · עוד לא קראו: ${notRd.map(s=>E(s.n)).join(', ')}`:''} · <a href="#" onclick="msgStuEcho();return false">🔄 רענון</a></div>
+    ${reps.length?`<div style="margin-top:8px;border-top:1px dashed #F3C2B0;padding-top:8px"><b>💬 תשובות (${reps.length})</b>${reps.map(r=>`<div style="background:#FFF1EB;border-radius:10px;padding:8px 10px;margin-top:6px"><b>${typeof stuLink==='function'?stuLink(r.n):E(r.n)}</b> <small class="m-sub">${fmtAt(r.at)}</small><div style="white-space:pre-wrap">${E(r.t)}</div></div>`).join('')}</div>`:''}`;
+}
+window.msgStuEcho=function(){ STU_ACC=null; M.accW=0; msgRender(); };
 function vStu(){
   const gs=stuGroups(), f=M.sf; if(!f.g) f.g=[];
   const L=list(M.smsg).filter(m=>stuTargets(m).some(s=>gs.includes(s.g))).sort((a,b)=>b.at-a.at);
@@ -353,7 +366,7 @@ function vStu(){
   ${L.map(m=>{ const tg=stuTargets(m), to=m.to||{};
     return `<div class="m-post"><div class="m-post-h">${av(m.by,34)}<div style="flex:1;min-width:0"><b>${E(uName(m.by))}</b><div class="m-sub">${fmtAt(m.at)} · אל: ${E((to.n&&to.n.length)?to.n.length+' חניכים':(to.g||[]).join(', '))} (${tg.length})${m.inApp!=null?` · באפליקציה: ${m.inApp}`:''}</div></div>
       <button class="m-x" title="שליחה בוואטסאפ" onclick="msgWa('stu','${m.id}')">📲</button>${(m.by===me().id||isAdmin())?`<button class="m-x" title="מחיקה" onclick="msgStuDel('${m.id}')">🗑️</button>`:''}</div>
-      ${m.title?`<div class="m-post-t">${E(m.title)}</div>`:''}<div class="m-post-b">${E(m.body).replace(/\n/g,'<br>')}</div></div>`; }).join('')||'<div class="m-empty">עוד לא נשלחו הודעות לחניכים</div>'}`;
+      ${m.title?`<div class="m-post-t">${E(m.title)}</div>`:''}<div class="m-post-b">${E(m.body).replace(/\n/g,'<br>')}</div>${stuEcho(m)}</div>`; }).join('')||'<div class="m-empty">עוד לא נשלחו הודעות לחניכים</div>'}`;
 }
 function stuFormRead(){ const g=k=>document.getElementById('ms-'+k); const f=M.sf;
   f.title=(g('title')||{}).value||''; f.body=(g('body')||{}).value||''; f.g=[...document.querySelectorAll('.ms-g:checked')].map(x=>x.value);
