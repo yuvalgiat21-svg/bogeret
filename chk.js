@@ -43,7 +43,9 @@ async function listen(){
   C.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/chkv/${c}`),s=>{C.ver=s.val()||{};paint();},e=>console.warn('chkv',e)));
   if(C.cfg==null) dbm.get(dbm.ref(rdb,`${ROOT}/chk_cfg`)).then(s=>{C.cfg=s.val()||{};paint();}).catch(()=>{C.cfg={};});
   /* קודי כניסה: הרכז מנהל את כולם; מדריך/ה רואה רק את הקודים של הקבוצה שלו/ה (בקשת יובל 9.12.2026) */
-  if(C.codes==null) C.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/st_codes`),s=>{C.codes=s.val()||{};paint();},e=>{console.warn('codes',e);C.codes={};C.codesErr=1;paint();}));
+  /* אם הקריאה נכשלת (למשל לפני שההתחברות הסתיימה) — מנסים שוב לבד, עד 6 פעמים (תיקון 13.12.2026: מדריכים לא ראו קודים) */
+  if(C.codes==null&&!C.codesWait) C.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/st_codes`),s=>{C.codes=s.val()||{};C.codesErr=0;C.codesTry=0;paint();},e=>{console.warn('codes',e);C.codesErr=1;paint();
+    if((C.codesTry=(C.codesTry||0)+1)<=6){ C.codesWait=1; setTimeout(()=>{C.codesWait=0; if(C.codes==null) listen().catch(()=>{});},4000*C.codesTry); }}));
 }
 
 /* מצב סופי של חניך/ה: תיקון המדריך/ה (לא נשמר עדיין) ← הרשימה המאושרת ← תשובת החניך/ה */
@@ -122,7 +124,7 @@ async function setCodes(arr){
 }
 /* מדריך/ה: הקודים של הקבוצה שבחר/ה — לראות, להעתיק לוואטסאפ ולהדפיס (את הקודים עצמם יוצר רק הרכז) */
 function staffCodesHtml(list){
-  if(C.codesErr||!C.codes) return '';
+  if(!C.codes) return C.codesErr?`<div class="panel" style="margin-bottom:16px"><div class="panel-b">🔑 הקודים של ${esc(C.grp||'')} עוד נטענים… ${C.codesTry>6?'לא הצלחתי לטעון. כדאי לרענן את הדף, ואם זה חוזר — לפנות לרכז.':''}</div></div>`:'';
   const cs=C.codes, has=list.filter(s=>cs[kOf(s.n)]&&cs[kOf(s.n)].c), url=location.origin+location.pathname.replace(/[^/]*$/,'')+'me.html';
   const st=c=>c.err?'<span style="color:#b91c1c">תקלה — לפנות לרכז</span>':c.ok?'<span style="color:#15803d">✓ פעיל</span>':'<span style="color:#b45309">⏳ נפתח תוך כמה דקות</span>';
   return `<div class="panel" style="margin-bottom:16px"><div class="panel-b">
