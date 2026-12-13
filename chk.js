@@ -78,7 +78,8 @@ function paint(){
   const head=`<div class="info-box" style="border-right:5px solid #8E033C;cursor:pointer" data-tg><div class="icon">📱</div><div style="flex:1">
     <b>בדיקת נוכחות מהטלפון — 08:00 ו-20:00</b> ${C.open?'▾':'◂'}<br>
     <span style="font-size:13px">${C.cfg==null?'טוען…':on?`הבדיקה פעילה · ${SLOT_L[C.slot]} ${C.date===isoToday()?'היום':C.date.split('-').reverse().join('.')}: ענו ${ans.length} מתוך ${ks.length} ב${esc(C.grp)}${done?` · ✓ הרשימה אושרה (${esc(done.by)} ${hm(done.at)})`:pend?` · <b style="color:#FC5028">${pend} תשובות מחכות לאישורך</b>`:''}`:'הבדיקה היומית <b>עדיין כבויה</b> — החניכים לא מקבלים הודעות.'+(admin?' אפשר להפעיל כאן למטה.':'')}</span></div></div>`;
-  if(!C.open){ el.innerHTML=head; bind(el); return; }
+  /* הקודים של הקבוצה מוצגים למדריך/ה גם כשהבדיקה סגורה (בקשת יובל 13.12.2026: מדריכים לא מצאו אותם) */
+  if(!C.open){ el.innerHTML=head+(admin?'':staffCodesHtml(list)); bind(el); return; }
   const ctrl=`<div class="ad-filt">
     <input type="date" class="ad-sel" data-date value="${C.date}" max="${isoToday()}">
     <span class="ad-seg">${['m','e'].map(s=>`<button class="${C.slot===s?'on':''}" data-slot="${s}">${SLOT_L[s]}</button>`).join('')}</span>

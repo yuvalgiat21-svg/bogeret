@@ -424,7 +424,7 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 .lnk-a .i{font-size:19px;width:26px;text-align:center;flex-shrink:0}
 .lnk-a b{display:block;font-family:Heebo,sans-serif;font-size:13.5px}
 .lnk-a small{display:block;color:#7A6A66;font-size:11px}
-#lnkFab{display:none;position:fixed;left:14px;bottom:16px;z-index:900;width:50px;height:50px;border-radius:50%;border:0;background:#8E033C;color:#fff;font-size:22px;box-shadow:0 6px 18px rgba(142,3,60,.35);cursor:pointer}
+#lnkFab{display:none;position:fixed;left:14px;bottom:16px;z-index:900;height:46px;padding:0 16px;border-radius:23px;border:0;background:#8E033C;color:#fff;font:800 15px Heebo,sans-serif;white-space:nowrap;box-shadow:0 6px 18px rgba(142,3,60,.35);cursor:pointer}
 #lnkDrawer{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:1000}
 #lnkDrawer.open{display:block}
 .lnk-dr{position:absolute;left:0;top:0;bottom:0;width:min(290px,86vw);background:#fff;padding:16px 12px;overflow:auto;box-shadow:4px 0 20px rgba(0,0,0,.15)}
@@ -1254,7 +1254,7 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 
   <div class="nav" id="navBar"></div>
   <div class="app-row"><div class="main" id="mainContent"></div><aside id="lnkSide" aria-label="לינקים שימושיים"></aside></div>
-  <button id="lnkFab" onclick="lnkDrawer(true)" title="לינקים שימושיים">🔗</button>
+  <button id="lnkFab" onclick="lnkDrawer(true)" title="סרגל צדי: כלים ולינקים">☰ כלים ולינקים</button>
   <div id="lnkDrawer" onclick="if(event.target===this)lnkDrawer(false)"><div class="lnk-dr"></div></div>
 </div>
 
@@ -1283,7 +1283,7 @@ const USERS = [
   {id:'arbel', eh:'8b300e90b61cff55929fe2f177abada2e6f8c17592d441f9792d9639ebd95498', em:'ar***@gmail.com',   n:'ארבל בנדלר',   r:"מדריך שיר יא'",        mode:'edit',  scope:'ya'},
   {id:'udi', eh:'8f5ee3a3da2499ed8d1271c248baf023721be9f2da5915b7729e565e10f3ea43', em:'ym***@gmail.com',     n:'אודי מעבי',    r:"מדריך שלדג יא'",       mode:'edit',  scope:'ya'},
   {id:'yaara', eh:'7daf1cb7bd5eaf9cd0fa1f95e29ad0aeee020e57edb5ed61d24cfe31630a58a0', em:'ya***@gmail.com',   n:'יערה נזר',     r:"עו\"סית יא'",           mode:'view',  scope:'ya', canEdit:['visits','pocket']},
-  {id:'noam', eh:'62bddedc82ae4716bc1c46f7331e78d39a43cebf982d5f53588d6124201c0e31', em:'no***@gmail.com',    n:'נעם אוחיון',   r:'שינשינית שלדג',        mode:'view',  scope:'ya'},
+  {id:'noam', eh:'62bddedc82ae4716bc1c46f7331e78d39a43cebf982d5f53588d6124201c0e31', em:'no***@gmail.com',    n:'נעם אוחיון',   r:'שינשינית שלדג',        mode:'view',  scope:'ya', canEdit:['rooms']},
   {id:'noa', eh:'01759b10ad2161b6fa2bd42fd0c3f46818be1d452709f0b08ea24d935276cb14', em:'no***@gmail.com',     n:'נעה רוזנברג',  r:'שינשינית שיר',         mode:'view',  scope:'ya'},
   {id:'ido', eh:'166a5fee68c21c3a87e35091a2e19fafbdddeb2ea223de8c8897c91c1544d1f4', em:'id***@gmail.com',     n:'עידו ניסן',    r:'שינשין שחף',           mode:'view',  scope:'ya'},
   {id:'ami', eh:'54d4ed0cdec59959340a6fba5e5578059c8844db7d6db8559aa31450d7bfa67d', em:'am***@gmail.com',     n:'עמי גרינגרס',  r:'מדריך אקדמיה לכדורסל', mode:'edit',  scope:'academy'},
@@ -5923,7 +5923,8 @@ const RM_NONE='__none';
 function rmOv(){ try{ return JSON.parse(localStorage.getItem(RM_KEY)||'{}'); }catch(e){ return {}; } }
 function rmSave(o){ try{ localStorage.setItem(RM_KEY, JSON.stringify(o)); }catch(e){} }
 function rmK(kind,b,r){ return kind+'§'+(b||'')+'§'+r; }
-function rmCanEdit(){ return !!(window.ME && (ME.mode==='admin' || ME.mode==='edit')); }
+/* גם מי שבתצוגה בלבד עם הרשאה לחדרים (canEdit:['rooms'], למשל נעם אוחיון — בקשת יובל 13.12.2026) */
+function rmCanEdit(){ return !!(window.ME && (ME.mode==='admin' || ME.mode==='edit' || (ME.canEdit||[]).includes('rooms'))); }
 function rmEsc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
 function rmQ(v){ return String(v==null?'':v).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
 
@@ -8991,7 +8992,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="forum.js?v=4"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=9"></script>
-<script src="chk.js?v=2"></script>
+<script src="chk.js?v=3"></script>
 <script src="fam.js?v=3"></script>
 <script src="rooms.js?v=1"></script>
 <script src="push.js?v=2"></script>
