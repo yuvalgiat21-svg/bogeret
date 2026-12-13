@@ -118,7 +118,7 @@ authM.onAuthStateChanged(auth,async u=>{
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/inr`),s=>{INR=s.val()||{};render()}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/gc`),s=>{GC=s.val();render()},()=>{}));
   watchChk();
-  render(); pushRefresh();
+  render(); pushRefresh(); markSeen();
   setInterval(()=>{ const s=curSlot(); if((s&&s.c)!==CUR){ watchChk(); render(); } },60000);
 });
 let CUR=null, chkUn=null;
@@ -326,8 +326,13 @@ async function register(){
 async function pushEnable(){
   if(!supported()) return alert(isIOS()&&!standalone()?'באייפון: ספארי ← שיתוף ← "הוספה למסך הבית", ואז פותחים מהאייקון ולוחצים שוב.':'הדפדפן הזה לא תומך בהתראות. נסו בכרום.');
   try{ if((await Notification.requestPermission())!=='granted') return alert('ההתראות לא אושרו. אפשר לאשר בהגדרות הדפדפן.');
-    await register(); toast('🔔 ההתראות הופעלו'); render(); }catch(e){ alert('ההפעלה נכשלה: '+(e.message||e)); }
+    await register(); toast('🔔 ההתראות הופעלו'); markSeen(); render(); }catch(e){ alert('ההפעלה נכשלה: '+(e.message||e)); }
 }
+/* מתי החניך/ה נכנס/ה לאחרונה + האם ההתראות פתוחות — כדי שהצוות יראה מי מחובר/ת (בקשת יובל 13.12.2026).
+   נשמר ב-stu/<k>/seen = {at,nt}. אם כללי האבטחה לא מתירים — נשמר בסימוני הקריאה: stu/<k>/inr/_seen ו-_nt (מספרים). */
+function markSeen(){ const at=Date.now(), nt=(supported()&&Notification.permission==='granted')?1:0;
+  set(ref(rdb,`${ROOT}/stu/${K}/seen`),{at,nt}).catch(()=>{
+    set(ref(rdb,`${ROOT}/stu/${K}/inr/_seen`),at).catch(()=>{}); set(ref(rdb,`${ROOT}/stu/${K}/inr/_nt`),nt).catch(()=>{}); }); }
 function pushRefresh(){ if(supported()&&Notification.permission==='granted') register().catch(e=>console.warn('push',e)); }
 </script>
 </body>

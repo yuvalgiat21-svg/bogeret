@@ -16,6 +16,25 @@ const ALPH='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kOf=n=>sha256hex('stu:'+n).slice(0,12);
 window.stuKey=kOf;
+/* מי מחובר/ת לאפליקציית החניכים (בקשת יובל 13.12.2026): me.html שומר בכל כניסה stu/<k>/seen={at,nt}
+   (או inr/_seen + inr/_nt אם כללי האבטחה לא מתירים). "מחובר/ת" = נכנס/ה לפחות פעם אחת; "מלא" = גם ההתראות פתוחות. */
+let SEEN=null, SEENat=0, SEENp=null;
+window.stuSeenLoad=function(){
+  if(SEEN&&Date.now()-SEENat<60000) return Promise.resolve(SEEN);
+  if(SEENp) return SEENp;
+  return SEENp=(async()=>{ try{ const {dbm,rdb}=await db(), v=(await dbm.get(dbm.ref(rdb,`${ROOT}/stu`))).val()||{}, o={};
+      for(const [k,u] of Object.entries(v)){ if(!u) continue; const a=u.seen||{}, r=u.inr||{}, at=Math.max(+a.at||0,+r._seen||0);
+        if(at) o[k]={at,nt:(+a.at||0)>=(+r._seen||0)?+a.nt||0:+r._nt||0}; }
+      SEEN=o; SEENat=Date.now(); }catch(e){ console.warn('seen',e); SEEN=SEEN||{}; SEENat=Date.now(); }
+    SEENp=null; return SEEN; })();
+};
+window.stuConn=n=>SEEN?(SEEN[kOf(n)]||false):null;   /* null = עוד לא נטען */
+const agoTxt=t=>{ const d=Math.floor((Date.now()-t)/864e5); return d<=0?'היום':d===1?'אתמול':d<7?`לפני ${d} ימים`:new Date(t).toLocaleDateString('he-IL'); };
+window.stuConnBadge=function(n,big){ const c=window.stuConn(n); if(c==null) return '';
+  const st=big?'font-size:12.5px;padding:3px 10px':'font-size:11.5px;padding:2px 8px', b='border-radius:99px;font-weight:700;white-space:nowrap;display:inline-block;'+st;
+  if(!c) return `<span title="עוד לא נכנס/ה לאפליקציית החניכים" style="${b};background:#f3f4f6;color:#6b7280">⚪ לא מחובר/ת</span>`;
+  return `<span title="נכנס/ה לאחרונה ${agoTxt(c.at)}${c.nt?' · ההתראות פתוחות':' · ההתראות לא פתוחות'}" style="${b};background:${c.nt?'#dcfce7;color:#15803d':'#fef3c7;color:#b45309'}">${c.nt?'🟢 מחובר/ת':'🟡 מחובר/ת, בלי התראות'}${big?' · '+agoTxt(c.at):''}</span>`;
+};
 const isoToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const hm=t=>t?new Date(t).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}):'';
 const toast=m=>window.msgToast?msgToast(m):alert(m);
@@ -72,6 +91,7 @@ function paint(){
   const el=document.getElementById('chkdash'); if(!el||!ME) return;
   if(isLimited&&isLimited()&&!(ME.tabs||[]).includes('attendance')){ el.innerHTML=''; return; }
   const gs=myGroups(); if(!gs.length){ el.innerHTML=''; return; }
+  if(SEEN==null&&!SEENp) window.stuSeenLoad().then(()=>paint());
   if(!C.grp||!gs.includes(C.grp)) C.grp=gs[0];
   const list=students().filter(s=>s.g===C.grp).sort((a,b)=>a.n.localeCompare(b.n,'he'));
   const ks=list.map(s=>kOf(s.n)), ans=ks.filter(k=>C.ans[k]), away=ks.filter(k=>{const f=finalOf(k);return f&&!f.h}).length;
@@ -101,18 +121,18 @@ function adminHtml(){
   const on=C.cfg&&C.cfg.on, cs=C.codes||{};
   const list=students().filter(s=>!C.cgrp||s.g===C.cgrp).sort((a,b)=>(a.g||'').localeCompare(b.g||'','he')||a.n.localeCompare(b.n,'he'));
   const st=k=>{const c=cs[k];if(!c||!c.c)return '<span class="ad-mut">אין קוד</span>';if(c.err)return `<span style="color:#b91c1c">שגיאה: ${esc(c.err)}</span>`;return c.ok?'<span style="color:#15803d">✓ פעיל</span>':'<span style="color:#b45309">⏳ נפתח תוך כמה דקות</span>'};
-  const n=Object.values(cs).filter(c=>c&&c.c).length;
+  const n=Object.values(cs).filter(c=>c&&c.c).length, nIn=students().filter(s=>window.stuConn(s.n)).length;
   return `<div class="panel" style="margin-bottom:16px"><div class="panel-h"><h2>⚙️ ניהול הבדיקה מהטלפון (רק לך)</h2></div><div class="panel-b">
    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
      <b>הודעות יומיות לחניכים ב-08:00 וב-20:00:</b> ${on?'<span style="color:#15803d;font-weight:800">פעיל</span>':'<span style="color:#b91c1c;font-weight:800">כבוי</span>'}
      <button class="btn" data-cfg>${on?'⏸️ כיבוי':'▶️ הפעלה'}</button>
      <span class="ad-mut" style="font-size:12.5px">כשכבוי — אף חניך/ה לא מקבל/ת הודעה (למשל בחופשות). מומלץ להפעיל רק אחרי שחילקת קודים.</span></div>
-   <div style="cursor:pointer;font-weight:800" data-ctg>🔑 קודי כניסה לחניכים (${n} מתוך ${students().length}) ${C.codesOpen?'▾':'◂'}</div>
+   <div style="cursor:pointer;font-weight:800" data-ctg>🔑 קודי כניסה לחניכים (${n} מתוך ${students().length})${SEEN?` · 📱 מחוברים לאפליקציה: ${nIn}`:''} ${C.codesOpen?'▾':'◂'}</div>
    ${C.codesOpen?`<div class="ad-mut" style="font-size:12.5px;margin:6px 0">כל חניך/ה נכנס/ת לכתובת <b dir="ltr">${location.origin}${location.pathname.replace(/[^/]*$/,'')}me.html</b> עם הקוד האישי שלו/ה. קוד חדש מבטל את הקודם.</div>
    <div class="ad-filt"><select class="ad-sel" data-cgrp><option value="">כל הקבוצות</option>${allGroups().map(g=>`<option ${C.cgrp===g?'selected':''}>${esc(g)}</option>`).join('')}</select>
      <button class="btn" data-genall>➕ קוד לכל מי שאין לו${C.cgrp?' ב'+esc(C.cgrp):''}</button><button class="btn" data-copy>📋 העתקת הקודים</button><button class="btn" data-print>🖨️ כרטיסים להדפסה</button></div>
-   <div style="max-height:360px;overflow:auto"><table class="tbl"><thead><tr><th>חניך/ה</th><th>קבוצה</th><th>קוד</th><th>מצב</th><th></th></tr></thead><tbody>
-   ${list.map(s=>{const k=kOf(s.n),c=cs[k];return `<tr><td>${esc(s.n)}</td><td>${esc(s.g)}</td><td dir="ltr" style="font-family:monospace;font-weight:700">${c&&c.c?show(c.c):'—'}</td><td>${st(k)}</td><td><button class="btn" data-gen="${k}">${c&&c.c?'🔄 קוד חדש':'➕ קוד'}</button></td></tr>`}).join('')}
+   <div style="max-height:360px;overflow:auto"><table class="tbl"><thead><tr><th>חניך/ה</th><th>קבוצה</th><th>קוד</th><th>מצב</th><th>באפליקציה</th><th></th></tr></thead><tbody>
+   ${list.map(s=>{const k=kOf(s.n),c=cs[k];return `<tr><td>${esc(s.n)}</td><td>${esc(s.g)}</td><td dir="ltr" style="font-family:monospace;font-weight:700">${c&&c.c?show(c.c):'—'}</td><td>${st(k)}</td><td>${c&&c.c?window.stuConnBadge(s.n):''}</td><td><button class="btn" data-gen="${k}">${c&&c.c?'🔄 קוד חדש':'➕ קוד'}</button></td></tr>`}).join('')}
    </tbody></table></div>`:''}
   </div></div>`;
 }
@@ -125,14 +145,14 @@ async function setCodes(arr){
 /* מדריך/ה: הקודים של הקבוצה שבחר/ה — לראות, להעתיק לוואטסאפ ולהדפיס (את הקודים עצמם יוצר רק הרכז) */
 function staffCodesHtml(list){
   if(!C.codes) return C.codesErr?`<div class="panel" style="margin-bottom:16px"><div class="panel-b">🔑 הקודים של ${esc(C.grp||'')} עוד נטענים… ${C.codesTry>6?'לא הצלחתי לטעון. כדאי לרענן את הדף, ואם זה חוזר — לפנות לרכז.':''}</div></div>`:'';
-  const cs=C.codes, has=list.filter(s=>cs[kOf(s.n)]&&cs[kOf(s.n)].c), url=location.origin+location.pathname.replace(/[^/]*$/,'')+'me.html';
+  const cs=C.codes, has=list.filter(s=>cs[kOf(s.n)]&&cs[kOf(s.n)].c), nIn=list.filter(s=>window.stuConn(s.n)).length, url=location.origin+location.pathname.replace(/[^/]*$/,'')+'me.html';
   const st=c=>c.err?'<span style="color:#b91c1c">תקלה — לפנות לרכז</span>':c.ok?'<span style="color:#15803d">✓ פעיל</span>':'<span style="color:#b45309">⏳ נפתח תוך כמה דקות</span>';
   return `<div class="panel" style="margin-bottom:16px"><div class="panel-b">
-   <div style="cursor:pointer;font-weight:800" data-ctg>🔑 קודי כניסה של ${esc(C.grp)} לאפליקציית החניכים (${has.length} מתוך ${list.length}) ${C.codesOpen?'▾':'◂'}</div>
+   <div style="cursor:pointer;font-weight:800" data-ctg>🔑 קודי כניסה של ${esc(C.grp)} לאפליקציית החניכים (${has.length} מתוך ${list.length})${SEEN?` · 📱 מחוברים: ${nIn}`:''} ${C.codesOpen?'▾':'◂'}</div>
    ${C.codesOpen?`<div class="ad-mut" style="font-size:12.5px;margin:6px 0">כל חניך/ה נכנס/ת לכתובת <b dir="ltr" style="word-break:break-all">${esc(url)}</b> עם הקוד האישי — פעם אחת, והאפליקציה זוכרת. חניך/ה שאיבד/ה את הקוד או שאין לו/ה קוד — לפנות לרכז.</div>
    <div class="ad-filt"><button class="btn" data-copy>📋 העתקה לוואטסאפ</button><button class="btn" data-print>🖨️ כרטיסים להדפסה</button></div>
-   <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>חניך/ה</th><th>קוד</th><th>מצב</th></tr></thead><tbody>
-   ${list.map(s=>{const c=cs[kOf(s.n)];return `<tr><td>${esc(s.n)}</td><td dir="ltr" style="font-family:monospace;font-weight:700;white-space:nowrap">${c&&c.c?show(c.c):'—'}</td><td>${c&&c.c?st(c):'<span class="ad-mut">אין עדיין קוד</span>'}</td></tr>`;}).join('')}
+   <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>חניך/ה</th><th>קוד</th><th>מצב</th><th>באפליקציה</th></tr></thead><tbody>
+   ${list.map(s=>{const c=cs[kOf(s.n)];return `<tr><td>${esc(s.n)}</td><td dir="ltr" style="font-family:monospace;font-weight:700;white-space:nowrap">${c&&c.c?show(c.c):'—'}</td><td>${c&&c.c?st(c):'<span class="ad-mut">אין עדיין קוד</span>'}</td><td>${c&&c.c?window.stuConnBadge(s.n):''}</td></tr>`;}).join('')}
    </tbody></table></div>`:''}</div></div>`;
 }
 function codesText(){

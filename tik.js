@@ -131,21 +131,24 @@ const roomTxt=s=>{ const o=roomMap()[s.n]; if(o) return `חדר ${o.r}${o.b?' ·
 /* ═══════════ רשימת החניכים ═══════════ */
 function myGroups(){ const all=[...new Set(students().map(s=>s.g).filter(Boolean))]; return all; }
 function listView(){
+  /* מי מחובר/ת לאפליקציית החניכים (chk.js) — נטען פעם בדקה ומרענן את המסך */
+  const conn=window.stuConn?n=>stuConn(n):()=>null;
   const q=T.q.trim(), canLim=!!(window.LIMUDI&&LIMUDI.students), nGap=canLim?students().filter(s=>gapAlert(s.n)).length:0;
-  const L=students().filter(s=>(!T.g||s.g===T.g)&&(!q||s.n.includes(q)||String(s.r||'').includes(q))&&(!T.gap||gapAlert(s.n))).sort((a,b)=>String(a.g).localeCompare(String(b.g),'he')||a.n.localeCompare(b.n,'he'));
+  const L=students().filter(s=>(!T.g||s.g===T.g)&&(!q||s.n.includes(q)||String(s.r||'').includes(q))&&(!T.gap||gapAlert(s.n))&&(!T.conn||(T.conn==='y'?conn(s.n):!conn(s.n)))).sort((a,b)=>String(a.g).localeCompare(String(b.g),'he')||a.n.localeCompare(b.n,'he'));
   const cm=window.MSG&&MSG.logs?MSG.logs:{};
   return `<div class="info-box"><div class="icon">🧑‍🎓</div><div><b>חניכים — תיק אישי</b><br>לחיצה על חניך/ה פותחת את כל המידע במקום אחד: יומן, שיחות, אירועים, חוזים, בריאות, לימודים ועוד.</div></div>
   <div class="tk-bar"><input class="tk-q" placeholder="🔍 חיפוש לפי שם או חדר" value="${E(T.q)}" oninput="tikQ(this.value)">
-    ${nGap?`<button class="tk-chip${T.gap?' on':''}" onclick="tikGap()">📚⚠️ חלשים בלי תגבור <b>${nGap}</b></button>`:''}<select onchange="tikG(this.value)"><option value="">כל הקבוצות (${students().length})</option>${myGroups().map(g=>`<option ${T.g===g?'selected':''} value="${E(g)}">${E(g)} (${students().filter(s=>s.g===g).length})</option>`).join('')}</select></div>
+    ${nGap?`<button class="tk-chip${T.gap?' on':''}" onclick="tikGap()">📚⚠️ חלשים בלי תגבור <b>${nGap}</b></button>`:''}${conn('')!==null?`<select onchange="tikConn(this.value)"><option value="">📱 אפליקציית החניכים: כולם</option><option value="y" ${T.conn==='y'?'selected':''}>🟢 מחוברים (${students().filter(s=>(!T.g||s.g===T.g)&&conn(s.n)).length})</option><option value="n" ${T.conn==='n'?'selected':''}>⚪ לא מחוברים (${students().filter(s=>(!T.g||s.g===T.g)&&!conn(s.n)).length})</option></select>`:''}<select onchange="tikG(this.value)"><option value="">כל הקבוצות (${students().length})</option>${myGroups().map(g=>`<option ${T.g===g?'selected':''} value="${E(g)}">${E(g)} (${students().filter(s=>s.g===g).length})</option>`).join('')}</select></div>
   <div class="tk-grid">${L.map(s=>{ const R=ofStu(s.n), ev=R.filter(r=>r.t==='events').length, al=Object.values(cm).some(l=>l&&l.stu===s.n&&l.k==='alert'&&!l.res);
     return `<div class="tk-card" style="--g:${GC(s.g)}" onclick="tikOpen('${jq(s.n)}')">${typeof avatar==='function'?avatar(s,46,GC(s.g)):''}
       <div style="min-width:0;flex:1"><b>${E(s.n)}</b><small>${E(s.g||'')}${s.cls?' · '+E(s.cls):''}${roomTxt(s)?' · '+E(roomTxt(s)):''}</small>
       ${s.ph?`<small><span class="tk-tel" dir="ltr">📱 ${E(s.ph)}</span></small>`:''}</div>
-      <div class="tk-tags">${canLim&&gapAlert(s.n)?'<span title="חלש/ה במקצוע ואין תגבור">📚⚠️</span>':''}${al?'<span title="התרעת דאגה פתוחה">⚠️</span>':''}${ev?`<span title="אירועים">📊${ev}</span>`:''}${R.filter(r=>TYPES[r.t].priv).length?`<span title="שיחות">💬${R.filter(r=>TYPES[r.t].priv).length}</span>`:''}</div></div>`; }).join('')||'<div class="tk-empty">לא נמצאו חניכים</div>'}</div>`;
+      <div class="tk-tags">${conn(s.n)?`<span title="מחובר/ת לאפליקציית החניכים${conn(s.n).nt?'':' (בלי התראות)'}">${conn(s.n).nt?'🟢':'🟡'}</span>`:''}${canLim&&gapAlert(s.n)?'<span title="חלש/ה במקצוע ואין תגבור">📚⚠️</span>':''}${al?'<span title="התרעת דאגה פתוחה">⚠️</span>':''}${ev?`<span title="אירועים">📊${ev}</span>`:''}${R.filter(r=>TYPES[r.t].priv).length?`<span title="שיחות">💬${R.filter(r=>TYPES[r.t].priv).length}</span>`:''}</div></div>`; }).join('')||'<div class="tk-empty">לא נמצאו חניכים</div>'}</div>`;
 }
 window.tikQ=function(v){ T.q=v; const el=document.getElementById('tikBody'); const pos=document.activeElement&&document.activeElement.selectionStart; render(); const i=document.querySelector('#tikBody .tk-q'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(e){} } };
 window.tikG=function(v){ T.g=v; render(); };
 window.tikGap=function(){ T.gap=!T.gap; render(); };
+window.tikConn=function(v){ T.conn=v; render(); };
 
 /* ═══════════ התיק האישי ═══════════ */
 const TABS=[['info','📇 פרטים'],['diary','📅 יומן אישי'],['talks','💬 שיחות ותיעוד'],['events','📊 מונה אירועים'],['clubs','🎨 חוגים ומלווה'],['home','🏡 ביקורים ודמי כיס'],['health','🏥 בריאות'],['study','🏫 בית ספר'],['lc','📖 מרכז למידה'],['ramzor','🚦 רמזור']];
@@ -162,7 +165,7 @@ function fileView(){
   if(T.tab==='info') body=infoTab(s); else if(T.tab==='diary') body=diaryTab(s); else if(T.tab==='talks') body=talksTab(s);
   else if(T.tab==='events') body=eventsTab(s); else if(T.tab==='contracts') body=recTab(s,['contracts']); else if(T.tab==='clubs') body=clubsTab(s); else if(T.tab==='home') body=homeTab(s); else if(T.tab==='health') body=healthTab(s); else if(T.tab==='lc') body=lcTab(s); else if(T.tab==='ramzor') body=ramzorTab(s); else body=studyTab(s);
   return `<div class="tk-head" style="--g:${clr}"><button class="tk-back" onclick="tikBack()">→ כל החניכים</button>
-    <div class="tk-hm">${typeof avatar==='function'?avatar(s,64,clr):''}<div><h2>${E(s.n)}</h2><div class="tk-sub">${E(s.g||'')}${s.cls?' · '+E(s.cls):''}${roomTxt(s)?' · '+E(roomTxt(s)):''}</div></div></div></div>
+    <div class="tk-hm">${typeof avatar==='function'?avatar(s,64,clr):''}<div><h2>${E(s.n)}</h2><div class="tk-sub">${E(s.g||'')}${s.cls?' · '+E(s.cls):''}${roomTxt(s)?' · '+E(roomTxt(s)):''}</div>${window.stuConnBadge?`<div style="margin-top:5px">${stuConnBadge(s.n,1)}</div>`:''}</div></div></div>
     <div class="tk-tabs">${TABS.map(([k,l])=>`<button class="${T.tab===k?'on':''}" onclick="tikTab('${k}')">${l}${cnt[k]?` <span>${cnt[k]}</span>`:''}</button>`).join('')}</div>
     <div class="tk-body">${body}</div>`;
 }
@@ -904,7 +907,9 @@ function lcAll(){
 window.LCA_GRP=function(){ LCA.grp=''; return false; };
 
 /* ═══════════ חיבור לפורטל ═══════════ */
-function render(){ const el=document.getElementById('tikBody'); if(!el||!me()) return; el.innerHTML=T.stu?fileView():listView(); }
+function render(){ const el=document.getElementById('tikBody'); if(!el||!me()) return;
+  if(window.stuSeenLoad&&window.stuConn('')===null&&!T.seenW){ T.seenW=1; stuSeenLoad().then(()=>{ T.seenW=0; render(); }); }
+  el.innerHTML=T.stu?fileView():listView(); }
 window.tikRender=render;
 window.tikMount=function(){ if(!me()||me().lcOnly) return;
   if(!document.getElementById('sec-tik')){ const s=document.createElement('div'); s.className='sec'; s.id='sec-tik'; s.innerHTML='<div id="tikBody"></div>'; document.getElementById('mainContent').appendChild(s); }
