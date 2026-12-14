@@ -829,11 +829,11 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 #attdash .ad-btns{display:flex;flex-direction:column;gap:6px;align-items:stretch;}
 #attdash .ad-sc{border:1.5px solid #FC5028;color:#FC5028;background:#fff;border-radius:999px;padding:8px 16px;font:700 14px Heebo,sans-serif;text-decoration:none;text-align:center;white-space:nowrap;}
 #attdash .ad-sc:hover{background:#FFF1EB;}
-#attdash .ad-filt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;}
-#attdash .ad-seg{display:inline-flex;border:1px solid #F3C2B0;border-radius:999px;overflow:hidden;background:#fff;}
-#attdash .ad-seg button{border:0;background:#fff;padding:6px 13px;font:600 13.5px Heebo,sans-serif;cursor:pointer;color:#7A6A66;}
-#attdash .ad-seg button.on{background:#FC5028;color:#fff;}
-#attdash .ad-sel,#attdash .ad-q{border:1px solid #F3C2B0;border-radius:999px;padding:6px 12px;font:14px Assistant,sans-serif;background:#fff;}
+#attdash .ad-filt,#chkdash .ad-filt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;}
+#attdash .ad-seg,#chkdash .ad-seg{display:inline-flex;border:1px solid #F3C2B0;border-radius:999px;overflow:hidden;background:#fff;}
+#attdash .ad-seg button,#chkdash .ad-seg button{border:0;background:#fff;padding:6px 13px;font:600 13.5px Heebo,sans-serif;cursor:pointer;color:#7A6A66;}
+#attdash .ad-seg button.on,#chkdash .ad-seg button.on{background:#FC5028;color:#fff;}
+#attdash .ad-sel,#attdash .ad-q,#chkdash .ad-sel{border:1px solid #F3C2B0;border-radius:999px;padding:6px 12px;font:14px Assistant,sans-serif;background:#fff;}
 #attdash .ad-q{min-width:200px;}
 #attdash .ad-mut{color:#7A6A66;}
 #attdash .cards .val.bad,#attdash .bad{color:#dc2626;}
@@ -7364,7 +7364,7 @@ function attExitsSync(){
   items.push({k:'sc',label:'📊 נוכחות סמרט קמפוס'});
   bar=mkNav('at',items,k=>{
     at.querySelectorAll(':scope > .subsec').forEach(s=>s.classList.toggle('active',s.id==='at-'+k));
-    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=7&only=exits'); }
+    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=8&only=exits'); }
   });
   bar.dataset.lc=String(lcOk);
   at.appendChild(bar); at.appendChild(main); if(ex) at.appendChild(ex); at.appendChild(sc);
