@@ -102,6 +102,8 @@ async function famArea(){
   const P=`portal/bogeret/secure/fam/${f}`;
   let F=null; try{ F=(await dbM.get(dbM.ref(rdb,P))).val(); }catch(err){ console.warn(err); }
   if(!F) return bad('הקישור לא נמצא. ייתכן שהצוות החליף אותו בקישור חדש.');
+  /* מ-14.12.2026: פתיחה ראשונה של הקישור (לא מטלפון של חניך/ה) מסמנת שההורים מחוברים. רק אז בקשות היציאה עוברות לכאן. */
+  if(!F.on && !(await onStudentDevice())){ try{ const t=Date.now(); await dbM.set(dbM.ref(rdb,P+'/on'),t); F.on=t; }catch(err){ console.warn(err); } }
   const first=String(F.n||'').split(' ')[0];
   document.querySelector('.top h1').textContent='👪 אזור ההורים של '+first;
   document.querySelector('.top small').textContent=(F.g?F.g+' · ':'')+'השכבה הבוגרת · מבואות ים';

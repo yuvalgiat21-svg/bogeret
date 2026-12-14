@@ -159,17 +159,17 @@ if (cfg.on) {
 }
 
 /* ── 👪 בקשות יציאה → אזור ההורים (מ-14.12.2026) ──
-   כשלחניך/ה יש קישור הורים (fam_ix/<k>), כל בקשת יציאה פתוחה מועתקת ל-fam/<קוד>/xr/<קוד בקשה>, וההורה מאשר/ת שם (fam/<קוד>/xa).
+   כשלחניך/ה יש קישור הורים (fam_ix/<k>) וההורה כבר פתח/ה אותו (fam/<קוד>/on), כל בקשת יציאה פתוחה מועתקת ל-fam/<קוד>/xr/<קוד בקשה>, וההורה מאשר/ת שם (fam/<קוד>/xa).
    חוקי האבטחה חוסמים אז את האישור בקישור שעובר דרך החניך/ה. stu/<k>/fam = 1 אומר לאפליקציה שההורים מחוברים. */
 const famUpd = {};
-for (const [k, ix] of Object.entries(famIx)) {
-  if (!ix || !ix.t || !fam[ix.t]) continue;
-  if (stu[k] && !stu[k].fam) famUpd[`stu/${k}/fam`] = 1;
+for (const k of Object.keys(stu)) {
+  const ix = famIx[k], want = ix && ix.t && fam[ix.t] && fam[ix.t].on ? 1 : null;
+  if ((stu[k] && stu[k].fam || null) !== want) famUpd[`stu/${k}/fam`] = want;
 }
 for (const [tk, x] of Object.entries(par)) {
   if (!x || !x.k || !x.date || x.ans || !x.at || now - x.at > 30 * 864e5 || (x.rdate || x.date) < today) continue;
   const ix = famIx[x.k], f = ix && ix.t && fam[ix.t];
-  if (!f || (f.xr || {})[tk]) continue;
+  if (!f || !f.on || (f.xr || {})[tk]) continue;
   famUpd[`fam/${ix.t}/xr/${tk}`] = Object.assign({ date: x.date, from: x.from, to: x.to, reason: String(x.reason || '').slice(0, 300), at: x.at }, x.rdate ? { rdate: x.rdate } : {});
 }
 if (Object.keys(famUpd).length) {
