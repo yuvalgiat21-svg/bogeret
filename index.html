@@ -2496,6 +2496,7 @@ window.knRender=function(scope,type){
 function viewKnowledge(scope,title){
   return info('📋',`סיכומי פגישות — ${title}`,
     'ריכוז קבוצתי. שיחות, אירועים וחוזים משויכים לחניך/ה ונשמרים גם בתיק האישי שלו/ה (לשונית חניכים). לכל סוג: פורמט מוכן, פורמט משלכם, מסמך להדפסה, והקלטה עם תמלול.')
+   + (typeof ME!=='undefined'&&ME&&(ME.mode==='admin'||ME.mode==='edit')?`<div style="margin:0 0 12px"><button class="btn" onclick="window.msgStuTo&&msgStuTo('${String(scope).replace(/'/g,"\\'")}')">🎓 הודעה לחניכי ${scope==='yb'?"שכבת יב'":scope==='acad'?'האקדמיה':'הקבוצה'} (באפליקציה ובוואטסאפ)</button></div>`:'')
    + `<div class="subnav" id="kn${scope}Subnav">${KN_TYPES.map(([k,ic,lb],i)=>
         `<button class="${i===0?'active':''}" data-k="${k}">${ic} ${lb}</button>`).join('')}</div>
       <div id="knwrap-${scope}">${KN_TYPES.map(([k,ic,lb],i)=>
@@ -9000,8 +9001,8 @@ window.syncRamzorFromSheet = async function() {
 };
 </script>
 <script src="school.js?v=1"></script>
-<script src="msg.js?v=10"></script>
-<script src="tik.js?v=24"></script>
+<script src="msg.js?v=11"></script>
+<script src="tik.js?v=25"></script>
 <script src="forum.js?v=4"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=9"></script>

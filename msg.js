@@ -372,6 +372,11 @@ function stuFormRead(){ const g=k=>document.getElementById('ms-'+k); const f=M.s
   f.title=(g('title')||{}).value||''; f.body=(g('body')||{}).value||''; f.g=[...document.querySelectorAll('.ms-g:checked')].map(x=>x.value);
   f.some=!!(g('some')&&g('some').checked); f.n=[...document.querySelectorAll('.ms-n:checked')].map(x=>x.value); f.wa=!!(g('wa')&&g('wa').checked); return f; }
 window.msgStuG=function(){ stuFormRead(); msgRender(); };
+/* קיצור מניהול קבוצה (בקשת יובל 14.12.2026 — ארבל לא מצא איך שולחים הודעה לקבוצה): פותח "הודעות לחניכים" עם הקבוצה מסומנת */
+window.msgStuTo=function(scope){ if(!canTask()) return; const all=stuGroups();
+  const g=scope==='yb'?all.filter(x=>students().some(s=>s.g===x&&sGrade(s)==='יב')):scope==='acad'?all.filter(x=>x==='אקדמיה'):all.filter(x=>x===scope);
+  if(typeof show==='function') show('msg'); M.view='stu'; M.open=null; M.stu=null; M.sf={g,wa:true}; msgRender();
+  setTimeout(()=>{ const b=document.getElementById('ms-body'); if(b){ b.scrollIntoView({block:'center'}); b.focus(); } },150); };
 window.msgStuSend=async function(){
   const f=stuFormRead(), title=f.title.trim(), body=f.body.trim();
   if(!title&&!body){ msgToast('כתבו תוכן להודעה'); return; }
