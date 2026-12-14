@@ -2262,15 +2262,15 @@ const LIM_ORDER={'אדום':0,'כתום':1,'צהוב':2,'ירוק':3};
 const LIM_OWN={eili:['שחף'], arbel:['שיר'], udi:['שלדג'], sharon:['yb'], eran:['yb'], itai:['yb'], ami:['academy']};
 function limCan(g){ if(!ME) return false; if(ME.mode==='admin') return true; if(ME.mode!=='edit') return false; return (LIM_OWN[ME.id]||[]).includes(g); }
 /* ניהול קבוצה — סדר הלשוניות (בקשת יובל 28.11.2026): יומן קבוצה · חניכי הקבוצה · בית ספר · תוכנית חינוכית · רמזור · מרכז למידה · הורים · ואחריהם השאר */
-const GRP_NEW={cal:'📅 יומן קבוצה',contact:'📞 קשר עם חניכים',school:'🏫 בית ספר',lc:'📖 מרכז למידה',parents:'👪 הורים'};
+const GRP_NEW={cal:'📅 יומן קבוצה',contact:'💬 שיחות אישיות',crm:'📲 קשר ומשימות',school:'🏫 בית ספר',lc:'📖 מרכז למידה',parents:'👪 הורים'};
 function grpOrder(items,subs,key,famG){
   const lbl=Object.fromEntries(items.map(x=>[x.k,x]));
-  const order=['cal','roster','contact','school','edu','ramzor','lc','parents'];
-  const rest=items.map(x=>x.k).filter(k=>!order.includes(k)&&k!=='limudi');
+  const order=['cal','roster','contact','crm','school','edu','ramzor','lc','parents'];
+  const rest=items.map(x=>x.k).filter(k=>!order.includes(k)&&k!=='limudi'&&k!=='kn');
   const ks=order.concat(rest);
   const it=ks.map(k=>Object.assign({},lbl[k]||{k,label:GRP_NEW[k]},{hl:false}));
   const box=(kind)=>`<div data-grpx="${kind}" data-key="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`;
-  const add={cal:box('cal'),contact:`<div data-msggrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,school:box('school'),lc:box('lc'),parents:`<div data-famgrp="${String(famG).replace(/"/g,'&quot;')}"></div>`};
+  const add={cal:box('cal'),contact:`<div data-msggrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`+(subs.kn?`<div style="margin-top:22px">${subs.kn}</div>`:''),crm:`<div data-crmgrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,school:box('school'),lc:box('lc'),parents:`<div data-famgrp="${String(famG).replace(/"/g,'&quot;')}"></div>`};
   const sb={}; ks.forEach(k=>{ sb[k]=add[k]!==undefined?add[k]:subs[k]; });
   return {items:it,subs:sb};
 }
@@ -2494,9 +2494,8 @@ window.knRender=function(scope,type){
    : '<div style="color:var(--text2);font-size:13px;padding:22px;text-align:center;">אין רשומות עדיין. לחץ "הוסף" להתחלה.</div>';
 };
 function viewKnowledge(scope,title){
-  return info('📋',`סיכומי פגישות — ${title}`,
+  return info('📋',`סיכומים ותיעוד — ${title}`,
     'ריכוז קבוצתי. שיחות, אירועים וחוזים משויכים לחניך/ה ונשמרים גם בתיק האישי שלו/ה (לשונית חניכים). לכל סוג: פורמט מוכן, פורמט משלכם, מסמך להדפסה, והקלטה עם תמלול.')
-   + (typeof ME!=='undefined'&&ME&&(ME.mode==='admin'||ME.mode==='edit')?`<div style="margin:0 0 12px"><button class="btn" onclick="window.msgStuTo&&msgStuTo('${String(scope).replace(/'/g,"\\'")}')">🎓 הודעה לחניכי ${scope==='yb'?"שכבת יב'":scope==='acad'?'האקדמיה':'הקבוצה'} (באפליקציה ובוואטסאפ)</button></div>`:'')
    + `<div class="subnav" id="kn${scope}Subnav">${KN_TYPES.map(([k,ic,lb],i)=>
         `<button class="${i===0?'active':''}" data-k="${k}">${ic} ${lb}</button>`).join('')}</div>
       <div id="knwrap-${scope}">${KN_TYPES.map(([k,ic,lb],i)=>
@@ -9001,7 +9000,7 @@ window.syncRamzorFromSheet = async function() {
 };
 </script>
 <script src="school.js?v=1"></script>
-<script src="msg.js?v=11"></script>
+<script src="msg.js?v=12"></script>
 <script src="tik.js?v=25"></script>
 <script src="forum.js?v=4"></script>
 <script src="weather.js?v=1"></script>

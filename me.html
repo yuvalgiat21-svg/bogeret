@@ -202,6 +202,7 @@ function bindHome(){
   document.querySelectorAll('[data-wa]').forEach(b=>b.onclick=()=>shareParent(b.dataset.wa));
   document.querySelectorAll('[data-rtx]').forEach(t=>t.oninput=()=>{ RDRAFT[t.dataset.rtx]=t.value; });
   document.querySelectorAll('[data-rsend]').forEach(b=>b.onclick=()=>sendReply(b.dataset.rsend));
+  document.querySelectorAll('[data-tdone]').forEach(b=>b.onclick=()=>{ RDRAFT[b.dataset.tdone]='✅ ביצעתי'; sendReply(b.dataset.tdone); });
 }
 /* תשובה להודעה מהצוות (בקשת יובל 13.12.2026): stu/<k>/rep/<מזהה ההודעה>/<מזהה> = {t,at} — הצוות רואה בקשר ומעקב ← הודעות לחניכים */
 async function sendReply(id){
@@ -248,15 +249,18 @@ function bindCal(on){
 
 /* ── הודעות מהצוות ── */
 function msgCard(){
-  const L=Object.entries(IN).filter(([,m])=>m&&m.at).sort((a,b)=>b[1].at-a[1].at).slice(0,15);
+  const L=Object.entries(IN).filter(([,m])=>m&&m.at).sort((a,b)=>b[1].at-a[1].at).slice(0,20);
   if(!L.length) return '';
   const un=L.filter(([id])=>!INR[id]).length;
-  return `<div class="card"><h2>📩 הודעות מהצוות ${un?`<span class="tag e">${un} חדשות</span>`:''}</h2>${L.map(([id,m])=>{ const open=OPENM===id||(!OPENM&&!INR[id]&&L.findIndex(x=>!INR[x[0]])===L.findIndex(x=>x[0]===id));
-    const R=Object.values(REP[id]||{}).filter(r=>r&&r.at).sort((a,b)=>a.at-b.at);
-    return `<div class="ex"><div data-msg="${id}" style="cursor:pointer"><b>${INR[id]?'':'🔴 '}${esc(m.title||String(m.body||'').slice(0,40))}</b>${R.length?' <span class="tag">✓ ענית</span>':''}
-      <div class="mut" style="font-size:13px">${esc(m.by||'')} · ${new Date(m.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}</div>
+  const nt=L.filter(([id,m])=>m.task&&!Object.values(REP[id]||{}).some(r=>r&&String(r.t||'').startsWith('✅'))).length;
+  return `<div class="card"><h2>📩 הודעות ומשימות מהצוות ${nt?`<span class="tag e">${nt} משימות פתוחות</span>`:''} ${un?`<span class="tag e">${un} חדשות</span>`:''}</h2>${L.map(([id,m])=>{ const open=OPENM===id||(!OPENM&&!INR[id]&&L.findIndex(x=>!INR[x[0]])===L.findIndex(x=>x[0]===id));
+    const R=Object.values(REP[id]||{}).filter(r=>r&&r.at).sort((a,b)=>a.at-b.at), dn=m.task&&R.some(r=>String(r.t||'').startsWith('✅'));
+    const late=m.task&&!dn&&m.due&&m.due<new Date().toISOString().slice(0,10);
+    return `<div class="ex"><div data-msg="${id}" style="cursor:pointer"><b>${INR[id]?'':'🔴 '}${m.task?'✅ משימה: ':''}${esc(m.title||String(m.body||'').slice(0,40))}</b>${m.task?(dn?' <span class="tag">✓ בוצע</span>':` <span class="tag e">${late?'באיחור':'פתוחה'}</span>`):R.length?' <span class="tag">✓ ענית</span>':''}
+      <div class="mut" style="font-size:13px">${esc(m.by||'')} · ${new Date(m.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}${m.due?` · עד ${esc(m.due.split('-').reverse().join('.'))}`:''}</div>
       ${open?`<div style="white-space:pre-wrap;margin-top:6px">${esc(m.body||'')}</div>`:''}</div>
       ${open?`${R.map(r=>`<div style="background:#FFF1EB;border-radius:10px;padding:8px 10px;margin-top:8px;white-space:pre-wrap"><b>התשובה שלך:</b> ${esc(r.t)}<div class="mut" style="font-size:12px">${new Date(r.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}</div></div>`).join('')}
+        ${m.task&&!dn?`<button class="btn pri" data-tdone="${id}" style="margin-top:8px">✅ ביצעתי</button>`:''}
         <textarea data-rtx="${id}" placeholder="כתיבת תשובה לצוות…" style="margin-top:8px">${esc(RDRAFT[id]||'')}</textarea>
         <button class="btn sec" data-rsend="${id}" style="margin-top:6px">📤 שליחת תשובה</button>`:''}</div>`; }).join('')}</div>`;
 }
