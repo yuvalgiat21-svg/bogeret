@@ -120,7 +120,7 @@ async function migrate(dbm,rdb){ if(MIGR||!isAdmin()) return; MIGR=true;
     try{ await dbm.set(dbm.ref(rdb,CONF+'/'+r.g+'/'+r.id),{f:r.f||{},tr:r.tr||'',bm:'',at:r.at||Date.now()});
       await dbm.update(dbm.ref(rdb,ROOT+'/r/'+r.id),{f:null,tr:null,conf:1}); }catch(e){ console.warn('tik migrate',e); } } }
 function start(){ if(T.started||!me()) return; T.started=true;
-  db().then(({dbm,rdb})=>{ confListen(dbm,rdb); lcListen(dbm,rdb); rlListen(dbm,rdb); return dbm.onValue(dbm.ref(rdb,ROOT),snap=>{ const v=snap.val()||{}; T.r=v.r||{}; T.fmt=v.fmt||{}; T.cal=v.cal||{}; T.tch=v.tch||{}; alParse(v.alfon); T.ok=true; mineFetch(dbm,rdb); migrate(dbm,rdb); refresh(); },
+  db().then(({dbm,rdb})=>{ confListen(dbm,rdb); lcListen(dbm,rdb); rlListen(dbm,rdb); mgListen(dbm,rdb); return dbm.onValue(dbm.ref(rdb,ROOT),snap=>{ const v=snap.val()||{}; T.r=v.r||{}; T.fmt=v.fmt||{}; T.cal=v.cal||{}; T.tch=v.tch||{}; alParse(v.alfon); T.ok=true; mineFetch(dbm,rdb); migrate(dbm,rdb); refresh(); },
     e=>{ console.warn('tik listen',e); T.started=false; DB=null; setTimeout(start,3000); }); }).catch(()=>{ T.started=false; DB=null; setTimeout(start,3000); }); }
 function refresh(){ const ae=document.activeElement; if(T.ed||T.rec) return; if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.closest('#sec-tik,.tik-modal')) return;
   if(active()) render(); if(window.grpRefresh) grpRefresh();
@@ -376,7 +376,8 @@ function studyTab(s){
       :'<div class="tk-empty">אין ציונים מתחת ל-55, אבל רמת הסיכון '+E(G.lvl||'')+' — כדאי לבדוק נוכחות והתנהגות בשיעורים</div>'}
     ${G.missing.length?`<div class="tk-note">📌 כדאי לפתוח בקשת תגבור במרכז הלמידה ב${G.missing.map(w=>E(w.s)).join(', ')}. ${canEdit()?`<a href="#" onclick="show('lc');return false">למרכז הלמידה ←</a>`:''}</div>`:''}</div>`:'';
   const ptr=G&&G.missing.length?`<div class="tk-box tk-warn"><div class="tk-note">⚠️ חלש/ה ב${G.missing.map(w=>E(w.s)).join(', ')} ואין תגבור — <a href="#" onclick="tikTab('lc');return false">ללשונית מרכז למידה ←</a></div></div>`:'';
-  return ptr+`<div class="tk-box"><h3>🏫 בית ספר — סמרט סקול</h3>${lim}</div>`;
+  const mg=mgOf(s.n), mgH=mg?`<div class="tk-box"><h3>🎓 כיתה ומגמות — תשפ"ז</h3>${row('כיתה',E(mg.cls||''))}${row('סל א',E(mg.a||'—'))}${row('סל ב',E(mg.b||'—'))}<div class="tk-note">מקור: ${E(MG.ya.src||'')}${MG.ya.date?' · '+E(MG.ya.date):''}</div></div>`:'';
+  return ptr+mgH+`<div class="tk-box"><h3>🏫 בית ספר — סמרט סקול</h3>${lim}</div>`;
 }
 
 function gapHtml(s){ const lr=typeof limFind==='function'?limFind(s.n):null;
@@ -666,9 +667,30 @@ function grpCal(key){
 }
 
 /* 🏫 בית ספר */
+/* ═══ 🎓 כיתות ומגמות תשפ"ז — מהגיליון של בית הספר "מעודכן ריף מגמות תשפז" (בקשת יובל 14.12.2026) ═══
+   secure/megamot/ya = JSON {date,src,rows:[{n,cls,a,b}]} — רק חניכי הפנימייה, בלי ת"ז ובלי פרטי משפחה. עדכון: mgImport (רכז). */
+const MG={ya:null};
+function mgListen(dbm,rdb){ try{ dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/megamot/ya'),sn=>{ try{ const v=JSON.parse(sn.val()||'null'); MG.ya=v&&Array.isArray(v.rows)?v:null; }catch(e){ MG.ya=null; } MG.map=null; grpRefresh(); if(active()) render(); },()=>{}); }catch(e){} }
+function mgOf(n){ if(!MG.ya) return null; if(!MG.map){ MG.map={}; MG.ya.rows.forEach(r=>MG.map[r.n]=r); } return MG.map[n]||null; }
+window.mgImport=async function(obj){ if(!isAdmin()) throw new Error('admin only'); if(!obj||!Array.isArray(obj.rows)) throw new Error('bad');
+  const {dbm,rdb}=await db(); await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/megamot/ya'),JSON.stringify(obj)); return obj.rows.length; };
+function mgView(G){
+  const rows=G.names.map(s=>({s,r:mgOf(s.n)})), has=rows.filter(x=>x.r);
+  if(!has.length) return '<div class="tk-empty">אין עדיין נתוני כיתות ומגמות לקבוצה הזו</div>';
+  const cnt=(f)=>{ const o={}; has.forEach(x=>f(x.r).filter(Boolean).forEach(k=>o[k]=(o[k]||0)+1)); return Object.entries(o).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'he')); };
+  const chips=(L)=>`<div class="tk-cnt">${L.map(([k,v])=>`<span>${E(k)} · <b>${v}</b></span>`).join('')}</div>`;
+  const so=(a,b)=>String(a.r?a.r.cls:'ת').localeCompare(String(b.r?b.r.cls:'ת'),'he',{numeric:true})||a.s.n.localeCompare(b.s.n,'he');
+  const miss=rows.filter(x=>!x.r);
+  return `<h3>🏫 כיתות</h3>${chips(cnt(r=>[r.cls]))}<h3 style="margin-top:12px">🎯 מגמות (סל א + סל ב)</h3>${chips(cnt(r=>[r.a,r.b]))}
+    <div class="tk-tblw" style="margin-top:12px"><table class="tk-tbl"><tr><th>שם</th><th>כיתה</th><th>סל א</th><th>סל ב</th></tr>
+    ${rows.slice().sort(so).map(({s,r})=>`<tr><td><a href="#" onclick="event.preventDefault();tikOpen('${jq(s.n)}')">${E(s.n)}</a></td><td>${r?E(r.cls||'—'):'—'}</td><td>${r?E(r.a||'—'):'—'}</td><td>${r?E(r.b||'—'):'—'}</td></tr>`).join('')}</table></div>
+    ${miss.length?`<div class="tk-note">לא נמצאו בגיליון: ${miss.map(x=>E(x.s.n)).join(', ')}</div>`:''}
+    <div class="tk-note">מקור: ${E(MG.ya.src||'גיליון המגמות של בית הספר')}${MG.ya.date?' · עודכן '+E(MG.ya.date):''}</div>`;
+}
 function grpSchool(key){
   const G=GK(key), g=gst(key), jk=jq(key), may=isAdmin()||(typeof limCan==='function'&&limCan(G.lim));
   const tabs=(may?[['over','✨ תמונת מצב']]:[]).concat([['exams','📝 לוח מבחנים']]).concat([['events','🏫 אירועי השכבה'],['grades','📊 ציונים']]).concat(may&&RL.items&&rlOfGroup(G).length?[['red',`🚨 נורות אדומות${rlOpenCnt(G)?` (${rlOpenCnt(G)})`:''}`]]:[]).concat([['insights','💡 תובנות ונושאים לטיפול'],['teachers','👩‍🏫 קשר עם מורים']]);
+  if(G.names.some(x=>mgOf(x.n))) tabs.splice(may?1:0,0,['mg','🎓 כיתות ומגמות']);
   if(g.sch==='red'&&!(may&&RL.items)) g.sch='grades';
   if(g.sch==='over'&&!may) g.sch='exams';
   let body='';
@@ -685,6 +707,7 @@ function grpSchool(key){
       extra:ro?[[ro,'נורות אדומות פתוחות','30 הימים האחרונים · בלשונית נורות אדומות','#C0261F']]:[]})
       +`<div class="tk-note">הפירוט המלא לכל חניך/ה — בלשונית 📊 ציונים. תובנות ונושאים לטיפול — בלשונית 💡.</div>`:''; }
   else if(g.sch==='grades'){ body=!may?'<div class="tk-empty">🔒 הציונים גלויים לרכז ולמדריך/ה של הקבוצה</div>':(typeof viewLimudi==='function'?viewLimudi(G.names,G.title):''); }
+  else if(g.sch==='mg') body=mgView(G);
   else if(g.sch==='red') body=rlView(G,key);
   else if(g.sch==='insights') body=!may?'<div class="tk-empty">🔒 גלוי לרכז ולמדריך/ה של הקבוצה</div>':grpInsights(G);
   else body=grpTeachers(G,may);
