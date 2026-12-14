@@ -231,6 +231,7 @@ function calCard(){
     <li>פותחים את <a href="https://calendar.google.com/calendar/u/0/r/settings" target="_blank" rel="noopener">הגדרות יומן גוגל</a> (בטלפון: בכרום ← ⋮ ← "אתר למחשב"). בוחרים מימין את היומן שלך ← <b>"שיתוף עם אנשים ספציפיים"</b> ← <b>"הוספת אנשים"</b>, מדביקים את הכתובת, בוחרים <b>"ביצוע שינויים באירועים"</b> ושולחים.</li>
     <li>כותבים כאן את הג׳ימייל שלך ולוחצים "חיבור":<input id="gcEm" type="email" dir="ltr" placeholder="name@gmail.com" value="${esc(on?g.em:'')}" style="margin-top:4px"><button class="btn pri" id="gcGo">חיבור</button></li>
    </ol>
+   <div class="mut" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:10px 12px;margin-bottom:8px"><b>היומן שלך נפתח ע״י המדריך/ה?</b> אז גוגל יבקש את האישור שלו/ה בשלב 2. במקרה כזה המדריך/ה משתף/ת את היומן עם הכתובת שלמעלה ושולח/ת לך את <b>"מזהה היומן"</b> (נגמר ב-group.calendar.google.com). מדביקים אותו בשלב 3 במקום הג׳ימייל.</div>
    <div class="mut"><a href="${GUIDE}" target="_blank" rel="noopener">📖 הסבר מלא, שלב אחרי שלב</a>${on?' · <a href="#" id="gcOff">ניתוק היומן</a>':''}${GCOPEN?' · <a href="#" id="gcLess">סגירה</a>':''}</div></div>`;
 }
 function bindCal(on){
@@ -238,7 +239,7 @@ function bindCal(on){
   on('gcLess',e=>{e.preventDefault();GCOPEN=false;render()});
   on('gcCopy',async()=>{ try{ await navigator.clipboard.writeText(SA_EMAIL); toast('הכתובת הועתקה'); }catch(e){ const i=document.querySelector('#gcCopy').previousElementSibling; i.select(); document.execCommand('copy'); toast('הכתובת הועתקה'); } });
   on('gcGo',async()=>{ const em=($('#gcEm').value||'').trim().toLowerCase();
-    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return alert('צריך לכתוב כתובת ג׳ימייל מלאה, למשל name@gmail.com');
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return alert('צריך לכתוב כתובת ג׳ימייל מלאה (name@gmail.com) או את מזהה היומן שהמדריך/ה שלח/ה');
     try{ await set(ref(rdb,`${ROOT}/stu/${K}/gc`),{em,at:Date.now()}); GCOPEN=false; toast('נשמר. החיבור ייבדק בדקות הקרובות.'); }
     catch(e){ alert('השמירה לא הצליחה. נסו שוב בעוד רגע או פנו למדריך/ה.'); } });
   on('gcOff',async e=>{ e.preventDefault(); if(!confirm('לנתק את היומן? האירועים של הפורטל יימחקו מהיומן שלך.')) return;
