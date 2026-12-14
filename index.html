@@ -781,6 +781,19 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 #pcal .pc-tev{position:absolute;z-index:2;background:color-mix(in srgb,var(--c) 18%,#fff);border-right:3px solid var(--c);border-radius:6px;font-size:11.5px;
   padding:2px 5px;overflow:hidden;cursor:pointer;box-sizing:border-box;line-height:1.3;}
 #pcal .pc-tev:hover{background:color-mix(in srgb,var(--c) 32%,#fff);}
+/* שעה בשורה עליונה, שם האירוע מתחת (בקשת יובל 14.12.2026) */
+#pcal .pc-tev{display:flex;flex-direction:column;gap:1px;border-right-width:4px;box-shadow:0 1px 2px rgba(43,34,32,.08);}
+#pcal .pc-tev .pc-th{font-size:10.5px;font-weight:700;color:color-mix(in srgb,var(--c) 75%,#000);line-height:1.2;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#pcal .pc-tev .pc-tt{font-size:12px;font-weight:600;color:#2b2220;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;word-break:break-word;}
+#pcal .pc-tev.sm{flex-direction:row;align-items:center;gap:4px;padding:0 4px;}
+#pcal .pc-tev.sm .pc-th{display:none;}
+#pcal .pc-tev.sm .pc-tt{-webkit-line-clamp:1;font-size:11px;}
+#pcal .pc-tev.pv{background:repeating-linear-gradient(135deg,#f1f5f9 0 6px,#e2e8f0 6px 12px);border-right-color:#94a3b8;}
+#pcal .pc-tev.pv .pc-tt{color:#64748b;font-weight:500;}
+#pcal .pc-legend{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12.5px;color:#4b3f3c;background:#fff;border:1px solid #F3C2B0;border-radius:12px;padding:7px 12px;margin-bottom:8px;}
+#pcal .pc-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+@media (max-width:600px){#pcal .pc-legend{font-size:11.5px;gap:4px 10px;padding:6px 8px;}#pcal .pc-legend span{white-space:normal;}}
+#pcal .pc-legend i{width:12px;height:12px;border-radius:4px;display:inline-block;}
 /* רשימה */
 #pcal .pc-agenda section{background:#fff;border:1px solid #F3C2B0;border-radius:12px;padding:8px 12px;margin-bottom:8px;}
 #pcal .pc-agenda section.today{box-shadow:inset 0 0 0 2px #FC5028;}
@@ -4720,7 +4733,18 @@ function pcVisible(pf){
 }
 const pcOver=(e,a,b)=>e.s<=b&&e.e>=a;
 const pcAllDay=e=>!e.tm||e.s!==e.e;
-const pcClr=e=>(PCL[e.l]||PCL.mine).c;
+/* 🎨 צבעים מוסכמים ליומן של יובל (בקשת יובל 14.12.2026): לפי סוג האירוע, לפי השם באאוטלוק */
+const PC_RK=[
+  {k:'pv',n:'🔒 אישי / לא פנוי',c:'#94a3b8',rx:null},
+  {k:'meet',n:'🤝 ישיבות ופורומים',c:'#8E033C',rx:/ישיב|ישב["״]?צ|פורום|מובילי|מח["״]?מ|צוות|ועד|מפגש|הנהלה/},
+  {k:'one',n:'💬 פגישות עבודה ושיחות',c:'#0e7490',rx:/פ\.?ע\b|פ\.ע|פגישת|פגישה|שיחה|שיחת|שיחות(?! רכז)/},
+  {k:'teach',n:'📚 הוראה ושיחות רכז',c:'#6d28d9',rx:/היסטוריה|שיעור|שיחות רכז|הרצאה|כיתה|ט\d/},
+  {k:'stu',n:'🎓 חניכים ופעילות',c:'#15803d',rx:/חניכ|שחרור|טיול|מסע|סיור|פעילות|ערב |טקס|שבת/},
+  {k:'other',n:'📌 משימות ואחר',c:'#FC5028',rx:null}];
+function pcCat(e){ if(e.l!=='rakaz') return null; if(e._cat) return e._cat;
+  const t=e.t||''; return e._cat=(e.pv||/^לא פנוי$|– לא פנוי$/.test(t))?PC_RK[0]:(PC_RK.find(c=>c.rx&&c.rx.test(t))||PC_RK[5]); }
+const pcClr=e=>{ const c=pcCat(e); return c?c.c:(PCL[e.l]||PCL.mine).c; };
+const pcLegend=()=>`<div class="pc-legend"><b>היומן של יובל:</b>${PC_RK.map(c=>`<span><i style="background:${c.c}"></i>${c.n}</span>`).join('')}</div>`;
 function pcLanes(list,a,b){
   const segs=list.map(e=>({e, c0:Math.max(0,pcDays(a,e.s)), c1:Math.min(pcDays(a,b),pcDays(a,e.e))}))
     .sort((x,y)=>x.c0-y.c0||(y.c1-y.c0)-(x.c1-x.c0)||(x.e.tm||'').localeCompare(y.e.tm||''));
@@ -4752,7 +4776,7 @@ function pcMonth(list,anchor,today){
   return `<div class="pc-month">${h}</div>`;
 }
 function pcTimeGrid(list,a,n,today){
-  const b=pcAdd(a,n-1), H0=7, H1=24, HPX=42, LH=20;
+  const b=pcAdd(a,n-1), H0=6, H1=24, HPX=60, LH=20;
   const top=pcLanes(list.filter(e=>pcAllDay(e)&&pcOver(e,a,b)),a,b), nl=top.reduce((m,s)=>Math.max(m,s.lane+1),0);
   const cols=Array.from({length:n},(_,c)=>pcAdd(a,c));
   const timed=list.filter(e=>!pcAllDay(e)&&e.s>=a&&e.s<=b);
@@ -4763,10 +4787,13 @@ function pcTimeGrid(list,a,n,today){
   const hours=Array.from({length:H1-H0},(_,i)=>H0+i);
   const body=cols.map(day=>{
     const evs=timed.filter(e=>e.s===day).sort((x,y)=>pcMins(x.tm)-pcMins(y.tm)); const ce=[];
-    evs.forEach(e=>{ const s=Math.max(pcMins(e.tm),H0*60), t=e.et?Math.max(pcMins(e.et),s+30):s+60; e._s=s; e._t=t; let i=0; while(ce[i]!==undefined&&ce[i]>s) i++; ce[i]=t; e._c=i; });
-    const nc=Math.max(1,ce.length);
+    /* רוחב לפי קבוצת חפיפה: אירוע שלא חופף לאף אחד תופס את כל הרוחב */
+    let cl=[], cEnd=-1; const flush=()=>{ const n=cl.reduce((m,e)=>Math.max(m,e._c+1),1); cl.forEach(e=>e._n=n); cl=[]; ce.length=0; };
+    evs.forEach(e=>{ const s=Math.max(pcMins(e.tm),H0*60), t=e.et?Math.max(pcMins(e.et),s+30):s+60; e._s=s; e._t=t; if(s>=cEnd) flush();
+      let i=0; while(ce[i]!==undefined&&ce[i]>s) i++; ce[i]=t; e._c=i; cl.push(e); cEnd=Math.max(cEnd,t); }); flush();
     return `<div class="pc-col${day===today?' today':''}" style="height:${(H1-H0)*HPX}px">${hours.map(h=>`<div class="pc-hr" style="top:${(h-H0)*HPX}px"></div>`).join('')}
-      ${evs.map(e=>`<div class="pc-tev" data-k="${pcEsc(e.k)}" style="top:${(e._s-H0*60)/60*HPX}px;height:${Math.max(20,(e._t-e._s)/60*HPX-2)}px;right:${e._c*100/nc}%;width:calc(${100/nc}% - 3px);--c:${pcClr(e)}">${e.cf?'⚠️ ':''}<b dir="ltr">${e.tm}${e.et?'–'+e.et:''}</b> ${pcEsc(e.t)}</div>`).join('')}</div>`;
+      ${evs.map(e=>{ const hh=Math.max(18,(e._t-e._s)/60*HPX-2), cat=pcCat(e);
+        return `<div class="pc-tev${hh<30?' sm':''}${cat&&cat.k==='pv'?' pv':''}" data-k="${pcEsc(e.k)}" title="${pcEsc(e.tm+(e.et?'–'+e.et:'')+' '+e.t)}" style="top:${(e._s-H0*60)/60*HPX}px;height:${hh}px;right:${e._c*100/e._n}%;width:calc(${100/e._n}% - 3px);--c:${pcClr(e)}"><span class="pc-th" dir="ltr">${e.tm}${e.et&&(e._n<2||n<2)?'–'+e.et:''}</span><span class="pc-tt">${e.cf?'⚠️ ':''}${pcEsc(e.t)}</span></div>`; }).join('')}</div>`;
   }).join('');
   return `<div class="pc-tg">${head}${alld}<div class="pc-tgbody" style="${gcol}"><div class="pc-hours">${hours.map(h=>`<div style="height:${HPX}px">${pcPad(h)}:00</div>`).join('')}</div>${body}</div></div>`;
 }
@@ -4802,9 +4829,9 @@ function pcDetails(k){
   const e=pcAll().find(x=>x.k===k); if(!e) return '';
   const L=PCL[e.l]||PCL.mine, mine=e.l==='mine'||e.l==='grp', canDel=mine&&typeof ME!=='undefined'&&ME&&(ME.mode==='admin'||e.uid===ME.id);
   const when=e.s===e.e?`יום ${PC_DAYS[pcDt(e.s).getDay()]}' ${pcShort(e.s)}.${pcDt(e.s).getFullYear()}`:`${pcShort(e.s)} – ${pcShort(e.e)}.${pcDt(e.e).getFullYear()} (${pcDays(e.s,e.e)+1} ימים)`;
-  return `<div class="pc-ov" data-close="1"><div class="pc-pop" style="--c:${L.c}">
+  return `<div class="pc-ov" data-close="1"><div class="pc-pop" style="--c:${pcClr(e)}">
     <button class="pc-x" data-close="1">✕</button>
-    <div class="pc-pl"><span class="pc-sw" style="background:${L.c}"></span>${L.n}</div>
+    <div class="pc-pl"><span class="pc-sw" style="background:${pcClr(e)}"></span>${L.n}${pcCat(e)?' · '+pcCat(e).n:''}</div>
     <h3>${pcEsc(e.t)}</h3>
     <div>🗓️ ${when}${e.tm?` · 🕘 <span dir="ltr">${e.tm}${e.et?'–'+e.et:''}</span>`:''}</div>
     <div class="pc-heb">${pcEsc(pcHeb(e.s))}</div>
@@ -4867,6 +4894,7 @@ window.pcalRender=async function(){
   if(M==='month') view=pcMonth(list.filter(e=>!(e.l==='rakaz'&&e.tm)),A,today);
   else if(M==='week') view=pcTimeGrid(list,pcAdd(A,-pcDt(A).getDay()),7,today);
   else if(M==='day') view=pcTimeGrid(list,A,1,today);
+  if(M!=='month'&&pcLayerOn(pf,'rakaz')&&(PC.rakaz||[]).length) view=pcLegend()+view;
   else view=pcList(list,A,today);
   el.innerHTML=`<div class="pc-bar0">
       <button class="pc-pill" data-nav="0">היום</button>
