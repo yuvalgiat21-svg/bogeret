@@ -376,7 +376,7 @@ function studyTab(s){
       :'<div class="tk-empty">אין ציונים מתחת ל-55, אבל רמת הסיכון '+E(G.lvl||'')+' — כדאי לבדוק נוכחות והתנהגות בשיעורים</div>'}
     ${G.missing.length?`<div class="tk-note">📌 כדאי לפתוח בקשת תגבור במרכז הלמידה ב${G.missing.map(w=>E(w.s)).join(', ')}. ${canEdit()?`<a href="#" onclick="show('lc');return false">למרכז הלמידה ←</a>`:''}</div>`:''}</div>`:'';
   const ptr=G&&G.missing.length?`<div class="tk-box tk-warn"><div class="tk-note">⚠️ חלש/ה ב${G.missing.map(w=>E(w.s)).join(', ')} ואין תגבור — <a href="#" onclick="tikTab('lc');return false">ללשונית מרכז למידה ←</a></div></div>`:'';
-  const mg=mgOf(s.n), mgH=mg?`<div class="tk-box"><h3>🎓 כיתה ומגמות — תשפ"ז</h3>${row('כיתה',E(mg.cls||''))}${row('סל א',E(mg.a||'—'))}${row('סל ב',E(mg.b||'—'))}<div class="tk-note">מקור: ${E(MG.ya.src||'')}${MG.ya.date?' · '+E(MG.ya.date):''}</div></div>`:'';
+  const mg=mgOf(s.n), mgS=mg?(MG[mg._k]||{}):{}, mgH=mg?`<div class="tk-box"><h3>${mg._k==='yb'?'🚦 רמזור מפרש — יב':'🎓 כיתה ומגמות — תשפ"ז'}</h3>${MG_COLS.filter(([f])=>mg[f]).map(([f,h])=>row(h,E(mg[f]))).join('')}<div class="tk-note">מקור: ${E(mgS.src||'')}${mgS.date?' · '+E(mgS.date):''}</div></div>`:'';
   return ptr+mgH+`<div class="tk-box"><h3>🏫 בית ספר — סמרט סקול</h3>${lim}</div>`;
 }
 
@@ -669,28 +669,34 @@ function grpCal(key){
 /* 🏫 בית ספר */
 /* ═══ 🎓 כיתות ומגמות תשפ"ז — מהגיליון של בית הספר "מעודכן ריף מגמות תשפז" (בקשת יובל 14.12.2026) ═══
    secure/megamot/ya = JSON {date,src,rows:[{n,cls,a,b}]} — רק חניכי הפנימייה, בלי ת"ז ובלי פרטי משפחה. עדכון: mgImport (רכז). */
-const MG={ya:null};
-function mgListen(dbm,rdb){ try{ dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/megamot/ya'),sn=>{ try{ const v=JSON.parse(sn.val()||'null'); MG.ya=v&&Array.isArray(v.rows)?v:null; }catch(e){ MG.ya=null; } MG.map=null; grpRefresh(); if(active()) render(); },()=>{}); }catch(e){} }
-function mgOf(n){ if(!MG.ya) return null; if(!MG.map){ MG.map={}; MG.ya.rows.forEach(r=>MG.map[r.n]=r); } return MG.map[n]||null; }
-window.mgImport=async function(obj){ if(!isAdmin()) throw new Error('admin only'); if(!obj||!Array.isArray(obj.rows)) throw new Error('bad');
-  const {dbm,rdb}=await db(); await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/megamot/ya'),JSON.stringify(obj)); return obj.rows.length; };
+const MG={ya:null,yb:null};
+const MG_COLS=[['cls','כיתה'],['a','סל א'],['b','סל ב'],['m','מתמטיקה'],['e','אנגלית'],['mh','מחויבות אישית'],['r','סכנת בגרות'],['d','קושי במקצוע'],['c','המשך טיפול']];
+function mgListen(dbm,rdb){ ['ya','yb'].forEach(k=>{ try{ dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/megamot/'+k),sn=>{ try{ const v=JSON.parse(sn.val()||'null'); MG[k]=v&&Array.isArray(v.rows)?v:null; }catch(e){ MG[k]=null; } MG.map=null; grpRefresh(); if(active()) render(); },()=>{}); }catch(e){} }); }
+function mgOf(n){ if(!MG.map){ MG.map={}; ['ya','yb'].forEach(k=>{ if(MG[k]) MG[k].rows.forEach(r=>MG.map[r.n]=Object.assign({_k:k},r)); }); } return MG.map[n]||null; }
+function mgLight(r){ return r.r?'#dc2626':r.d?'#f59e0b':'#16a34a'; }
+function mgTitle(k){ return k==='yb'?'🚦 רמזור מפרש':'🎓 כיתות ומגמות'; }
+window.mgImport=async function(obj,k){ k=k||'ya'; if(!isAdmin()) throw new Error('admin only'); if(!obj||!Array.isArray(obj.rows)) throw new Error('bad');
+  const {dbm,rdb}=await db(); await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/megamot/'+k),JSON.stringify(obj)); return obj.rows.length; };
 function mgView(G){
   const rows=G.names.map(s=>({s,r:mgOf(s.n)})), has=rows.filter(x=>x.r);
-  if(!has.length) return '<div class="tk-empty">אין עדיין נתוני כיתות ומגמות לקבוצה הזו</div>';
+  if(!has.length) return '<div class="tk-empty">אין עדיין נתונים לקבוצה הזו</div>';
+  const K=has[0].r._k, src=MG[K]||{}, lit=K==='yb';
+  const cols=MG_COLS.filter(([f])=>has.some(x=>x.r[f]));
   const cnt=(f)=>{ const o={}; has.forEach(x=>f(x.r).filter(Boolean).forEach(k=>o[k]=(o[k]||0)+1)); return Object.entries(o).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'he')); };
   const chips=(L)=>`<div class="tk-cnt">${L.map(([k,v])=>`<span>${E(k)} · <b>${v}</b></span>`).join('')}</div>`;
-  const so=(a,b)=>String(a.r?a.r.cls:'ת').localeCompare(String(b.r?b.r.cls:'ת'),'he',{numeric:true})||a.s.n.localeCompare(b.s.n,'he');
+  const so=(a,b)=>(lit?(a.r?(a.r.r?0:a.r.d?1:2):3)-(b.r?(b.r.r?0:b.r.d?1:2):3):0)||String(a.r?a.r.cls:'ת').localeCompare(String(b.r?b.r.cls:'ת'),'he',{numeric:true})||a.s.n.localeCompare(b.s.n,'he');
   const miss=rows.filter(x=>!x.r);
-  return `<h3>🏫 כיתות</h3>${chips(cnt(r=>[r.cls]))}<h3 style="margin-top:12px">🎯 מגמות (סל א + סל ב)</h3>${chips(cnt(r=>[r.a,r.b]))}
-    <div class="tk-tblw" style="margin-top:12px"><table class="tk-tbl"><tr><th>שם</th><th>כיתה</th><th>סל א</th><th>סל ב</th></tr>
-    ${rows.slice().sort(so).map(({s,r})=>`<tr><td><a href="#" onclick="event.preventDefault();tikOpen('${jq(s.n)}')">${E(s.n)}</a></td><td>${r?E(r.cls||'—'):'—'}</td><td>${r?E(r.a||'—'):'—'}</td><td>${r?E(r.b||'—'):'—'}</td></tr>`).join('')}</table></div>
+  const sumL=lit?`<div class="tk-cnt"><span style="--c:#dc2626">🔴 סכנת בגרות · <b>${has.filter(x=>x.r.r).length}</b></span><span>🟠 קושי במקצוע · <b>${has.filter(x=>!x.r.r&&x.r.d).length}</b></span><span>🟢 בלי הערה · <b>${has.filter(x=>!x.r.r&&!x.r.d).length}</b></span></div>`:'';
+  return `${sumL}<h3${lit?' style="margin-top:12px"':''}>🏫 כיתות</h3>${chips(cnt(r=>[r.cls]))}<h3 style="margin-top:12px">🎯 מגמות (סל א + סל ב)</h3>${chips(cnt(r=>[r.a,r.b]))}
+    <div class="tk-tblw" style="margin-top:12px"><table class="tk-tbl"><tr>${lit?'<th></th>':''}<th>שם</th>${cols.map(([,h])=>`<th>${h}</th>`).join('')}</tr>
+    ${rows.slice().sort(so).map(({s,r})=>`<tr>${lit?`<td><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${r?mgLight(r):'#cbd5e1'}"></span></td>`:''}<td style="white-space:nowrap"><a href="#" onclick="event.preventDefault();tikOpen('${jq(s.n)}')">${E(s.n)}</a></td>${cols.map(([f])=>`<td>${r&&r[f]?E(r[f]):'—'}</td>`).join('')}</tr>`).join('')}</table></div>
     ${miss.length?`<div class="tk-note">לא נמצאו בגיליון: ${miss.map(x=>E(x.s.n)).join(', ')}</div>`:''}
-    <div class="tk-note">מקור: ${E(MG.ya.src||'גיליון המגמות של בית הספר')}${MG.ya.date?' · עודכן '+E(MG.ya.date):''}</div>`;
+    <div class="tk-note">מקור: ${E(src.src||'גיליון בית הספר')}${src.date?' · עודכן '+E(src.date):''}${lit?' · 🔴 = יש הערה בעמודת "סכנת בגרות", 🟠 = יש הערה ב"קושי במקצוע"':''}</div>`;
 }
 function grpSchool(key){
   const G=GK(key), g=gst(key), jk=jq(key), may=isAdmin()||(typeof limCan==='function'&&limCan(G.lim));
   const tabs=(may?[['over','✨ תמונת מצב']]:[]).concat([['exams','📝 לוח מבחנים']]).concat([['events','🏫 אירועי השכבה'],['grades','📊 ציונים']]).concat(may&&RL.items&&rlOfGroup(G).length?[['red',`🚨 נורות אדומות${rlOpenCnt(G)?` (${rlOpenCnt(G)})`:''}`]]:[]).concat([['insights','💡 תובנות ונושאים לטיפול'],['teachers','👩‍🏫 קשר עם מורים']]);
-  if(G.names.some(x=>mgOf(x.n))) tabs.splice(may?1:0,0,['mg','🎓 כיתות ומגמות']);
+  { const m1=G.names.map(x=>mgOf(x.n)).find(Boolean); if(m1) tabs.splice(may?1:0,0,['mg',mgTitle(m1._k)]); }
   if(g.sch==='red'&&!(may&&RL.items)) g.sch='grades';
   if(g.sch==='over'&&!may) g.sch='exams';
   let body='';
