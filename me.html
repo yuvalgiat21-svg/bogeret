@@ -92,6 +92,7 @@ let GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={
 
 /* ── כניסה ── */
 function loginView(msg){
+  window.BOGERET_AI_OPT=null; window.BogeretAI&&BogeretAI.hide();
   $('#app').innerHTML=`<div class="top"><h1>שלום 👋</h1><small>האפליקציה של השכבה הבוגרת · מבואות ים</small></div>
   <div class="card"><h2>כניסה עם הקוד האישי</h2>
    <div class="mut">את הקוד קיבלת מהמדריך/ה. הוא אישי — לא מעבירים אותו לאף אחד.</div>
@@ -111,6 +112,7 @@ authM.onAuthStateChanged(auth,async u=>{
   unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];
   if(!u||!/^st_[0-9a-f]{12}$/.test(u.uid)){ if(u) await authM.signOut(auth); return loginView(); }
   K=u.uid.slice(3);
+  window.BOGERET_AI_OPT={role:'student',getToken:()=>u.getIdToken()}; window.BogeretAI&&BogeretAI.show(window.BOGERET_AI_OPT);
   try{ P=(await get(ref(rdb,`${ROOT}/stu/${K}/p`))).val()||{}; }catch(e){ return loginView('אין גישה. פנו למדריך/ה.'); }
   get(ref(rdb,`${ROOT}/chk_cfg`)).then(s=>{CFG=s.val()||{};render()}).catch(()=>{});
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/x`),s=>{X=s.val()||{};render()}));
@@ -361,5 +363,6 @@ function markSeen(){ const at=Date.now(), nt=(supported()&&Notification.permissi
     set(ref(rdb,`${ROOT}/stu/${K}/inr/_seen`),at).catch(()=>{}); set(ref(rdb,`${ROOT}/stu/${K}/inr/_nt`),nt).catch(()=>{}); }); }
 function pushRefresh(){ if(supported()&&Notification.permission==='granted') register().catch(e=>console.warn('push',e)); }
 </script>
+<script src="ai-chat.js?v=1" defer></script>
 </body>
 </html>

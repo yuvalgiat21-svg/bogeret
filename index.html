@@ -1414,7 +1414,9 @@ window.fbSignOut=async function(){
 
 /* ═══════════════════ שכבה 2: סיסמה אישית בפורטל ═══════════════════ */
 /* שכבת הסיסמה השנייה בוטלה — זיהוי Firebase מספיק */
-function showPwStep(){ startApp(); }
+function showPwStep(){ startApp(); aiStart(); }
+/* עוזר הצ'אט (ai-chat.js) — רק אחרי כניסה ל-Firebase */
+function aiStart(){ if(window.BogeretAI&&FBUSER) BogeretAI.show({role:'staff',getToken:()=>FBUSER.getIdToken()}); }
 
 async function checkPw(){
   const v=document.getElementById('passInput').value;
@@ -9085,5 +9087,6 @@ window.syncRamzorFromSheet = async function() {
 <script src="fam.js?v=3"></script>
 <script src="rooms.js?v=1"></script>
 <script src="push.js?v=2"></script>
+<script src="ai-chat.js?v=1"></script>
 </body>
 </html>
