@@ -58,7 +58,7 @@ const [tasks, posts, push, sent, stu, par, cfg, famIx, fam] = await Promise.all(
 const START = sent._start || now;
 if (!sent._start && !DRY) await db.ref(`${ROOT}/push_sent/_start`).set(now);
 
-const devs = id => Object.entries(push[id] || {}).filter(([, d]) => d && d.t);
+const devs = id => Object.entries((String(id).startsWith('fam:') ? ((fam || {})[id.slice(4)] || {}).tok : push[id]) || {}).filter(([, d]) => d && d.t);
 const info = id => (devs(id)[0] || [, {}])[1];
 const nameOf = id => info(id).n || id;
 const fresh = at => at && at >= START && now - at < FRESH;
@@ -176,6 +176,23 @@ if (Object.keys(famUpd).length) {
   if (DRY) console.log('DRY fam exits', Object.keys(famUpd));
   else { await db.ref(ROOT).update(famUpd); console.log('fam exits', Object.keys(famUpd).length); }
 }
+/* 🔔 התראות להורים (מ-14.12.2026): לטלפונים שההורים הפעילו בהם התראות באזור ההורים (fam/<קוד>/tok) — על פרסום חדש ועל בקשת יציאה שמחכה להם */
+for (const [t, f] of Object.entries(fam)) {
+  if (!f || !f.tok || !f.on) continue;
+  const link = `${BASE}parent.html?f=${t}`, nm = first(f.n || ''), sfx = t.slice(-10);
+  for (const [id, it] of Object.entries(f.in || {})) {
+    if (!it || !fresh(it.at) || (f.ans || {})[id]) continue;
+    const ttl = it.type === 'week' ? '📰 סיכום שבוע חדש' : it.type === 'trip' ? '🚌 מחכה לאישורכם' : '📋 סקר קצר מהצוות';
+    add(`fam:${t}`, `fi_${id}_${sfx}`, ttl, String(it.title || '').slice(0, 120), link);
+  }
+  const xr = Object.assign({}, f.xr || {});
+  for (const [p, v] of Object.entries(famUpd)) { const m = p.match(/^fam\/([^/]+)\/xr\/([^/]+)$/); if (m && m[1] === t) xr[m[2]] = v; }
+  for (const [tk, x] of Object.entries(xr)) {
+    if (!x || !fresh(x.at) || (f.xa || {})[tk] || (x.rdate || x.date) < today) continue;
+    const dd = d => d.split('-').reverse().slice(0, 2).map(Number).join('.');
+    add(`fam:${t}`, `fx_${tk}`, `🚪 ${nm} מבקש/ת לצאת מהכפר`, `${dd(x.date)} · ${x.reason || ''} — מחכה לאישורכם`.slice(0, 120), link);
+  }
+}
 const famAns = (k, tk) => { const ix = famIx[k], f = ix && fam[ix.t]; return f && f.xa && f.xa[tk]; };
 
 /* ── יציאות של חניכים ── */
@@ -225,7 +242,7 @@ for (const q of queue) {
     try { await admin.messaging().send(msg); delivered = true; ok++; }
     catch (e) {
       bad++; console.warn('send failed', q.uid, e.code);
-      if (/registration-token-not-registered|invalid-registration-token|invalid-argument/.test(e.code || '')) upd[`push/${q.uid}/${dk}`] = null;
+      if (/registration-token-not-registered|invalid-registration-token|invalid-argument/.test(e.code || '')) upd[q.uid.startsWith('fam:') ? `fam/${q.uid.slice(4)}/tok/${dk}` : `push/${q.uid}/${dk}`] = null;
     }
   }
   if (delivered) upd[`push_sent/${q.key}`] = now;

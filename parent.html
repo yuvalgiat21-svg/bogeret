@@ -7,6 +7,10 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="הורים בוגרת">
+<meta name="theme-color" content="#8E033C">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;800;900&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <!--
   דף אישור ההורים ליציאה מהכפר. ההורה מקבל/ת קישור אישי מהחניך/ה בוואטסאפ (parent.html?t=<קוד חד-פעמי>).
@@ -37,6 +41,7 @@ input,select{width:100%;font:17px Assistant,sans-serif;padding:12px;border:1.5px
 <script type="module">
 const FB_CONFIG={apiKey:"AIzaSyDytvmAX1Sm8KEKINOreUeRutDbnxinVXA",authDomain:"yudbet-almog.firebaseapp.com",databaseURL:"https://yudbet-almog-default-rtdb.europe-west1.firebasedatabase.app",projectId:"yudbet-almog",storageBucket:"yudbet-almog.firebasestorage.app",messagingSenderId:"933488998542",appId:"1:933488998542:web:c3a36396573c808ba071df"};
 const G='https://www.gstatic.com/firebasejs/10.12.0/';
+const VAPID='BOQ6aLW_3pNxIj8JwWTH76OIv-uTAx68RxDsLx9oav1I0NOXJVF4W3oNuuyWcnMdggFj1kNSPk8AC9d96_o7Zk4';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
@@ -109,6 +114,48 @@ async function famArea(){
   document.querySelector('.top small').textContent=(F.g?F.g+' · ':'')+'השכבה הבוגרת · מבואות ים';
   const dd=s=>s?fmt(s):'', when=at=>new Date(at).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'});
   let open=null;
+  /* ── 📲 אפליקציה + 🔔 התראות להורים (מ-14.12.2026) ──
+     התקנה: מניפסט שנבנה כאן עם הקישור האישי (כל משפחה מקבלת אייקון שפותח את האזור שלה). באייפון — ספארי ← שיתוף ← הוספה למסך הבית.
+     התראות: אותו עובד רקע של אפליקציית החניכים. הטוקן נשמר ב-fam/<קוד>/tok/<hash>, והשרת (send.mjs) שולח על פרסום חדש ועל בקשת יציאה. */
+  const STU=await onStudentDevice();
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent), standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const pushOk='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window, PK='bogeret_par_push_'+f.slice(-8);
+  const pushOn=()=>{ try{ return pushOk&&Notification.permission==='granted'&&localStorage.getItem(PK)==='1'; }catch(e){ return false; } };
+  if(!STU){ try{ const u=location.href.split('#')[0], B=new URL('./',location.href).href;
+    const man={id:u,start_url:u,scope:B,name:'אזור ההורים — '+first,short_name:'הורים בוגרת',lang:'he',dir:'rtl',display:'standalone',background_color:'#FFF1EB',theme_color:'#8E033C',
+      icons:[{src:B+'icons/icon-192.png',sizes:'192x192',type:'image/png'},{src:B+'icons/icon-512.png',sizes:'512x512',type:'image/png'},{src:B+'icons/icon-maskable-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]};
+    const lk=document.createElement('link'); lk.rel='manifest'; lk.href=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'})); document.head.append(lk); }catch(e){ console.warn(e); } }
+  let instEv=null;
+  window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); instEv=e; draw(); });
+  window.addEventListener('appinstalled',()=>{ instEv=null; draw(); });
+  function appH(){
+    if(STU) return '';
+    const inst=!standalone&&(instEv||isIOS), push=!pushOn()&&!(isIOS&&!standalone);
+    if(!inst&&!push) return pushOn()?'<div class="mut" style="text-align:center;font-size:13px;margin:0 0 10px">🔔 התראות פעילות בטלפון הזה</div>':'';
+    return `<div class="card"><b style="font-size:17px">📲 אזור ההורים כאפליקציה</b>
+      ${inst?(instEv?`<div class="mut">מוסיפים למסך הבית ומקבלים אייקון של מבואות ים. לא צריך להוריד שום דבר מחנות האפליקציות.</div><button class="btn yes" id="instBtn">📲 הוספה למסך הבית</button>`
+        :`<div class="mut">באייפון: לוחצים בספארי על כפתור השיתוף (ריבוע עם חץ למעלה) ← "הוספה למסך הבית". אחר כך פותחים מהאייקון ומפעילים כאן התראות.</div>`):''}
+      ${push?`<div class="mut" style="margin-top:6px">התראה לטלפון על כל בקשת יציאה ועל כל פרסום חדש מהצוות.</div><button class="btn yes" id="pushBtn">🔔 הפעלת התראות</button><div class="err" id="pushEr"></div>`:''}</div>`;
+  }
+  function bindApp(){
+    const ib=$('#instBtn'); if(ib) ib.onclick=async()=>{ if(!instEv) return; instEv.prompt(); try{ await instEv.userChoice; }catch(e){} instEv=null; draw(); };
+    const pb=$('#pushBtn'); if(pb) pb.onclick=pushEnable;
+  }
+  async function pushReg(){
+    const reg=await navigator.serviceWorker.register('firebase-messaging-sw.js',{scope:'./'}); await navigator.serviceWorker.ready;
+    const mm=await import(G+'firebase-messaging.js'); if(!(await mm.isSupported())) throw new Error('הדפדפן לא תומך');
+    const tok=await mm.getToken(mm.getMessaging(app),{vapidKey:VAPID,serviceWorkerRegistration:reg}); if(!tok) throw new Error('no token');
+    const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(tok)))].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,24);
+    await dbM.set(dbM.ref(rdb,`${P}/tok/${h}`),{t:tok,at:Date.now(),ua:navigator.userAgent.slice(0,120)});
+  }
+  async function pushEnable(){
+    const er=$('#pushEr'); if(!pushOk) return er.textContent='הדפדפן הזה לא תומך בהתראות. נסו בכרום.';
+    $('#pushBtn').disabled=true;
+    try{ if((await Notification.requestPermission())!=='granted'){ $('#pushBtn').disabled=false; return er.textContent='ההתראות לא אושרו. אפשר לאשר בהגדרות הדפדפן.'; }
+      await pushReg(); try{ localStorage.setItem(PK,'1'); }catch(e){} draw(); }
+    catch(e){ $('#pushBtn').disabled=false; er.textContent='ההפעלה נכשלה: '+(e.message||e); }
+  }
+  if(pushOn()) pushReg().catch(e=>console.warn('push',e));
   function draw(){
     const ins=Object.entries(F.in||{}).sort((a,b)=>b[1].at-a[1].at), ans=F.ans||{};
     const pend=ins.filter(([id,it])=>it.type!=='week'&&!ans[id]);
@@ -122,8 +169,8 @@ async function famArea(){
         return `<div style="border-top:1px solid #f1e4df;margin-top:10px;padding-top:10px"><div><b>${esc(when)}</b></div><div class="mut">סיבה: ${esc(x.reason||'')}</div>
           ${a?`<div style="margin-top:6px;font-weight:800;color:${a.ok?'var(--ok)':'var(--err)'}">${a.ok?'✓ אישרתם':'✕ לא אישרתם'}</div><div class="mut" style="font-size:13px">${esc(a.pn||'')} · ${new Date(a.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}${a.ok?' · הבקשה עברה למדריך/ה':''}</div>`
           :`${who().replace(/id="rel"/,`id="xrel_${tk}"`).replace(/id="pn"/,`id="xpn_${tk}"`)}<button class="btn yes" data-xs="${tk}" data-ok="1">✓ אני מאשר/ת את היציאה</button><button class="btn no" data-xs="${tk}" data-ok="0">✕ לא מאשר/ת</button><div class="err" id="xer_${tk}"></div>`}</div>`; }).join('')}</div>`:'';
-    if(!ins.length&&!xr.length){ $('#app').innerHTML=`<div class="card res"><div style="font-size:40px">📭</div><div class="big">עוד אין כאן כלום</div><div class="mut">כאן יופיעו סיכומי השבוע, אישורים לטיולים וסקרים מהצוות. שמרו את הקישור.</div></div>`; return; }
-    $('#app').innerHTML=exH+(!ins.length?'':(pend.length?`<div class="card" style="border-color:#FC5028;background:#fff7f3"><b>⏳ מחכים לתשובתכם: ${pend.length}</b></div>`:'')+
+    if(!ins.length&&!xr.length){ $('#app').innerHTML=appH()+`<div class="card res"><div style="font-size:40px">📭</div><div class="big">עוד אין כאן כלום</div><div class="mut">כאן יופיעו סיכומי השבוע, אישורים לטיולים, סקרים ובקשות יציאה. שמרו את הקישור.</div></div>`; bindApp(); return; }
+    $('#app').innerHTML=appH()+exH+(!ins.length?'':(pend.length?`<div class="card" style="border-color:#FC5028;background:#fff7f3"><b>⏳ מחכים לתשובתכם: ${pend.length}</b></div>`:'')+
       ins.map(([id,it])=>{
         const a=ans[id], ic=it.type==='week'?'📰':it.type==='trip'?'🚌':'📋', isOpen=open===id||(!a&&it.type!=='week'&&open==null&&pend[0]&&pend[0][0]===id);
         const st=it.type==='week'?'':a?(it.type==='trip'?(a.ok?'<span style="color:var(--ok);font-weight:800">✓ אישרתם</span>':'<span style="color:var(--err);font-weight:800">✕ לא אישרתם</span>'):'<span style="color:var(--ok);font-weight:800">✓ עניתם</span>'):'<span style="color:#b45309;font-weight:800">⏳ מחכה לתשובה</span>';
@@ -131,6 +178,7 @@ async function famArea(){
           ${isOpen?`<div style="margin-top:10px">${it.date?`<div><b>מתי:</b> ${dd(it.date)}${it.place?' · <b>לאן:</b> '+esc(it.place):''}</div>`:''}${it.due?`<div><b>לאשר עד:</b> ${dd(it.due)}</div>`:''}
             <div style="white-space:pre-wrap;margin:8px 0">${esc(it.body||'')}</div>${a?answered(it,a):form(id,it)}</div>`:''}</div>`;
       }).join(''));
+    bindApp();
     document.querySelectorAll('[data-xs]').forEach(b=>b.onclick=()=>sendExit(b.dataset.xs,b.dataset.ok==='1'));
     document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{open=open===b.dataset.o?'':b.dataset.o;draw();});
     document.querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>send(b.dataset.send,b.dataset.ok));
