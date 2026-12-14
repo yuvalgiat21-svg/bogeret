@@ -69,6 +69,29 @@ const ilHour = +IL.hour, ilMin = +IL.minute, ilMins = ilHour * 60 + ilMin;
 const today = `${IL.year}-${IL.month}-${IL.day}`;
 const ME_URL = BASE + 'me.html';
 
+/* ── 🚦 משימת רמזור נשירה חודשית (בקשת יובל 14.12.2026) ──
+   ביום ראשון הראשון בכל חודש (ספטמבר–יוני), מ-08:00, נפתחת משימה אחת בקשר ומעקב לכל המדריכים:
+   "מילוי רמזור נשירה לחודש X", עד יום חמישי של אותו שבוע. ההתראה לטלפון יוצאת מהבלוק "משימות חדשות" בריצה הבאה.
+   אם הריצה של יום ראשון התפספסה — המשימה נפתחת עד יומיים אחר כך. מזהה קבוע לחודש, כך שנפתחת פעם אחת בלבד.
+   המדריכים = אותה רשימה כמו LIM_OWN ב-index.html (לעדכן כאן כשמחליפים מדריך). */
+const RZ_GUIDES = ['eili', 'arbel', 'udi', 'sharon', 'eran', 'itai', 'ami'];
+const HEB_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+{
+  const y = +IL.year, mo = +IL.month, d = +IL.day;
+  const wd1 = new Date(Date.UTC(y, mo - 1, 1, 12)).getUTCDay();        /* היום בשבוע של ה-1 בחודש (0 = ראשון) */
+  const sun = 1 + ((7 - wd1) % 7);                                      /* התאריך של יום ראשון הראשון */
+  const rzId = `rz_${IL.year}-${IL.month}`;
+  if (![7, 8].includes(mo) && d >= sun && d <= sun + 2 && ilHour >= 8) {
+    const ex = (await db.ref(`${ROOT}/msg/tasks/${rzId}`).get()).val();
+    if (!ex) {
+      const due = `${IL.year}-${IL.month}-${String(sun + 4).padStart(2, '0')}`;
+      const task = { t: `🚦 מילוי רמזור נשירה — ${HEB_MONTHS[mo - 1]}`, d: 'ניהול קבוצה ← רמזור: לוחצים על החודש ליד כל חניך/ה ובוחרים צבע. בכתום או באדום כותבים הערכה קצרה.',
+        area: '', who: RZ_GUIDES, due, pri: 'high', stu: '', rep: '', st: 'open', by: 'yuval', at: now, upd: now };
+      if (DRY) console.log('DRY ramzor task', rzId, due); else { await db.ref(`${ROOT}/msg/tasks/${rzId}`).set(task); console.log('ramzor task opened', rzId); }
+    }
+  }
+}
+
 const queue = [];
 const add = (uid, key, title, body, link) => { if (!sent[key] && devs(uid).length) queue.push({ uid, key, title, body, link }); };
 

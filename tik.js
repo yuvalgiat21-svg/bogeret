@@ -52,7 +52,7 @@ const stuIdxOf=n=>students().findIndex(s=>s.n===n);
 const GC=g=>(typeof GRP_CLR!=='undefined'&&GRP_CLR[g])||'#8E033C';
 const toast=t=>{ if(window.famToastShow) return famToastShow(t); let el=document.getElementById('tikToast'); if(!el){ el=document.createElement('div'); el.id='tikToast'; document.body.appendChild(el); }
   el.textContent=t; el.classList.add('on'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'),3500); };
-const recs=()=>Object.entries(T.r||{}).filter(([k,v])=>v&&v.t).map(([id,v])=>Object.assign({id},v));
+const recs=()=>Object.entries(T.r||{}).filter(([k,v])=>v&&v.t&&!(v.stu&&window.layerHidden&&layerHidden(v.stu))).map(([id,v])=>Object.assign({id},v));
 const ofStu=n=>recs().filter(r=>r.stu===n);
 const sortD=a=>a.sort((x,y)=>String(y.d||'').localeCompare(String(x.d||''))||(y.at-x.at));
 
@@ -415,9 +415,13 @@ function ramzorTab(s){
     <div class="tk-note">עריכה: ניהול קבוצה ← ${E(s.g||'')} ← רמזור נשירה.</div>`;
 }
 /* מערכת שעות: {ימים:[...], שעות:[[תא לכל יום]...]} או רשימת [יום, שעה, מקצוע, מורה] */
+/* לוח הצלצולים של רמות ים (בקשת יובל 14.12.2026, מהתמונה שבחדר המורים). ביום ראשון מתחילים ב-9:50 בשחרית, ואז שיעור 3 */
+const BELL={0:['שחרית','8:15–8:30'],1:['שיעור 1','8:30–9:15'],2:['שיעור 2','9:15–9:55'],3:['שיעור 3','10:10–10:55'],4:['שיעור 4','10:55–11:40'],5:['שיעור 5','12:00–12:45'],6:['שיעור 6','12:55–13:40'],7:['שיעור 7','13:45–14:25'],8:['שיעור 8','14:50–16:15'],9:['שיעור 9','14:50–16:15'],10:['שיעור 10','16:15–17:45'],11:['שיעור 11','16:15–17:45']};
+const BREAK={2:'הפסקה · 15 דק׳',4:'הפסקה · 20 דק׳',5:'הפסקה · 10 דק׳',7:'הפסקה · 25 דק׳'};
+const bellCell=h=>{ const b=BELL[+h]; return b&&String(h).trim()!==''?`<b>${b[0]}</b><br><small dir="ltr">${b[1]}</small>`:`<b>${E(h)}</b>`; };
 function ttHtml(TT){ if(!TT) return '<div class="tk-empty">מערכת השעות תופיע אחרי העדכון השבועי הבא מסמרט סקול</div>';
   if(Array.isArray(TT)&&TT.length&&Array.isArray(TT[0])){ const ORD=['ראשון','שני','שלישי','רביעי','חמישי','שישי']; const days=[...new Set(TT.map(r=>r[0]))].sort((a,b)=>ORD.indexOf(a)-ORD.indexOf(b)), hrs=[...new Set(TT.map(r=>r[1]))].sort((a,b)=>(+a||0)-(+b||0));
-    return `<div class="tk-tblw"><table class="tk-tbl tk-tt"><tr><th>שעה</th>${days.map(d=>`<th>${E(d)}</th>`).join('')}</tr>${hrs.map(h=>`<tr><td><b>${E(h)}</b></td>${days.map(d=>{ const c=TT.filter(r=>r[0]===d&&r[1]===h); return `<td>${c.map(r=>`<b>${E(r[2])}</b>${r[3]?`<br><small>${E(r[3])}</small>`:''}${r[4]?`<br><small>חדר ${E(r[4])}</small>`:''}`).join('<hr>')}</td>`; }).join('')}</tr>`).join('')}</table></div>`; }
+    return `<div class="tk-tblw"><table class="tk-tbl tk-tt"><tr><th>שעה</th>${days.map(d=>`<th>${E(d)}</th>`).join('')}</tr>${hrs.map((h,i)=>`${i&&BREAK[+hrs[i-1]]&&+h>+hrs[i-1]?`<tr class="tk-ttb"><td colspan="${days.length+1}">☕ ${BREAK[+hrs[i-1]]}</td></tr>`:''}<tr><td style="white-space:nowrap">${bellCell(h)}</td>${days.map(d=>{ const c=TT.filter(r=>r[0]===d&&r[1]===h); return `<td>${c.map(r=>`<b>${E(r[2])}</b>${r[3]?`<br><small>${E(r[3])}</small>`:''}${r[4]?`<br><small>חדר ${E(r[4])}</small>`:''}`).join('<hr>')}</td>`; }).join('')}</tr>`).join('')}</table></div><div class="tk-note">🔔 השעות לפי לוח הצלצולים של רמות ים · ביום ראשון מתחילים ב-9:50 בשחרית, ואחריה שיעור 3</div>`; }
   return '<div class="tk-empty">מערכת השעות לא בפורמט מוכר</div>'; }
 /* ═══════════ עורך רשומה (כולל הקלטה ותמלול) ═══════════ */
 window.tikNew=function(t,stu,g,ph,dr){ if(!canEdit()) return; T.ed={id:null,drv:dr?1:0,t,stu:stu||'',g:g||(stuBy(stu)||{}).g||'',d:todayIso(),f:{},cat:'',sev:'1',tr:'',ph:t==='personal'?(ph===undefined?phOfDate(todayIso()):ph):''}; edRender(); if(dr){ const x=document.getElementById('te-dr'); if(x) x.focus(); } };
@@ -1021,7 +1025,7 @@ const css=document.createElement('style'); css.textContent=`
 .tk-cal-it{border-right:4px solid var(--c);padding:4px 8px;margin:3px 0;font-size:14px;background:color-mix(in srgb,var(--c) 6%,#fff);border-radius:6px}.tk-cal-it a{color:#0369a1;font-size:12.5px;text-decoration:none;margin-right:6px}
 @media (max-width:640px){.tk-cal-c{min-height:46px}.tk-cal-e,.tk-cal-more{display:none}.tk-cal-dots{display:flex}}
 .tk-lvl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.tk-lvl small{color:#8496ab}
-.tk-tt td,.tk-tt th{text-align:center;font-size:12.5px;min-width:86px;vertical-align:top;line-height:1.35}.tk-tt td b{font-weight:700}.tk-tt hr{border:0;border-top:1px dashed #F3C2B0;margin:4px 0}.tk-tt td small{color:#7A6A66}
+.tk-tt td,.tk-tt th{text-align:center;font-size:12.5px;min-width:86px;vertical-align:top;line-height:1.35}.tk-tt td b{font-weight:700}.tk-tt hr{border:0;border-top:1px dashed #F3C2B0;margin:4px 0}.tk-tt tr.tk-ttb td{background:#FFF1EB;color:#7A6A66;font-size:11.5px;font-weight:700;padding:3px;min-width:0}.tk-tt td small{color:#7A6A66}
 .tk-fmtd{background:#fff;border:1px solid #F3C2B0;border-radius:12px;padding:7px 12px;margin-bottom:10px}.tk-fmtd summary{cursor:pointer;font:700 14px Heebo,sans-serif;color:#8E033C}
 .tk-fmtr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-top:1px solid #FFF1EB}.tk-fmtr>b{font:700 13.5px Heebo,sans-serif;min-width:120px}
 .tik-modal{position:fixed;inset:0;background:rgba(15,30,46,.45);z-index:9100;display:flex;align-items:flex-start;justify-content:center;padding:30px 10px;overflow:auto}

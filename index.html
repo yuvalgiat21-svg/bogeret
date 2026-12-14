@@ -1570,6 +1570,32 @@ function ybMergeAll(){
   if(typeof D!=='undefined'&&D){ (D.hugim||[]).forEach(h=>{ if(h&&h.group) h.group=ybMerge(h.group); });
     Object.values(D.leadership||{}).forEach(arr=>{ if(Array.isArray(arr)) arr.forEach((e,i)=>{ if(typeof e==='string') arr[i]=e.replace(/\((חוף|צוק)\)/,'(קהילת יב)'); }); }); }
 }
+/* ═══ פרטיות לפי שכבה (בקשת יובל 14.12.2026) ═══
+   איש צוות עם שכבה (ya / yb / academy) רואה רק את החניכים של השכבה שלו — רשימות, תיקים, רמזור, לימודי, חדרים וסיכומים.
+   הרכז (admin) ובעלי תפקיד כלל-שכבתיים (scope:'all') רואים הכל. הסינון נעשה בזיכרון בלבד אחרי הטעינה —
+   שום דבר לא נמחק מהענן, ונתונים שנשמרים (רפואי, רמזור וכו') נשמרים לפי שם ולא נוגעים בחניכים המוסתרים. */
+const LAYER_HIDDEN=new Set();
+function layerOn(){ return !!(ME&&ME.mode!=='admin'&&ME.scope&&ME.scope!=='all'); }
+function layerKeep(s){ if(!layerOn()) return true;
+  const acad=!!(s.acad||s.g==='אקדמיה'), gr=String(s.l||'').replace(/['׳"]/g,'');
+  if(ME.scope==='academy') return acad; if(acad) return false;
+  if(ME.scope==='ya') return gr==='יא'; if(ME.scope==='yb') return gr==='יב'; return true; }
+window.layerHidden=n=>LAYER_HIDDEN.has(n);
+window.layerHidesText=t=>{ if(!LAYER_HIDDEN.size) return false; t=String(t||''); for(const n of LAYER_HIDDEN) if(n&&t.includes(n)) return true; return false; };
+function layerPrune(){
+  if(!layerOn()) return;
+  [STUDENTS_DATA,ACAD_STUDENTS].forEach(arr=>{ const keep=arr.filter(s=>{ const k=layerKeep(s); if(!k) LAYER_HIDDEN.add(s.n); return k; }); _fill(arr,keep); });
+  const hid=x=>LAYER_HIDDEN.has(x&&(x.n||x.name));
+  _fill(RAMZOR_DATA_NEW, RAMZOR_DATA_NEW.filter(r=>!hid(r)));
+  if(ME.scope!=='ya'){ _fill(ROOMS_YA,[]); _fill(UNPLACED_YA,[]); }
+  if(ME.scope!=='yb') _fill(ROOMS_YB,[]);
+  if(ME.scope!=='academy') _fill(ACADEMY_ROOMS,[]);
+  if(typeof D!=='undefined'&&D) Object.keys(D).forEach(k=>{ const v=D[k];
+    if(Array.isArray(v)) D[k]=v.filter(x=>!hid(x));
+    else if(v&&typeof v==='object') Object.keys(v).forEach(j=>{ if(Array.isArray(v[j])) v[j]=v[j].filter(e=>typeof e!=='string'||!window.layerHidesText(e)); }); });
+  const L=window.LIMUDI; if(L&&Array.isArray(L.students)&&typeof limFind==='function'){
+    const keep=new Set(sfAll().map(s=>limFind(s.n)).filter(Boolean)); L.students=L.students.filter(r=>keep.has(r)); }
+}
 async function loadSecure(){
   if(SECURE_LOADED) return;
   const {dbm,rdb}=await secureDb();
@@ -1618,6 +1644,7 @@ async function loadSecure(){
   }catch(e){ window.LIMUDI=null; }
   await clsFix(dbm,rdb);
   await stuFixLoad(dbm,rdb);
+  layerPrune();
   SECURE_LOADED=true;
   loadPhotos();   /* תמונות החניכים — נטענות ברקע, לא מעכבות את הכניסה */
 }
@@ -2440,7 +2467,7 @@ function viewRamzor(names, title){
     const cells = MONTHS9.map(m=>{
       const st = r ? (r.s[m]||'none') : 'none';
       const nt = r ? (r.nt[m]||'') : '';
-      return `<td style="padding:5px 3px;text-align:center;"><div title="${nt.replace(/"/g,'&quot;')}" style="width:22px;height:22px;border-radius:50%;margin:0 auto;background:${RCLR[st]};${nt?'box-shadow:0 0 0 2px #0f1e2e33;':''}"></div></td>`;
+      return `<td style="padding:5px 3px;text-align:center;" onclick="event.stopPropagation();rzQuick(${i},'${m}')"><div data-rz="${i}|${m}" title="${m}: ${nt.replace(/"/g,'&quot;')}" style="width:22px;height:22px;border-radius:50%;margin:0 auto;cursor:pointer;background:${RCLR[st]};${nt?'box-shadow:0 0 0 2px #0f1e2e33;':''}"></div></td>`;
     }).join('');
     return `<tr onclick="showRamzorDetails(${i})" style="cursor:pointer;border-bottom:1px solid #eef2f7;" onmouseover="this.style.background='var(--card-alt)'" onmouseout="this.style.background=''">
       <td style="padding:6px 9px;font-weight:600;font-size:12.5px;white-space:nowrap;">${s.n}</td>${cells}</tr>`;
@@ -3937,7 +3964,7 @@ async function libLoadSec(){
       if(L.summaries.some(x=>LIB_RAKAZ_CATS.includes(x.cat))) await libSaveSplit(dbm,rdb,{...L, summaries:merged});
       L={...L, summaries:merged};
     } else if(L){
-      L={...L, summaries:L.summaries.filter(x=>!LIB_RAKAZ_CATS.includes(x.cat))};
+      L={...L, summaries:L.summaries.filter(x=>!LIB_RAKAZ_CATS.includes(x.cat)&&!window.layerHidesText(x.t))};   /* פרטיות לפי שכבה */
     }
     window.SECLIB=L;
   }catch(e){ window.SECLIB=null; }
@@ -4937,7 +4964,7 @@ function adRange(){
 }
 function adRows(ks){
   const out=[]; ks.forEach(k=>(ATTD.days[k]||[]).forEach(x=>{
-    if(ATTD.group&&x[1]!==ATTD.group) return; if(ATTD.slot&&x[0]!==ATTD.slot) return; out.push([k,...x]); })); return out;
+    if(ATTD.group&&x[1]!==ATTD.group) return; if(ATTD.slot&&x[0]!==ATTD.slot) return; if(window.layerHidden&&layerHidden(x[2])) return; out.push([k,...x]); })); return out;
 }
 function adCount(list){ const c={p:0,j:0,a:0,u:0}; list.forEach(x=>c[adSt(x.slice(1))]++); c.rep=c.p+c.j+c.a; c.t=c.rep+c.u; return c; }
 function adBarH(items,max,clr){ // פסים אופקיים
@@ -7680,7 +7707,7 @@ function buildAllSections() {
                   const status = r.s[m] || 'none';
                   const c = RAMZOR_COLORS[status];
                   const hasNote = r.nt[m] ? '●' : '';
-                  return `<td style="padding:5px;text-align:center;"><div style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:${c.bg};color:#fff;font-size:11px;font-weight:700;" title="${m}: ${c.label}${r.nt[m]?' - '+r.nt[m]:''}">${hasNote}</div></td>`;
+                  return `<td style="padding:5px;text-align:center;" onclick="event.stopPropagation();rzQuick(${i},'${m}')"><div style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:${c.bg};color:#fff;font-size:11px;font-weight:700;" title="${m}: ${c.label}${r.nt[m]?' - '+r.nt[m]:''}">${hasNote}</div></td>`;
                 }).join('')}
               </tr>
             `).join('')}
@@ -8791,12 +8818,11 @@ window.showRamzorDetails = function(idx) {
   window.ramzorIdx = idx;
   const months = ['ספטמבר','אוקטובר','נובמבר','דצמבר','ינואר','פברואר','מרץ','אפריל','מאי','יוני'];
   const OPTS = [
-    {k:'none',  bg:'#cbd5e1', label:'ללא',   emoji:'⚪'},
     {k:'green', bg:'#059669', label:'תקין',  emoji:'🟢'},
     {k:'orange',bg:'#ea580c', label:'מדאיג', emoji:'🟠'},
     {k:'red',   bg:'#dc2626', label:'בסכנה', emoji:'🔴'}
   ];
-  const cmap = Object.fromEntries(OPTS.map(o=>[o.k,o]));
+  const cmap = Object.fromEntries(OPTS.concat([{k:'none',bg:'#cbd5e1',label:'ללא',emoji:'⚪'}]).map(o=>[o.k,o]));
 
   const modal = document.getElementById('ramzor-modal') || (() => {
     const m = document.createElement('div');
@@ -8820,9 +8846,9 @@ window.showRamzorDetails = function(idx) {
             color:#fff;display:flex;align-items:center;justify-content:center;transition:all .15s;">${st===o.k?'✓':o.emoji}</button>`).join('')}
         </div>
       </div>
-      <textarea oninput="setRamzorNote('${month}',this.value)" placeholder="הערה לחודש ${month}…"
+      ${(st==='orange'||st==='red')?`<textarea oninput="setRamzorNote('${month}',this.value)" placeholder="הערכה לחודש ${month} — מה מדאיג ומה עושים?"
         style="width:100%;min-height:44px;border:1px solid var(--border);border-radius:8px;padding:7px 9px;
-        font-family:'Heebo';font-size:12.5px;resize:vertical;line-height:1.5;">${(r.nt[month]||'').replace(/</g,'&lt;')}</textarea>
+        font-family:'Heebo';font-size:12.5px;resize:vertical;line-height:1.5;">${(r.nt[month]||'').replace(/</g,'&lt;')}</textarea>`:''}
     </div>`;
   }).join('');
 
@@ -8835,13 +8861,53 @@ window.showRamzorDetails = function(idx) {
       <div style="color:var(--text3);font-size:12.5px;font-weight:600;">${r.g}</div>
     </div>
     <div style="background:var(--card-alt);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:12px;color:var(--text2);margin-bottom:12px;">
-      לחץ על עיגול כדי לקבוע סטטוס, וכתוב הערה בתיבה. השינויים נשמרים אוטומטית בדפדפן.
+      לחצו על צבע לכל חודש. בכתום או באדום נפתחת תיבה להערכה. השינויים נשמרים אוטומטית.
     </div>
     <div style="display:grid;gap:9px;">${rows}</div>
   </div>`;
   modal.style.display = 'flex';
 };
 
+/* ═══ חלון מהיר לחודש אחד (בקשת יובל 14.12.2026): 3 צבעים בלבד; הערכה נפתחת רק בכתום או באדום ═══ */
+window.rzQuick=function(idx,month,pick){
+  const r=RAMZOR_DATA_NEW[idx]; if(!r) return;
+  if(typeof ME!=='undefined'&&ME&&ME.mode==='view'){ return; }
+  let m=document.getElementById('rzq'); if(!m){ m=document.createElement('div'); m.id='rzq'; document.body.appendChild(m); }
+  const st=pick||r.s[month]||'none', bad=st==='orange'||st==='red';
+  const O=[['green','#059669','תקין'],['orange','#ea580c','מדאיג'],['red','#dc2626','בסכנה']];
+  const esc=v=>String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  m.innerHTML=`<div class="rzq-bg" onclick="if(event.target===this)rzqClose()"><div class="rzq-dlg" role="dialog" aria-label="רמזור ${esc(month)}">
+    <div class="rzq-h"><div><b>${esc(r.n)}</b><small>רמזור נשירה · ${esc(month)}</small></div><button class="rzq-x" onclick="rzqClose()" aria-label="סגירה">✕</button></div>
+    <div class="rzq-o">${O.map(([k,c,l])=>`<button class="${st===k?'on':''}" style="--c:${c}" onclick="rzQuick(${idx},'${month}','${k}')"><i></i>${l}</button>`).join('')}</div>
+    ${bad?`<label class="rzq-l">הערכה — מה מדאיג ומה עושים?<textarea id="rzq-nt" rows="3">${esc(r.nt[month])}</textarea></label>`:''}
+    <div class="rzq-f"><button class="rzq-s" ${st==='none'?'disabled':''} onclick="rzqSave(${idx},'${month}','${st}')">שמירה</button><button class="rzq-c" onclick="rzqClose()">ביטול</button></div></div></div>`;
+  const t=document.getElementById('rzq-nt'); if(t&&pick) t.focus();
+};
+window.rzqClose=function(){ const m=document.getElementById('rzq'); if(m) m.innerHTML=''; };
+window.rzqSave=function(idx,month,st){
+  const r=RAMZOR_DATA_NEW[idx]; if(!r||st==='none') return;
+  const t=document.getElementById('rzq-nt'), nt=t?t.value.trim():'';
+  if((st==='orange'||st==='red')&&!nt){ alert('בכתום או באדום צריך לכתוב הערכה קצרה'); if(t) t.focus(); return; }
+  r.s[month]=st; r.nt[month]=(st==='green')?'':nt;
+  const S=ramzorStore(); S[r.n]=S[r.n]||{s:{},nt:{}}; S[r.n].s[month]=st; S[r.n].nt[month]=r.nt[month]; ramzorPersist(S);
+  rzqClose(); refreshRamzorCell(r,month); if(window.refreshAggregates) refreshAggregates();
+  document.querySelectorAll(`[data-rz="${idx}|${month}"]`).forEach(d=>{ d.style.background=RCLR[st]; d.title=month+(r.nt[month]?': '+r.nt[month]:''); d.style.boxShadow=r.nt[month]?'0 0 0 2px #0f1e2e33':''; });
+};
+(function(){ const c=document.createElement('style'); c.textContent=`
+#rzq .rzq-bg{position:fixed;inset:0;background:rgba(15,30,46,.55);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px}
+#rzq .rzq-dlg{background:#fff;border-radius:16px;width:min(360px,100%);padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-family:Assistant,Heebo,sans-serif}
+#rzq .rzq-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
+#rzq .rzq-h b{display:block;font:800 17px Heebo,sans-serif;color:#8E033C}#rzq .rzq-h small{color:#7A6A66;font-size:13px}
+#rzq .rzq-x{border:1px solid #F3C2B0;background:#fff;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:15px}
+#rzq .rzq-o{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#rzq .rzq-o button{border:2px solid #e5e7eb;background:#fff;border-radius:12px;padding:10px 4px;cursor:pointer;font:700 14px Heebo,sans-serif;color:#374151;display:flex;flex-direction:column;align-items:center;gap:6px}
+#rzq .rzq-o button i{width:26px;height:26px;border-radius:50%;background:var(--c)}
+#rzq .rzq-o button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff);color:var(--c)}
+#rzq .rzq-l{display:block;margin-top:12px;font:700 13.5px Heebo,sans-serif;color:#374151}
+#rzq .rzq-l textarea{width:100%;box-sizing:border-box;margin-top:5px;border:1px solid #F3C2B0;border-radius:10px;padding:8px;font:14px Assistant,sans-serif;resize:vertical}
+#rzq .rzq-f{display:flex;gap:8px;margin-top:14px}
+#rzq .rzq-s{flex:1;background:#FC5028;color:#fff;border:0;border-radius:10px;padding:10px;font:800 15px Heebo,sans-serif;cursor:pointer}#rzq .rzq-s:disabled{opacity:.45;cursor:default}
+#rzq .rzq-c{background:#fff;border:1px solid #F3C2B0;border-radius:10px;padding:10px 16px;font:700 14px Heebo,sans-serif;cursor:pointer}`; document.head.appendChild(c); })();
 const RAMZOR_KEY='bogeret_ramzor_v1';
 function ramzorStore(){ try{const r=localStorage.getItem(RAMZOR_KEY); if(r) return JSON.parse(r);}catch(e){} return {}; }
 function ramzorPersist(o){ try{ localStorage.setItem(RAMZOR_KEY, JSON.stringify(o)); }catch(e){} }
@@ -9001,7 +9067,7 @@ window.syncRamzorFromSheet = async function() {
 </script>
 <script src="school.js?v=1"></script>
 <script src="msg.js?v=12"></script>
-<script src="tik.js?v=25"></script>
+<script src="tik.js?v=26"></script>
 <script src="forum.js?v=4"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=9"></script>
