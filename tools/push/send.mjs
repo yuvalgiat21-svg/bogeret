@@ -53,7 +53,7 @@ for (const [k, c] of Object.entries(codes)) {
   } catch (e) { console.warn('account failed', uid, e.code || e.message); await db.ref(`${ROOT}/st_codes/${k}/err`).set(String(e.code || e.message).slice(0, 80)); }
 }
 
-const [tasks, posts, push, sent, stu, par, cfg] = await Promise.all(['msg/tasks', 'msg/posts', 'push', 'push_sent', 'stu', 'par', 'chk_cfg'].map(get));
+const [tasks, posts, push, sent, stu, par, cfg, famIx, fam] = await Promise.all(['msg/tasks', 'msg/posts', 'push', 'push_sent', 'stu', 'par', 'chk_cfg', 'fam_ix', 'fam'].map(get));
 /* בהפעלה הראשונה: מתחילים מעכשיו, בלי לשלוח על כל מה שכבר קיים */
 const START = sent._start || now;
 if (!sent._start && !DRY) await db.ref(`${ROOT}/push_sent/_start`).set(now);
@@ -158,6 +158,26 @@ if (cfg.on) {
   }
 }
 
+/* ── 👪 בקשות יציאה → אזור ההורים (מ-14.12.2026) ──
+   כשלחניך/ה יש קישור הורים (fam_ix/<k>), כל בקשת יציאה פתוחה מועתקת ל-fam/<קוד>/xr/<קוד בקשה>, וההורה מאשר/ת שם (fam/<קוד>/xa).
+   חוקי האבטחה חוסמים אז את האישור בקישור שעובר דרך החניך/ה. stu/<k>/fam = 1 אומר לאפליקציה שההורים מחוברים. */
+const famUpd = {};
+for (const [k, ix] of Object.entries(famIx)) {
+  if (!ix || !ix.t || !fam[ix.t]) continue;
+  if (stu[k] && !stu[k].fam) famUpd[`stu/${k}/fam`] = 1;
+}
+for (const [tk, x] of Object.entries(par)) {
+  if (!x || !x.k || !x.date || x.ans || !x.at || now - x.at > 30 * 864e5 || (x.rdate || x.date) < today) continue;
+  const ix = famIx[x.k], f = ix && ix.t && fam[ix.t];
+  if (!f || (f.xr || {})[tk]) continue;
+  famUpd[`fam/${ix.t}/xr/${tk}`] = Object.assign({ date: x.date, from: x.from, to: x.to, reason: String(x.reason || '').slice(0, 300), at: x.at }, x.rdate ? { rdate: x.rdate } : {});
+}
+if (Object.keys(famUpd).length) {
+  if (DRY) console.log('DRY fam exits', Object.keys(famUpd));
+  else { await db.ref(ROOT).update(famUpd); console.log('fam exits', Object.keys(famUpd).length); }
+}
+const famAns = (k, tk) => { const ix = famIx[k], f = ix && fam[ix.t]; return f && f.xa && f.xa[tk]; };
+
 /* ── יציאות של חניכים ── */
 /* מי המדריכים של קבוצה: מי שבתפקיד שלו/ה מופיע שם הקבוצה; אחרת לפי השכבה; ואם אין — המנהל */
 const staffIds = Object.keys(push).filter(u => !u.startsWith('st_'));
@@ -173,7 +193,7 @@ for (const [k, u] of Object.entries(stu)) {
   if (!u || !u.p) continue;
   for (const [rid, x] of Object.entries(u.x || {})) {
     if (!x || !x.at || x.at < START || now - x.at > 30 * 864e5 || (x.rdate || x.date) < today) continue;
-    const s = (u.xs || {})[rid] || {}, a = x.t && par[x.t] && par[x.t].ans, nm = first(u.p.n);
+    const s = (u.xs || {})[rid] || {}, a = (x.t && famAns(k, x.t)) || (x.t && par[x.t] && par[x.t].ans), nm = first(u.p.n);
     const dd = d => d.split('-').reverse().slice(0, 2).map(Number).join('.'), hr = h => String(h).padStart(2, '0') + ':00';
     const when = x.rdate && x.rdate > x.date ? `${dd(x.date)} ${hr(x.from)} עד ${dd(x.rdate)} ${hr(x.to)}` : `${dd(x.date)} ${hr(x.from)}–${hr(x.to)}`;
     if (a && a.ok && !s.mad && s.st !== 'rejected' && s.st !== 'approved')

@@ -88,7 +88,7 @@ const norm=c=>String(c||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
 /* חלון הבדיקה: בוקר 05:00–13:59 · ערב 17:00–23:59 */
 function curSlot(){const d=new Date(),h=d.getHours();if(h>=5&&h<14)return {c:iso(d)+'_m',l:'בוקר',t:'08:00'};if(h>=17)return {c:iso(d)+'_e',l:'ערב',t:'20:00'};return null}
 
-let GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
+let FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
 
 /* ── כניסה ── */
 function loginView(msg){
@@ -110,8 +110,10 @@ function loginView(msg){
 }
 authM.onAuthStateChanged(auth,async u=>{
   unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];
-  if(!u||!/^st_[0-9a-f]{12}$/.test(u.uid)){ if(u) await authM.signOut(auth); return loginView(); }
+  if(!u||!/^st_[0-9a-f]{12}$/.test(u.uid)){ try{localStorage.removeItem('bogeret_me_k')}catch(e){} if(u) await authM.signOut(auth); return loginView(); }
   K=u.uid.slice(3);
+  try{localStorage.setItem('bogeret_me_k',K)}catch(e){}   /* parent.html בודק את זה: מטלפון של חניך/ה אי אפשר לאשר יציאה */
+  get(ref(rdb,`${ROOT}/stu/${K}/fam`)).then(s=>{FAMON=!!s.val()}).catch(()=>{});
   window.BOGERET_AI_OPT={role:'student',getToken:()=>u.getIdToken()}; window.BogeretAI&&BogeretAI.show(window.BOGERET_AI_OPT);
   try{ P=(await get(ref(rdb,`${ROOT}/stu/${K}/p`))).val()||{}; }catch(e){ return loginView('אין גישה. פנו למדריך/ה.'); }
   get(ref(rdb,`${ROOT}/chk_cfg`)).then(s=>{CFG=s.val()||{};render()}).catch(()=>{});
@@ -277,7 +279,7 @@ function exitForm(){
    <div><label>חזרה בשעה</label><select id="t">${hrs.map(h=>`<option value="${h}" ${h===20?'selected':''}>${hh(h)}</option>`).join('')}</select></div></div>
    <label>סיבת היציאה</label><select id="rc">${EX_R.map(r=>`<option>${r}</option>`).join('')}</select>
    <label>פירוט</label><textarea id="r" placeholder="למשל: תור לרופא שיניים בחדרה, אמא אוספת מהשער"></textarea>
-   <div class="mut" style="margin-top:8px">אחרי השליחה תקבלו קישור לשלוח להורה בוואטסאפ.</div>
+   <div class="mut" style="margin-top:8px">${FAMON?'הבקשה תגיע להורים שלך לאזור ההורים לאישור.':'אחרי השליחה תקבלו קישור לשלוח להורה בוואטסאפ.'}</div>
    <button class="btn pri" id="sx">שליחת הבקשה</button><button class="btn sec" id="cx">ביטול</button><div class="err" id="er"></div></div>`;
   $('#cx').onclick=()=>{VIEW='home';render()};
   $('#d').onchange=()=>{ if($('#rd').value<$('#d').value) $('#rd').value=$('#d').value; $('#rd').min=$('#d').value; };
@@ -301,12 +303,14 @@ function parentLink(t){ return location.origin+location.pathname.replace(/[^/]*$
 function shareParent(id,e){
   e=e||X[id]; if(!e) return;
   const first=String(P.n||'').split(' ')[0];
-  const txt=`היי, זה ${first} 🙂 ביקשתי לצאת מהכפר: ${when(e)} (${e.reason}).\nצריך את האישור שלך כאן: ${parentLink(e.t)}`;
+  /* מ-14.12.2026: אם ההורים מחוברים לאזור ההורים — הבקשה מגיעה אליהם לשם (תוך כמה דקות), בלי קישור אישור שעובר דרך החניך/ה */
+  const txt=FAMON?`היי, זה ${first} 🙂 ביקשתי לצאת מהכפר: ${when(e)} (${e.reason}).\nהבקשה מחכה לאישור שלך באזור ההורים (הקישור האישי שקיבלת מהצוות). היא תופיע שם תוך כמה דקות.`
+    :`היי, זה ${first} 🙂 ביקשתי לצאת מהכפר: ${when(e)} (${e.reason}).\nצריך את האישור שלך כאן: ${parentLink(e.t)}`;
   const box=document.createElement('div');
   box.innerHTML=`<div style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:8;display:flex;align-items:flex-end"><div class="card" style="width:100%;max-width:480px;margin:0 auto;border-radius:22px 22px 0 0">
-   <h2>✓ הבקשה נשמרה — עכשיו להורה</h2><div class="mut">שלחו להורה את הקישור. ההורה פותח/ת, מאשר/ת, והבקשה עוברת למדריך/ה.</div>
+   <h2>✓ הבקשה נשמרה — עכשיו להורה</h2><div class="mut">${FAMON?'ההורים שלך מחוברים לאזור ההורים: הבקשה תגיע אליהם לשם תוך כמה דקות. כדאי לשלוח להם הודעה שיבדקו.':'שלחו להורה את הקישור. ההורה פותח/ת, מאשר/ת, והבקשה עוברת למדריך/ה.'}</div>
    <a class="btn yes" style="text-align:center;text-decoration:none" target="_blank" href="https://wa.me/?text=${encodeURIComponent(txt)}">📲 שליחה בוואטסאפ</a>
-   <button class="btn sec" id="cpy">📋 העתקת הקישור</button><button class="btn sec" id="cls">סגירה</button></div></div>`;
+   <button class="btn sec" id="cpy">📋 ${FAMON?'העתקת ההודעה':'העתקת הקישור'}</button><button class="btn sec" id="cls">סגירה</button></div></div>`;
   document.body.appendChild(box);
   box.querySelector('#cpy').onclick=()=>navigator.clipboard.writeText(txt).then(()=>toast('הועתק'),()=>prompt('העתיקו:',txt));
   box.querySelector('#cls').onclick=()=>box.remove();

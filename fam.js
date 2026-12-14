@@ -105,11 +105,12 @@ function newHtml(gs){
 /* קישורי הורים */
 function linksHtml(gs,st){
   if(!st.grp||!gs.includes(st.grp)) st.grp=gs[0]||'';
-  const list=famsOf(st.grp), miss=list.filter(r=>!r.ix).length, admin=ME.mode==='admin';
+  const list=famsOf(st.grp), miss=list.filter(r=>!r.ix).length, admin=canEdit();   /* מ-14.12.2026: גם מדריכים (לא רק הרכז) יוצרים קישורים לקבוצות שלהם */
   return `<div class="panel"><div class="panel-h"><h2>🔗 קישורי הורים</h2></div><div class="panel-b">
    <div class="ad-mut" style="font-size:12.5px;margin-bottom:8px">כל קישור אישי למשפחה אחת: מי שמחזיק/ה בו רואה את הפרסומים של הקבוצה ואת שם החניך/ה בלבד. שולחים אותו להורה פעם אחת בוואטסאפ פרטי.</div>
    <div class="ad-filt"><select class="ad-sel" data-lg>${gs.map(g=>`<option ${st.grp===g?'selected':''}>${esc(g)}</option>`).join('')}</select>
     ${admin&&miss?`<button class="btn" data-gen>➕ יצירת קישורים ל-${miss} משפחות</button>`:''}<button class="btn" data-cp>📋 העתקת כל הקישורים של הקבוצה</button></div>
+   ${!list.length?'':miss===list.length?`<div class="info-box" style="margin:8px 0"><div class="icon">💡</div><div>לאף משפחה בקבוצה אין עדיין קישור. לוחצים על <b>➕ יצירת קישורים</b>, ואז על <b>📲 שליחה להורה</b> ליד כל חניך/ה.</div></div>`:''}
    <table class="tbl"><thead><tr><th>חניך/ה</th><th>קישור</th><th></th></tr></thead><tbody>
    ${list.map(r=>`<tr><td>${esc(r.s.n)}</td><td>${r.ix?`<span dir="ltr" style="font-size:12px">…${esc(r.ix.t.slice(-6))}</span>`:'<span class="ad-mut">אין עדיין</span>'}</td>
      <td>${r.ix?`<a class="btn" target="_blank" href="https://wa.me/?text=${encodeURIComponent(`שלום! זה הקישור האישי שלכם לאזור ההורים של ${String(r.s.n).split(' ')[0]} בשכבה הבוגרת במבואות ים — סיכומי שבוע, אישורים לטיולים וסקרים:\n${famLink(r.ix.t)}\n(הקישור אישי — לא להעביר הלאה)`)}">📲 שליחה להורה</a>`:''}
@@ -127,6 +128,7 @@ async function genLinks(list){
     const inb={}; active.forEach(([id,it])=>{ if((it.groups||[]).includes(s.g)) inb[id]=copyOf(it); });
     up[`fam/${t}`]=Object.assign({k,n:s.n,g:s.g||'',at:now},Object.keys(inb).length?{in:inb}:{});
     up[`fam_ix/${k}`]={t,n:s.n,g:s.g||''};
+    up[`stu/${k}/fam`]=1;   /* החניך/ה רואה באפליקציה שההורים מחוברים — בקשת יציאה מגיעה ישר לאזור ההורים */
   }
   await dbm.update(dbm.ref(rdb,ROOT),up);
 }

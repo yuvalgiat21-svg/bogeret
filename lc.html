@@ -230,13 +230,13 @@ function liveSave(){
    • תשובת ההורה מהקישור (secure/par/<קוד>/ans) נרשמת כ"הורים אישרו".
    • המצב של כל בקשה נשלח חזרה לטלפון של החניך/ה (secure/stu/<k>/xs) — כולל האישור לשער.
    • "לא בכפר" בבדיקת הנוכחות של היום חוסם שיבוץ לתגבור ולחוג. */
-let STU={},PAR={},CHK={},N2K={},K2N={};
+let STU={},PAR={},CHK={},N2K={},K2N={},FIX={},FAM={};   /* FIX/FAM = אזור ההורים: תשובה ליציאה ב-fam/<קוד>/xa/<קוד בקשה> (מ-14.12.2026) */
 const SROOT='portal/bogeret/secure';
 function stuKeys(){N2K={};K2N={};if(!P||!P.key)return;S.students.forEach(s=>{const k=P.key(s.id);N2K[s.id]=k;K2N[k]=s.id})}
 function stuInit(){
   if(!P||!P.key)return;stuKeys();
   const on=(p,f)=>DB.dbm.onValue(DB.dbm.ref(DB.rdb,`${SROOT}/${p}`),sn=>{f(sn.val()||{});stuBridge()},e=>console.warn('stu bridge',p,e&&e.code));
-  on('stu',v=>STU=v);on('par',v=>PAR=v);
+  on('stu',v=>STU=v);on('par',v=>PAR=v);on('fam_ix',v=>FIX=v);on('fam',v=>FAM=v);
   const t=todayIso();['m','e'].forEach(sl=>{on(`chk/${t}_${sl}`,v=>CHK['a'+sl]=v);on(`chkv/${t}_${sl}`,v=>CHK['v'+sl]=v)});
 }
 function stuBridge(){
@@ -247,9 +247,10 @@ function stuBridge(){
       if(!x||!x.date)continue;const id='sx_'+rid;let e=S.exits.find(z=>z.id===id);
       if(!e){e={id,sid:name,date:x.date,rdate:x.rdate&&x.rdate>x.date?x.rdate:undefined,from:+x.from,to:+x.to,reason:x.reason||'יציאה',status:'pending',by:'חניך/ה (מהטלפון)',ts:x.at||Date.now(),k,rid,tok:x.t||''};
         S.exits.push(e);ch=true;log(`${name} ביקש/ה יציאה מהטלפון ב-${fmt(e.date)}`)}
-      const a=e.tok&&PAR[e.tok]&&PAR[e.tok].ans;
+      const fx=FIX[k]&&FAM[FIX[k].t], fa=e.tok&&fx&&fx.xa&&fx.xa[e.tok];
+      const a=fa||(e.tok&&PAR[e.tok]&&PAR[e.tok].ans);
       if(a&&e.status==='pending'&&!e.parOk&&!e.parNo){
-        if(a.ok){e.parOk={how:'בקישור האישי להורים',who:a.pn||'',by:'',at:a.at};ch=true;
+        if(a.ok){e.parOk={how:fa?'✓ באזור ההורים (קישור אישי של ההורים)':'⚠️ בקישור שהחניך/ה העביר/ה — אם יש ספק, לוודא בטלפון עם ההורה',who:a.pn||'',by:'',at:a.at};ch=true;
           log(`ההורים של ${name} אישרו בקישור יציאה ב-${fmt(e.date)}`);
           notify('madrich',`ההורים של ${name} אישרו יציאה ב-${exitWhen(e).replace(/^ב-/,'')} — מחכה לאישורך`);
           if(e.madOk){const miss=exitMissing(e);if(miss.length)askOverride(e);else fin.push(e)}}

@@ -44,6 +44,15 @@ const fmt=s=>{const [y,m,d]=s.split('-');return `${+d}.${+m}.${y}`};
 const hh=h=>String(h).padStart(2,'0')+':00';
 const QS=new URLSearchParams(location.search), t=QS.get('t')||'', f=QS.get('f')||'';
 const bad=m=>$('#app').innerHTML=`<div class="card res"><div style="font-size:40px">🔗</div><div class="big">${m}</div><div class="mut">אם משהו לא ברור — אפשר לפנות למדריך/ה של הקבוצה.</div></div>`;
+/* שלב 1 (14.12.2026): אם בטלפון הזה יש כניסה לאפליקציית החניכים — לא מאשרים מכאן */
+async function onStudentDevice(){
+  try{ if(localStorage.getItem('bogeret_me_k')) return true; }catch(e){}
+  try{ return await new Promise(res=>{ const rq=indexedDB.open('firebaseLocalStorageDb'); rq.onerror=()=>res(false);
+    rq.onsuccess=()=>{ try{ const db=rq.result; if(!db.objectStoreNames.contains('firebaseLocalStorage')) return res(false);
+      const all=db.transaction('firebaseLocalStorage','readonly').objectStore('firebaseLocalStorage').getAll();
+      all.onsuccess=()=>res((all.result||[]).some(r=>/:me$/.test(String(r.fbase_key||''))&&r.value&&/^st_/.test(String(r.value.uid||''))));
+      all.onerror=()=>res(false); }catch(e){ res(false); } }; setTimeout(()=>res(false),1500); }); }catch(e){ return false; }
+}
 if(f) famArea();
 else if(!/^[a-z0-9]{20,40}$/.test(t)) bad('הקישור לא תקין');
 else{
@@ -51,6 +60,7 @@ else{
   const app=appM.getApps().length?appM.getApp():appM.initializeApp(FB_CONFIG), rdb=dbM.getDatabase(app);
   const R=dbM.ref(rdb,`portal/bogeret/secure/par/${t}`);
   let e=null; try{ e=(await dbM.get(R)).val(); }catch(err){ console.warn(err); }
+  const STU_DEV=await onStudentDevice();
   if(!e) bad('הקישור לא נמצא או שפג תוקפו');
   else draw();
   function draw(){
@@ -64,6 +74,8 @@ else{
         <div class="mut">${a.pn?esc(a.pn)+' · ':''}${new Date(a.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}</div>
         <div class="mut" style="margin-top:10px">${a.ok?'הבקשה עברה למדריך/ה לאישור השני. כשהכול יאושר, '+esc(first)+' יקבל/תקבל אישור יציאה בטלפון.':'הבקשה נסגרה. אם זו טעות — דברו עם המדריך/ה.'}</div></div>`;
       return; }
+    if(STU_DEV){ $('#app').innerHTML=det+`<div class="card res"><div style="font-size:40px">📵</div><div class="big">את האישור צריך לפתוח בטלפון של ההורה</div>
+      <div class="mut">הטלפון הזה מחובר לאפליקציית החניכים, ולכן אי אפשר לאשר ממנו יציאה. שלחו את הקישור להורה בוואטסאפ.</div></div>`; return; }
     $('#app').innerHTML=det+`<div class="card"><label>מי מאשר/ת?</label>
       <div style="display:flex;gap:8px"><select id="rel" style="flex:0 0 40%"><option>אמא</option><option>אבא</option><option>אפוטרופוס/ית</option><option>אחר</option></select><input id="pn" placeholder="השם שלך"></div>
       <button class="btn yes" id="ok">✓ אני מאשר/ת את היציאה</button><button class="btn no" id="no">✕ לא מאשר/ת</button>
@@ -74,7 +86,9 @@ else{
       $('#ok').disabled=$('#no').disabled=true;
       const a={ok,pn:$('#rel').value+' · '+pn.slice(0,40),at:Date.now()};
       try{ await dbM.set(dbM.ref(rdb,`portal/bogeret/secure/par/${t}/ans`),a); e.ans=a; draw(); }
-      catch(err){ $('#ok').disabled=$('#no').disabled=false; $('#er').textContent='השמירה נכשלה. ייתכן שכבר נענה — רעננו את הדף.'; }
+      catch(err){ $('#ok').disabled=$('#no').disabled=false;
+        /* שלב 2: כשההורים מחוברים לאזור ההורים, האישור נעשה רק שם (חוקי האבטחה חוסמים את הקישור הזה) */
+        $('#er').innerHTML=String(err&&err.code||err).toUpperCase().includes('PERMISSION')?'ההורים של החניך/ה מחוברים ל<b>אזור ההורים</b>. את היציאה מאשרים שם — בקישור האישי שקיבלתם מהצוות.':'השמירה נכשלה. ייתכן שכבר נענה — רעננו את הדף.'; }
     };
     $('#ok').onclick=()=>send(true); $('#no').onclick=()=>send(false);
   }
@@ -96,15 +110,26 @@ async function famArea(){
   function draw(){
     const ins=Object.entries(F.in||{}).sort((a,b)=>b[1].at-a[1].at), ans=F.ans||{};
     const pend=ins.filter(([id,it])=>it.type!=='week'&&!ans[id]);
-    if(!ins.length){ $('#app').innerHTML=`<div class="card res"><div style="font-size:40px">📭</div><div class="big">עוד אין כאן כלום</div><div class="mut">כאן יופיעו סיכומי השבוע, אישורים לטיולים וסקרים מהצוות. שמרו את הקישור.</div></div>`; return; }
-    $('#app').innerHTML=(pend.length?`<div class="card" style="border-color:#FC5028;background:#fff7f3"><b>⏳ מחכים לתשובתכם: ${pend.length}</b></div>`:'')+
+    /* 🚪 בקשות יציאה (מ-14.12.2026): השרת מעתיק לכאן כל בקשה של החניך/ה (fam/<קוד>/xr), וההורה עונה כאן בלבד (fam/<קוד>/xa) */
+    const td=new Date().toISOString().slice(0,10), XA=F.xa||{};
+    const xr=Object.entries(F.xr||{}).filter(([tk,x])=>x&&x.date&&((x.rdate||x.date)>=td||XA[tk])).sort((a,b)=>b[1].at-a[1].at).slice(0,8);
+    const xpend=xr.filter(([tk])=>!XA[tk]);
+    const exH=xr.length?`<div class="card" style="border-color:${xpend.length?'#FC5028':'var(--bd)'};${xpend.length?'background:#fff7f3':''}"><b style="font-size:18px">🚪 בקשות יציאה מהכפר${xpend.length?` — מחכות לאישורכם: ${xpend.length}`:''}</b>
+      ${xr.map(([tk,x])=>{ const a=XA[tk], two=x.rdate&&x.rdate>x.date;
+        const when=two?`יציאה: ${DAYS[new Date(x.date+'T12:00').getDay()]} ${fmt(x.date)} ${hh(x.from)} · חזרה: ${DAYS[new Date(x.rdate+'T12:00').getDay()]} ${fmt(x.rdate)} ${hh(x.to)}`:`יום ${DAYS[new Date(x.date+'T12:00').getDay()]}, ${fmt(x.date)} · ${hh(x.from)}–${hh(x.to)}`;
+        return `<div style="border-top:1px solid #f1e4df;margin-top:10px;padding-top:10px"><div><b>${esc(when)}</b></div><div class="mut">סיבה: ${esc(x.reason||'')}</div>
+          ${a?`<div style="margin-top:6px;font-weight:800;color:${a.ok?'var(--ok)':'var(--err)'}">${a.ok?'✓ אישרתם':'✕ לא אישרתם'}</div><div class="mut" style="font-size:13px">${esc(a.pn||'')} · ${new Date(a.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}${a.ok?' · הבקשה עברה למדריך/ה':''}</div>`
+          :`${who().replace(/id="rel"/,`id="xrel_${tk}"`).replace(/id="pn"/,`id="xpn_${tk}"`)}<button class="btn yes" data-xs="${tk}" data-ok="1">✓ אני מאשר/ת את היציאה</button><button class="btn no" data-xs="${tk}" data-ok="0">✕ לא מאשר/ת</button><div class="err" id="xer_${tk}"></div>`}</div>`; }).join('')}</div>`:'';
+    if(!ins.length&&!xr.length){ $('#app').innerHTML=`<div class="card res"><div style="font-size:40px">📭</div><div class="big">עוד אין כאן כלום</div><div class="mut">כאן יופיעו סיכומי השבוע, אישורים לטיולים וסקרים מהצוות. שמרו את הקישור.</div></div>`; return; }
+    $('#app').innerHTML=exH+(!ins.length?'':(pend.length?`<div class="card" style="border-color:#FC5028;background:#fff7f3"><b>⏳ מחכים לתשובתכם: ${pend.length}</b></div>`:'')+
       ins.map(([id,it])=>{
         const a=ans[id], ic=it.type==='week'?'📰':it.type==='trip'?'🚌':'📋', isOpen=open===id||(!a&&it.type!=='week'&&open==null&&pend[0]&&pend[0][0]===id);
         const st=it.type==='week'?'':a?(it.type==='trip'?(a.ok?'<span style="color:var(--ok);font-weight:800">✓ אישרתם</span>':'<span style="color:var(--err);font-weight:800">✕ לא אישרתם</span>'):'<span style="color:var(--ok);font-weight:800">✓ עניתם</span>'):'<span style="color:#b45309;font-weight:800">⏳ מחכה לתשובה</span>';
         return `<div class="card"><div data-o="${id}" style="cursor:pointer;display:flex;gap:8px;align-items:center"><span style="font-size:24px">${ic}</span><div style="flex:1"><b>${esc(it.title)}</b><div class="mut" style="font-size:13px">${when(it.at)}${it.by?' · '+esc(it.by):''}</div></div>${st}</div>
           ${isOpen?`<div style="margin-top:10px">${it.date?`<div><b>מתי:</b> ${dd(it.date)}${it.place?' · <b>לאן:</b> '+esc(it.place):''}</div>`:''}${it.due?`<div><b>לאשר עד:</b> ${dd(it.due)}</div>`:''}
             <div style="white-space:pre-wrap;margin:8px 0">${esc(it.body||'')}</div>${a?answered(it,a):form(id,it)}</div>`:''}</div>`;
-      }).join('');
+      }).join(''));
+    document.querySelectorAll('[data-xs]').forEach(b=>b.onclick=()=>sendExit(b.dataset.xs,b.dataset.ok==='1'));
     document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{open=open===b.dataset.o?'':b.dataset.o;draw();});
     document.querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>send(b.dataset.send,b.dataset.ok));
   }
@@ -119,6 +144,14 @@ async function famArea(){
       <button class="btn yes" data-send="${id}" data-ok="1">✓ אני מאשר/ת את ההשתתפות</button><button class="btn no" data-send="${id}" data-ok="0">✕ לא מאשר/ת</button><div class="err" id="er"></div>`;
     return (it.qs||[]).map((q,i)=>`<label>${i+1}. ${esc(q.q)}</label>${q.o&&q.o.length?`<select id="q${i}"><option value="">בחרו…</option>${q.o.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`:`<input id="q${i}" maxlength="400">`}`).join('')
       +who()+`<button class="btn yes" data-send="${id}" data-ok="">שליחת התשובות</button><div class="err" id="er"></div>`;
+  }
+  async function sendExit(tk,ok){
+    const er=$('#xer_'+tk), pn=$('#xpn_'+tk).value.trim(); if(!pn) return er.textContent='כתבו את השם שלך';
+    if(!ok&&!confirm('לא לאשר את היציאה?')) return;
+    document.querySelectorAll(`[data-xs="${tk}"]`).forEach(b=>b.disabled=true);
+    const a={ok,pn:$('#xrel_'+tk).value+' · '+pn.slice(0,40),at:Date.now()};
+    try{ await dbM.set(dbM.ref(rdb,`${P}/xa/${tk}`),a); F.xa=Object.assign({},F.xa,{[tk]:a}); draw(); }
+    catch(err){ document.querySelectorAll(`[data-xs="${tk}"]`).forEach(b=>b.disabled=false); er.textContent='השמירה נכשלה. ייתכן שכבר נענה — רעננו את הדף.'; }
   }
   async function send(id,ok){
     const it=F.in[id], pn=$('#pn').value.trim(); if(!pn) return $('#er').textContent='כתבו את השם שלך';
