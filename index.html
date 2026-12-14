@@ -800,6 +800,7 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 #pcal .pc-pl{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#7A6A66;}
 #pcal .pc-heb{color:#7A6A66;font-size:13px;}
 #pcal .pc-src{color:#7A6A66;font-size:12px;margin-top:6px;}
+#pcal .pc-cf{background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:8px;padding:6px 8px;margin-top:6px;font-size:13px;}
 #pcal .pc-acts{display:flex;gap:8px;margin-top:12px;}
 #pcal .pc-form label{display:block;font-size:13px;color:#7A6A66;margin-top:8px;}
 #pcal .pc-form input{display:block;width:100%;box-sizing:border-box;border:1px solid #F3C2B0;border-radius:8px;padding:7px 9px;font:14.5px Assistant,sans-serif;margin-top:2px;}
@@ -4558,25 +4559,29 @@ window.addEventListener('message', async (e)=>{
    לו"ז רכז קבוע, ואירועים שהצוות מוסיף בפורטל (באזור המוגן). */
 const PCAL_PATH='portal/bogeret/secure/cal_custom';
 const PC_LAYERS=[
-  /* שמות הקבוצות כמו ביומן הקבוצה בניהול קבוצה (בקשת יובל 7.12.2026) */
+  /* ארבעה יומנים (בקשת יובל 14.12.2026, עדכון גרסה מס' 4):
+     🏠 יומן פנימייה = הלו"ז של פז + מה שמוסיפים ישירות בפורטל (הרכז; בהמשך גם פז)
+     👤 יומן רכז בוגרת = היומן של יובל באאוטלוק (secure/cal_rakaz, השרת outlook.mjs); אירוע פרטי = "לא פנוי"
+     🎓 יומן שכבה בוגרת = יומני הקבוצות (מה שהמדריכים מוסיפים + לרכז: תגבורים, יציאות ואישי לכל קבוצה), עם התנגשויות
+     🏫 יומן רמות ים = יומני בית הספר, יא ו-יב */
   {id:'b_shabbat',g:'🏠 יומן פנימייה',n:'שבתות בפנימייה',c:'#1d4ed8'},
   {id:'b_holiday',g:'🏠 יומן פנימייה',n:'חופשות ויציאות',c:'#15803d'},
   {id:'b_milestone',g:'🏠 יומן פנימייה',n:'ציוני דרך',c:'#b45309'},
   {id:'b_event',g:'🏠 יומן פנימייה',n:'אירועי פנימייה',c:'#0e7490'},
-  /* יומן בוגרת = השכבה של הרכז: אירועי בוגרת מהלו"ז + מה שהרכז מוסיף בפורטל. בית הספר = שכבה נפרדת (בקשת יובל 9.12.2026) */
-  {id:'b_bogeret',g:'🎓 יומן בוגרת',n:'אירועי בוגרת (מהלו״ז)',c:'#8E033C'},
-  {id:'mine',g:'🎓 יומן בוגרת',n:'אירועים שהרכז הוסיף בפורטל',c:'#FC5028'},
-  {id:'sch_ya',g:'🏫 יומן בית ספר',n:"יא' — מבחנים ואירועים",c:'#6d28d9'},
-  {id:'sch_yb',g:'🏫 יומן בית ספר',n:"יב' — מבחנים ואירועים",c:'#2563eb'},
-  {id:'sch_all',g:'🏫 יומן בית ספר',n:'בית-ספרי כללי',c:'#64748b'},
-  {id:'grp',g:'👥 יומן קבוצה',n:'אירועים שהמדריכים הוסיפו (כל הקבוצות)',c:'#7c3aed'},
-  /* יומני הקבוצות בתוך היומן הראשי — לרכז בלבד (בקשת יובל 9.12.2026): תגבורים, יציאות, אירועים אישיים ויומני הגוגל של החניכים */
-  {id:'g_שלדג',g:'👥 יומן קבוצה',n:'שלדג',c:'#0e7490',adm:1,off:true},
-  {id:'g_שחף',g:'👥 יומן קבוצה',n:'שחף',c:'#0369a1',adm:1,off:true},
-  {id:'g_שיר',g:'👥 יומן קבוצה',n:'שיר',c:'#6d28d9',adm:1,off:true},
-  {id:'g_yb',g:'👥 יומן קבוצה',n:'קהילת יב',c:'#be185d',adm:1,off:true},
-  {id:'g_academy',g:'👥 יומן קבוצה',n:'אקדמיה',c:'#b45309',adm:1,off:true},
-  {id:'fixed',g:'כללי',n:'ישיבות קבועות (לו״ז רכז)',c:'#7A6A66',off:true},
+  {id:'b_bogeret',g:'🏠 יומן פנימייה',n:'אירועי בוגרת בלו״ז',c:'#8E033C'},
+  {id:'mine',g:'🏠 יומן פנימייה',n:'נוספו ישירות בפורטל',c:'#FC5028'},
+  {id:'rakaz',g:'👤 יומן רכז בוגרת',n:'היומן של יובל (מהאאוטלוק)',c:'#475569'},
+  {id:'fixed',g:'👤 יומן רכז בוגרת',n:'ישיבות קבועות (לו״ז עקרוני)',c:'#7A6A66',off:true},
+  {id:'grp',g:'🎓 יומן שכבה בוגרת',n:'פעילויות שהמדריכים הוסיפו',c:'#7c3aed'},
+  {id:'g_שלדג',g:'🎓 יומן שכבה בוגרת',n:'שלדג',c:'#0e7490',adm:1},
+  {id:'g_שחף',g:'🎓 יומן שכבה בוגרת',n:'שחף',c:'#0369a1',adm:1},
+  {id:'g_שיר',g:'🎓 יומן שכבה בוגרת',n:'שיר',c:'#6d28d9',adm:1},
+  {id:'g_yb',g:'🎓 יומן שכבה בוגרת',n:'קהילת יב',c:'#be185d',adm:1},
+  {id:'g_academy',g:'🎓 יומן שכבה בוגרת',n:'אקדמיה',c:'#b45309',adm:1},
+  {id:'g_stu',g:'🎓 יומן שכבה בוגרת',n:'יומני הגוגל של החניכים',c:'#94a3b8',adm:1,off:true},
+  {id:'sch_ya',g:'🏫 יומן רמות ים',n:"יא'",c:'#6d28d9'},
+  {id:'sch_yb',g:'🏫 יומן רמות ים',n:"יב'",c:'#2563eb'},
+  {id:'sch_all',g:'🏫 יומן רמות ים',n:'כללי לבית הספר',c:'#64748b'},
   {id:'heb',g:'כללי',n:'חגים ומועדים',c:'#ca8a04'},
 ];
 const PCL=Object.fromEntries(PC_LAYERS.map(l=>[l.id,l]));
@@ -4594,9 +4599,12 @@ let PC_HF=null; const PC_HEB={};
 const pcHeb=s=>{ if(PC_HEB[s]!==undefined) return PC_HEB[s];
   try{ PC_HF=PC_HF||new Intl.DateTimeFormat('he-u-ca-hebrew',{day:'numeric',month:'long'}); PC_HEB[s]=PC_HF.format(pcDt(s)); }catch(e){ PC_HEB[s]=''; }
   return PC_HEB[s]; };
-const PC={mode:'month', anchor:pcIso(new Date()), q:'', pop:null, form:null, ev:null, par:{}, custom:null, upd:null};
+const PC={mode:'month', anchor:pcIso(new Date()), q:'', pop:null, form:null, ev:null, par:{}, custom:null, rakaz:null, rkAt:null, upd:null};
 let PC_PF=null;
-function pcPrefs(){ if(!PC_PF){ let p={}; try{ p=JSON.parse(localStorage.getItem('bogeret_pcal_prefs')||'{}')||{}; }catch(e){} PC_PF=p; }
+function pcPrefs(){ if(!PC_PF){ let p={}; try{ p=JSON.parse(localStorage.getItem('bogeret_pcal_prefs')||'{}')||{}; }catch(e){}
+    /* גרסה 4 (14.12.2026): השכבות סודרו מחדש — יומני הקבוצות דולקים מעכשיו כברירת מחדל */
+    if(p.v!==4){ const L=p.layers||{}; Object.keys(L).forEach(k=>{ if(/^g_|^fixed$|^mine$|^grp$/.test(k)) delete L[k]; }); p.layers=L; p.v=4; try{ localStorage.setItem('bogeret_pcal_prefs',JSON.stringify(p)); }catch(e){} }
+    PC_PF=p; }
   const p=JSON.parse(JSON.stringify(PC_PF)); p.layers=p.layers||{}; return p; }
 function pcSavePrefs(ch){ PC_PF=Object.assign(pcPrefs(),ch); try{ localStorage.setItem('bogeret_pcal_prefs',JSON.stringify(PC_PF)); }catch(e){} }
 const pcLayerOn=(pf,id)=>pf.layers[id]!==undefined?pf.layers[id]:!PCL[id].off;
@@ -4679,16 +4687,33 @@ async function pcLoadCustom(){
     PC.custom=Object.entries(v).map(([id,x])=>({...x, k:'c_'+id, id, l:x.grp?'grp':'mine', src:pcSrcOf(x)}));
   }catch(e){ PC.custom=[]; }
 }
+/* 👤 יומן רכז בוגרת — היומן של יובל באאוטלוק, מהשרת (tools/push/outlook.mjs). אירוע "פנוי" לא מוצג */
+async function pcLoadRakaz(){
+  try{ const {dbm,rdb}=await secureDb(); const s=await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/cal_rakaz')); const J=s.exists()?JSON.parse(s.val()):null;
+    PC.rakaz=((J&&J.ev)||[]).filter(x=>x&&x.s&&!x.fr).map((x,i)=>({...x, e:x.e||x.s, k:'rk'+i, l:'rakaz', src:'היומן של יובל באאוטלוק'+(x.pv?' (פרטי)':'')})); PC.rkAt=J&&J.at||null;
+  }catch(e){ PC.rakaz=[]; }
+}
 /* יומני הקבוצות (רכז): נבנים מ-tik.js (grpCalFeed) לטווח סביב התאריך המוצג */
 function pcGrpEv(){ if(!(ME&&ME.mode==='admin')||!window.grpCalFeed) return [];
   const pf=pcPrefs(); if(!PC_LAYERS.some(l=>l.adm&&pcLayerOn(pf,l.id))) return [];
   const from=pcAdd(PC.anchor,-45), to=pcAdd(PC.anchor,80), out=[], ck=from+JSON.stringify(pf.layers);
   if(PC._gx&&PC._gx.ck===ck&&Date.now()-PC._gx.t<1500) return PC._gx.v;
-  try{ grpCalFeed(from,to).forEach(g=>{ if(!pcLayerOn(pf,'g_'+g.key)) return; g.items.forEach((x,i)=>out.push({k:'gx_'+g.key+'_'+i, s:x.d, e:x.d, tm:x.tm||'', t:x.t, l:'g_'+g.key, src:'יומן קבוצת '+g.title})); }); }catch(e){ console.warn('grp feed',e); }
+  try{ grpCalFeed(from,to).forEach(g=>{ if(!pcLayerOn(pf,'g_'+g.key)&&!pcLayerOn(pf,'g_stu')) return; g.items.forEach((x,i)=>{ const L=x.L==='stu'?'g_stu':'g_'+g.key; if(!pcLayerOn(pf,L)) return; out.push({k:'gx_'+g.key+'_'+i, s:x.d, e:x.d, tm:x.tm||'', t:x.t, l:L, gk:x.k||'', gt:g.title, src:'יומן קבוצת '+g.title}); }); }); }catch(e){ console.warn('grp feed',e); }
   PC._gx={ck,t:Date.now(),v:out}; return out; }
 window.pcGrpOn=()=>{ const pf=pcPrefs(); return PC_LAYERS.some(l=>l.adm&&pcLayerOn(pf,l.id)); };
 const pcLayersFor=()=>PC_LAYERS.filter(l=>!l.adm||(ME&&ME.mode==='admin'));
-const pcAll=()=>(PC.ev||[]).concat(PC.custom||[],pcGrpEv());
+const pcAll=()=>pcConf((PC.ev||[]).concat(PC.custom||[],PC.rakaz||[],pcGrpEv()));
+/* ⚠️ התנגשויות ביומן שכבה בוגרת: פעילות של קבוצה (שהמדריכים הוסיפו, או תגבור) מול היומן של יובל ומול פעילות של קבוצה אחרת באותן שעות */
+const PC_BOG=e=>e.l==='grp'||(/^g_/.test(e.l)&&e.l!=='g_stu'&&(e.gk==='lc'||e.gk==='me'));
+function pcConf(all){
+  const span=e=>{ const a=pcMins(e.tm); return [a, e.et?Math.max(pcMins(e.et),a+15):a+60]; };
+  const timed=all.filter(e=>e.tm&&e.s===e.e), byDay={};
+  timed.forEach(e=>{ e.cf=null; (byDay[e.s]=byDay[e.s]||[]).push(e); });
+  Object.values(byDay).forEach(L=>{ L.filter(PC_BOG).forEach(e=>{ const [a,b]=span(e);
+    const hit=L.filter(o=>o!==e&&(o.l==='rakaz'||(PC_BOG(o)&&(o.grp||o.gt||o.l)!==(e.grp||e.gt||e.l)))&&(()=>{ const [c,d]=span(o); return c<b&&a<d; })());
+    if(hit.length) e.cf=hit.map(o=>(o.l==='rakaz'?'היומן של יובל: ':((o.grp||o.gt||'')+': '))+o.t+' ('+o.tm+(o.et?'–'+o.et:'')+')'); }); });
+  return all;
+}
 function pcVisible(pf){
   const q=(PC.q||'').trim();
   return pcAll().filter(e=>pcLayerOn(pf,e.l)).filter(e=>!q||e.t.includes(q)||(e.note||'').includes(q)||(e.p||'').includes(q));
@@ -4703,7 +4728,7 @@ function pcLanes(list,a,b){
   return segs;
 }
 const pcBar=(s,n,top,h)=>`<div class="pc-bar" data-k="${pcEsc(s.e.k)}" title="${pcEsc(s.e.t)}"
-  style="top:${top}px;height:${h}px;right:calc(${s.c0*100/n}% + 2px);width:calc(${(s.c1-s.c0+1)*100/n}% - 4px);--c:${pcClr(s.e)}">${s.e.tm&&s.e.s===s.e.e?`<b>${s.e.tm}</b> `:''}${pcEsc(s.e.t)}</div>`;
+  style="top:${top}px;height:${h}px;right:calc(${s.c0*100/n}% + 2px);width:calc(${(s.c1-s.c0+1)*100/n}% - 4px);--c:${pcClr(s.e)}">${s.e.cf?'⚠️ ':''}${s.e.tm&&s.e.s===s.e.e?`<b>${s.e.tm}</b> `:''}${pcEsc(s.e.t)}</div>`;
 
 function pcMonth(list,anchor,today){
   const x=pcDt(anchor), first=pcIso(new Date(x.getFullYear(),x.getMonth(),1));
@@ -4741,7 +4766,7 @@ function pcTimeGrid(list,a,n,today){
     evs.forEach(e=>{ const s=Math.max(pcMins(e.tm),H0*60), t=e.et?Math.max(pcMins(e.et),s+30):s+60; e._s=s; e._t=t; let i=0; while(ce[i]!==undefined&&ce[i]>s) i++; ce[i]=t; e._c=i; });
     const nc=Math.max(1,ce.length);
     return `<div class="pc-col${day===today?' today':''}" style="height:${(H1-H0)*HPX}px">${hours.map(h=>`<div class="pc-hr" style="top:${(h-H0)*HPX}px"></div>`).join('')}
-      ${evs.map(e=>`<div class="pc-tev" data-k="${pcEsc(e.k)}" style="top:${(e._s-H0*60)/60*HPX}px;height:${Math.max(20,(e._t-e._s)/60*HPX-2)}px;right:${e._c*100/nc}%;width:calc(${100/nc}% - 3px);--c:${pcClr(e)}"><b dir="ltr">${e.tm}${e.et?'–'+e.et:''}</b> ${pcEsc(e.t)}</div>`).join('')}</div>`;
+      ${evs.map(e=>`<div class="pc-tev" data-k="${pcEsc(e.k)}" style="top:${(e._s-H0*60)/60*HPX}px;height:${Math.max(20,(e._t-e._s)/60*HPX-2)}px;right:${e._c*100/nc}%;width:calc(${100/nc}% - 3px);--c:${pcClr(e)}">${e.cf?'⚠️ ':''}<b dir="ltr">${e.tm}${e.et?'–'+e.et:''}</b> ${pcEsc(e.t)}</div>`).join('')}</div>`;
   }).join('');
   return `<div class="pc-tg">${head}${alld}<div class="pc-tgbody" style="${gcol}"><div class="pc-hours">${hours.map(h=>`<div style="height:${HPX}px">${pcPad(h)}:00</div>`).join('')}</div>${body}</div></div>`;
 }
@@ -4752,7 +4777,7 @@ function pcList(list,a,today){
   return `<div class="pc-agenda">${ks.map(d=>{ const x=pcDt(d);
     return `<section class="${x.getDay()>=5?'we':''}${d===today?' today':''}"><h4>${d===today?'היום · ':''}יום ${PC_DAYS[x.getDay()]}' ${pcShort(d)} <small>${pcEsc(pcHeb(d))}${PC.par[d]?' · '+pcEsc(PC.par[d]):''}</small></h4>
       ${by[d].sort((p,q)=>(p.tm||'').localeCompare(q.tm||'')).map(e=>`<div class="pc-li" data-k="${pcEsc(e.k)}"><span class="pc-sw" style="background:${pcClr(e)}"></span>
-        <span class="pc-tm">${e.tm&&e.s===e.e?e.tm:(e.s!==e.e?pcShort(e.s)+'–'+pcShort(e.e):'כל היום')}</span><span class="pc-t">${pcEsc(e.t)}</span><small>${pcEsc((PCL[e.l]||{}).n||'')}</small></div>`).join('')}</section>`; }).join('')}</div>`;
+        <span class="pc-tm">${e.tm&&e.s===e.e?e.tm:(e.s!==e.e?pcShort(e.s)+'–'+pcShort(e.e):'כל היום')}</span><span class="pc-t">${e.cf?'⚠️ ':''}${pcEsc(e.t)}</span><small>${pcEsc((PCL[e.l]||{}).n||'')}</small></div>`).join('')}</section>`; }).join('')}</div>`;
 }
 function pcTitle(mode,a){
   const x=pcDt(a);
@@ -4784,10 +4809,17 @@ function pcDetails(k){
     <div>🗓️ ${when}${e.tm?` · 🕘 <span dir="ltr">${e.tm}${e.et?'–'+e.et:''}</span>`:''}</div>
     <div class="pc-heb">${pcEsc(pcHeb(e.s))}</div>
     ${e.p?`<div>📍 ${pcEsc(e.p)}</div>`:''}${e.note?`<div>📝 ${pcEsc(e.note)}</div>`:''}
+    ${e.cf?`<div class="pc-cf">⚠️ מתנגש עם: ${e.cf.map(pcEsc).join(' · ')}</div>`:''}
     <div class="pc-src">מקור: ${pcEsc(e.src||'')}</div>
+    ${PC_BOG(e)&&ME&&ME.mode==='admin'?`<div class="pc-acts"><a class="btn" target="_blank" rel="noopener" href="${pcOutlookLink(e)}" style="background:#0f6cbd;color:#fff;border-color:#0f6cbd;text-decoration:none">🙋 אצטרף — הוספה לאאוטלוק שלי</a></div><div class="pc-note">נפתח אירוע חדש באאוטלוק עם הפרטים. שומרים שם, ותוך כמה דקות הוא מופיע גם ביומן רכז בוגרת.</div>`:''}
     ${canDel?`<div class="pc-acts"><button class="btn" data-edit="${pcEsc(e.id)}">✏️ עריכה</button><button class="btn" data-del="${pcEsc(e.id)}" style="color:#b91c1c">🗑️ מחיקה</button></div>`:''}
   </div></div>`;
 }
+/* הצטרפות לפעילות: אירוע חדש באאוטלוק של יובל (נפתח לאישור שלו, לא נשמר לבד) */
+function pcOutlookLink(e){ const iso=(d,t)=>d+'T'+(t||'00:00')+':00';
+  const st=e.tm?iso(e.s,e.tm):e.s, en=e.tm?iso(e.e,e.et||pcPad(Math.min(23,+e.tm.slice(0,2)+1))+e.tm.slice(2)):pcAdd(e.e,1);
+  const q=new URLSearchParams({subject:e.t.replace(/^[^\p{L}\d]+/u,'')+(e.grp||e.gt?' ('+(e.grp||e.gt)+')':''), startdt:st, enddt:en}); if(!e.tm) q.set('allday','true'); if(e.p) q.set('location',e.p);
+  return 'https://outlook.office.com/calendar/0/deeplink/compose?'+q.toString(); }
 function pcForm(){
   const f=PC.form;
   return `<div class="pc-ov"><form class="pc-pop pc-form" style="--c:#FC5028">
@@ -4796,10 +4828,10 @@ function pcForm(){
     <div class="pc-row"><label>מתאריך<input type="date" name="s" required value="${f.s}"></label><label>עד תאריך<input type="date" name="e" value="${f.e||f.s}"></label></div>
     <div class="pc-row"><label>שעה (לא חובה)<input type="time" name="tm" value="${f.tm||''}"></label><label>עד שעה<input type="time" name="et" value="${f.et||''}"></label></div>
     ${(()=>{ const G=window.homeCalGroups?homeCalGroups():[], adm=ME&&ME.mode==='admin'; if(!G.length&&adm) return '';
-      return `<label>באיזה יומן?<select name="grp">${adm?`<option value="" ${!f.grp?'selected':''}>יומן הפנימייה (כללי — לכל הצוות)</option>`:''}${G.map(g=>`<option ${f.grp===g?'selected':''}>${pcEsc(g)}</option>`).join('')}</select></label>`; })()}
+      return `<label>באיזה יומן?<select name="grp">${adm?`<option value="" ${!f.grp?'selected':''}>🏠 יומן הפנימייה</option>`:''}${G.map(g=>`<option ${f.grp===g?'selected':''}>${pcEsc(g)}</option>`).join('')}</select></label>`; })()}
     <label>מקום<input name="p" maxlength="80" value="${pcEsc(f.p||'')}"></label>
     <label>הערה<input name="note" maxlength="200" value="${pcEsc(f.note||'')}"></label>
-    <div class="pc-note">האירוע נשמר באזור המוגן ומוצג לצוות המחובר. אירוע ביומן קבוצה (ואירוע של הרכז ביומן בוגרת) מופיע לבד גם ביומן הגוגל של החניכים שחיברו אותו. לא לכתוב פרטים אישיים של חניכים.</div>
+    <div class="pc-note">האירוע נשמר באזור המוגן ומוצג לצוות המחובר. אירוע ביומן קבוצה מופיע ביומן שכבה בוגרת, ואירוע ביומן הפנימייה מופיע ביומן הפנימייה — ושניהם עוברים לבד גם ליומן הגוגל של החניכים שחיברו אותו. לא לכתוב פרטים אישיים של חניכים.</div>
     <div class="pc-acts"><button class="btn" type="submit" style="background:#FC5028;color:#fff;border-color:#FC5028">שמירה</button><button class="btn" type="button" data-close="1">ביטול</button></div>
   </form></div>`;
 }
@@ -4826,11 +4858,13 @@ window.pcalRender=async function(){
   const el=document.getElementById('pcal'); if(!el) return;
   if(!PC.ev){ el.innerHTML='<div class="pc-empty">טוען את לוח השנה…</div>'; await pcLoad(); }
   if(PC.custom===null && typeof ME!=='undefined' && ME){ PC.custom=undefined; pcLoadCustom().then(()=>pcalRender()); }
+  if(PC.rakaz===null && typeof ME!=='undefined' && ME){ PC.rakaz=undefined; pcLoadRakaz().then(()=>pcalRender()); }
   const pf=pcPrefs(); if(pf.mode&&!PC._m){ PC.mode=pf.mode; PC._m=1; }
   const today=pcIso(new Date()), list=pcVisible(pf), M=PC.mode, A=PC.anchor;
   const modes=[['day','יום'],['week','שבוע'],['month','חודש'],['list','רשימה']];
   let view;
-  if(M==='month') view=pcMonth(list,A,today);
+  /* בתצוגת חודש — רק אירועי כל-היום של היומן של יובל, כדי שהחודש לא יוצף; הפגישות לפי שעות ביום/שבוע/רשימה */
+  if(M==='month') view=pcMonth(list.filter(e=>!(e.l==='rakaz'&&e.tm)),A,today);
   else if(M==='week') view=pcTimeGrid(list,pcAdd(A,-pcDt(A).getDay()),7,today);
   else if(M==='day') view=pcTimeGrid(list,A,1,today);
   else view=pcList(list,A,today);
@@ -4843,7 +4877,7 @@ window.pcalRender=async function(){
       ${pcCanEdit()?'<button class="pc-pill pc-add" data-new="1">➕ אירוע חדש</button>':''}
     </div>
     <div class="pc-wrap">${pcPanel(pf)}<div class="pc-main">${view}
-      <p class="pc-foot">מקורות: לוח שבתות ואירועים תשפ"ז · יומני בית הספר רמות ים${PC.upd?` (עודכנו ${new Date(PC.upd).toLocaleDateString('he-IL')})`:''} · לוח עברי · לו"ז רכז · אירועים שנוספו בפורטל. לחיצה על אירוע פותחת פרטים; לחיצה על מספר היום פותחת את היום.</p></div></div>
+      <p class="pc-foot">מקורות: 🏠 הלו"ז של פז + אירועים שנוספו בפורטל · 👤 היומן של יובל באאוטלוק${PC.rkAt?` (עודכן ${new Date(PC.rkAt).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})})`:''} · 🎓 יומני הקבוצות · 🏫 יומני בית הספר רמות ים${PC.upd?` (עודכנו ${new Date(PC.upd).toLocaleDateString('he-IL')})`:''} · לוח עברי. ⚠️ = פעילות של קבוצה שמתנגשת ביומן של יובל או בפעילות של קבוצה אחרת. בתצוגת חודש לא מוצגות הפגישות לפי שעות מהיומן של יובל — הן ביום, בשבוע וברשימה. לחיצה על אירוע פותחת פרטים; לחיצה על מספר היום פותחת את היום.</p></div></div>
     ${PC.form?pcForm():PC.pop?pcDetails(PC.pop):''}`;
   const rr=()=>pcalRender();
   el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{ PC.mode=b.dataset.mode; pcSavePrefs({mode:PC.mode}); rr(); });
@@ -9106,7 +9140,7 @@ window.syncRamzorFromSheet = async function() {
 </script>
 <script src="school.js?v=1"></script>
 <script src="msg.js?v=12"></script>
-<script src="tik.js?v=28"></script>
+<script src="tik.js?v=29"></script>
 <script src="forum.js?v=5"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=9"></script>

@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "firebase-admin": "12.7.0",
-    "google-auth-library": "9.15.0"
+    "google-auth-library": "9.15.0",
+    "node-ical": "0.27.7"
   }
 }

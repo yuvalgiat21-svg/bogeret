@@ -638,7 +638,7 @@ function grpCal(key){
   if(typeof EVENTS_5787!=='undefined'&&typeof pcParseD==='function') EVENTS_5787.forEach(x=>{ const r=pcParseD(x.d); if(!r) return; const dt=new Date(r[0]+'T12:00:00'), e=new Date((r[1]<r[0]?r[0]:r[1])+'T12:00:00'), bg=x.k==='bogeret';
     while(dt<=e){ const d=isoD(dt); if(inR(d)) items.push(bg?{d,t:'🎓 '+x.t,k:'bog',L:'bog'}:{d,t:'🏠 '+x.t,k:'pn',L:'pnim'}); dt.setDate(dt.getDate()+1); } });
   if(typeof PC!=='undefined'&&PC.custom) PC.custom.forEach(x=>{ if(!x||x.grp||!x.s) return; const dt=new Date(x.s+'T12:00:00'), e=new Date((x.e&&x.e>x.s?x.e:x.s)+'T12:00:00');
-    while(dt<=e){ const d=isoD(dt); if(inR(d)) items.push({d,tm:d===x.s?(x.tm||''):'',t:'🎓 '+(x.t||''),k:'bog',L:'bog'}); dt.setDate(dt.getDate()+1); } });
+    while(dt<=e){ const d=isoD(dt); if(inR(d)) items.push({d,tm:d===x.s?(x.tm||''):'',t:'🏠 '+(x.t||''),k:'pn',L:'pnim'}); dt.setDate(dt.getDate()+1); } }); /* מה שהרכז מוסיף בלי קבוצה = יומן הפנימייה (מ-14.12.2026) */
   const sc=schCal(); (sc&&sc.ev||[]).forEach(x=>{ if(!(G.lay.includes(x.l)||x.l==='sch_all')) return; const dt=new Date(x.s+'T12:00:00'), e=new Date((x.e||x.s)+'T12:00:00');
     while(dt<=e){ const d=isoD(dt); if(inR(d)) items.push({d,t:(EXRX.test(x.t)?'📝 ':'🏫 ')+x.t,k:EXRX.test(x.t)?'task':'visit',L:'sch'}); dt.setDate(dt.getDate()+1); } });
   if(typeof PC!=='undefined'&&PC.custom) PC.custom.forEach(x=>{ if(x&&(x.grp===G.title||x.grp===key||(key==='yb'&&/יב/.test(x.grp||'')))&&inR(x.s)) items.push({d:x.s,tm:x.tm||'',t:'📌 '+(x.t||''),k:'me',L:'grp'}); });
