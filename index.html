@@ -6863,12 +6863,20 @@ const SYNC = (() => {
     return changed>0;
   }
 
+  function uiBusy(){
+    const a=document.activeElement;
+    if(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return true;
+    const rq=document.getElementById('rzq'); if(rq && rq.innerHTML.trim()) return true;
+    const rm=document.getElementById('ramzor-modal'); if(rm && rm.style.display && rm.style.display!=='none') return true;
+    return false;
+  }
   function listen(){
     fb.onValue(fb.ref(rdb, ROOT+'/m'), s=>{
       if(!s.exists()) return;
       if(mergeCloud(s.val())){
         baseline();
-        if(Date.now()-lastTouch > 15000){ location.reload(); }
+        /* לא לטעון מחדש באמצע עבודה: חלון פתוח או הקלדה בשדה (תיקון 14.12.2026 — ארבל איבד הערכת רמזור) */
+        if(Date.now()-lastTouch > 15000 && !uiBusy()){ location.reload(); }
         else banner('הפורטל עודכן על ידי מדריך אחר', true);
       }
     });
@@ -8889,7 +8897,7 @@ window.rzqSave=function(idx,month,st){
   const t=document.getElementById('rzq-nt'), nt=t?t.value.trim():'';
   if((st==='orange'||st==='red')&&!nt){ alert('בכתום או באדום צריך לכתוב הערכה קצרה'); if(t) t.focus(); return; }
   r.s[month]=st; r.nt[month]=(st==='green')?'':nt;
-  const S=ramzorStore(); S[r.n]=S[r.n]||{s:{},nt:{}}; S[r.n].s[month]=st; S[r.n].nt[month]=r.nt[month]; ramzorPersist(S);
+  const S=ramzorStore(); const E=rzEntry(S,r.n); E.s[month]=st; E.nt[month]=r.nt[month]; ramzorPersist(S);
   rzqClose(); refreshRamzorCell(r,month); if(window.refreshAggregates) refreshAggregates();
   document.querySelectorAll(`[data-rz="${idx}|${month}"]`).forEach(d=>{ d.style.background=RCLR[st]; d.title=month+(r.nt[month]?': '+r.nt[month]:''); d.style.boxShadow=r.nt[month]?'0 0 0 2px #0f1e2e33':''; });
 };
@@ -8910,12 +8918,14 @@ window.rzqSave=function(idx,month,st){
 #rzq .rzq-c{background:#fff;border:1px solid #F3C2B0;border-radius:10px;padding:10px 16px;font:700 14px Heebo,sans-serif;cursor:pointer}`; document.head.appendChild(c); })();
 const RAMZOR_KEY='bogeret_ramzor_v1';
 function ramzorStore(){ try{const r=localStorage.getItem(RAMZOR_KEY); if(r) return JSON.parse(r);}catch(e){} return {}; }
+/* רשומה שמורה ישנה יכולה להיות בלי s או בלי nt — משלימים כדי שהשמירה לא תיפול (תיקון 14.12.2026) */
+function rzEntry(S,n){ const e=S[n]=(S[n]&&typeof S[n]==='object')?S[n]:{}; if(!e.s||typeof e.s!=='object') e.s={}; if(!e.nt||typeof e.nt!=='object') e.nt={}; return e; }
 function ramzorPersist(o){ try{ localStorage.setItem(RAMZOR_KEY, JSON.stringify(o)); }catch(e){} }
 
 window.setRamzor = function(month, val){
   const r = RAMZOR_DATA_NEW[window.ramzorIdx]; if(!r) return;
   r.s[month] = val;
-  const st=ramzorStore(); st[r.n]=st[r.n]||{s:{},nt:{}}; st[r.n].s[month]=val; ramzorPersist(st);
+  const st=ramzorStore(); rzEntry(st,r.n).s[month]=val; ramzorPersist(st);
   showRamzorDetails(window.ramzorIdx);
   refreshRamzorCell(r, month);
   if(window.refreshAggregates) refreshAggregates();
@@ -8923,7 +8933,7 @@ window.setRamzor = function(month, val){
 window.setRamzorNote = function(month, val){
   const r = RAMZOR_DATA_NEW[window.ramzorIdx]; if(!r) return;
   r.nt[month] = val;
-  const st=ramzorStore(); st[r.n]=st[r.n]||{s:{},nt:{}}; st[r.n].nt[month]=val; ramzorPersist(st);
+  const st=ramzorStore(); rzEntry(st,r.n).nt[month]=val; ramzorPersist(st);
   if(window.refreshAggregates) refreshAggregates();
 };
 function refreshRamzorCell(r, month){
