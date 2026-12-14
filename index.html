@@ -2209,7 +2209,9 @@ const RK={d:null,k:'ya'};
 const RK_LOCAL={ya:{t:'יא — מהעצמי אל העולם',s:['להתחיל עם הלמה','מטרות, יעדים וניהול עצמי','הרגלים','הזמנה לפילוסופיה','אמנות שאילת שאלות','תקשורת אפקטיבית','קיצור תולדות הישראליות','הסכסוך הישראלי-פלסטיני','בינה מלאכותית והעתיד']},
   yb:{t:'יב — מסע אל העצמי',s:['התפתחות אישית','הצבת מטרות','כסף','בריאות','מערכות יחסים','תקשורת ופרזנטציה','מנהיגות','למידה מואצת','מורשת ותרומה']}};
 const RK_MON=['אוקטובר','נובמבר','דצמבר','ינואר','פברואר','מרץ','אפריל','מאי','יוני'];
-const rkDeck=(k,n)=>`decks/rakaz/${k}-${String(n).padStart(2,'0')}.html`;
+/* RK_V: להעלות בכל שינוי במצגת, כדי שהדפדפן לא יציג עותק ישן */
+const RK_V='20261214b';
+const rkDeck=(k,n)=>`decks/rakaz/${k}-${String(n).padStart(2,'0')}.html?v=${RK_V}`;
 const rkU=x=>x?`https://drive.google.com/file/d/${encodeURIComponent(x.id)}/view`:'';
 const rkF=id=>`https://drive.google.com/drive/folders/${encodeURIComponent(id)}`;
 window.rkLoad=async function(n){ n=n||0;
