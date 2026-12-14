@@ -91,7 +91,8 @@ function paint(){
   const el=document.getElementById('chkdash'); if(!el||!ME) return;
   if(isLimited&&isLimited()&&!(ME.tabs||[]).includes('attendance')){ el.innerHTML=''; return; }
   const gs=myGroups(); if(!gs.length){ el.innerHTML=''; return; }
-  if(SEEN==null&&!SEENp) window.stuSeenLoad().then(()=>paint());
+  /* מצב "מחובר/ת לאפליקציה" מתרענן בכל פתיחה של המסך אם עברה יותר מדקה (תיקון 14.12.2026) */
+  if((SEEN==null||Date.now()-SEENat>60000)&&!SEENp){ const was=JSON.stringify(SEEN); window.stuSeenLoad().then(()=>{ if(JSON.stringify(SEEN)!==was) paint(); }); }
   if(!C.grp||!gs.includes(C.grp)) C.grp=gs[0];
   const list=students().filter(s=>s.g===C.grp).sort((a,b)=>a.n.localeCompare(b.n,'he'));
   const ks=list.map(s=>kOf(s.n)), ans=ks.filter(k=>C.ans[k]), away=ks.filter(k=>{const f=finalOf(k);return f&&!f.h}).length;
