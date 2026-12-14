@@ -6187,7 +6187,9 @@ const BODIES = [
    desc:'גוף ברטלי.'},
   {k:'army',   icon:'🪖', label:'הכנה לצבא', clr:'#4d7c0f',
    staff:['ארבל'], src:null,
-   desc:'הכנה לצבא — אימונים, מיונים והכנה לגיוס.'},
+   desc:'הכנה לצבא — אימונים, מיונים והכנה לגיוס.',
+   /* קישורים לחניכים — מופיעים גם באפליקציית החניכים (me.html, כרטיס "הכנה לצבא"). נוסף 14.12.2026 */
+   links:[{icon:'🧠', t:'תרגול לדפ"ר (מבחן הפסיכוטכני של צה"ל)', d:'תרגול וסימולציות. נכנסים עם חשבון גוגל, ההרשמה בחינם', u:'https://dpr.co.il/'}]},
   /* נוספו 27.11.2026 (בקשת יובל) — הרשימות יתמלאו כשיגיעו השמות */
   {k:'arabic', icon:'🗣️', label:'ערבית מדוברת', clr:'#0f766e',
    staff:[], src:'arabic',
@@ -6237,7 +6239,10 @@ function viewBody(b){
   const deps=[];
   const uniq = a => [...new Set(a)];
   const mm = uniq(members), dd = [];
-  return info(b.icon, `גוף ה${b.label}`, b.desc)
+  const lk=(b.links||[]).length?`<div class="panel" style="margin-bottom:14px;"><div class="panel-h"><h2>🔗 קישורים לחניכים</h2></div><div class="panel-b">
+      ${b.links.map(l=>`<a href="${l.u}" target="_blank" rel="noopener" style="display:flex;gap:12px;align-items:center;padding:12px 14px;border:1.5px solid var(--border);border-right:6px solid ${b.clr};border-radius:12px;text-decoration:none;color:inherit;margin-bottom:8px;"><span style="font-size:26px;">${l.icon||'🔗'}</span><span style="flex:1;min-width:0;"><b style="display:block;font-size:14.5px;">${l.t}</b><span style="font-size:12.5px;color:var(--text3);">${l.d||''}</span></span><span style="font-size:12px;color:${b.clr};font-weight:700;white-space:nowrap;">פתיחה ↗</span></a>`).join('')}
+      <div style="font-size:11.5px;color:var(--text3);">הקישורים מופיעים גם לחניכים באפליקציה, בכרטיס "🪖 הכנה לצבא".</div></div></div>`:'';
+  return info(b.icon, `גוף ה${b.label}`, b.desc) + lk
    + `<div class="cards" style="margin-bottom:14px;">
       <div class="card" style="border-right:6px solid ${b.clr};"><div class="icon">${b.icon}</div><div class="val" style="color:${b.clr}">${mm.length}</div><div class="lbl">חניכים בגוף</div></div>
       <div class="card" style="border-right:6px solid ${b.clr};"><div class="icon">🧑‍🏫</div><div class="val" style="color:${b.clr}">${b.staff.length}</div><div class="lbl">אנשי צוות אחראים</div></div>
