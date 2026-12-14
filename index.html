@@ -2291,15 +2291,15 @@ const LIM_ORDER={'אדום':0,'כתום':1,'צהוב':2,'ירוק':3};
 const LIM_OWN={eili:['שחף'], arbel:['שיר'], udi:['שלדג'], sharon:['yb'], eran:['yb'], itai:['yb'], ami:['academy']};
 function limCan(g){ if(!ME) return false; if(ME.mode==='admin') return true; if(ME.mode!=='edit') return false; return (LIM_OWN[ME.id]||[]).includes(g); }
 /* ניהול קבוצה — סדר הלשוניות (בקשת יובל 28.11.2026): יומן קבוצה · חניכי הקבוצה · בית ספר · תוכנית חינוכית · רמזור · מרכז למידה · הורים · ואחריהם השאר */
-const GRP_NEW={cal:'📅 יומן קבוצה',contact:'💬 שיחות אישיות',crm:'📲 קשר ומשימות',school:'🏫 בית ספר',lc:'📖 מרכז למידה',parents:'👪 הורים'};
+const GRP_NEW={codes:'🔑 קודי אפליקציה',cal:'📅 יומן קבוצה',contact:'💬 שיחות אישיות',crm:'📲 קשר ומשימות',school:'🏫 בית ספר',lc:'📖 מרכז למידה',parents:'👪 הורים'};
 function grpOrder(items,subs,key,famG){
   const lbl=Object.fromEntries(items.map(x=>[x.k,x]));
-  const order=['cal','roster','contact','crm','school','edu','ramzor','lc','parents'];
+  const order=['cal','roster','contact','crm','school','edu','ramzor','lc','parents','codes'];   /* codes = קודי הכניסה של הקבוצה לאפליקציית החניכים (chk.js, מ-14.12.2026) */
   const rest=items.map(x=>x.k).filter(k=>!order.includes(k)&&k!=='limudi'&&k!=='kn');
   const ks=order.concat(rest);
   const it=ks.map(k=>Object.assign({},lbl[k]||{k,label:GRP_NEW[k]},{hl:false}));
   const box=(kind)=>`<div data-grpx="${kind}" data-key="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`;
-  const add={cal:box('cal'),contact:`<div data-msggrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`+(subs.kn?`<div style="margin-top:22px">${subs.kn}</div>`:''),crm:`<div data-crmgrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,school:box('school'),lc:box('lc'),parents:`<div data-famgrp="${String(famG).replace(/"/g,'&quot;')}"></div>`};
+  const add={cal:box('cal'),contact:`<div data-msggrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`+(subs.kn?`<div style="margin-top:22px">${subs.kn}</div>`:''),crm:`<div data-crmgrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,school:box('school'),lc:box('lc'),parents:`<div data-famgrp="${String(famG).replace(/"/g,'&quot;')}"></div>`,codes:`<div data-codesgrp="${String(famG).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`};
   const sb={}; ks.forEach(k=>{ sb[k]=add[k]!==undefined?add[k]:subs[k]; });
   return {items:it,subs:sb};
 }
@@ -6389,7 +6389,8 @@ function reorganize(){
   /* סדר (בקשת יובל 29.11.2026): נתונים כלליים · צוות · מטרות ויעדים · רמזור נשירה · רפואי · תזונה · שיבוץ חדרים */
   const ovItems=[{k:'general',label:'📊 נתונים כלליים'},{k:'team',label:'🧑‍🤝‍🧑 צוות'},
     {k:'goals',label:'🎯 מטרות ויעדים'},{k:'ramzor',label:'🚦 רמזור נשירה'},
-    {k:'med',label:'🏥 רפואי'},{k:'diet',label:'🥗 תזונה'},{k:'rooms',label:'🏠 שיבוץ חדרים'}];
+    {k:'med',label:'🏥 רפואי'},{k:'diet',label:'🥗 תזונה'},{k:'rooms',label:'🏠 שיבוץ חדרים'},
+    {k:'app',label:'📱 אפליקציית החניכים'}];   /* מ-14.12.2026: הפעלת הבדיקה מהטלפון וכל קודי הכניסה (רכז) — עברו מלשונית נוכחות */
   ov.appendChild(mkNav('ov',ovItems,pickIn(ov,'ov')));
   const sGen=mkSub('ov-general',true);
   while(old.overview.firstChild) sGen.appendChild(old.overview.firstChild);
@@ -6427,7 +6428,8 @@ function reorganize(){
     <div class="panel-b" id="wiBody"><div style="color:var(--text2);font-size:13px;">טוען…</div></div></div>`;
   sGen.appendChild(wk); /* הנתונים הכלליים למעלה, התובנות אחריהם. ישיבת בוגרת נמצאת בחומרים מקצועיים */
   loadWeeklyInsights();
-  [sGen,sAlph,sGoals,sRam,sMed,sDiet,sRooms].forEach(x=>ov.appendChild(x));
+  const sApp=mkSub('ov-app'); sApp.innerHTML='<div id="chkadmin"></div>';
+  [sGen,sAlph,sGoals,sRam,sMed,sDiet,sRooms,sApp].forEach(x=>ov.appendChild(x));
   setTimeout(()=>{ try{ alphonFamFill(); }catch(e){ console.warn('fam',e); } },0);
   main.appendChild(ov);
 
@@ -6608,7 +6610,7 @@ function reorganize(){
 
 
   main.appendChild(gr);
-  setTimeout(()=>{ if(window.grpRefresh) grpRefresh(); if(window.famRender) famRender(); },0);
+  setTimeout(()=>{ if(window.grpRefresh) grpRefresh(); if(window.famRender) famRender(); if(window.chkCodesPaint) chkCodesPaint(); },0);
 
   /* ---------- 3.5 גופי מנהיגות ---------- */
   /* גופי המנהיגות עברו לתוכנית מלווה (ראו למטה) */
@@ -7259,26 +7261,34 @@ async function navLoadMode(){
     if(m!==NAV_MODE){ NAV_MODE=m; navRender(); show(navLanding()); }
   }catch(e){}
 }
-/* נוכחות ← אישורי יציאה (בסרגל החדש). בסרגל הקודם הם נשארים בתוך מרכז הלמידה */
+/* נוכחות ← לשוניות משנה (בסרגל החדש, מ-14.12.2026): ✅ נוכחות (chk.js: מונה חי + לפי קבוצות) · 🚪 אישורי יציאה · 📊 נוכחות סמרט קמפוס (הדשבורד + התמונה מסמרט קמפוס).
+   בסרגל הקודם הכל נשאר ברצף, ואישורי היציאה בתוך מרכז הלמידה */
+function attTeardown(at){
+  const bar=document.getElementById('atSubnav'); if(!bar) return;
+  ['at-main','at-sc'].forEach(id=>{ const s=document.getElementById(id); if(s){ while(s.firstChild) at.appendChild(s.firstChild); s.remove(); } });
+  const ex=document.getElementById('at-exits'); if(ex) ex.remove(); bar.remove();
+}
 function attExitsSync(){
   const at=document.getElementById('sec-attendance'); if(!at) return;
-  const want=NAV_MODE!=='classic'&&typeof lcRole==='function'&&!!lcRole()&&!(ME&&ME.lcOnly);
+  const want=NAV_MODE!=='classic', lcOk=typeof lcRole==='function'&&!!lcRole()&&!(ME&&ME.lcOnly);
   let bar=document.getElementById('atSubnav');
-  if(want&&!bar){
-    const main=document.createElement('div'); main.className='subsec active'; main.id='at-main';
-    while(at.firstChild) main.appendChild(at.firstChild);
-    const ex=document.createElement('div'); ex.className='subsec'; ex.id='at-exits';
+  if(bar&&(!want||bar.dataset.lc!==String(lcOk))){ attTeardown(at); bar=null; }
+  if(!want||bar) return;
+  const main=document.createElement('div'); main.className='subsec active'; main.id='at-main';
+  const sc=document.createElement('div'); sc.className='subsec'; sc.id='at-sc';
+  [...at.childNodes].forEach(n=>{ (n.id==='chkdash'?main:sc).appendChild(n); });
+  const items=[{k:'main',label:'✅ נוכחות'}];
+  let ex=null;
+  if(lcOk){ ex=document.createElement('div'); ex.className='subsec'; ex.id='at-exits';
     ex.innerHTML='<iframe id="exitsFrame" title="אישורי יציאה" style="width:100%;height:calc(100vh - 210px);min-height:600px;border:0;border-radius:14px;background:#FBF6F3;display:block;"></iframe>';
-    bar=mkNav('at',[{k:'main',label:'📊 נוכחות'},{k:'exits',label:'🚪 אישורי יציאה'}],k=>{
-      at.querySelectorAll(':scope > .subsec').forEach(s=>s.classList.toggle('active',s.id==='at-'+k));
-      if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=7&only=exits'); }
-    });
-    at.appendChild(bar); at.appendChild(main); at.appendChild(ex);
-  } else if(!want&&bar){
-    const main=document.getElementById('at-main');
-    bar.remove(); const ex=document.getElementById('at-exits'); if(ex) ex.remove();
-    if(main){ while(main.firstChild) at.appendChild(main.firstChild); main.remove(); }
-  }
+    items.push({k:'exits',label:'🚪 אישורי יציאה'}); }
+  items.push({k:'sc',label:'📊 נוכחות סמרט קמפוס'});
+  bar=mkNav('at',items,k=>{
+    at.querySelectorAll(':scope > .subsec').forEach(s=>s.classList.toggle('active',s.id==='at-'+k));
+    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=7&only=exits'); }
+  });
+  bar.dataset.lc=String(lcOk);
+  at.appendChild(bar); at.appendChild(main); if(ex) at.appendChild(ex); at.appendChild(sc);
 }
 window.navToggle=function(g,ev){
   if(ev) ev.stopPropagation();
@@ -9083,7 +9093,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="forum.js?v=5"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=9"></script>
-<script src="chk.js?v=7"></script>
+<script src="chk.js?v=8"></script>
 <script src="fam.js?v=5"></script>
 <script src="rooms.js?v=1"></script>
 <script src="push.js?v=2"></script>
