@@ -223,6 +223,7 @@ function vMine(){
   const late=T.filter(isLate).length;
   return `<div class="m-hello">שלום ${E((me().n||'').split(' ')[0])} 👋 ${!P.length&&!T.length?'אין לך כרגע משהו פתוח. יום טוב!':`יש לך <b>${P.length}</b> הודעות שמחכות לאישור קריאה ו-<b>${T.length}</b> משימות פתוחות${late?` (<b style="color:#b91c1c">${late} באיחור</b>)`:''}.`}</div>
     ${P.length?`<h3 class="m-h">📢 הודעות שמחכות לאישור שלך</h3>${P.map(postCard).join('')}`:''}
+    ${(()=>{ const n=list(M.posts).filter(p=>inAud(p)&&readByMe(p)).length; return n?`<div style="margin:-4px 0 12px"><button class="m-f" onclick="msgArch()">📂 הודעות שכבר קראתי (${n})</button></div>`:''; })()}
     <h3 class="m-h">✅ המשימות שלי ${canTask()?`<button class="m-btn sm" onclick="msgNewTask()">➕ משימה חדשה</button>`:''}</h3>
     ${T.length?[['⏰ באיחור',t=>isLate(t)],['📌 להיום',t=>t.due&&dayDiff(t.due)===0],['📅 השבוע',t=>t.due&&dayDiff(t.due)>0&&dayDiff(t.due)<=7],['🗂️ בהמשך / בלי תאריך',t=>!t.due||dayDiff(t.due)>7]].map(([l,fn])=>{ const L=T.filter(fn); return L.length?`<div class="m-qh">${l} <b>${L.length}</b></div><div class="m-grid">${L.map(taskCard).join('')}</div>`:''; }).join(''):'<div class="m-empty">אין משימות פתוחות 🎉</div>'}
     ${(()=>{ const al=openAlerts().filter(a=>myStudents().some(s=>s.n===a.stu)), cm=contactMap(), rot=myStudents().filter(s=>!cm[s.n]||daysAgo(cm[s.n].t)>=ROT).length;
@@ -244,10 +245,19 @@ function vTasks(){
     ${cols?`<div class="m-cols">${cols.map(c=>{ const L=sortTasks(A.filter(t=>t.st===c)); return `<div class="m-col"><div class="m-col-h" style="--c:${STS[c].c}">${STS[c].l} <b>${L.length}</b></div>${L.map(taskCard).join('')||'<div class="m-empty">—</div>'}</div>`; }).join('')}</div>`
       :`<div class="m-grid">${sortTasks(A).map(taskCard).join('')||'<div class="m-empty">אין משימות</div>'}</div>`}`;
 }
+/* ארכיון הודעות (בקשת יובל 15.12.2026): הודעה שסימנתי "קראתי" יורדת מ"היום שלי" אבל נשארת כאן תחת "ארכיון" — עם חיפוש */
+const readByMe=p=>!!(p.acks&&p.acks[me().id]);
 function vPosts(){
-  const P=list(M.posts).filter(p=>inAud(p)).sort((a,b)=>b.at-a.at);
-  return composeBox()+(P.map(postCard).join('')||'<div class="m-empty">עוד אין הודעות</div>');
+  const pf=M.pf||(M.pf={k:'all',q:''}), q=pf.q.trim();
+  const All=list(M.posts).filter(p=>inAud(p)).sort((a,b)=>b.at-a.at);
+  const flt={all:()=>true,need:needAck,arch:readByMe,mine:p=>p.by===me().id};
+  const P=All.filter(flt[pf.k]||flt.all).filter(p=>!q||[p.title,p.body,uName(p.by)].join(' ').includes(q));
+  const bar=`<div class="m-bar">${[['all','הכל'],['need','מחכות לאישורי'],['arch','📂 ארכיון: קראתי'],['mine','ששלחתי']].map(([k,l])=>`<button class="m-f${pf.k===k?' on':''}" onclick="msgPF('k','${k}')">${l} <b>${All.filter(flt[k]).length}</b></button>`).join('')}
+    <input class="m-q" placeholder="🔍 חיפוש בהודעות" value="${E(pf.q)}" onchange="msgPF('q',this.value)"></div>`;
+  return composeBox()+bar+(P.map(postCard).join('')||`<div class="m-empty">${q?'לא נמצאו הודעות':pf.k==='arch'?'עוד אין הודעות שסימנת "קראתי"':'אין הודעות'}</div>`);
 }
+window.msgPF=function(k,v){ (M.pf||(M.pf={k:'all',q:''}))[k]=v; msgRender(); };
+window.msgArch=function(){ M.pf={k:'arch',q:''}; msgView('posts'); };
 function vTrack(){
   const T=list(M.tasks), P=list(M.posts), wk=Date.now()-7*864e5;
   const rows=staff().map(u=>{ const mt=T.filter(t=>(t.who||[]).includes(u.id));
