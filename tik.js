@@ -425,7 +425,7 @@ function ttHtml(TT){ if(!TT) return '<div class="tk-empty">מערכת השעות
     return `<div class="tk-tblw"><table class="tk-tbl tk-tt"><tr><th>שעה</th>${days.map(d=>`<th>${E(d)}</th>`).join('')}</tr>${hrs.map((h,i)=>`${i&&BREAK[+hrs[i-1]]&&+h>+hrs[i-1]?`<tr class="tk-ttb"><td colspan="${days.length+1}">☕ ${BREAK[+hrs[i-1]]}</td></tr>`:''}<tr><td style="white-space:nowrap">${bellCell(h)}</td>${days.map(d=>{ const c=TT.filter(r=>r[0]===d&&r[1]===h); return `<td>${c.map(r=>`<b>${E(r[2])}</b>${r[3]?`<br><small>${E(r[3])}</small>`:''}${r[4]?`<br><small>חדר ${E(r[4])}</small>`:''}`).join('<hr>')}</td>`; }).join('')}</tr>`).join('')}</table></div><div class="tk-note">🔔 השעות לפי לוח הצלצולים של רמות ים · ביום ראשון מתחילים ב-9:50 בשחרית, ואחריה שיעור 3</div>`; }
   return '<div class="tk-empty">מערכת השעות לא בפורמט מוכר</div>'; }
 /* ═══════════ עורך רשומה (כולל הקלטה ותמלול) ═══════════ */
-window.tikNew=function(t,stu,g,ph,dr){ if(!canEdit()) return; T.ed={id:null,drv:dr?1:0,t,stu:stu||'',g:g||(stuBy(stu)||{}).g||'',d:todayIso(),f:{},cat:'',sev:'1',tr:'',ph:t==='personal'?(ph===undefined?phOfDate(todayIso()):ph):''}; edRender(); if(dr){ const x=document.getElementById('te-dr'); if(x) x.focus(); } };
+window.tikNew=function(t,stu,g,ph,dr){ if(!canEdit()) return; const dft=window.tikDraftGet(); if(dft&&dft.e&&dft.e.t===t&&(!stu||dft.e.stu===stu)&&confirm('יש טיוטה שלא נשמרה ('+(TYPES[t]||{}).l+(dft.e.stu?' — '+dft.e.stu:'')+'). לשחזר אותה?')){ T.ed=Object.assign({},dft.e); edRender(); return; } T.ed={id:null,drv:dr?1:0,t,stu:stu||'',g:g||(stuBy(stu)||{}).g||'',d:todayIso(),f:{},cat:'',sev:'1',tr:'',ph:t==='personal'?(ph===undefined?phOfDate(todayIso()):ph):''}; edRender(); if(dr){ const x=document.getElementById('te-dr'); if(x) x.focus(); } };
 window.tikEdit=function(id){ const r0=T.r[id]; if(!r0) return; const r=Object.assign({id},r0); if(r.conf&&!cont(r)){ toast('🔒 אין הרשאה לתוכן החסוי'); return; }
   T.ed=Object.assign({id},JSON.parse(JSON.stringify(r0)),{f:Object.assign({},rf(r)),tr:rtr(r)}); T.ed.sev=String(r.sev||1); edRender(); };
 function edRead(){ const e=T.ed, g=k=>document.getElementById('te-'+k); if(!e) return;
@@ -472,12 +472,22 @@ window.tikSave=function(){ edRead(); const e=T.ed, t=TYPES[e.t];
   const s=stuBy(e.stu), o={t:e.t,stu:e.stu||'',g:s?s.g:(e.g||''),d:e.d||todayIso(),f:fEnc(e.f),upd:Date.now()};
   if(e.tr.trim()) o.tr=e.tr.trim(); if(t.ev){ o.cat=e.cat||'אחר'; o.sev=+e.sev||1; } if(e.t==='personal') o.ph=e.ph===undefined?phOfDate(o.d):(e.ph||'');
   const id=e.id||uid(), old=e.id?(T.r[e.id]||{}):null; o.by=old?old.by||me().id:me().id; o.at=old?old.at||Date.now():Date.now();
-  if(t.priv&&o.g){ const c={f:o.f,tr:o.tr||'',bm:(old&&old.conf&&cont(Object.assign({id},old))||{}).bm||myEmail(),at:o.at};
-    if(old&&old.conf&&old.g&&old.g!==o.g) run((dbm,rdb)=>dbm.remove(dbm.ref(rdb,CONF+'/'+old.g+'/'+id)));
-    run((dbm,rdb)=>dbm.set(dbm.ref(rdb,CONF+'/'+o.g+'/'+id),c)).then(ok=>{ if(!ok) return; T.mine[id]=c; delete o.f; delete o.tr; o.conf=1; put('r/'+id,o); });
-  } else put('r/'+id,o);
-  if(!e.id&&e.legacy) knLegacyDone(e.legacy);
-  T.ed=null; edRender(); toast(`✅ נשמר${o.stu?' בתיק של '+o.stu:''}`); refresh(); };
+  /* שמירה בטוחה (תיקון 15.12.2026, אחרי שסיכום משמעת של מדריך "נעלם"): קודם טיוטה במכשיר, החלון נסגר רק אחרי שהשמירה בענן הצליחה,
+     ובכישלון הטופס נשאר פתוח עם כל מה שנכתב */
+  e.id=id; edDraft(e); const btn=document.querySelector('#tikEd .tk-btn'); if(btn){ btn.disabled=true; btn.textContent='⏳ שומר…'; }
+  (async()=>{ let ok;
+    if(t.priv&&o.g){ const c={f:o.f,tr:o.tr||'',bm:(old&&old.conf&&cont(Object.assign({id},old))||{}).bm||myEmail(),at:o.at};
+      ok=await run((dbm,rdb)=>dbm.set(dbm.ref(rdb,CONF+'/'+o.g+'/'+id),c));
+      if(ok){ T.mine[id]=c; const o2=Object.assign({},o); delete o2.f; delete o2.tr; o2.conf=1; ok=await put('r/'+id,o2);
+        if(ok&&old&&old.conf&&old.g&&old.g!==o.g) run((dbm,rdb)=>dbm.remove(dbm.ref(rdb,CONF+'/'+old.g+'/'+id))); }
+    } else ok=await put('r/'+id,o);
+    if(!ok){ if(btn){ btn.disabled=false; btn.textContent='שמירה'; } toast('⚠️ השמירה לא הצליחה — מה שכתבתם לא נמחק: הוא נשאר בטופס ונשמר כטיוטה במכשיר. נסו שוב, או העתיקו ושלחו לרכז'); return; }
+    edDraft(null); if(e.legacy&&!old) knLegacyDone(e.legacy);
+    T.ed=null; edRender(); toast(`✅ נשמר${o.stu?' בתיק של '+o.stu:''}`); refresh(); })(); };
+/* טיוטה במכשיר: נשמרת בכל שמירה ומוצעת לשחזור כשפותחים שוב טופס לאותו חניך/ה */
+const DRAFT='bogeret_tik_draft';
+function edDraft(e){ try{ if(!e) localStorage.removeItem(DRAFT); else localStorage.setItem(DRAFT,JSON.stringify({e,at:Date.now()})); }catch(x){} }
+window.tikDraftGet=function(){ try{ const d=JSON.parse(localStorage.getItem(DRAFT)||'null'); return d&&Date.now()-d.at<14*864e5?d:null; }catch(x){ return null; } };
 window.tikDel=function(id){ if(!confirm('למחוק את הרשומה? אי אפשר לשחזר.')) return; const r=T.r[id];
   if(r&&r.conf&&r.g) run((dbm,rdb)=>dbm.remove(dbm.ref(rdb,CONF+'/'+r.g+'/'+id))); put('r/'+id,null); T.ed=null; edRender(); };
 window.tikView=function(id){ const r0=T.r[id]; if(!r0||!canSee(Object.assign({id},r0))) return; const t=TYPES[r0.t]; const r=Object.assign({},r0,{f:rf(Object.assign({id},r0)),tr:rtr(Object.assign({id},r0))});
