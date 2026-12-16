@@ -521,6 +521,20 @@ html.print svg.wires .w1{display:none}
 
 
 </style>
+<style>
+.x-terms .tgrid{position:absolute;left:110px;right:110px;top:240px;display:grid;grid-template-columns:1fr 1fr;gap:34px 40px}
+.x-terms .tgrid.three{grid-template-columns:1fr 1fr 1fr;top:210px}
+.x-terms .tgrid .gcard{position:relative;min-height:330px}
+.x-terms .tgrid.three .gcard{min-height:330px}
+.x-terms .gcard p{font-size:31px}
+.x-terms .gcard p i{display:block;margin-top:12px;font-style:normal;color:var(--c);font-weight:700}
+.x-termsEx .trow{position:absolute;left:80px;right:80px;top:330px;display:flex;align-items:center;justify-content:center;gap:18px}
+.x-termsEx .st{flex:1;max-width:370px;min-height:360px;border:2px solid var(--c);border-radius:28px;background:rgba(255,255,255,.04);padding:30px 22px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+.x-termsEx .st small{font-size:32px;color:var(--muted)}
+.x-termsEx .st b{font-size:76px;font-weight:900;color:var(--c);line-height:1.1}
+.x-termsEx .st span{font-size:30px;line-height:1.35;color:#e7e3ef}
+.x-termsEx .ar{font-size:56px;color:var(--muted)}
+</style>
 </head>
 <body>
 <div id="deck"><div id="stage">
@@ -545,7 +559,7 @@ html.print svg.wires .w1{display:none}
 
 <section class="slide glow x-goalsS" data-title="מטרות">
 <h2 class="t">מטרות המפגש</h2>
-<div class="x-goals"><div class="x-goal b" style="--c:#2ec4b6"><span class="no">01</span><span class="tile lg"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></svg></span><p>לראות תמונה כספית אמיתית של עצמי</p></div><div class="x-goal b" style="--c:#f2c14e"><span class="no">02</span><span class="tile lg"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z" /> <path d="M16 10h.01" /> <path d="M2 8v1a2 2 0 0 0 2 2h1" /></svg></span><p>להבין את ההרגל &quot;לשלם לעצמך קודם&quot;</p></div><div class="x-goal b" style="--c:#ff6a3d"><span class="no">03</span><span class="tile lg"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7h6v6" /> <path d="m22 7-8.5 8.5-5-5L2 17" /></svg></span><p>להכיר את הקסם של ריבית דריבית</p></div></div>
+<div class="x-goals"><div class="x-goal b" style="--c:#2ec4b6"><span class="no">01</span><span class="tile lg"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></svg></span><p>לראות תמונה כספית אמיתית של עצמי</p></div><div class="x-goal b" style="--c:#f2c14e"><span class="no">02</span><span class="tile lg"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z" /> <path d="M16 10h.01" /> <path d="M2 8v1a2 2 0 0 0 2 2h1" /></svg></span><p>להבין את ההרגל &quot;לשלם לעצמך קודם&quot;</p></div><div class="x-goal b" style="--c:#ff6a3d"><span class="no">03</span><span class="tile lg"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7h6v6" /> <path d="m22 7-8.5 8.5-5-5L2 17" /></svg></span><p>להכיר את מילון הכסף ואת הקסם של ריבית דריבית</p></div></div>
 <div class="notes"></div>
 </section>
 
@@ -594,6 +608,26 @@ html.print svg.wires .w1{display:none}
 <div class="x-ex b" style="--c:var(--acc2)"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z" /> <path d="M16 10h.01" /> <path d="M2 8v1a2 2 0 0 0 2 2h1" /></svg></span><p>התחלה פשוטה: <b>10% מכל הכנסה</b>, מדמי כיס, מעבודה בקיץ, מהמשכורת בצבא</p></div>
 <div class="notes"></div>
 </section>
+<section class="slide glow x-terms" data-title="מילון הכסף">
+<h2 class="t">מילון הכסף</h2>
+<p class="sub">ארבע מילים שכל מי שחוסך צריך להכיר</p>
+<div class="tgrid"><div class="gcard b" data-g="1" style="--c:#2ec4b6"><div class="hd"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="6" /> <path d="M18.09 10.37A6 6 0 1 1 10.34 18" /> <path d="M7 6h1v4" /></svg></span><h3>קרן</h3></div><p>הכסף שאתם שמים בהתחלה<br><i>הפקדתם 1,000 ש&quot;ח? זו הקרן</i></p></div><div class="gcard b" data-g="2" style="--c:#f2c14e"><div class="hd"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><line x1="19" x2="5" y1="5" y2="19" /> <circle cx="6.5" cy="6.5" r="2.5" /> <circle cx="17.5" cy="17.5" r="2.5" /></svg></span><h3>ריבית</h3></div><p>המחיר על שימוש בכסף של מישהו אחר<br>מי שמשאיל מקבל ריבית, מי שלווה משלם<br><i>5% בשנה על 1,000 ש&quot;ח = 50 ש&quot;ח</i></p></div><div class="gcard b" data-g="3" style="--c:#5ab8ff"><div class="hd"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7h6v6" /> <path d="m22 7-8.5 8.5-5-5L2 17" /></svg></span><h3>תשואה</h3></div><p>בכמה אחוזים הכסף גדל, או קטן, בשנה<br>בבנק היא כמעט קבועה, בהשקעה היא לא מובטחת</p></div><div class="gcard b" data-g="4" style="--c:#ff6a3d"><div class="hd"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /> <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" /> <path d="M16 16h5v5" /></svg></span><h3>ריבית דריבית</h3></div><p>ריבית על הריבית<br>בשנה הבאה הריבית מחושבת גם על מה שכבר הרווחתם</p></div></div>
+<div class="notes">לשאול לפני כל כרטיס: מישהו יודע מה זה? לתת לחניכים להסביר במילים שלהם ורק אז לחשוף</div>
+</section>
+<section class="slide glow x-termsEx" data-title="דוגמה: קרן וריבית">
+<h2 class="t">איך זה עובד בפועל</h2>
+<p class="sub">1,000 ש&quot;ח בחיסכון, ריבית של 5% בשנה (בש&quot;ח)</p>
+<div class="trow"><div class="st b" data-g="1" style="--c:#2ec4b6"><small>היום</small><b>1,000</b><span>הקרן</span></div><div class="ar b" data-g="2">&larr;</div><div class="st b" data-g="2" style="--c:#f2c14e"><small>אחרי שנה</small><b>1,050</b><span>ריבית: 50</span></div><div class="ar b" data-g="3">&larr;</div><div class="st b" data-g="3" style="--c:#5ab8ff"><small>אחרי שנתיים</small><b>1,102.5</b><span>ריבית: 52.5<br>גם על 50 השקלים שהרווחתם</span></div><div class="ar b" data-g="4">&larr;</div><div class="st b" data-g="4" style="--c:#ff6a3d"><small>אחרי 10 שנים</small><b>1,629</b><span>בלי להוסיף שקל</span></div></div>
+<div class="punch b" data-g="5" style="--c:var(--acc2);top:860px"><span>הקרן לא זזה, אבל הריבית גדלה בכל שנה<br>זו ריבית דריבית</span></div>
+<div class="notes">חישוב: 1,000 כפול 1.05 בחזקת 10 = 1,628.9. אחרי 20 שנה: כ-2,653</div>
+</section>
+<section class="slide glow x-terms" data-title="עוד שלוש מילים">
+<h2 class="t">עוד שלוש מילים שכדאי להכיר</h2>
+<div class="tgrid three"><div class="gcard b" data-g="1" style="--c:#f2c14e"><div class="hd"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="21" r="1" /> <circle cx="19" cy="21" r="1" /> <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" /></svg></span><h3>אינפלציה</h3></div><p>המחירים עולים עם הזמן<br>כסף ששוכב במגירה קונה כל שנה קצת פחות</p></div><div class="gcard b" data-g="2" style="--c:#5ab8ff"><div class="hd"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg></span><h3>סיכון</h3></div><p>הסיכוי להפסיד חלק מהכסף<br>תשואה גבוהה באה בדרך כלל עם סיכון גבוה</p></div><div class="gcard b" data-g="3" style="--c:#ff6a3d"><div class="hd"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2" /> <line x1="2" x2="22" y1="10" y2="10" /></svg></span><h3>ריבית על חוב</h3></div><p>ריבית עובדת גם נגדכם<br>מינוס בבנק, תשלומים, הלוואות<br>שם אתם משלמים את הריבית</p></div></div>
+<div class="punch b" data-g="4" style="--c:var(--acc2);top:720px"><span>הכסף בחיסכון גדל ב-2% בשנה, והמחירים עולים ב-3%<br>הרווחתם או הפסדתם?</span></div>
+<div class="notes">תשובה: הפסדתם בערך 1% בשנה. המספר בחשבון עלה, אבל אפשר לקנות בו פחות</div>
+</section>
+
 
 <section class="slide glow x-countS" data-title="הקסם של ריבית דריבית">
 <h2 class="t">הקסם של ריבית דריבית</h2>
