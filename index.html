@@ -2322,6 +2322,9 @@ const LIM_LV={'אדום':'#C0261F','כתום':'#FC5028','צהוב':'#E9B949','י
 const LIM_ORDER={'אדום':0,'כתום':1,'צהוב':2,'ירוק':3};
 /* הרשאות: רכז רואה הכול; כל מדריך רואה רק את הקבוצה שלו; עו"סיות ושינשינים לא רואים */
 const LIM_OWN={eili:['שחף'], arbel:['שיר'], udi:['שלדג'], sharon:['yb'], eran:['yb'], itai:['yb'], ami:['academy']};
+/* מאסטר בגרויות בקהילת יב — רק ערן כרמלי (והרכז). בקשת יובל 16.12.2026; מצב לימודי נשאר לפי LIM_OWN */
+const MASTER_OWN={eran:['yb']};
+function masterCan(g){ if(!ME) return false; if(ME.mode==='admin') return true; return (MASTER_OWN[ME.id]||[]).includes(g); }
 function limCan(g){ if(!ME) return false; if(ME.mode==='admin') return true; if(ME.mode!=='edit') return false; return (LIM_OWN[ME.id]||[]).includes(g); }
 /* ניהול קבוצה — סדר הלשוניות (בקשת יובל 28.11.2026): יומן קבוצה · חניכי הקבוצה · בית ספר · תוכנית חינוכית · רמזור · מרכז למידה · הורים · ואחריהם השאר */
 const GRP_NEW={codes:'🔑 קודי אפליקציה',cal:'📅 יומן קבוצה',contact:'💬 שיחות אישיות',crm:'📲 קשר ומשימות',school:'🏫 בית ספר',lc:'📖 מרכז למידה',parents:'👪 הורים'};
@@ -6646,7 +6649,7 @@ function reorganize(){
                  {k:'aft',label:'📖 לימודי אחה"צ'},{k:'med',label:'🏥 רפואי'},
                  {k:'diet',label:'🥗 תזונה'},{k:'kn',label:'📋 סיכומי פגישות'},
                  {k:'kb',label:'🗂️ שימור ידע'},
-                 {k:'siyum',label:'🎓 מכלול סיום',hl:true},{k:'after',label:'🎖️ היום שאחרי',hl:true}].concat(limItem('yb')).concat(limCan('yb')?[{k:'master',label:'📈 מאסטר בגרויות',hl:true}]:[]);
+                 {k:'siyum',label:'🎓 מכלול סיום',hl:true},{k:'after',label:'🎖️ היום שאחרי',hl:true}].concat(limItem('yb')).concat(masterCan('yb')?[{k:'master',label:'📈 מאסטר בגרויות',hl:true}]:[]);
   secYB.innerHTML = info('🌊',"קהילת יב'",
     `${yb.length} חניכים. כאן מנוהלים הנתונים של הקהילה כולה, כולל מכלול הסיום.`);
   window.aggViews['gryb-ramzor']={names:yb,title:"קהילת יב'"};
@@ -6654,7 +6657,7 @@ function reorganize(){
                 rooms:viewRoomsYB(),edu:viewEdu("יב'","קהילת יב'",'קהילת יב'),visits:viewVisits(yb,'vis-yb',VIS_PHASES_YB),pocket:viewPocket(yb,'pm-yb'),
                 hug:viewHugim(yb,'hug-yb'),aft:viewAfter(yb,'aft-yb'),
                 med:viewMed(yb,'med-yb'),diet:viewDiet(yb,'diet-yb'),
-                kn:viewKnowledge('yb',"קהילת יב'"),kb:viewKB('yb',"קהילת יב'"),master:limCan('yb')?masterFrame('&only=yb'):'',
+                kn:viewKnowledge('yb',"קהילת יב'"),kb:viewKB('yb',"קהילת יב'"),master:masterCan('yb')?masterFrame('&only=yb'):'',
                 after:info('🎖️','היום שאחרי — קהילת יב','לכל חניך/ה: צו ראשון, יום המאה, שאלון העדפות, מיונים, לאן רוצה להתגייס, מכינה או שנת שירות — והערות ובקשות עזרה. לחיצה על משבצת מסננת.')+'<div class="panel"><div class="panel-b" id="afBody">טוען…</div></div>'};
   const {items:ybItems2,subs:ybSubs}=grpOrder(ybItems.filter(x=>x.k!=='siyum'),ybSubs0,'yb','קהילת יב');
   const siyumIt=Object.assign({},ybItems.find(x=>x.k==='siyum'),{hl:false});
