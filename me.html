@@ -183,7 +183,7 @@ function exitsList(){
   if(!ids.length) return '';
   return '<div style="margin-top:14px">'+ids.map(id=>{const e=X[id],s=st(e,id);
     const tags=s.st==='approved'?'<span class="tag ok">✓ אושר</span>':s.st==='rejected'?`<span class="tag e">✕ לא אושר${s.by?' ('+esc(s.by)+')':''}</span>`:
-      `<span class="tag ${s.par?'ok':'w'}">${s.par?'✓':'⏳'} הורים</span><span class="tag ${s.mad?'ok':'w'}">${s.mad?'✓':'⏳'} מדריך/ה</span>${(s.need||[]).map(n=>`<span class="tag w">⏳ ${esc(n)}</span>`).join('')}`;
+      `<span class="tag ${s.par?'ok':'w'}">${s.par?'✓':'⏳'} הורים</span><span class="tag ${s.mad?'ok':'w'}">${s.mad?'✓':'⏳'} מדריך/ה${s.mad&&s.mb?' ('+esc(s.mb)+')':''}</span>${(s.need||[]).map(n=>`<span class="tag w">⏳ ${esc(n)}</span>`).join('')}`;
     return `<div class="ex"><b>${when(e)}</b><div class="mut">${esc(e.reason)}</div><div>${tags}</div>
       ${(s.cf||[]).length&&s.st==='pending'?`<div class="mut" style="font-size:13px">⚠️ באותו זמן יש לך: ${s.cf.map(esc).join(' · ')}</div>`:''}
       ${s.st==='approved'?`<button class="btn yes" data-pass="${id}">🎫 אישור יציאה לשער</button>`:''}
@@ -318,6 +318,7 @@ function shareParent(id,e){
 
 /* ── אישור לשער: שעון חי (צילום מסך לא ייראה חי) ── */
 let PASS=null, tick=null;
+function xAt(t){const d=new Date(t);return '<bdi>'+d.getDate()+'.'+(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+'</bdi>'}
 function openPass(id){PASS=id;passRefresh();}
 function passRefresh(){
   const el=$('#pass'); if(!PASS){el.classList.remove('on');return}
@@ -328,7 +329,7 @@ function passRefresh(){
    <div class="hd" style="font-size:21px;font-weight:800;margin:14px 0">יציאה: ${dayN(e.date)} ${fmt(e.date)} ${hh(e.from)}<br>חזרה: ${dayN(endOf(e))} ${fmt(endOf(e))} ${hh(e.to)}</div>
    <div class="hd ${today?'pulse':''}" style="font-size:20px;font-weight:900;color:${today?'var(--ok)':'var(--warn)'}">${today?'✓ יציאה מאושרת':'⚠️ האישור תקף רק '+(endOf(e)!==e.date?'מ-'+fmt(e.date)+' עד '+fmt(endOf(e)):'ב-'+fmt(e.date))}</div>
    <div class="clock" id="clk"></div><div class="mut" id="cld"></div>
-   <div class="mut" style="font-size:13px;margin-top:8px">הורים ✓ · מדריך/ה ✓${(s.ovr||[]).map(r=>' · '+esc(r)+' ✓').join('')}</div>
+   <div class="mut" style="font-size:13px;margin-top:8px">הורים ✓${s.pa?' '+xAt(s.pa):''} · מדריך/ה ✓${s.mb?' ('+esc(s.mb)+(s.ma?' '+xAt(s.ma):'')+')':''}${(s.ovr||[]).map(r=>' · '+esc(r)+' ✓').join('')}</div>
    <div class="mut" style="font-size:12px">מספר אישור ${esc(s.no||'')}</div></div>
    <button class="btn sec" id="pcl" style="max-width:420px">סגירה</button>`;
   el.classList.add('on'); $('#pcl').onclick=()=>{PASS=null;el.classList.remove('on')};
