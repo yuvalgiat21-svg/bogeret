@@ -151,6 +151,8 @@ body.only-exits header{display:none}
 .xhow li{display:flex;align-items:center;gap:6px;font-size:13.5px}
 .xhow li span{flex:none;width:22px;height:22px;border-radius:50%;background:var(--o,#FC5028);color:#fff;font:800 12px Heebo,sans-serif;display:inline-flex;align-items:center;justify-content:center}
 .xh{margin:16px 0 8px;font:800 16px Heebo,sans-serif;color:var(--b);display:flex;align-items:center;gap:8px}
+body.only-exits .tb td:nth-child(3){min-width:170px}body.only-exits .tb td:nth-child(5){min-width:190px}body.only-exits .tb td:nth-child(6){min-width:120px}body.only-exits .tb td:nth-child(6) .btn{margin:2px 0}
+@media(max-width:700px){body.only-exits .tb thead{display:none}body.only-exits .tb,body.only-exits .tb tbody,body.only-exits .tb tr,body.only-exits .tb td{display:block;width:100%;min-width:0!important;box-sizing:border-box}body.only-exits .tb tr{border-bottom:2px solid #f3c2b0;padding:8px 0}body.only-exits .tb td{border:0;padding:3px 10px;white-space:normal!important}body.only-exits .tb td:nth-child(2){display:flex;gap:6px;flex-wrap:wrap}body.only-exits .tb td:nth-child(2) .muted{display:inline;direction:ltr;unicode-bidi:isolate}body.only-exits .tb td:nth-child(6) .btn{margin:3px 2px}}
 .xh small{font-weight:400;color:var(--t2);font-size:12.5px}
 .xh span{background:#FFF1EB;border:1px solid #F3C2B0;border-radius:999px;padding:1px 10px;font-size:13px;color:#2b2220}
 .ucal{display:grid;grid-template-columns:52px repeat(5,minmax(0,1fr));gap:3px;margin-top:10px}
@@ -212,7 +214,7 @@ const LIVE=!!P;
 const QS=new URLSearchParams(location.search), ONLY=QS.get('only')||'', NAVNEW=QS.get('nav')==='new';
 const LC_PATH='portal/bogeret/secure/lc';
 const COLS=['settings','teachers','requests','sessions','activities','exits','notes','fixedGroups','log','sync','stu'];
-let LAST={},DB=null,ALLOWED=null,MY_GROUPS=null,ME_N='',ME_R='';
+let LAST={},DB=null,ALLOWED=null,MY_GROUPS=null,ME_N='',ME_R='',ME_ID='';
 let UI={grp:'',calSid:null,gs:'מתמטיקה',role:'coord',tab:'dash',week:weekOf(),tid:null,sid:null,f:{t:'',s:''},rf:{st:'pending',s:'',q:''},sw:null,paint:{}};
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
 function save(){if(LIVE)return liveSave();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -252,15 +254,16 @@ function stuBridge(){
     const name=K2N[k];if(!name||!ST(name))continue;
     for(const [rid,x] of Object.entries((u&&u.x)||{})){
       if(!x||!x.date)continue;const id='sx_'+rid;let e=S.exits.find(z=>z.id===id);
-      if(!e){e={id,sid:name,date:x.date,rdate:x.rdate&&x.rdate>x.date?x.rdate:undefined,from:+x.from,to:+x.to,reason:x.reason||'יציאה',status:'pending',by:'חניך/ה (מהטלפון)',ts:x.at||Date.now(),k,rid,tok:x.t||''};
+      if(!e){e={id,sid:name,date:x.date,rdate:x.rdate&&x.rdate>x.date?x.rdate:undefined,from:+x.from,to:+x.to,reason:x.reason||'יציאה',dest:x.dest||'',how:x.how||'',status:'pending',by:'חניך/ה (מהטלפון)',ts:x.at||Date.now(),k,rid,tok:x.t||''};
         S.exits.push(e);ch=true;log(`${name} ביקש/ה יציאה מהטלפון ב-${fmt(e.date)}`)}
       const fx=FIX[k]&&FAM[FIX[k].t], fa=e.tok&&fx&&fx.xa&&fx.xa[e.tok];
       const a=fa||(e.tok&&PAR[e.tok]&&PAR[e.tok].ans);
       if(a&&e.status==='pending'&&!e.parOk&&!e.parNo){
         if(a.ok){e.parOk={how:fa?'✓ באזור ההורים (קישור אישי של ההורים)':'⚠️ בקישור שהחניך/ה העביר/ה — אם יש ספק, לוודא בטלפון עם ההורה',who:a.pn||'',by:'',at:a.at};ch=true;
           log(`ההורים של ${name} אישרו בקישור יציאה ב-${fmt(e.date)}`);
-          notify('madrich',`ההורים של ${name} אישרו יציאה ב-${exitWhen(e).replace(/^ב-/,'')} — מחכה לאישורך`);
-          if(e.madOk){const miss=exitMissing(e);if(miss.length)askOverride(e);else fin.push(e)}}
+          notify('madrich',`ההורים של ${name} אישרו יציאה ב-${exitWhen(e).replace(/^ב-/,'')} — מחכה לאישור הסופי שלך`);
+          /* מ-16.12.2026 (בקשת יובל וארבל): המדריך/ה מאשר/ת אחרון/ה, אחרי ההורים — אישור ההורים לא סוגר את הבקשה לבד */
+          if(e.madOk&&e.madOk.at>a.at){const miss=exitMissing(e);if(miss.length)askOverride(e);else fin.push(e)}}
         else{e.parNo={who:a.pn||'',at:a.at};e.status='rejected';e.decidedBy='ההורים';ch=true;log(`ההורים של ${name} לא אישרו יציאה ב-${fmt(e.date)}`)}
       }
     }
@@ -275,9 +278,9 @@ function stuPublish(){
   S.exits.forEach(e=>{if(!e.k||!e.rid)return;
     const v={st:e.status,mad:e.madOk?1:0,par:e.parOk?1:0,need:e.status==='pending'?exitMissing(e).map(r=>OVR_L[r]):[],
       ovr:Object.keys(e.ovr||{}).filter(r=>e.ovr[r].ok).map(r=>OVR_L[r]),cf:e.status==='pending'?exitConflicts(e).filter(c=>c.type!=='school').map(c=>c.label):[],
-      no:e.id.slice(-6).toUpperCase(),by:e.status==='rejected'?(e.decidedBy||''):'',mb:e.madOk?(e.madOk.by||''):'',ma:e.madOk?(e.madOk.at||0):0,pa:e.parOk?(e.parOk.at||0):0};
+      no:e.id.slice(-6).toUpperCase(),by:e.status==='rejected'?(e.decidedBy||''):'',mb:e.madOk?(e.madOk.by||''):'',ma:e.madOk?(e.madOk.at||0):0,pa:e.parOk?(e.parOk.at||0):0,asg:e.asg?e.asg.id:''};
     const str=canon(v),cur=((STU[e.k]||{}).xs||{})[e.rid];
-    if(PUB[e.id]===str||(cur&&canon(Object.assign({need:[],ovr:[],cf:[],mb:'',ma:0,pa:0},cur))===str))return;
+    if(PUB[e.id]===str||(cur&&canon(Object.assign({need:[],ovr:[],cf:[],mb:'',ma:0,pa:0,asg:''},cur))===str))return;
     PUB[e.id]=str;up[`${e.k}/xs/${e.rid}`]=v});
   if(Object.keys(up).length)DB.dbm.update(DB.dbm.ref(DB.rdb,`${SROOT}/stu`),up).catch(e=>{console.warn('xs',e);PUB={}});
 }
@@ -297,7 +300,7 @@ function madrichGroups(me){
   return all;
 }
 function setupRole(){
-  const me=P.me()||{};ME_N=me.n||'';ME_R=me.r||'';
+  const me=P.me()||{};ME_N=me.n||'';ME_R=me.r||'';ME_ID=me.id||'';
   if(ONLY==='exits'){ALLOWED=['madrich'];UI.role='madrich';UI.tab='exits';
     MY_GROUPS=(me.mode==='admin'||me.lc||me.scope==='all')?null:madrichGroups(me);UI.grp=MY_GROUPS?(MY_GROUPS[0]||''):'';
     document.title='אישורי יציאה';document.body.classList.add('only-exits');const lg=document.querySelector('header .logo');if(lg)lg.innerHTML='<span style="font-size:26px">🚪</span><div>אישורי יציאה<small>מסונכרן עם מרכז הלמידה, החוגים והתוכניות</small></div>';return}
@@ -959,7 +962,9 @@ function exitWho(e){const L=[];
 function exitTag(e){
   if(e.status==='approved')return '<span class="tag ok">✓ אושר סופית</span>'+exitWho(e);
   if(e.status==='rejected')return `<span class="tag err">✕ לא אושר${e.decidedBy?' ('+esc(e.decidedBy)+')':''}</span>`+exitWho(e);
-  if(e.madOk&&!e.parOk)return `<span class="tag ok" style="margin:1px">✓ מדריך/ה אישר/ה</span><span class="tag warn" style="margin:1px">⏳ מחכה להורים</span>${exitWho(e)}<div class="muted" style="font-size:11px">כשההורים יאשרו, היציאה תאושר סופית אוטומטית. לא צריך לאשר שוב</div>`;
+  const asg=e.asg?`<div class="muted" style="font-size:12px">↪ הועבר/ה ל${esc(e.asg.n||'')}${e.asg.by?' (ע"י '+esc(e.asg.by)+')':''}</div>`:'';
+  if(!e.parOk)return `<span class="tag warn" style="margin:1px">⏳ מחכה להורים</span><span class="tag" style="margin:1px">אחר כך: אישור סופי של המדריך/ה</span>${exitWho(e)}${asg}`;
+  if(!e.madOk||!(e.madOk.at>e.parOk.at))return `<span class="tag ok" style="margin:1px">✓ ההורים אישרו</span><span class="tag warn" style="margin:1px">⏳ מחכה לאישור הסופי שלך</span>${exitNeeds(e).map(r=>`<span class="tag ${(e.ovr||{})[r]?'ok':'warn'}" style="margin:1px">${(e.ovr||{})[r]?'✓':'⏳'} ${OVR_L[r]}</span>`).join('')}${exitWho(e)}${asg}`;
   return `<span class="tag ${e.madOk?'ok':'warn'}" style="margin:1px">${e.madOk?'✓':'⏳'} מדריך/ה</span><span class="tag ${e.parOk?'ok':'warn'}" style="margin:1px">${e.parOk?'✓':'⏳'} הורים</span>${exitNeeds(e).map(r=>`<span class="tag ${(e.ovr||{})[r]?'ok':'warn'}" style="margin:1px">${(e.ovr||{})[r]?'✓':'⏳'} ${OVR_L[r]}</span>`).join('')}${e.parOk&&e.parOk.how?`<div class="muted" style="font-size:11px">הורים: ${esc(e.parOk.how)}${e.parOk.who?' · '+esc(e.parOk.who):''}</div>`:''}`}
 /* קבוצות באישורי היציאה (בקשת יובל 27.11.2026): חוף + צוק = קהילת יב' · אקדמיה = אקד' לכדורסל */
 function xgrp(s){const g=grpOf(s);if(/^(חוף|צוק)/.test(g))return "קהילת יב'";if(g.includes('אקדמיה'))return "אקד' לכדורסל";return g}
@@ -971,12 +976,14 @@ function vExits(){
   const pend=all.filter(e=>e.status==='pending').sort((a,b)=>a.date.localeCompare(b.date));
   const done=all.filter(e=>e.status!=='pending'&&exitEnd(e)>=cut).sort((a,b)=>b.date.localeCompare(a.date));
   const un=ONLY==='exits'?S.notes.filter(n=>n.to===UI.role&&!n.read).length:0;
-  const row=e=>{const cf=exitConflicts(e);return `<tr><td><b>${esc(ST(e.sid).name)}</b><div class="muted">ביקש/ה: ${esc(e.by)}</div></td><td>${exitWhenHtml(e)}</td><td>${esc(e.reason)}</td>
+  const toMe=ME_ID?S.exits.filter(e=>e.status==='pending'&&e.asg&&e.asg.id===ME_ID&&xgrp(ST(e.sid))!==UI.xgrp):[];
+  const row=e=>{const cf=exitConflicts(e);return `<tr><td><b>${esc(ST(e.sid).name)}</b><div class="muted">ביקש/ה: ${esc(e.by)}</div></td><td>${exitWhenHtml(e)}</td><td>${esc(e.reason)}${e.dest?`<div class="muted">📍 ${esc(e.dest)}</div>`:''}${e.how?`<div class="muted">🚗 ${esc(e.how)}</div>`:''}</td>
    <td>${cf.map(c=>`<span class="tag ${c.type==='tutor'?'err':'warn'}" style="margin:2px">${c.type==='tutor'?'📚':c.type==='act'?'🎭':'🏫'} ${esc(c.label)}</span>`).join('')||'<span class="tag ok">אין</span>'}</td>
-   <td>${exitTag(e)}</td><td style="white-space:nowrap">${e.status==='approved'?`<button class="btn sm" onclick="gatePass('${e.id}')">🎫 אישור לשער</button>`:''}${e.status==='pending'?`${e.madOk?'':`<button class="btn sm pri" onclick="approveExit('${e.id}')">✓ אישור מדריך/ה</button> `}${e.parOk?'':`<button class="btn sm" onclick="parentOkModal('${e.id}')">👪 הורים אישרו</button> `}<button class="btn sm ghost danger" onclick="decideExit('${e.id}',false)">✕ דחייה</button>`:''}</td></tr>`};
+   <td>${exitTag(e)}</td><td style="white-space:nowrap">${e.status==='approved'?`<button class="btn sm" onclick="gatePass('${e.id}')">🎫 אישור לשער</button>`:''}${e.status==='pending'?`${e.parOk&&!madFinal(e)?`<button class="btn sm pri" onclick="approveExit('${e.id}')">✓ אישור סופי</button> `:''}${e.parOk?'':`<button class="btn sm" onclick="parentOkModal('${e.id}')">👪 הורים אישרו</button> `}${madFinal(e)?'':`<button class="btn sm" onclick="assignModal('${e.id}')">↪ העברה</button> `}<button class="btn sm ghost danger" onclick="decideExit('${e.id}',false)">✕ דחייה</button>`:''}</td></tr>`};
   const tbl=(list,empty)=>`<div class="panel" style="overflow-x:auto"><table class="tb"><thead><tr><th>חניך/ה</th><th>מתי</th><th>סיבה</th><th>מתנגש עם</th><th>אישורים</th><th></th></tr></thead><tbody>
   ${list.map(row).join('')||`<tr><td colspan="6"><div class="empty">${empty}</div></td></tr>`}</tbody></table></div>`;
   return `<div class="title"><h2>אישורי יציאה</h2>${xgrpSel()}<span class="sp"></span>${un?`<button class="btn" onclick="openNotes()">🔔 ${un} חדשות</button>`:''}<button class="btn pri" onclick="newExitModal('','madrich')">➕ יציאה חדשה</button></div>
+  ${toMe.length?`<h3 class="xh">↪ הועברו אליך <span>${toMe.length}</span></h3>${tbl(toMe,'')}`:''}
   <h3 class="xh">⏳ מחכות לאישור <span>${pend.length}</span></h3>${tbl(pend,'אין בקשות שמחכות לאישור בקבוצה הזו 🎉')}
   <h3 class="xh">✓ אושרו / נדחו <small>(שבועיים אחרונים)</small> <span>${done.length}</span></h3>${tbl(done,'אין יציאות בשבועיים האחרונים')}`;
 }
@@ -985,18 +992,20 @@ function vExits(){
 /* הסבר קצר במסך אישורי היציאה (בקשת יובל 14.12.2026: "לא הבנתי את החלק של אישורי היציאה") */
 const EX_HOW=`<div class="xhow"><b>איך יציאה מאושרת?</b><ol>
  <li><span>1</span>החניך/ה מבקש/ת באפליקציה, או שמוסיפים כאן ב"➕ יציאה חדשה"</li>
- <li><span>2</span>המדריך/ה מאשר/ת כאן</li>
- <li><span>3</span>ההורים מאשרים באזור ההורים (או שמסמנים כאן "👪 הורים אישרו")</li>
- <li><span>4</span>אם באותה שעה יש תגבור או חוג — גם מנהלת מרכז הלמידה או רכזת המח"מ</li>
- <li><span>5</span>כשהכל אושר: "🎫 אישור לשער" — החניך/ה מציג/ה אותו בשער</li></ol></div>`;
+ <li><span>2</span>ההורים מאשרים באזור ההורים (או שמסמנים כאן "👪 הורים אישרו" אחרי שיחה איתם)</li>
+ <li><span>3</span>המדריך/ה של הקבוצה מקבל/ת התראה ונותן/ת את האישור הסופי כאן. לא עובד/ת היום? "↪ העברה" למדריך/ה אחר/ת בשכבה</li>
+ <li><span>4</span>אם באותה שעה יש תגבור או חוג, צריך גם את מנהלת מרכז הלמידה או רכזת המח"מ</li>
+ <li><span>5</span>כשהכל אושר: "🎫 אישור לשער", והחניך/ה מציג/ה אותו בשער</li></ol></div>`;
 const EX_R=['יציאה לאם הדרך','יציאה לאלונית','יציאה הביתה','רפואי','חופשה','מחלה','אחר'];
 const OVR_L={manager:'מנהלת מרכז הלמידה',mahat:'רכזת המח"מ'};
 function exitNeeds(e){const cf=exitConflicts(e),n=[];if(cf.some(c=>c.type==='tutor'))n.push('manager');if(cf.some(c=>c.type==='act'))n.push('mahat');return n}
 function exitMissing(e){return exitNeeds(e).filter(r=>!(e.ovr||{})[r])}
 function exitsFor(role){return role==='manager'||role==='mahat'?S.exits.filter(e=>e.status==='pending'&&exitMissing(e).includes(role)):[]}
 function askOverride(e){exitMissing(e).forEach(r=>{if(!(e.asked||{})[r]){e.asked=Object.assign({},e.asked,{[r]:Date.now()});notify(r,`בקשת יציאה של ${ST(e.sid).name} ב-${exitWhen(e).replace(/^ב-/,'')} מתנגשת ב${r==='manager'?'תגבור':'חוג'} — מחכה לאישורך`)}})}
+/* אישור סופי של המדריך/ה = אישור שניתן אחרי אישור ההורים (מ-16.12.2026) */
+function madFinal(e){return !!(e.madOk&&e.parOk&&e.madOk.at>=e.parOk.at)}
 function exitTry(e,msgWait){
-  if(!e.madOk||!e.parOk) return commit(msgWait);
+  if(!madFinal(e)) return commit(msgWait);
   const miss=exitMissing(e);
   if(miss.length){askOverride(e);log(`יציאה של ${ST(e.sid).name} ב-${fmt(e.date)} — מדריך/ה והורים אישרו, ממתינה ל${miss.map(r=>OVR_L[r]).join(' ול')}`);
     return commit(`המדריך/ה וההורים אישרו · ממתין לאישור ${miss.map(r=>OVR_L[r]).join(' ו')}`,'err');}
@@ -1031,7 +1040,7 @@ function overrideExit(id,ok){
   if(!ok){e.status='rejected';e.decidedBy=OVR_L[r];notify('madrich',`${OVR_L[r]} לא אישרה את היציאה של ${name} ב-${fmt(e.date)} (מתנגשת ב${r==='manager'?'תגבור':'חוג'})`);
     log(`${OVR_L[r]} לא אישרה יציאה של ${name} ב-${fmt(e.date)}`);return commit('הבקשה נסגרה — החניך/ה נשאר/ת להתחייבות');}
   log(`${OVR_L[r]} אישרה יציאה של ${name} ב-${fmt(e.date)} למרות ה${r==='manager'?'תגבור':'חוג'}`);
-  if(e.madOk&&e.parOk&&!exitMissing(e).length)return exitFinal(e,true);
+  if(madFinal(e)&&!exitMissing(e).length)return exitFinal(e,true);
   notify('madrich',`${OVR_L[r]} אישרה את היציאה של ${name} ב-${fmt(e.date)}`);
   commit('האישור שלך נשמר ✓');
 }
@@ -1052,9 +1061,10 @@ function gatePass(id){
 }
 function decideExit(id,ok){
   const e=S.exits.find(x=>x.id===id),name=ST(e.sid).name;
-  if(ok){ e.madOk={by:ME_N||'מדריך/ה',at:Date.now()};
-    if(!e.parOk) log(`המדריך/ה אישר/ה יציאה של ${name} ב-${fmt(e.date)} — ממתין לאישור הורים`);
-    return exitTry(e,'אושר ע"י המדריך/ה · ממתין לאישור ההורים'); }
+  if(ok){ if(!e.parOk) return toast('קודם צריך את אישור ההורים. אם דיברתם איתם, לחצו "👪 הורים אישרו"','err');
+    e.madOk={by:ME_N||'מדריך/ה',at:Date.now(),id:ME_ID};
+    log(`${ME_N||'המדריך/ה'} נתן/ה אישור סופי ליציאה של ${name} ב-${fmt(e.date)}`);
+    return exitTry(e,'האישור שלך נשמר'); }
   exitFinal(e,ok);
 }
 function parentOkModal(id){
@@ -1063,13 +1073,29 @@ function parentOkModal(id){
    <p class="muted">יציאה ${exitWhen(e)} · ${esc(e.reason)}</p>
    <div class="f2"><div class="fld"><label>איך ההורה אישר/ה?</label><select id="po_how"><option>בשיחת טלפון</option><option>בהודעת וואטסאפ</option><option>בהודעה כתובה / מייל</option><option>פנים אל פנים</option></select></div>
    <div class="fld"><label>מי אישר/ה (לא חובה)</label><input id="po_who" placeholder="למשל: אמא"></div></div>
-  </div><div class="mf"><button class="btn pri" onclick="parentOk('${id}')">שמירת אישור ההורים</button><button class="btn" onclick="closeModal()">ביטול</button></div>`);
+  </div><div class="mf"><button class="btn pri" onclick="parentOk('${id}',1)">ההורים אישרו + אישור סופי שלי</button><button class="btn" onclick="parentOk('${id}')">רק שמירת אישור ההורים</button><button class="btn" onclick="closeModal()">ביטול</button></div>`);
 }
-function parentOk(id){
-  const e=S.exits.find(x=>x.id===id),name=ST(e.sid).name;
-  e.parOk={how:$('#po_how').value,who:$('#po_who').value.trim(),by:ME_N||'',at:Date.now()};closeModal();
-  if(!e.madOk) log(`ההורים של ${name} אישרו יציאה ב-${fmt(e.date)} — ממתין לאישור המדריך/ה`);
-  exitTry(e,'אישור ההורים נשמר · ממתין לאישור המדריך/ה');
+function parentOk(id,fin){
+  const e=S.exits.find(x=>x.id===id),name=ST(e.sid).name,t=Date.now();
+  e.parOk={how:$('#po_how').value,who:$('#po_who').value.trim(),by:ME_N||'',at:t};closeModal();
+  log(`${ME_N||'המדריך/ה'} סימן/ה שההורים של ${name} אישרו יציאה ב-${fmt(e.date)} (${e.parOk.how})`);
+  if(fin){e.madOk={by:ME_N||'מדריך/ה',at:t+1,id:ME_ID};return exitTry(e,'נשמר')}
+  commit('אישור ההורים נשמר · עכשיו מחכה לאישור הסופי של המדריך/ה');
+}
+/* העברת בקשה למדריך/ה אחר/ת מהשכבה, כשהמדריך/ה של הקבוצה לא עובד/ת היום (בקשת יובל 16.12.2026) */
+function assignModal(id){
+  const e=S.exits.find(x=>x.id===id),s=ST(e.sid),U=(P&&P.users?P.users():[]).filter(u=>u.id!==ME_ID&&u.mode!=='view'&&(/מדריך|מדריכה|רכז|ש"ש|ממ"ח/.test(u.r||'')||u.mode==='admin'));
+  const gr=s.grade==='יב'?'yb':'ya',L=U.sort((a,b)=>((b.scope===gr)-(a.scope===gr))||String(a.n).localeCompare(String(b.n),'he'));
+  openModal(`<div class="mh"><h3>↪ העברת הבקשה של ${esc(s.name)}</h3><span class="sp"></span><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="mb">
+   <p class="muted">המדריך/ה שתבחרו יקבל/תקבל התראה לטלפון ויוכל/תוכל לתת את האישור הסופי.</p>
+   <div class="fld"><label>למי להעביר?</label><select id="as_u">${L.map(u=>`<option value="${esc(u.id)}" ${e.asg&&e.asg.id===u.id?'selected':''}>${esc(u.n)} · ${esc(u.r||'')}</option>`).join('')}</select></div>
+  </div><div class="mf"><button class="btn pri" onclick="assignExit('${id}')">העברה</button><button class="btn" onclick="closeModal()">ביטול</button></div>`);
+}
+function assignExit(id){
+  const e=S.exits.find(x=>x.id===id),uid_=$('#as_u').value,u=(P&&P.users?P.users():[]).find(x=>x.id===uid_);if(!u)return;
+  e.asg={id:u.id,n:u.n,by:ME_N||'',at:Date.now()};closeModal();
+  log(`${ME_N||'מדריך/ה'} העביר/ה את בקשת היציאה של ${ST(e.sid).name} ל${u.n}`);
+  commit(`הבקשה הועברה ל${u.n} ✓`);
 }
 function exitFinal(e,ok){
   const name=ST(e.sid).name;
@@ -1089,20 +1115,21 @@ function newExitModal(sid,by){
   openModal(`<div class="mh"><h3>🚪 ${by==='student'?'בקשת יציאה':'יציאה חדשה'}</h3><span class="sp"></span><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="mb">
    ${by==='student'?`<input type="hidden" id="ne_s" value="${sid}">`:`<div class="fld"><label>חניך/ה</label><select id="ne_s">${list.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></div>`}
    <div class="f2"><div class="fld"><label>תאריך יציאה</label><input type="date" id="ne_d" min="${todayIso()}" value="${addDays(weekOf(),8)}"></div><div class="fld"><label>תאריך חזרה (אם זה לכמה ימים)</label><input type="date" id="ne_rd" min="${todayIso()}"></div></div>
-   <div class="f2"><div class="fld"><label>סיבת היציאה</label><select id="ne_rc">${EX_R.map(r=>`<option>${r}</option>`).join('')}</select></div><div class="fld"><label>פירוט</label><input id="ne_r" placeholder="למשל: תור לרופא, אמא אוספת"></div></div>
+   <div class="f2"><div class="fld"><label>סיבת היציאה</label><select id="ne_rc">${EX_R.map(r=>`<option>${r}</option>`).join('')}</select></div><div class="fld"><label>פירוט</label><input id="ne_r" placeholder="למשל: תור לרופא שיניים"></div></div>
+   <div class="f2"><div class="fld"><label>לאן יוצאים</label><input id="ne_dst" maxlength="80" placeholder="למשל: הביתה בחדרה / קניון אם הדרך"></div><div class="fld"><label>איך מגיעים ומי אוסף/ת</label><input id="ne_how" maxlength="120" placeholder="למשל: אמא אוספת מהשער"></div></div>
    <div class="f2"><div class="fld"><label>שעת יציאה</label><select id="ne_f">${hrs.map(h=>`<option value="${h}" ${h===16?'selected':''}>${hh(h)}</option>`).join('')}</select></div><div class="fld"><label>שעת חזרה</label><select id="ne_t">${hrs.map(h=>`<option value="${h}" ${h===19?'selected':''}>${hh(h)}</option>`).join('')}</select></div></div>
   </div><div class="mf"><button class="btn pri" onclick="createExit('${by}')">${by==='student'?'שליחה למדריך/ה':'שמירה ואישור'}</button><button class="btn" onclick="closeModal()">ביטול</button></div>`);
 }
 function createExit(by){
   const rd=($('#ne_rd')||{}).value||'';
-  const e={id:uid(),sid:$('#ne_s').value,date:$('#ne_d').value,from:+$('#ne_f').value,to:+$('#ne_t').value,reason:(()=>{const c=$('#ne_rc').value,d=$('#ne_r').value.trim();return d?`${c} — ${d}`:c})(),status:'pending',by:by==='student'?'חניך/ה':'מדריך/ה',ts:Date.now()};
+  const e={id:uid(),sid:$('#ne_s').value,date:$('#ne_d').value,from:+$('#ne_f').value,to:+$('#ne_t').value,reason:(()=>{const c=$('#ne_rc').value,d=$('#ne_r').value.trim();return d?`${c} — ${d}`:c})(),dest:($('#ne_dst')||{value:''}).value.trim(),how:($('#ne_how')||{value:''}).value.trim(),status:'pending',by:by==='student'?'חניך/ה':'מדריך/ה',ts:Date.now()};
   if(rd&&rd>e.date)e.rdate=rd;
   if($('#ne_rc').value==='אחר'&&!$('#ne_r').value.trim())return toast('בחרתם "אחר" — כתבו פירוט','err');
   if(!e.date||(rd&&rd<e.date)||(!e.rdate&&e.to<=e.from))return toast('בדקו תאריכים ושעות','err');
   S.exits.push(e);closeModal();
   const cf=exitConflicts(e);
   if(by==='student'){notify('madrich',`בקשת יציאה חדשה: ${ST(e.sid).name}, ${fmt(e.date)}${cf.some(c=>c.type==='tutor')?' — מתנגשת בתגבור!':''}`);log(`${ST(e.sid).name} ביקש/ה יציאה ב-${fmt(e.date)}`);commit(cf.some(c=>c.type==='tutor')?'הבקשה נשלחה. שימו לב: יש לך תגבור באותו זמן':'הבקשה נשלחה למדריך/ה ✓')}
-  else{save();approveExit(e.id);render()}
+  else{log(`${ME_N||'המדריך/ה'} הוסיף/ה יציאה של ${ST(e.sid).name} ב-${fmt(e.date)}`);save();render();parentOkModal(e.id)}
 }
 
 /* ============ קבוצות קבועות לפי רמות (מנהלת) ============ */

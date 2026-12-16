@@ -157,7 +157,7 @@ window.tikGap=function(){ T.gap=!T.gap; render(); };
 window.tikConn=function(v){ T.conn=v; render(); };
 
 /* ═══════════ התיק האישי ═══════════ */
-const TABS=[['info','📇 פרטים'],['diary','📅 יומן אישי'],['talks','💬 שיחות ותיעוד'],['events','📊 מונה אירועים'],['clubs','🎨 חוגים ומלווה'],['home','🏡 ביקורים ודמי כיס'],['health','🏥 בריאות'],['study','🏫 בית ספר'],['lc','📖 מרכז למידה'],['ramzor','🚦 רמזור']];
+const TABS=[['info','📇 פרטים'],['diary','📅 יומן אישי'],['talks','💬 שיחות ותיעוד'],['events','📊 מונה אירועים'],['clubs','🎨 חוגים ומלווה'],['home','🏡 ביקורים ודמי כיס'],['health','🏥 בריאות'],['study','🏫 בית ספר'],['lc','📖 מרכז למידה'],['exits','🚪 יציאות'],['ramzor','🚦 רמזור']];
 window.tikOpen=function(n,tab){ if(!stuBy(n)) return; const sm=document.getElementById('student-modal'); if(sm) sm.style.display='none';
   T.stu=n; T.tab=tab||'info'; if(!active()) show('tik'); else render(); window.scrollTo({top:0}); };
 window.tikBack=function(){ T.stu=null; render(); };
@@ -166,14 +166,31 @@ function fileView(){
   const s=stuBy(T.stu); if(!s){ T.stu=null; return listView(); }
   const R=ofStu(s.n), clr=GC(s.g);
   const ML=Object.values((window.MSG&&MSG.logs)||{}).filter(l=>l&&l.stu===s.n).length;
-  const cnt={talks:R.filter(r=>TYPES[r.t].priv||r.t==='contracts').length+ML,events:R.filter(r=>r.t==='events').length,contracts:R.filter(r=>r.t==='contracts').length};
+  const XD=(LC.exits||[]).filter(e=>e&&e.sid===s.n&&e.status!=='pending');
+  const cnt={exits:XD.length,talks:R.filter(r=>TYPES[r.t].priv||r.t==='contracts').length+ML,events:R.filter(r=>r.t==='events').length,contracts:R.filter(r=>r.t==='contracts').length};
   let body='';
   if(T.tab==='info') body=infoTab(s); else if(T.tab==='diary') body=diaryTab(s); else if(T.tab==='talks') body=talksTab(s);
-  else if(T.tab==='events') body=eventsTab(s); else if(T.tab==='contracts') body=recTab(s,['contracts']); else if(T.tab==='clubs') body=clubsTab(s); else if(T.tab==='home') body=homeTab(s); else if(T.tab==='health') body=healthTab(s); else if(T.tab==='lc') body=lcTab(s); else if(T.tab==='ramzor') body=ramzorTab(s); else body=studyTab(s);
+  else if(T.tab==='events') body=eventsTab(s); else if(T.tab==='contracts') body=recTab(s,['contracts']); else if(T.tab==='clubs') body=clubsTab(s); else if(T.tab==='home') body=homeTab(s); else if(T.tab==='health') body=healthTab(s); else if(T.tab==='lc') body=lcTab(s); else if(T.tab==='exits') body=exitsTab(s,XD); else if(T.tab==='ramzor') body=ramzorTab(s); else body=studyTab(s);
   return `<div class="tk-head" style="--g:${clr}"><button class="tk-back" onclick="tikBack()">→ כל החניכים</button>
     <div class="tk-hm">${typeof avatar==='function'?avatar(s,64,clr):''}<div><h2>${E(s.n)}</h2><div class="tk-sub">${E(s.g||'')}${s.cls?' · '+E(s.cls):''}${roomTxt(s)?' · '+E(roomTxt(s)):''}</div>${window.stuConnBadge?`<div style="margin-top:5px">${stuConnBadge(s.n,1)}</div>`:''}</div></div></div>
     <div class="tk-tabs">${TABS.map(([k,l])=>`<button class="${T.tab===k?'on':''}" onclick="tikTab('${k}')">${l}${cnt[k]?` <span>${cnt[k]}</span>`:''}</button>`).join('')}</div>
     <div class="tk-body">${body}</div>`;
+}
+/* 🚪 יציאות (בקשת יובל 16.12.2026): כל בקשת יציאה שהסתיימה (אושרה או נדחתה) נשמרת כתיעוד בתיק, עם הפרטים ומי אישר ומתי */
+function exitsTab(s,XD){
+  const hh=h=>String(h==null?'':h).padStart(2,'0')+':00', at=t=>t?new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  const L=XD.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const pend=(LC.exits||[]).filter(e=>e&&e.sid===s.n&&e.status==='pending').length;
+  if(!L.length) return `<div class="tk-box"><div class="tk-empty">עוד אין יציאות שהסתיימו${pend?` (${pend} בקשות מחכות לאישור בלשונית אישורי היציאה)`:''}</div></div>`;
+  return `${pend?`<div class="tk-note" style="margin-bottom:8px">⏳ ${pend} בקשות מחכות עכשיו לאישור (נוכחות ← 🚪 אישורי יציאה)</div>`:''}${L.map(e=>{ const ok=e.status==='approved', end=e.rdate||e.retDate||e.date;
+    const W=[]; if(e.parOk) W.push(`✓ הורים${e.parOk.who?': '+E(e.parOk.who):''}${e.parOk.at?' · '+at(e.parOk.at):''}${e.parOk.how?' ('+E(String(e.parOk.how).replace(/^[✓⚠️ ]+/,'').replace(/\s*\(.*$/,''))+')':''}`);
+    if(e.parNo) W.push(`✕ הורים לא אישרו${e.parNo.who?': '+E(e.parNo.who):''}${e.parNo.at?' · '+at(e.parNo.at):''}`);
+    if(e.madOk) W.push(`✓ מדריך/ה: ${E(e.madOk.by||'')}${e.madOk.at?' · '+at(e.madOk.at):''}`);
+    Object.entries(e.ovr||{}).forEach(([r,o])=>W.push(`${o.ok?'✓':'✕'} ${r==='manager'?'מנהלת מרכז הלמידה':'רכזת המח"מ'}${o.at?' · '+at(o.at):''}`));
+    if(e.asg) W.push(`↪ הועבר/ה ל${E(e.asg.n||'')}`);
+    return `<div class="tk-ev"><div class="tk-evh"><b>🚪 ${fmtD(e.date)} ${hh(e.from)} עד ${end!==e.date?fmtD(end)+' ':''}${hh(e.to)}</b><span class="tk-pill" style="--c:${ok?'#15803d':'#b91c1c'}">${ok?'✓ אושרה':'✕ לא אושרה'+(e.decidedBy?' ('+E(e.decidedBy)+')':'')}</span></div>
+      <div>${E(e.reason||'')}</div>${e.dest?`<div>📍 ${E(e.dest)}</div>`:''}${e.how?`<div>🚗 ${E(e.how)}</div>`:''}
+      <div class="tk-note" style="font-size:12px">${W.join('<br>')}${e.by?`<br>ביקש/ה: ${E(e.by)}${e.ts?' · '+at(e.ts):''}`:''}</div></div>`; }).join('')}`;
 }
 const row=(l,v)=>v?`<div class="tk-f"><span>${l}</span><b>${v}</b></div>`:'';
 /* מספר טלפון לא נשבר בין שורות, ונכתב משמאל לימין */

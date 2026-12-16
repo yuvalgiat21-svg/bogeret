@@ -170,7 +170,7 @@ for (const [tk, x] of Object.entries(par)) {
   if (!x || !x.k || !x.date || x.ans || !x.at || now - x.at > 30 * 864e5 || (x.rdate || x.date) < today) continue;
   const ix = famIx[x.k], f = ix && ix.t && fam[ix.t];
   if (!f || !f.on || (f.xr || {})[tk]) continue;
-  famUpd[`fam/${ix.t}/xr/${tk}`] = Object.assign({ date: x.date, from: x.from, to: x.to, reason: String(x.reason || '').slice(0, 300), at: x.at }, x.rdate ? { rdate: x.rdate } : {});
+  famUpd[`fam/${ix.t}/xr/${tk}`] = Object.assign({ date: x.date, from: x.from, to: x.to, reason: String(x.reason || '').slice(0, 300), at: x.at }, x.rdate ? { rdate: x.rdate } : {}, x.dest ? { dest: String(x.dest).slice(0, 80) } : {}, x.how ? { how: String(x.how).slice(0, 120) } : {});
 }
 if (Object.keys(famUpd).length) {
   if (DRY) console.log('DRY fam exits', Object.keys(famUpd));
@@ -213,8 +213,13 @@ for (const [k, u] of Object.entries(stu)) {
     const s = (u.xs || {})[rid] || {}, a = (x.t && famAns(k, x.t)) || (x.t && par[x.t] && par[x.t].ans), nm = first(u.p.n);
     const dd = d => d.split('-').reverse().slice(0, 2).map(Number).join('.'), hr = h => String(h).padStart(2, '0') + ':00';
     const when = x.rdate && x.rdate > x.date ? `${dd(x.date)} ${hr(x.from)} עד ${dd(x.rdate)} ${hr(x.to)}` : `${dd(x.date)} ${hr(x.from)}–${hr(x.to)}`;
-    if (a && a.ok && !s.mad && s.st !== 'rejected' && s.st !== 'approved')
-      for (const c of counselors(u.p.g, u.p.l)) add(c, `xp_${rid}_${c}`, `🚪 בקשת יציאה של ${u.p.n}`, `ההורים אישרו (${when}) — מחכה לאישורך`, `${BASE}?open=exits:`);
+    /* מ-16.12.2026: המדריך/ה של הקבוצה (או מי שהבקשה הועברה אליו/ה — xs.asg) מקבל/ת התראה כבר כשהבקשה נשלחת, ושוב כשההורים אישרו */
+    const open_ = s.st !== 'rejected' && s.st !== 'approved', to = s.asg && info(s.asg) && Object.keys(info(s.asg)).length ? [s.asg] : counselors(u.p.g, u.p.l);
+    const det = `${when}${x.dest ? ' · ל' + x.dest : ''} · ${x.reason || ''}`.slice(0, 120);
+    if (open_ && !a) for (const c of counselors(u.p.g, u.p.l)) add(c, `xn_${rid}_${c}`, `🚪 ${u.p.n} מבקש/ת לצאת`, `${det} — מחכה לאישור ההורים, ואחריו לאישור הסופי שלך`.slice(0, 160), `${BASE}?open=exits:`);
+    if (open_ && s.asg) add(s.asg, `xa_${rid}_${s.asg}`, `↪ הועברה אליך בקשת יציאה של ${u.p.n}`, `${det}${a && a.ok ? ' — ההורים אישרו, מחכה לאישור הסופי שלך' : ''}`.slice(0, 160), `${BASE}?open=exits:`);
+    if (a && a.ok && open_ && !(s.mad && s.ma >= (s.pa || 0)))
+      for (const c of to) add(c, `xp_${rid}_${c}`, `🚪 ההורים של ${u.p.n} אישרו יציאה`, `${det} — מחכה לאישור הסופי שלך`.slice(0, 160), `${BASE}?open=exits:`);
     if (a && !a.ok) add(`st_${k}`, `xpn_${rid}`, '✋ ההורה לא אישר/ה את היציאה', `${when} · ${x.reason || ''}`.slice(0, 120), ME_URL);
     if (s.st === 'approved') add(`st_${k}`, `xok_${rid}`, `✅ ${nm}, היציאה אושרה!`, `${when} — האישור לשער מחכה באפליקציה`, ME_URL);
     if (s.st === 'rejected' && !(a && !a.ok)) add(`st_${k}`, `xno_${rid}`, '✋ בקשת היציאה לא אושרה', `${when}${s.by ? ' · ' + s.by : ''}`, ME_URL);

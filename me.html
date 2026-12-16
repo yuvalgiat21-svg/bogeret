@@ -183,8 +183,8 @@ function exitsList(){
   if(!ids.length) return '';
   return '<div style="margin-top:14px">'+ids.map(id=>{const e=X[id],s=st(e,id);
     const tags=s.st==='approved'?'<span class="tag ok">✓ אושר</span>':s.st==='rejected'?`<span class="tag e">✕ לא אושר${s.by?' ('+esc(s.by)+')':''}</span>`:
-      `<span class="tag ${s.par?'ok':'w'}">${s.par?'✓':'⏳'} הורים</span><span class="tag ${s.mad?'ok':'w'}">${s.mad?'✓':'⏳'} מדריך/ה${s.mad&&s.mb?' ('+esc(s.mb)+')':''}</span>${(s.need||[]).map(n=>`<span class="tag w">⏳ ${esc(n)}</span>`).join('')}`;
-    return `<div class="ex"><b>${when(e)}</b><div class="mut">${esc(e.reason)}</div><div>${tags}</div>
+      `<span class="tag ${s.par?'ok':'w'}">${s.par?'✓':'⏳'} הורים</span><span class="tag ${s.mad&&s.par&&s.ma>=s.pa?'ok':'w'}">${s.mad&&s.par&&s.ma>=s.pa?'✓':'⏳'} אישור סופי של המדריך/ה${s.mad&&s.mb&&s.ma>=s.pa?' ('+esc(s.mb)+')':''}</span>${(s.need||[]).map(n=>`<span class="tag w">⏳ ${esc(n)}</span>`).join('')}`;
+    return `<div class="ex"><b>${when(e)}</b><div class="mut">${esc(e.reason)}${e.dest?' · 📍 '+esc(e.dest):''}</div><div>${tags}</div>
       ${(s.cf||[]).length&&s.st==='pending'?`<div class="mut" style="font-size:13px">⚠️ באותו זמן יש לך: ${s.cf.map(esc).join(' · ')}</div>`:''}
       ${s.st==='approved'?`<button class="btn yes" data-pass="${id}">🎫 אישור יציאה לשער</button>`:''}
       ${s.st==='pending'&&!s.par?`<button class="btn sec" data-wa="${id}">📲 שליחה שוב להורה בוואטסאפ</button>`:''}</div>`}).join('')+'</div>';
@@ -278,24 +278,28 @@ function exitForm(){
    <div class="row2"><div><label>יציאה בשעה</label><select id="f">${hrs.map(h=>`<option value="${h}" ${h===16?'selected':''}>${hh(h)}</option>`).join('')}</select></div>
    <div><label>חזרה בשעה</label><select id="t">${hrs.map(h=>`<option value="${h}" ${h===20?'selected':''}>${hh(h)}</option>`).join('')}</select></div></div>
    <label>סיבת היציאה</label><select id="rc">${EX_R.map(r=>`<option>${r}</option>`).join('')}</select>
-   <label>פירוט</label><textarea id="r" placeholder="למשל: תור לרופא שיניים בחדרה, אמא אוספת מהשער"></textarea>
+   <label>פירוט הסיבה</label><textarea id="r" placeholder="למשל: תור לרופא שיניים"></textarea>
+   <label>לאן יוצאים?</label><input id="dst" maxlength="80" placeholder="למשל: הביתה בחדרה / קניון אם הדרך">
+   <label>איך מגיעים ומי אוסף/ת?</label><input id="how" maxlength="120" placeholder="למשל: אמא אוספת מהשער ב-16:00">
    <div class="mut" style="margin-top:8px">${FAMON?'הבקשה תגיע להורים שלך לאזור ההורים לאישור.':'אחרי השליחה תקבלו קישור לשלוח להורה בוואטסאפ.'}</div>
    <button class="btn pri" id="sx">שליחת הבקשה</button><button class="btn sec" id="cx">ביטול</button><div class="err" id="er"></div></div>`;
   $('#cx').onclick=()=>{VIEW='home';render()};
   $('#d').onchange=()=>{ if($('#rd').value<$('#d').value) $('#rd').value=$('#d').value; $('#rd').min=$('#d').value; };
   $('#sx').onclick=async()=>{
-    const date=$('#d').value, rd=$('#rd').value||date, from=+$('#f').value, to=+$('#t').value, cat=$('#rc').value, det=$('#r').value.trim(), reason=det?`${cat} — ${det}`:cat;
+    const date=$('#d').value, rd=$('#rd').value||date, from=+$('#f').value, to=+$('#t').value, cat=$('#rc').value, det=$('#r').value.trim(), reason=det?`${cat} — ${det}`:cat, dest=($('#dst').value||'').trim().slice(0,80), how=($('#how').value||'').trim().slice(0,120);
     if(!date||date<iso(new Date())) return $('#er').textContent='בחרו תאריך מהיום והלאה';
     if(rd<date) return $('#er').textContent='יום החזרה לא יכול להיות לפני יום היציאה';
     if(rd===date&&to<=from) return $('#er').textContent='שעת החזרה צריכה להיות אחרי שעת היציאה';
     const rdate=rd>date?rd:'';
-    if(cat==='אחר'&&!det) return $('#er').textContent='בחרתם "אחר" — כתבו פירוט';
+    if(det.length<3) return $('#er').textContent='כתבו פירוט קצר של סיבת היציאה';
+    if(dest.length<2) return $('#er').textContent='כתבו לאן יוצאים';
+    if(how.length<2) return $('#er').textContent='כתבו איך מגיעים ומי אוסף/ת';
     $('#sx').disabled=true;
     const id=Date.now().toString(36)+rnd(4), tok=rnd(24), at=Date.now();
     try{
-      await set(ref(rdb,`${ROOT}/par/${tok}`),Object.assign({k:K,n:P.n||'',g:P.g||'',date,from,to,reason,at},rdate?{rdate}:{}));
-      await set(ref(rdb,`${ROOT}/stu/${K}/x/${id}`),Object.assign({date,from,to,reason,at,t:tok},rdate?{rdate}:{}));
-      VIEW='home'; render(); shareParent(id,Object.assign({date,from,to,reason,t:tok},rdate?{rdate}:{}));
+      await set(ref(rdb,`${ROOT}/par/${tok}`),Object.assign({k:K,n:P.n||'',g:P.g||'',date,from,to,reason,dest,how,at},rdate?{rdate}:{}));
+      await set(ref(rdb,`${ROOT}/stu/${K}/x/${id}`),Object.assign({date,from,to,reason,dest,how,at,t:tok},rdate?{rdate}:{}));
+      VIEW='home'; render(); shareParent(id,Object.assign({date,from,to,reason,dest,how,t:tok},rdate?{rdate}:{}));
     }catch(e){ $('#sx').disabled=false; $('#er').textContent='השליחה נכשלה — בדקו אינטרנט ונסו שוב'; }
   };
 }
@@ -304,11 +308,11 @@ function shareParent(id,e){
   e=e||X[id]; if(!e) return;
   const first=String(P.n||'').split(' ')[0];
   /* מ-14.12.2026: אם ההורים מחוברים לאזור ההורים — הבקשה מגיעה אליהם לשם (תוך כמה דקות), בלי קישור אישור שעובר דרך החניך/ה */
-  const txt=FAMON?`היי, זה ${first} 🙂 ביקשתי לצאת מהכפר: ${when(e)} (${e.reason}).\nהבקשה מחכה לאישור שלך באזור ההורים (הקישור האישי שקיבלת מהצוות). היא תופיע שם תוך כמה דקות.`
-    :`היי, זה ${first} 🙂 ביקשתי לצאת מהכפר: ${when(e)} (${e.reason}).\nצריך את האישור שלך כאן: ${parentLink(e.t)}`;
+  const txt=FAMON?`היי, זה ${first} 🙂 ביקשתי לצאת מהכפר: ${when(e)} (${e.reason}${e.dest?', ל'+e.dest:''}).\nהבקשה מחכה לאישור שלך באזור ההורים (הקישור האישי שקיבלת מהצוות). היא תופיע שם תוך כמה דקות.`
+    :`היי, זה ${first} 🙂 ביקשתי לצאת מהכפר: ${when(e)} (${e.reason}${e.dest?', ל'+e.dest:''}).\nצריך את האישור שלך כאן: ${parentLink(e.t)}`;
   const box=document.createElement('div');
   box.innerHTML=`<div style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:8;display:flex;align-items:flex-end"><div class="card" style="width:100%;max-width:480px;margin:0 auto;border-radius:22px 22px 0 0">
-   <h2>✓ הבקשה נשמרה — עכשיו להורה</h2><div class="mut">${FAMON?'ההורים שלך מחוברים לאזור ההורים: הבקשה תגיע אליהם לשם תוך כמה דקות. כדאי לשלוח להם הודעה שיבדקו.':'שלחו להורה את הקישור. ההורה פותח/ת, מאשר/ת, והבקשה עוברת למדריך/ה.'}</div>
+   <h2>✓ הבקשה נשמרה — עכשיו להורה</h2><div class="mut">${FAMON?'ההורים שלך מחוברים לאזור ההורים: הבקשה תגיע אליהם לשם תוך כמה דקות. אחרי שהם מאשרים, המדריך/ה מקבל/ת התראה ונותן/ת אישור סופי.':'שלחו להורה את הקישור. ההורה פותח/ת ומאשר/ת, ואז המדריך/ה מקבל/ת התראה ונותן/ת אישור סופי.'}</div>
    <a class="btn yes" style="text-align:center;text-decoration:none" target="_blank" href="https://wa.me/?text=${encodeURIComponent(txt)}">📲 שליחה בוואטסאפ</a>
    <button class="btn sec" id="cpy">📋 ${FAMON?'העתקת ההודעה':'העתקת הקישור'}</button><button class="btn sec" id="cls">סגירה</button></div></div>`;
   document.body.appendChild(box);
