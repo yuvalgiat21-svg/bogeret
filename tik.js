@@ -120,7 +120,7 @@ async function migrate(dbm,rdb){ if(MIGR||!isAdmin()) return; MIGR=true;
     try{ await dbm.set(dbm.ref(rdb,CONF+'/'+r.g+'/'+r.id),{f:r.f||{},tr:r.tr||'',bm:'',at:r.at||Date.now()});
       await dbm.update(dbm.ref(rdb,ROOT+'/r/'+r.id),{f:null,tr:null,conf:1}); }catch(e){ console.warn('tik migrate',e); } } }
 function start(){ if(T.started||!me()) return; T.started=true;
-  db().then(({dbm,rdb})=>{ confListen(dbm,rdb); lcListen(dbm,rdb); rlListen(dbm,rdb); mgListen(dbm,rdb); return dbm.onValue(dbm.ref(rdb,ROOT),snap=>{ const v=snap.val()||{}; T.r=v.r||{}; T.fmt=v.fmt||{}; T.cal=v.cal||{}; T.tch=v.tch||{}; alParse(v.alfon); T.ok=true; mineFetch(dbm,rdb); migrate(dbm,rdb); refresh(); },
+  db().then(({dbm,rdb})=>{ confListen(dbm,rdb); lcListen(dbm,rdb); rlListen(dbm,rdb); mgListen(dbm,rdb); elListen(dbm,rdb); return dbm.onValue(dbm.ref(rdb,ROOT),snap=>{ const v=snap.val()||{}; T.r=v.r||{}; T.fmt=v.fmt||{}; T.cal=v.cal||{}; T.tch=v.tch||{}; alParse(v.alfon); T.ok=true; mineFetch(dbm,rdb); migrate(dbm,rdb); refresh(); },
     e=>{ console.warn('tik listen',e); T.started=false; DB=null; setTimeout(start,3000); }); }).catch(()=>{ T.started=false; DB=null; setTimeout(start,3000); }); }
 function refresh(){ const ae=document.activeElement; if(T.ed||T.rec) return; if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.closest('#sec-tik,.tik-modal')) return;
   if(active()) render(); if(window.grpRefresh) grpRefresh();
@@ -394,7 +394,8 @@ function studyTab(s){
     ${G.missing.length?`<div class="tk-note">📌 כדאי לפתוח בקשת תגבור במרכז הלמידה ב${G.missing.map(w=>E(w.s)).join(', ')}. ${canEdit()?`<a href="#" onclick="show('lc');return false">למרכז הלמידה ←</a>`:''}</div>`:''}</div>`:'';
   const ptr=G&&G.missing.length?`<div class="tk-box tk-warn"><div class="tk-note">⚠️ חלש/ה ב${G.missing.map(w=>E(w.s)).join(', ')} ואין תגבור — <a href="#" onclick="tikTab('lc');return false">ללשונית מרכז למידה ←</a></div></div>`:'';
   const mg=mgOf(s.n), mgS=mg?(MG[mg._k]||{}):{}, mgH=mg?`<div class="tk-box"><h3>${mg._k==='yb'?'🚦 רמזור מפרש — יב':'🎓 כיתה ומגמות — תשפ"ז'}</h3>${MG_COLS.filter(([f])=>mg[f]).map(([f,h])=>row(h,E(mg[f]))).join('')}<div class="tk-note">מקור: ${E(mgS.src||'')}${mgS.date?' · '+E(mgS.date):''}</div></div>`:'';
-  return ptr+mgH+`<div class="tk-box"><h3>🏫 בית ספר — סמרט סקול</h3>${lim}</div>`;
+  const el=elMay()?elOf(s.n):null, elH=el?`<div class="tk-box"><h3>📋 מעקב מצב לימודי — יב</h3>${row('כיתה',E(el.cls||'—'))}${row('ממוצע',E(el.avg||'—'))}${row('נכשלים',E(el.nf===''||el.nf==null?'—':el.nf))}${el.risk?row('סכנת בגרות',E(el.risk)):''}${row('ציונים לבגרות',elGradesHtml(el))}${el.note?row('סיכום שיחות',E(el.note)):''}<div class="tk-note">מקור: ${E(EL.v.src||'')}${EL.v.date?' · '+E(EL.v.date):''}</div></div>`:'';
+  return ptr+elH+mgH+`<div class="tk-box"><h3>🏫 בית ספר — סמרט סקול</h3>${lim}</div>`;
 }
 
 function gapHtml(s){ const lr=typeof limFind==='function'?limFind(s.n):null;
@@ -720,10 +721,37 @@ function mgView(G){
     ${miss.length?`<div class="tk-note">לא נמצאו בגיליון: ${miss.map(x=>E(x.s.n)).join(', ')}</div>`:''}
     <div class="tk-note">מקור: ${E(src.src||'גיליון בית הספר')}${src.date?' · עודכן '+E(src.date):''}${lit?' · 🔴 = יש הערה בעמודת "סכנת בגרות", 🟠 = יש הערה ב"קושי במקצוע"':''}</div>`;
 }
+/* ═══ 📋 מעקב מצב לימודי — קהילת יב, הטבלה שערן כרמלי בנה (בקשת יובל 17.12.2026) ═══
+   secure/megamot/yb_eran = JSON {date,src,rows:[{n,cls,avg,nf,risk,note,g:{mu,m,eu,e,tn,hi,ez,ls,a,as,b,bs,yi,ym}}]}
+   n = השם בגיליון ("משפחה פרטי"); השיוך לחניך/ה בפורטל לפי מילים (rlStu). בלי ת"ז ובלי מידע רגשי/רפואי. גלוי לרכז ולצוות יב (limCan). עדכון: elImport (רכז). */
+const EL={v:null,map:null};
+function elListen(dbm,rdb){ try{ dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/megamot/yb_eran'),sn=>{ try{ const v=JSON.parse(sn.val()||'null'); EL.v=v&&Array.isArray(v.rows)?v:null; }catch(e){ EL.v=null; } EL.map=null; grpRefresh(); if(active()) render(); },()=>{}); }catch(e){} }
+function elOf(n){ if(!EL.v) return null; if(!EL.map){ EL.map={}; EL.v.rows.forEach(r=>{ const st=rlStu(r.n,''); if(st&&!EL.map[st.n]) EL.map[st.n]=r; }); } return EL.map[n]||null; }
+const elMay=()=>isAdmin()||(typeof limCan==='function'&&limCan('yb'));
+window.elImport=async function(obj){ if(!isAdmin()) throw new Error('admin only'); if(!obj||!Array.isArray(obj.rows)) throw new Error('bad');
+  const {dbm,rdb}=await db(); await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/megamot/yb_eran'),JSON.stringify(obj)); return obj.rows.length; };
+const EL_G=[['m','מתמטיקה','mu'],['e','אנגלית','eu'],['tn','תנ״ך'],['hi','היסטוריה'],['ez','אזרחות'],['ls','לשון'],['as','סל א׳','a'],['bs','סל ב׳','b'],['yi','ימאות עיוני'],['ym','ימאות מעשי']];
+function elClr(r){ return +r.nf>=3||(+r.avg&&+r.avg<55)?'#dc2626':+r.nf>=1?'#f59e0b':'#16a34a'; }
+function elGrade(v){ const x=String(v==null?'':v).trim(); if(!x) return '—'; const n=+x; const c=isNaN(n)?(/סכנת|לא עוב|אין בגרות|לא עבר/.test(x)?'#dc2626':''):n<55?'#dc2626':''; return `<span style="${c?'color:'+c+';font-weight:700':''}">${E(x)}</span>`; }
+function elGradesHtml(r){ return EL_G.filter(([f])=>r.g&&String(r.g[f]||'').trim()).map(([f,h,u])=>`<span style="display:inline-block;margin:2px 6px 2px 0;white-space:nowrap">${h}${u&&r.g[u]?` <small>(${E(r.g[u])})</small>`:''}: <b>${elGrade(r.g[f])}</b></span>`).join('')||'—'; }
+function elView(G){
+  if(!elMay()) return '<div class="tk-empty">🔒 גלוי לרכז ולצוות קהילת יב</div>';
+  if(!EL.v) return '<div class="tk-empty">עדיין לא נטענה הטבלה של ערן</div>';
+  const rows=G.names.map(s=>({s,r:elOf(s.n)})), has=rows.filter(x=>x.r), miss=rows.filter(x=>!x.r);
+  const red=has.filter(x=>elClr(x.r)==='#dc2626').length, org=has.filter(x=>elClr(x.r)==='#f59e0b').length;
+  const so=(a,b)=>((+b.r.nf||0)-(+a.r.nf||0))||((+a.r.avg||0)-(+b.r.avg||0));
+  return `<div class="tk-cnt"><span>🔴 3 נכשלים ומעלה או ממוצע מתחת ל-55 · <b>${red}</b></span><span>🟠 נכשל/ת ב-1–2 · <b>${org}</b></span><span>🟢 בלי נכשלים · <b>${has.length-red-org}</b></span></div>
+    <div class="el-cards">${has.slice().sort(so).map(({s,r})=>`<div class="el-card" style="--c:${elClr(r)}"><div class="el-h"><a href="#" onclick="event.preventDefault();tikOpen('${jq(s.n)}')">${E(s.n)}</a><span class="tk-note" style="margin:0">${E(r.cls||'')} · ממוצע <b>${E(r.avg||'—')}</b> · נכשלים <b>${E(r.nf===''||r.nf==null?'—':r.nf)}</b></span></div>${r.risk?`<div>⚠️ <b>סכנת בגרות:</b> ${E(r.risk)}</div>`:''}<div>${elGradesHtml(r)}</div>${r.note?`<div style="color:#7A6A66">💬 ${E(r.note)}</div>`:''}</div>`).join('')}</div>
+    <div class="tk-tblw el-tblw" style="margin-top:10px"><table class="tk-tbl"><tr><th></th><th>שם</th><th>כיתה</th><th>ממוצע</th><th>נכשלים</th><th>סכנת בגרות</th><th style="min-width:260px">ציונים לבגרות עד כה</th><th style="min-width:220px">סיכום שיחות</th></tr>
+    ${has.slice().sort(so).map(({s,r})=>`<tr><td><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${elClr(r)}"></span></td><td style="white-space:nowrap"><a href="#" onclick="event.preventDefault();tikOpen('${jq(s.n)}')">${E(s.n)}</a></td><td style="white-space:nowrap">${E(r.cls||'—')}</td><td>${E(r.avg||'—')}</td><td>${E(r.nf===''||r.nf==null?'—':r.nf)}</td><td>${E(r.risk||'—')}</td><td style="font-size:12.5px">${elGradesHtml(r)}</td><td style="font-size:12.5px">${E(r.note||'—')}</td></tr>`).join('')}</table></div>
+    ${miss.length?`<div class="tk-note">לא נמצאו בטבלה: ${miss.map(x=>E(x.s.n)).join(', ')}</div>`:''}
+    <div class="tk-note">מקור: ${E(EL.v.src||'הטבלה של ערן כרמלי')}${EL.v.date?' · עודכן '+E(EL.v.date):''} · ציון מתחת ל-55 באדום</div>`;
+}
 function grpSchool(key){
   const G=GK(key), g=gst(key), jk=jq(key), may=isAdmin()||(typeof limCan==='function'&&limCan(G.lim));
   const tabs=(may?[['over','✨ תמונת מצב']]:[]).concat([['exams','📝 לוח מבחנים']]).concat([['events','🏫 אירועי השכבה'],['grades','📊 ציונים']]).concat(may&&RL.items&&rlOfGroup(G).length?[['red',`🚨 נורות אדומות${rlOpenCnt(G)?` (${rlOpenCnt(G)})`:''}`]]:[]).concat([['insights','💡 תובנות ונושאים לטיפול'],['teachers','👩‍🏫 קשר עם מורים']]);
   { const m1=G.names.map(x=>mgOf(x.n)).find(Boolean); if(m1) tabs.splice(may?1:0,0,['mg',mgTitle(m1._k)]); }
+  if(elMay()&&G.names.some(x=>elOf(x.n))) tabs.splice(may?1:0,0,['el','📋 מעקב מצב לימודי']);
   if(g.sch==='red'&&!(may&&RL.items)) g.sch='grades';
   if(g.sch==='over'&&!may) g.sch='exams';
   let body='';
@@ -741,6 +769,7 @@ function grpSchool(key){
       +`<div class="tk-note">הפירוט המלא לכל חניך/ה — בלשונית 📊 ציונים. תובנות ונושאים לטיפול — בלשונית 💡.</div>`:''; }
   else if(g.sch==='grades'){ body=!may?'<div class="tk-empty">🔒 הציונים גלויים לרכז ולמדריך/ה של הקבוצה</div>':(typeof viewLimudi==='function'?viewLimudi(G.names,G.title):''); }
   else if(g.sch==='mg') body=mgView(G);
+  else if(g.sch==='el') body=elView(G);
   else if(g.sch==='red') body=rlView(G,key);
   else if(g.sch==='insights') body=!may?'<div class="tk-empty">🔒 גלוי לרכז ולמדריך/ה של הקבוצה</div>':grpInsights(G);
   else body=grpTeachers(G,may);
@@ -1036,7 +1065,7 @@ const css=document.createElement('style'); css.textContent=`
 .tk-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px}
 .tk-tile{background:#fff;border:1px solid #F3C2B0;border-top:4px solid var(--c,#8E033C);border-radius:12px;padding:9px;text-align:center}.tk-tile b{display:block;font:800 24px Heebo,sans-serif;color:var(--c,#8E033C)}.tk-tile small{color:#7A6A66}
 .tk-cnt{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.tk-cnt span{background:#fff;border:1px solid #F3C2B0;border-radius:999px;padding:3px 11px;font-size:13px}
-.tk-tblw{overflow-x:auto}.tk-tbl{width:100%;border-collapse:collapse;font-size:14px}.tk-tbl th{background:#8E033C;color:#fff;padding:7px;text-align:right;font:700 13px Heebo,sans-serif}.tk-tbl td{padding:6px 8px;border-bottom:1px solid #FFF1EB}.tk-tbl a{color:#0f1e2e}
+.tk-tblw{overflow-x:auto}.el-cards{display:none}.el-card{border:1px solid #F3C2B0;border-inline-start:5px solid var(--c);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff;font-size:13.5px;line-height:1.6}.el-card .el-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.el-card .el-h a{font:700 15px Heebo,sans-serif}@media(max-width:760px){.el-tblw{display:none}.el-cards{display:block}}.tk-tbl{width:100%;border-collapse:collapse;font-size:14px}.tk-tbl th{background:#8E033C;color:#fff;padding:7px;text-align:right;font:700 13px Heebo,sans-serif}.tk-tbl td{padding:6px 8px;border-bottom:1px solid #FFF1EB}.tk-tbl a{color:#0f1e2e}
 .tk-wr{position:relative}.tk-who{display:inline-block;font:700 13px Heebo,sans-serif;color:#0e7490;text-decoration:none;margin:2px 4px 3px}
 .tk-leg{background:#FBF6F3}
 .tk-sub2{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 12px}.tk-sub2 button{border:1px solid #F3C2B0;background:#fff;border-radius:10px;padding:6px 11px;font:700 13px Heebo,sans-serif;color:#7A6A66;cursor:pointer}
