@@ -45,7 +45,7 @@ const staff=()=>(typeof USERS!=='undefined'?USERS:[]);
 const uName=id=>{ const u=staff().find(x=>x.id===id); return u?u.n:(id||''); };
 const pad=n=>String(n).padStart(2,'0');
 const todayIso=()=>{ const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
-const fmtD=iso=>{ if(!iso) return ''; const [y,m,d]=iso.split('-'); return `${+d}.${+m}.${y.slice(2)}`; };
+const fmtD=iso=>{ if(!iso) return ''; const [y,m,d]=String(iso).split('-'); return `${+d}.${+m}.${String(y).slice(2).replace(/[^0-9]/g,'')}`; };   /* 🔒 בלי תווים שאינם ספרות (בדיקת אבטחה 17.12.2026) */
 const students=()=>(typeof STUDENTS_DATA!=='undefined'?STUDENTS_DATA:[]).concat(typeof ACAD_STUDENTS!=='undefined'?ACAD_STUDENTS:[]);
 const stuBy=n=>students().find(s=>s.n===n);
 const stuIdxOf=n=>students().findIndex(s=>s.n===n);

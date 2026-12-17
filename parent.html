@@ -45,8 +45,9 @@ const VAPID='BOQ6aLW_3pNxIj8JwWTH76OIv-uTAx68RxDsLx9oav1I0NOXJVF4W3oNuuyWcnMdggF
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
-const fmt=s=>{const [y,m,d]=s.split('-');return `${+d}.${+m}.${y}`};
-const hh=h=>String(h).padStart(2,'0')+':00';
+/* 🔒 התאריך והשעה מגיעים מבקשה שהחניך/ה יצר/ה — מנקים אותם לפני שמציגים (בדיקת אבטחה 17.12.2026) */
+const fmt=s=>{const [y,m,d]=String(s==null?'':s).split('-');return esc(`${+d}.${+m}.${y}`)};
+const hh=h=>esc(String(h==null?'':h).padStart(2,'0'))+':00';
 const QS=new URLSearchParams(location.search), t=QS.get('t')||'', f=QS.get('f')||'';
 const bad=m=>$('#app').innerHTML=`<div class="card res"><div style="font-size:40px">🔗</div><div class="big">${m}</div><div class="mut">אם משהו לא ברור — אפשר לפנות למדריך/ה של הקבוצה.</div></div>`;
 /* שלב 1 (14.12.2026): אם בטלפון הזה יש כניסה לאפליקציית החניכים — לא מאשרים מכאן */
@@ -180,7 +181,7 @@ async function famArea(){
     const pend=ins.filter(([id,it])=>it.type!=='week'&&!ans[id]);
     /* 🚪 בקשות יציאה (מ-14.12.2026): השרת מעתיק לכאן כל בקשה של החניך/ה (fam/<קוד>/xr), וההורה עונה כאן בלבד (fam/<קוד>/xa) */
     const td=new Date().toISOString().slice(0,10), XA=F.xa||{};
-    const xr=Object.entries(F.xr||{}).filter(([tk,x])=>x&&x.date&&((x.rdate||x.date)>=td||XA[tk])).sort((a,b)=>b[1].at-a[1].at).slice(0,8);
+    const xr=Object.entries(F.xr||{}).filter(([tk,x])=>/^[a-z0-9]{20,40}$/.test(tk)&&x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&((x.rdate||x.date)>=td||XA[tk])).sort((a,b)=>b[1].at-a[1].at).slice(0,8);
     const xpend=xr.filter(([tk])=>!XA[tk]);
     const exH=xr.length?`<div class="card" style="border-color:${xpend.length?'#FC5028':'var(--bd)'};${xpend.length?'background:#fff7f3':''}"><b style="font-size:18px">🚪 בקשות יציאה מהכפר${xpend.length?` — מחכות לאישורכם: ${xpend.length}`:''}</b>
       ${xr.map(([tk,x])=>{ const a=XA[tk], two=x.rdate&&x.rdate>x.date;

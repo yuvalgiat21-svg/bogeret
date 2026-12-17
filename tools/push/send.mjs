@@ -167,6 +167,9 @@ for (const k of Object.keys(stu)) {
   if ((stu[k] && stu[k].fam || null) !== want) famUpd[`stu/${k}/fam`] = want;
 }
 for (const [tk, x] of Object.entries(par)) {
+  /* 🔒 בקשה שהחניך/ה יצר/ה — מעבירים להורים רק קוד ותאריך/שעות בפורמט הרגיל (בדיקת אבטחה 17.12.2026) */
+  if (!/^[a-z0-9]{20,40}$/.test(tk) || !x || !/^\d{4}-\d{2}-\d{2}$/.test(String(x.date || '')) || (x.rdate && !/^\d{4}-\d{2}-\d{2}$/.test(String(x.rdate)))
+    || ![x.from, x.to].every(v => v == null || /^\d{1,2}(:\d{2})?$/.test(String(v)))) continue;
   if (!x || !x.k || !x.date || x.ans || !x.at || now - x.at > 30 * 864e5 || (x.rdate || x.date) < today) continue;
   const ix = famIx[x.k], f = ix && ix.t && fam[ix.t];
   if (!f || !f.on || (f.xr || {})[tk]) continue;

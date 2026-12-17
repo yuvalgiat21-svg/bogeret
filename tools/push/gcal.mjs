@@ -182,9 +182,19 @@ if (process.argv[1]?.endsWith('gcal.mjs')) {
   const sync = (await get('gsync')) || {};
   let nOk = 0, nErr = 0, nSkip = 0;
 
+  /* 🔒 אותו יומן לא יכול להיות מחובר לשני חניכים (בדיקת אבטחה 17.12.2026): אחרת חניך/ה יכול/ה לרשום את הג'ימייל
+     של חבר/ה ולקבל את האירועים שלו/ה. יומן שמופיע אצל יותר מחניך/ה אחד/ת נשאר אצל מי שחיבר/ה ראשון/ה (gsync), והשאר מקבלים err=dup. */
+  const owner = {};
+  const rank = (k, em) => [(sync[k] || {}).em === em ? 0 : 1, +((stu[k] || {}).gc || {}).at || 0];   /* קודם מי שכבר מחובר/ת, אחר כך מי שחיבר/ה מוקדם יותר */
+  for (const [k, u] of linked) { const em = T(u.gc.em).toLowerCase(), o = owner[em];
+    if (!o) { owner[em] = k; continue; }
+    const a = rank(k, em), b = rank(o, em);
+    if (a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])) owner[em] = k; }
+
   for (const [k, u] of linked) {
     if (writes >= WRITE_BUDGET) { nSkip++; continue; }
     const em = T(u.gc.em).toLowerCase(), st = `${ROOT}/stu/${k}/gc`;
+    if (owner[em] !== k) { if (u.gc.err !== 'dup' && !DRY) await db.ref(`${st}/err`).set('dup'); console.warn('gcal: duplicate calendar', k); nErr++; continue; }
     try {
       /* ניתוק: מוחקים את האירועים שלנו ומסירים את החיבור */
       if (u.gc.off) {

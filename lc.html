@@ -253,7 +253,8 @@ function stuBridge(){
   for(const [k,u] of Object.entries(STU)){
     const name=K2N[k];if(!name||!ST(name))continue;
     for(const [rid,x] of Object.entries((u&&u.x)||{})){
-      if(!x||!x.date)continue;const id='sx_'+rid;let e=S.exits.find(z=>z.id===id);
+      /* 🔒 קוד הבקשה והתאריכים נכתבים ע"י החניך/ה — רק בפורמט הרגיל (בדיקת אבטחה 17.12.2026) */
+      if(!x||!/^[a-z0-9]{4,40}$/.test(rid)||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.date||''))||(x.rdate&&!/^\d{4}-\d{2}-\d{2}$/.test(String(x.rdate))))continue;const id='sx_'+rid;let e=S.exits.find(z=>z.id===id);
       if(!e){e={id,sid:name,date:x.date,rdate:x.rdate&&x.rdate>x.date?x.rdate:undefined,from:+x.from,to:+x.to,reason:x.reason||'יציאה',dest:x.dest||'',how:x.how||'',status:'pending',by:'חניך/ה (מהטלפון)',ts:x.at||Date.now(),k,rid,tok:x.t||''};
         S.exits.push(e);ch=true;log(`${name} ביקש/ה יציאה מהטלפון ב-${fmt(e.date)}`)}
       const fx=FIX[k]&&FAM[FIX[k].t], fa=e.tok&&fx&&fx.xa&&fx.xa[e.tok];
