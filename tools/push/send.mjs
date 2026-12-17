@@ -11,6 +11,7 @@
    ═══════════════════════════════════════════════════════════════ */
 import admin from 'firebase-admin';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 const BASE = 'https://yuvalgiat21-svg.github.io/bogeret/';
 const ROOT = 'portal/bogeret/secure';
@@ -144,9 +145,18 @@ function awayOnExit(u, t0) {
 }
 const stuDevs = k => push[`st_${k}`] ? Object.keys(push[`st_${k}`]).length : 0;
 const first = n => String(n || '').split(' ')[0];
+/* 🛏️ רק בלילות שהחניכים בפנימייה (17.12.2026, בעקבות הפיילוט: "שולח התראות איפה אנחנו גם כשאנחנו בבית").
+   nights.json = לוח הלילות השנתי (NIGHTS_5787): בלי חמישי–שבת, שבתות סגורות, "בבית" וחופשות.
+   בדיקת ערב — אם הלילה של היום בפנימייה; בדיקת בוקר — אם הלילה של אתמול היה בפנימייה. אחרי סוף הלוח — אין בדיקות. */
+const NIGHTS = JSON.parse(readFileSync(new URL('./nights.json', import.meta.url), 'utf8'));
+const NIGHT_IN = new Set(NIGHTS.in || []);
+const dayBefore = s => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+const atPnim = sl => NIGHT_IN.has(sl === 'e' ? today : dayBefore(today));
+if (today > NIGHTS.to) console.warn(`nights.json נגמר ב-${NIGHTS.to} — צריך לעדכן את לוח הלילות לשנה הבאה`);
 if (cfg.on) {
   const SL = [['m', 8 * 60, 'בדיקת בוקר'], ['e', 20 * 60, 'בדיקת ערב']];
   for (const [sl, t0, label] of SL) {
+    if (!atPnim(sl)) continue;
     const first_ = ilMins >= t0 && ilMins < t0 + 45, remind = ilMins >= t0 + 60 && ilMins < t0 + 90;
     if (!first_ && !remind) continue;
     const c = `${today}_${sl}`, ans = (await db.ref(`${ROOT}/chk/${c}`).get()).val() || {};
