@@ -156,6 +156,25 @@ async function famArea(){
     catch(e){ $('#pushBtn').disabled=false; er.textContent='ההפעלה נכשלה: '+(e.message||e); }
   }
   if(pushOn()) pushReg().catch(e=>console.warn('push',e));
+  /* 📅 יומן הקבוצה (בקשת ההורים, 16.12.2026): השרת (gcal.mjs) כותב ל-fam/<קוד>/cal את האירועים של החניך/ה.
+     מציגים את השבועיים הקרובים, ובלחיצה עד חודשיים. אירוע שבועי (חוג, קבוצה קבועה) מוצג בכל שבוע. */
+  let calAll=false;
+  function calH(){
+    let C=null; try{ C=typeof F.cal==='string'?JSON.parse(F.cal):F.cal; }catch(e){}
+    if(!C||!C.ev) return '';
+    const iso=d=>d.toISOString().slice(0,10), t0=new Date(); t0.setHours(12,0,0,0); const td=iso(t0);
+    const end=new Date(t0); end.setDate(end.getDate()+(calAll?60:14)); const te=iso(end), L=[];
+    C.ev.forEach(e=>{ if(e.rr){ const d=new Date(e.s+'T12:00:00'); while(iso(d)<td) d.setDate(d.getDate()+7); while(iso(d)<=te){ L.push(Object.assign({},e,{s:iso(d)})); d.setDate(d.getDate()+7); } }
+      else if((e.e||e.s)>=td&&e.s<=te) L.push(e); });
+    const by={}; L.forEach(e=>{ const k=e.s<td?td:e.s; (by[k]=by[k]||[]).push(e); });
+    const days=Object.keys(by).sort(); days.forEach(d=>by[d].sort((a,b)=>String(a.tm||'').localeCompare(String(b.tm||''))));
+    return `<div class="card"><b style="font-size:18px">📅 יומן הקבוצה</b><div class="mut" style="font-size:13px">מה מתוכנן ל${esc(first)} ${calAll?'בחודשיים הקרובים':'בשבועיים הקרובים'}: פנימייה, השכבה, הקבוצה, בית הספר, תגבורים וחוגים</div>
+      ${days.length?days.map(d=>`<div style="border-top:1px solid #f1e4df;margin-top:8px;padding-top:6px"><div style="font-weight:800;color:var(--b)">יום ${DAYS[new Date(d+'T12:00').getDay()]} · ${fmt(d)}${d===td?' · היום':''}</div>
+        ${by[d].map(e=>`<div style="font-size:14.5px;margin:3px 0;display:flex;gap:8px"><span style="flex:0 0 46px;color:var(--mut)">${e.tm?`<bdi>${esc(e.tm)}</bdi>`:''}</span><span>${esc(e.t)}${e.e&&e.e>e.s?` <span class="mut">(עד ${fmt(e.e)})</span>`:''}${e.p?` <span class="mut">· ${esc(e.p)}</span>`:''}</span></div>`).join('')}</div>`).join('')
+        :'<div class="mut" style="margin-top:8px">אין אירועים בתקופה הזו</div>'}
+      <button class="btn" id="calMore" style="margin-top:10px;background:#fff;border:1.5px solid var(--bd);color:var(--b)">${calAll?'רק השבועיים הקרובים':'להציג חודשיים קדימה'}</button></div>`;
+  }
+  function bindCal(){ const b=$('#calMore'); if(b) b.onclick=()=>{ calAll=!calAll; draw(); }; }
   function draw(){
     const ins=Object.entries(F.in||{}).sort((a,b)=>b[1].at-a[1].at), ans=F.ans||{};
     const pend=ins.filter(([id,it])=>it.type!=='week'&&!ans[id]);
@@ -169,8 +188,8 @@ async function famArea(){
         return `<div style="border-top:1px solid #f1e4df;margin-top:10px;padding-top:10px"><div><b>${esc(when)}</b></div><div class="mut">סיבה: ${esc(x.reason||'')}</div>${x.dest?`<div class="mut">לאן: ${esc(x.dest)}</div>`:''}${x.how?`<div class="mut">איך מגיעים: ${esc(x.how)}</div>`:''}
           ${a?`<div style="margin-top:6px;font-weight:800;color:${a.ok?'var(--ok)':'var(--err)'}">${a.ok?'✓ אישרתם':'✕ לא אישרתם'}</div><div class="mut" style="font-size:13px">${esc(a.pn||'')} · ${new Date(a.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}${a.ok?' · הבקשה עברה למדריך/ה':''}</div>`
           :`${who().replace(/id="rel"/,`id="xrel_${tk}"`).replace(/id="pn"/,`id="xpn_${tk}"`)}<button class="btn yes" data-xs="${tk}" data-ok="1">✓ אני מאשר/ת את היציאה</button><button class="btn no" data-xs="${tk}" data-ok="0">✕ לא מאשר/ת</button><div class="err" id="xer_${tk}"></div>`}</div>`; }).join('')}</div>`:'';
-    if(!ins.length&&!xr.length){ $('#app').innerHTML=appH()+`<div class="card res"><div style="font-size:40px">📭</div><div class="big">עוד אין כאן כלום</div><div class="mut">כאן יופיעו סיכומי השבוע, אישורים לטיולים, סקרים ובקשות יציאה. שמרו את הקישור.</div></div>`; bindApp(); return; }
-    $('#app').innerHTML=appH()+exH+(!ins.length?'':(pend.length?`<div class="card" style="border-color:#FC5028;background:#fff7f3"><b>⏳ מחכים לתשובתכם: ${pend.length}</b></div>`:'')+
+    if(!ins.length&&!xr.length){ $('#app').innerHTML=appH()+calH()+`<div class="card res"><div style="font-size:40px">📭</div><div class="big">עוד אין כאן כלום</div><div class="mut">כאן יופיעו סיכומי השבוע, אישורים לטיולים, סקרים ובקשות יציאה. שמרו את הקישור.</div></div>`; bindApp(); bindCal(); return; }
+    $('#app').innerHTML=appH()+exH+calH()+(!ins.length?'':(pend.length?`<div class="card" style="border-color:#FC5028;background:#fff7f3"><b>⏳ מחכים לתשובתכם: ${pend.length}</b></div>`:'')+
       ins.map(([id,it])=>{
         const a=ans[id], ic=it.type==='week'?'📰':it.type==='trip'?'🚌':'📋', isOpen=open===id||(!a&&it.type!=='week'&&open==null&&pend[0]&&pend[0][0]===id);
         const st=it.type==='week'?'':a?(it.type==='trip'?(a.ok?'<span style="color:var(--ok);font-weight:800">✓ אישרתם</span>':'<span style="color:var(--err);font-weight:800">✕ לא אישרתם</span>'):'<span style="color:var(--ok);font-weight:800">✓ עניתם</span>'):'<span style="color:#b45309;font-weight:800">⏳ מחכה לתשובה</span>';
@@ -178,7 +197,7 @@ async function famArea(){
           ${isOpen?`<div style="margin-top:10px">${it.date?`<div><b>מתי:</b> ${dd(it.date)}${it.place?' · <b>לאן:</b> '+esc(it.place):''}</div>`:''}${it.due?`<div><b>לאשר עד:</b> ${dd(it.due)}</div>`:''}
             <div style="white-space:pre-wrap;margin:8px 0">${esc(it.body||'')}</div>${a?answered(it,a):form(id,it)}</div>`:''}</div>`;
       }).join(''));
-    bindApp();
+    bindApp(); bindCal();
     document.querySelectorAll('[data-xs]').forEach(b=>b.onclick=()=>sendExit(b.dataset.xs,b.dataset.ok==='1'));
     document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{open=open===b.dataset.o?'':b.dataset.o;draw();});
     document.querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>send(b.dataset.send,b.dataset.ok));

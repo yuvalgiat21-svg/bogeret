@@ -2327,15 +2327,16 @@ const MASTER_OWN={eran:['yb']};
 function masterCan(g){ if(!ME) return false; if(ME.mode==='admin') return true; return (MASTER_OWN[ME.id]||[]).includes(g); }
 function limCan(g){ if(!ME) return false; if(ME.mode==='admin') return true; if(ME.mode!=='edit') return false; return (LIM_OWN[ME.id]||[]).includes(g); }
 /* ניהול קבוצה — סדר הלשוניות (בקשת יובל 28.11.2026): יומן קבוצה · חניכי הקבוצה · בית ספר · תוכנית חינוכית · רמזור · מרכז למידה · הורים · ואחריהם השאר */
-const GRP_NEW={codes:'🔑 קודי אפליקציה',cal:'📅 יומן קבוצה',contact:'💬 שיחות אישיות',crm:'📲 קשר ומשימות',school:'🏫 בית ספר',lc:'📖 מרכז למידה',parents:'👪 הורים'};
+const GRP_NEW={codes:'🔑 קודי אפליקציה',cal:'📅 יומן קבוצה',contact:'💬 שיחות אישיות',kn:'📋 סיכומים ותיעוד',crm:'📲 קשר ומשימות',school:'🏫 בית ספר',lc:'📖 מרכז למידה',parents:'👪 הורים'};
 function grpOrder(items,subs,key,famG){
   const lbl=Object.fromEntries(items.map(x=>[x.k,x]));
-  const order=['cal','roster','contact','crm','school','edu','ramzor','lc','parents','codes'];   /* codes = קודי הכניסה של הקבוצה לאפליקציית החניכים (chk.js, מ-14.12.2026) */
+  /* 📋 סיכומים ותיעוד — לשונית נפרדת אחרי שיחות אישיות (בקשת יובל 16.12.2026: ב-יב לא מצאו איפה מוסיפים שיחת משמעת ותיעוד אחר) */
+  const order=['cal','roster','contact'].concat(subs.kn?['kn']:[]).concat(['crm','school','edu','ramzor','lc','parents','codes']);   /* codes = קודי הכניסה של הקבוצה לאפליקציית החניכים (chk.js, מ-14.12.2026) */
   const rest=items.map(x=>x.k).filter(k=>!order.includes(k)&&k!=='limudi'&&k!=='kn');
   const ks=order.concat(rest);
-  const it=ks.map(k=>Object.assign({},lbl[k]||{k,label:GRP_NEW[k]},{hl:false}));
+  const it=ks.map(k=>Object.assign({},lbl[k]||{k,label:GRP_NEW[k]},{hl:false},k==='kn'?{label:GRP_NEW.kn}:{}));
   const box=(kind)=>`<div data-grpx="${kind}" data-key="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`;
-  const add={cal:box('cal'),contact:`<div data-msggrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`+(subs.kn?`<div style="margin-top:22px">${subs.kn}</div>`:''),crm:`<div data-crmgrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,school:box('school'),lc:box('lc'),parents:`<div data-famgrp="${String(famG).replace(/"/g,'&quot;')}"></div>`,codes:`<div data-codesgrp="${String(famG).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`};
+  const add={cal:box('cal'),contact:`<div data-msggrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,crm:`<div data-crmgrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,school:box('school'),lc:box('lc'),parents:`<div data-famgrp="${String(famG).replace(/"/g,'&quot;')}"></div>`,codes:`<div data-codesgrp="${String(famG).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`};
   const sb={}; ks.forEach(k=>{ sb[k]=add[k]!==undefined?add[k]:subs[k]; });
   return {items:it,subs:sb};
 }
@@ -2531,8 +2532,9 @@ function viewRamzor(names, title){
 
 
 /* ═══════════ שימור ידע — פר קבוצה ═══════════ */
-const KN_TYPES=[['meetings','📋','סיכומי פגישות'],['contracts','📜','חוזי התנהגות'],
-  ['weekly','📅','סיכומי שבועי'],['personal_talks','💬','שיחות'],['events','📊','מונה אירועים']];
+/* סדר (16.12.2026): שיחות (אישית / משמעת / הורים) ראשונות — שם מוסיפים שיחת משמעת */
+const KN_TYPES=[['personal_talks','💬','שיחות: אישית · משמעת · הורים'],['meetings','📋','סיכומי פגישות'],['contracts','📜','חוזי התנהגות'],
+  ['weekly','📅','סיכומי שבועי'],['events','📊','מונה אירועים']];
 function knGet(scope,type){ try{return JSON.parse(localStorage.getItem('kn_'+scope+'_'+type)||'[]');}catch(e){return [];} }
 function knSet(scope,type,v){ try{localStorage.setItem('kn_'+scope+'_'+type,JSON.stringify(v));}catch(e){} }
 window.knAdd=function(scope,type){

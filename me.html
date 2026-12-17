@@ -98,24 +98,49 @@ function loginView(msg){
    <div class="mut">את הקוד קיבלת מהמדריך/ה. הוא אישי — לא מעבירים אותו לאף אחד.</div>
    <input id="code" class="code" maxlength="9" placeholder="XXXX-XXXX" autocomplete="one-time-code" inputmode="latin" autocapitalize="characters" spellcheck="false" style="margin-top:12px">
    <button class="btn pri" id="go">כניסה</button><div class="err" id="er">${esc(msg||'')}</div></div>
+  ${/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/i.test(navigator.userAgent)?`<div class="card" style="border-color:#FC5028;background:#fff7f3"><b>⚠️ פתחת את האפליקציה מתוך וואטסאפ או אינסטגרם</b><div class="mut">שם הטלפון לא זוכר את הכניסה, ולכן צריך להקליד את הקוד כל פעם. פותחים את הקישור ב${/iphone|ipad/i.test(navigator.userAgent)?'ספארי':'כרום'} (שלוש הנקודות ← "פתיחה בדפדפן"), ואז מוסיפים למסך הבית.</div></div>`:''}
   <div style="text-align:center"><a href="docs/demos/student.html" style="font-weight:700;text-decoration:none">🎬 איך זה עובד? לומדה קצרה</a></div>`;
   const c=$('#code'); c.oninput=()=>{let v=norm(c.value).slice(0,8);c.value=v.length>4?v.slice(0,4)+'-'+v.slice(4):v};
   c.onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
   $('#go').onclick=async()=>{
     const code=norm(c.value); if(code.length!==8){$('#er').textContent='הקוד צריך להיות 8 תווים';return}
     $('#go').disabled=true;$('#er').textContent='';
-    try{ await authM.signInWithEmailAndPassword(auth,(await sha('st:'+code)).slice(0,20)+'@st.bogeret.app',code); }
+    try{ await authM.signInWithEmailAndPassword(auth,(await sha('st:'+code)).slice(0,20)+'@st.bogeret.app',code); try{localStorage.setItem(MEC,code)}catch(e){} }
     catch(e){ $('#go').disabled=false; $('#er').textContent=/too-many/.test(e.code||'')?'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.':'הקוד לא נכון. בדקו שוב או פנו למדריך/ה.'; }
   };
 }
+/* 🔁 חיבור מחדש לבד (פיילוט 16.12.2026: "האפליקציה מתנתקת וצריך להקליד את הקוד כל פעם").
+   חלק מהטלפונים מוחקים את החיבור (דפדפן בתוך וואטסאפ/אינסטגרם, ניקוי אוטומטי באייפון).
+   הקוד נשמר בטלפון של החניך/ה בלבד, ואם החיבור נמחק — נכנסים איתו שוב בלי להקליד. ביציאה מהחשבון הוא נמחק. */
+const MEC='bogeret_me_c';
+async function silentLogin(){
+  let c=''; try{ c=localStorage.getItem(MEC)||''; }catch(e){}
+  if(!/^[A-Z0-9]{8}$/.test(c)||sessionStorage.getItem('bogeret_me_try')) return false;
+  try{ sessionStorage.setItem('bogeret_me_try','1'); }catch(e){}
+  $('#app').innerHTML='<div class="card" style="margin-top:40px;text-align:center"><h2>מתחבר/ת… 🔄</h2></div>';
+  try{ await authM.signInWithEmailAndPassword(auth,(await sha('st:'+c)).slice(0,20)+'@st.bogeret.app',c); return true; }
+  catch(e){ if(/wrong-password|invalid-credential|user-not-found|user-disabled/.test(e.code||'')){ try{localStorage.removeItem(MEC)}catch(x){} } return false; }
+}
 authM.onAuthStateChanged(auth,async u=>{
   unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];
+  if(!u&&await silentLogin()) return;
+  if(u) try{ sessionStorage.removeItem('bogeret_me_try'); }catch(e){}
   if(!u||!/^st_[0-9a-f]{12}$/.test(u.uid)){ try{localStorage.removeItem('bogeret_me_k')}catch(e){} if(u) await authM.signOut(auth); return loginView(); }
   K=u.uid.slice(3);
   try{localStorage.setItem('bogeret_me_k',K)}catch(e){}   /* parent.html בודק את זה: מטלפון של חניך/ה אי אפשר לאשר יציאה */
   get(ref(rdb,`${ROOT}/stu/${K}/fam`)).then(s=>{FAMON=!!s.val()}).catch(()=>{});
   window.BOGERET_AI_OPT={role:'student',getToken:()=>u.getIdToken()}; window.BogeretAI&&BogeretAI.show(window.BOGERET_AI_OPT);
-  try{ P=(await get(ref(rdb,`${ROOT}/stu/${K}/p`))).val()||{}; }catch(e){ return loginView('אין גישה. פנו למדריך/ה.'); }
+  try{ P=(await get(ref(rdb,`${ROOT}/stu/${K}/p`))).val()||{}; }
+  catch(e){
+    if(/permission|denied/i.test((e&&(e.code||e.message))||'')) return loginView('אין גישה. פנו למדריך/ה.');
+    /* אין קליטה בפתיחה: לא להחזיר למסך הקוד (נראה כמו ניתוק). החיבור נשמר, מנסים שוב (פיילוט 16.12.2026) */
+    $('#app').innerHTML=`<div class="card" style="margin-top:40px;text-align:center"><h2>אין חיבור לאינטרנט 📶</h2>
+     <div class="mut">את/ה עדיין מחובר/ת — אין צורך להקליד את הקוד שוב. ננסה שוב לבד בעוד רגע.</div>
+     <button class="btn pri" id="rt" style="margin-top:12px">לנסות שוב עכשיו</button></div>`;
+    const again=()=>location.reload(); $('#rt').onclick=again;
+    window.addEventListener('online',again,{once:true}); setTimeout(again,15000);
+    return;
+  }
   get(ref(rdb,`${ROOT}/chk_cfg`)).then(s=>{CFG=s.val()||{};render()}).catch(()=>{});
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/x`),s=>{X=s.val()||{};render()}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/xs`),s=>{XS=s.val()||{};render();passRefresh()}));
@@ -197,8 +222,8 @@ function bindHome(){
   on('chg',()=>{CHG=true;render()});
   on('sendAway',()=>sendChk(0,$('#rs').value,$('#dt').value.trim()));
   on('nx',()=>{VIEW='exit';render()});
-  on('lo',e=>{e.preventDefault();if(confirm('לצאת מהחשבון? כדי להיכנס שוב צריך את הקוד.'))authM.signOut(auth)});
-  on('pushOn',pushEnable);
+  on('lo',e=>{e.preventDefault();if(confirm('לצאת מהחשבון? כדי להיכנס שוב צריך את הקוד.')){ try{localStorage.removeItem(MEC);sessionStorage.setItem('bogeret_me_try','1')}catch(x){} authM.signOut(auth)}});
+  on('pushOn',pushEnable); on('pushTest',e=>{e.preventDefault();pushTest()});
   bindCal(on);
   document.querySelectorAll('[data-pass]').forEach(b=>b.onclick=()=>openPass(b.dataset.pass));
   document.querySelectorAll('[data-msg]').forEach(b=>b.onclick=()=>{ const id=b.dataset.msg; OPENM=OPENM===id?null:id;
@@ -221,6 +246,8 @@ async function sendReply(id){
    את התגבורים, החוגים, היציאות ואירועי הקבוצה, ומעביר למדריך/ה את האירועים שביומן. */
 const SA_EMAIL='firebase-adminsdk-fbsvc@yudbet-almog.iam.gserviceaccount.com';
 const GUIDE='docs/guides/gcal.html';
+/* קישור ישיר להגדרות היומן הראשי של החשבון (המזהה של היומן הראשי = כתובת הג'ימייל, בבסיס 64). פיילוט 16.12.2026: חניכים התקשו למצוא את מסך השיתוף */
+function gcLink(em){ try{ return 'https://calendar.google.com/calendar/u/0/r/settings/calendar/'+btoa(em).replace(/=+$/,'')+'?authuser='+encodeURIComponent(em); }catch(e){ return 'https://calendar.google.com/calendar/u/0/r/settings'; } }
 function calCard(){
   const g=GC||{}, on=g.em&&!g.off;
   if(on&&g.ok&&!g.err&&!GCOPEN) return `<div class="card done"><h2>📅 יומן גוגל — מחובר ✓</h2><div class="mut">${esc(g.em)} · ${g.n||0} אירועים מהפורטל ביומן שלך. כל שינוי בפורטל מגיע ליומן תוך כמה דקות.</div>
@@ -232,11 +259,13 @@ function calCard(){
    ${on&&!g.off?`<div class="mut" style="margin-top:8px">${g.ok&&!g.err?'✓ מחובר: ':'⏳ מתחבר: '}<b>${esc(g.em)}</b>${!g.ok&&!g.err?' — זה לוקח עד 10 דקות.':''}</div>`:''}
    ${err?`<div class="err" style="margin-top:8px;color:#b91c1c">${err}</div>`:''}
    <ol style="padding-inline-start:20px;margin:10px 0;line-height:1.7">
-    <li>מעתיקים את הכתובת הזו:<input readonly value="${SA_EMAIL}" dir="ltr" style="margin-top:4px;font-size:13px;padding:10px"><button class="btn sec" id="gcCopy">📋 העתקת הכתובת</button></li>
-    <li>פותחים את <a href="https://calendar.google.com/calendar/u/0/r/settings" target="_blank" rel="noopener">הגדרות יומן גוגל</a> (בטלפון: בכרום ← ⋮ ← "אתר למחשב"). בוחרים מימין את היומן שלך ← <b>"שיתוף עם אנשים ספציפיים"</b> ← <b>"הוספת אנשים"</b>, מדביקים את הכתובת, בוחרים <b>"ביצוע שינויים באירועים"</b> ושולחים.</li>
-    <li>כותבים כאן את הג׳ימייל שלך ולוחצים "חיבור":<input id="gcEm" type="email" dir="ltr" placeholder="name@gmail.com" value="${esc(on?g.em:'')}" style="margin-top:4px"><button class="btn pri" id="gcGo">חיבור</button></li>
+    <li><b>כותבים את הג׳ימייל שלך</b> ולוחצים "שמירה":<input id="gcEm" type="email" dir="ltr" placeholder="name@gmail.com" value="${esc(on?g.em:'')}" style="margin-top:4px"><button class="btn pri" id="gcGo">${on?'עדכון':'שמירה'}</button></li>
+    <li><b>מעתיקים את הכתובת של הפורטל:</b><input readonly value="${SA_EMAIL}" dir="ltr" style="margin-top:4px;font-size:13px;padding:10px"><button class="btn sec" id="gcCopy">📋 העתקת הכתובת</button></li>
+    <li><b>משתפים את היומן איתה:</b>${on?`<a class="btn pri" style="display:block;text-align:center;text-decoration:none;margin-top:4px" href="${gcLink(g.em)}" target="_blank" rel="noopener">📅 פתיחת הגדרות השיתוף של היומן שלך</a>`:'<span class="mut"> (הכפתור יופיע אחרי שלב 1)</span>'}
+     <div class="mut" style="margin-top:4px">בדף שנפתח: גוללים ל<b>"שיתוף עם אנשים ספציפיים"</b> ← <b>"הוספת אנשים"</b> ← מדביקים את הכתובת ← בהרשאה בוחרים <b>"ביצוע שינויים באירועים"</b> ← <b>"שליחה"</b>.<br>בטלפון, אם נפתחת אפליקציית היומן ולא הדף: פותחים בכרום ← ⋮ ← <b>"אתר למחשב"</b>.</div></li>
+    <li>זהו. תוך כמה דקות יופיע כאן <b>"מחובר ✓"</b>.</li>
    </ol>
-   <div class="mut" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:10px 12px;margin-bottom:8px"><b>היומן שלך נפתח ע״י המדריך/ה?</b> אז גוגל יבקש את האישור שלו/ה בשלב 2. במקרה כזה המדריך/ה משתף/ת את היומן עם הכתובת שלמעלה ושולח/ת לך את <b>"מזהה היומן"</b> (נגמר ב-group.calendar.google.com). מדביקים אותו בשלב 3 במקום הג׳ימייל.</div>
+   <div class="mut" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:10px 12px;margin-bottom:8px"><b>היומן שלך נפתח ע״י המדריך/ה?</b> אז גוגל יבקש את האישור שלו/ה בשלב 3. במקרה כזה המדריך/ה משתף/ת את היומן עם הכתובת שלמעלה ושולח/ת לך את <b>"מזהה היומן"</b> (נגמר ב-group.calendar.google.com). מדביקים אותו בשלב 1 במקום הג׳ימייל.</div>
    <div class="mut"><a href="${GUIDE}" target="_blank" rel="noopener">📖 הסבר מלא, שלב אחרי שלב</a>${on?' · <a href="#" id="gcOff">ניתוק היומן</a>':''}${GCOPEN?' · <a href="#" id="gcLess">סגירה</a>':''}</div></div>`;
 }
 function bindCal(on){
@@ -245,7 +274,7 @@ function bindCal(on){
   on('gcCopy',async()=>{ try{ await navigator.clipboard.writeText(SA_EMAIL); toast('הכתובת הועתקה'); }catch(e){ const i=document.querySelector('#gcCopy').previousElementSibling; i.select(); document.execCommand('copy'); toast('הכתובת הועתקה'); } });
   on('gcGo',async()=>{ const em=($('#gcEm').value||'').trim().toLowerCase();
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return alert('צריך לכתוב כתובת ג׳ימייל מלאה (name@gmail.com) או את מזהה היומן שהמדריך/ה שלח/ה');
-    try{ await set(ref(rdb,`${ROOT}/stu/${K}/gc`),{em,at:Date.now()}); GCOPEN=false; toast('נשמר. החיבור ייבדק בדקות הקרובות.'); }
+    try{ await set(ref(rdb,`${ROOT}/stu/${K}/gc`),{em,at:Date.now()}); GCOPEN=false; toast('נשמר. עכשיו שלבים 2 ו-3: לשתף את היומן'); }
     catch(e){ alert('השמירה לא הצליחה. נסו שוב בעוד רגע או פנו למדריך/ה.'); } });
   on('gcOff',async e=>{ e.preventDefault(); if(!confirm('לנתק את היומן? האירועים של הפורטל יימחקו מהיומן שלך.')) return;
     try{ await set(ref(rdb,`${ROOT}/stu/${K}/gc`),{em:(GC||{}).em||'',at:Date.now(),off:true}); GCOPEN=false; toast('היומן ינותק תוך כמה דקות'); }catch(err){ alert('לא הצליח. פנו למדריך/ה.'); } });
@@ -347,7 +376,7 @@ const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 function pushOnState(){ try{return Notification.permission==='granted'&&localStorage.getItem('bogeret_me_push')==='1'}catch(e){return false} }
 function pushCard(){
-  if(supported()&&pushOnState()) return '<div class="mut" style="text-align:center">🔔 התראות פעילות בטלפון הזה</div>';
+  if(supported()&&pushOnState()) return '<div class="mut" style="text-align:center">🔔 התראות פעילות בטלפון הזה · <a href="#" id="pushTest" style="font-weight:700">שליחת התראת ניסיון</a></div>';
   const ios=isIOS()&&!standalone();
   return `<div class="card"><h2>🔔 התראות לטלפון</h2><div class="mut">${ios?'באייפון: בספארי לוחצים על כפתור השיתוף ← "הוספה למסך הבית", פותחים את האפליקציה מהאייקון ולוחצים כאן.':'כדי לקבל את הבדיקה של 08:00 ו-20:00 ועדכונים על היציאות.'}</div>
    <button class="btn pri" id="pushOn">הפעלת התראות</button></div>`;
@@ -363,14 +392,22 @@ async function register(){
 async function pushEnable(){
   if(!supported()) return alert(isIOS()&&!standalone()?'באייפון: ספארי ← שיתוף ← "הוספה למסך הבית", ואז פותחים מהאייקון ולוחצים שוב.':'הדפדפן הזה לא תומך בהתראות. נסו בכרום.');
   try{ if((await Notification.requestPermission())!=='granted') return alert('ההתראות לא אושרו. אפשר לאשר בהגדרות הדפדפן.');
-    await register(); toast('🔔 ההתראות הופעלו'); markSeen(); render(); }catch(e){ alert('ההפעלה נכשלה: '+(e.message||e)); }
+    await register(); toast('🔔 ההתראות הופעלו'); markSeen(); render(); }catch(e){ pushErr(e); alert('ההפעלה נכשלה: '+(e.message||e)); }
 }
 /* מתי החניך/ה נכנס/ה לאחרונה + האם ההתראות פתוחות — כדי שהצוות יראה מי מחובר/ת (בקשת יובל 13.12.2026).
    נשמר ב-stu/<k>/seen = {at,nt}. אם כללי האבטחה לא מתירים — נשמר בסימוני הקריאה: stu/<k>/inr/_seen ו-_nt (מספרים). */
 function markSeen(){ const at=Date.now(), nt=(supported()&&Notification.permission==='granted')?1:0;
   set(ref(rdb,`${ROOT}/stu/${K}/seen`),{at,nt}).catch(()=>{
     set(ref(rdb,`${ROOT}/stu/${K}/inr/_seen`),at).catch(()=>{}); set(ref(rdb,`${ROOT}/stu/${K}/inr/_nt`),nt).catch(()=>{}); }); }
-function pushRefresh(){ if(supported()&&Notification.permission==='granted') register().catch(e=>console.warn('push',e)); }
+function pushRefresh(){ if(supported()&&Notification.permission==='granted') register().catch(e=>{console.warn('push',e);pushErr(e)}); }
+/* תקלה בהפעלת ההתראות נשמרת לצוות כמספר (הכללים מתירים כאן רק מספרים) — stu/<k>/inr/_perr, 16.12.2026:
+   1 הדפדפן לא תומך · 2 ההרשאה נחסמה · 3 לא התקבל טוקן מגוגל · 4 השמירה נכשלה · 9 אחר; +10 = אייפון בדפדפן (לא מהאייקון), +20 = אייפון מהאייקון */
+function pushErr(e){ const m=String((e&&(e.code||e.message))||e);
+  const c=/לא נתמך|unsupported/i.test(m)?1:/permission|denied|blocked/i.test(m)?2:/token|messaging/i.test(m)?3:/PERMISSION|set|write/i.test(m)?4:9;
+  try{ set(ref(rdb,`${ROOT}/stu/${K}/inr/_perr`),c+(isIOS()?(standalone()?20:10):0)).catch(()=>{}); set(ref(rdb,`${ROOT}/stu/${K}/inr/_perrAt`),Date.now()).catch(()=>{}); }catch(x){} }
+async function pushTest(){
+  try{ await register(); await set(ref(rdb,`${ROOT}/stu/${K}/inr/_ptest`),Date.now()); toast('🔔 ההתראה תגיע תוך כמה דקות. אם לא הגיעה — כדאי לבדוק בהגדרות הטלפון שההתראות של האפליקציה פתוחות'); }
+  catch(e){ pushErr(e); alert('לא הצלחתי להפעיל את ההתראות בטלפון הזה: '+(e.message||e)); } }
 </script>
 <script src="ai-chat.js?v=1" defer></script>
 </body>

@@ -235,6 +235,13 @@ for (const [k, u] of Object.entries(stu)) {
   }
 }
 
+/* 🔔 התראת ניסיון (16.12.2026): החניך/ה לוחץ/ת באפליקציה "שליחת התראת ניסיון" → stu/<k>/inr/_ptest = זמן.
+   שולחים פעם אחת לכל לחיצה (עד שעה אחרי), כדי לבדוק שהטלפון באמת מקבל התראות. */
+for (const [k, u] of Object.entries(stu)) {
+  const t = u && u.inr && +u.inr._ptest; if (!t || now - t > 3600000) continue;
+  add(`st_${k}`, `pt_${k}_${t}`, '🔔 התראת ניסיון', 'מצוין! הטלפון הזה מקבל התראות מבוגרת.', ME_URL);
+}
+
 let ok = 0, bad = 0;
 const upd = {};
 for (const q of queue) {

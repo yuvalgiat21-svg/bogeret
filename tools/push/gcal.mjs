@@ -140,6 +140,29 @@ if (process.argv[1]?.endsWith('gcal.mjs')) {
   const db = admin.database(), get = async p => (await db.ref(`${ROOT}/${p}`).get()).val();
   const stu = (await get('stu')) || {};
   const linked = Object.entries(stu).filter(([, u]) => u && u.p && u.gc && u.gc.em);
+  const [custom, paz, hugim, tikCal, lcS, lcF, lcX] = await Promise.all(['cal_custom', 'cal_paz', 'hugim_paz', 'tik/cal', 'lc/sessions', 'lc/fixedGroups', 'lc/exits'].map(get));
+  let school = null; try { school = await (await fetch('https://yuvalgiat21-svg.github.io/bogeret/school_cal.json', { cache: 'no-store' })).json(); } catch (e) { console.warn('school_cal', e.message); }
+  const base = { custom: custom || {}, paz: J(paz), hugim: J(hugim), tikCal: tikCal || {}, school, lc: { sessions: J(lcS) || {}, fixedGroups: J(lcF) || [], exits: J(lcX) || [] } };
+  const today = todayIL();
+
+  /* 👪 יומן הקבוצה להורים (בקשת ההורים, 16.12.2026): לכל משפחה עם קישור הורים — האירועים של החניך/ה
+     (פנימייה, בוגרת, קבוצה, בית ספר, תגבורים, חוגים, יציאות מאושרות) ל-fam/<קוד>/cal = JSON {at, ev:[{t,s,e,tm,et,p,rr}]}.
+     נכתב רק כשמשהו השתנה. אזור ההורים (parent.html) קורא משם. */
+  try {
+    const famIx = (await get('fam_ix')) || {}, fam = (await get('fam')) || {}; let nFam = 0;
+    for (const [k, ix] of Object.entries(famIx)) {
+      const u = stu[k]; if (!ix || !ix.t || !fam[ix.t] || !u || !u.p) continue;
+      const ev = portalEvents(u.p, { ...base, me: { x: u.x, xs: u.xs } }, today)
+        .filter(o => !String(o.id).startsWith('tk'))   /* אירועים אישיים שהצוות רשם בתיק — לא להורים */
+        .map(o => ({ t: o.t, s: o.s, ...(o.e ? { e: o.e } : {}), ...(o.tm ? { tm: o.tm } : {}), ...(o.et ? { et: o.et } : {}), ...(o.p ? { p: o.p } : {}), ...(o.rr ? { rr: 1 } : {}) }))
+        .sort((a, b) => (a.s + (a.tm || '')).localeCompare(b.s + (b.tm || '')));
+      const fp = h8(JSON.stringify(ev)), old = J(fam[ix.t].cal);
+      if (old && old.fp === fp) continue;
+      if (!DRY) await db.ref(`${ROOT}/fam/${ix.t}/cal`).set(JSON.stringify({ at: Date.now(), fp, ev })); nFam++;
+    }
+    console.log(`gcal: family calendars updated ${nFam}`);
+  } catch (e) { console.warn('fam cal', e.message); }
+
   if (!linked.length) { console.log('gcal: no linked calendars'); process.exit(0); }
 
   const jwt = new JWT({ email: SA.client_email, key: SA.private_key, scopes: ['https://www.googleapis.com/auth/calendar'] });
@@ -155,10 +178,7 @@ if (process.argv[1]?.endsWith('gcal.mjs')) {
   };
   const listAll = async (cal, qs) => { let out = [], pt = ''; do { const j = await g('GET', `${API}${encodeURIComponent(cal)}/events?${qs}&maxResults=250${pt ? '&pageToken=' + pt : ''}`); out = out.concat(j.items || []); pt = j.nextPageToken || ''; } while (pt && out.length < 2000); return out; };
 
-  const [custom, paz, hugim, tikCal, lcS, lcF, lcX] = await Promise.all(['cal_custom', 'cal_paz', 'hugim_paz', 'tik/cal', 'lc/sessions', 'lc/fixedGroups', 'lc/exits'].map(get));
-  let school = null; try { school = await (await fetch('https://yuvalgiat21-svg.github.io/bogeret/school_cal.json', { cache: 'no-store' })).json(); } catch (e) { console.warn('school_cal', e.message); }
-  const base = { custom: custom || {}, paz: J(paz), hugim: J(hugim), tikCal: tikCal || {}, school, lc: { sessions: J(lcS) || {}, fixedGroups: J(lcF) || [], exits: J(lcX) || [] } };
-  const today = todayIL(), slot = Math.floor(new Date().getUTCMinutes() / 5) % 6;
+  const slot = Math.floor(new Date().getUTCMinutes() / 5) % 6;
   const sync = (await get('gsync')) || {};
   let nOk = 0, nErr = 0, nSkip = 0;
 
