@@ -314,7 +314,7 @@ function libSums(s){
   if(window.SECLIB===undefined){ if(!LIBREQ&&typeof libLoadSec==='function'){ LIBREQ=true; libLoadSec().then(()=>refresh()).catch(()=>{}); } return []; }
   const L=window.SECLIB; if(!L||!L.summaries) return [];
   const p=String(s.n).trim().split(/\s+/); if(p.length<2) return [];
-  /* כתיב מלא/חסר: "סוויסה" = "סויסה" (וו/ו, יי/י) — בקשת יובל 1.12.2026 */
+  /* כתיב מלא/חסר: "שוורץ" = "שורץ" (וו/ו, יי/י) — בקשת יובל 1.12.2026 */
   const nv=t=>String(t).replace(/וו/g,'ו').replace(/יי/g,'י');
   const f=nv(p[0]), l=nv(p[p.length-1]), full=nv(s.n);
   return L.summaries.filter(x=>{ if(!x||!x.u||['staff','formats'].includes(x.cat)) return false; const t=nv(x.t); return t.includes(full)||(t.includes(f)&&t.includes(l)); })
@@ -792,7 +792,7 @@ function rlListen(dbm,rdb){
 }
 function rlHome(){ clearTimeout(RL.t); RL.t=setTimeout(()=>{ if(document.querySelector('#sec-home.active,#sec-mine.active')&&window.homeRender) homeRender(); },400); }
 const rlTok=n=>String(n||'').replace(/[׳'`"״\-]/g,' ').split(/\s+/).filter(Boolean).map(t=>t.replace(/[וי]/g,''));
-/* התאמת השם בגיליון לחניך/ה בפורטל: סדר המילים שונה, ולפעמים הכתיב (יגודייב/יגודאייב, רוזיליו/רוזליו) — בלי ו/י, ועם התאמה קרובה */
+/* התאמת השם בגיליון לחניך/ה בפורטל: סדר המילים שונה, ולפעמים הכתיב (למשל כהן/כאהן, לוי/לויי) — בלי ו/י, ועם התאמה קרובה */
 function rlStu(n,g){ RL.map=RL.map||{}; const ck=n+'|'+(g||''); if(ck in RL.map) return RL.map[ck];
   const a=rlTok(n), near=(x,y)=>x.length>=2&&y.length>=2&&x.slice(0,2)===y.slice(0,2)&&Math.abs(x.length-y.length)<=1;
   let best=null,bs=0; students().forEach(s=>{ const b=rlTok(s.n); let sc=a.filter(t=>b.includes(t)).length;
@@ -800,7 +800,7 @@ function rlStu(n,g){ RL.map=RL.map||{}; const ck=n+'|'+(g||''); if(ck in RL.map)
     if(g&&s.g&&String(g).startsWith(s.g)) sc+=0.25;
     if(sc>bs){ bs=sc; best=s; } });
   if(best&&(bs>=1.5||(bs>=1&&Math.min(a.length,rlTok(best.n).length)===1))) return RL.map[ck]=best;
-  /* שם מפוצל/מחובר (הר פז ↔ הרפז) או שם שאין לו התאמה מלאה — רק כשיש בדיוק חניך/ה אחד/ת מאותה קבוצה עם מילה משותפת (אקדמיה לכדורסל, 6.12.2026) */
+  /* שם מפוצל/מחובר (בן דוד ↔ בנדוד) או שם שאין לו התאמה מלאה — רק כשיש בדיוק חניך/ה אחד/ת מאותה קבוצה עם מילה משותפת (אקדמיה לכדורסל, 6.12.2026) */
   const j2=a.slice(1).map((t,i)=>a[i]+t), inG=students().filter(s=>g&&s.g&&String(g).startsWith(s.g)).filter(s=>{ const b=rlTok(s.n); return a.some(t=>b.includes(t))||j2.some(t=>b.includes(t)); });
   return RL.map[ck]=inG.length===1?inG[0]:(inG.find(s=>j2.some(t=>rlTok(s.n).includes(t)))||null); }
 const rlSt=x=>RL.st[x._h]||null, rlStat=x=>{ const s=rlSt(x); return s&&s.s||'new'; };

@@ -27,7 +27,7 @@ export function parse(values) {
     else if (cur && r[2] && !cur.notes.includes(r[2])) cur.notes.push(r[2]);
     if (!cur) continue;
     let f = r[3], l = r[4], g = r[5];
-    if (f && !l && !g) {   /* "שליו חסידים יב" — הכל בתא אחד */
+    if (f && !l && !g) {   /* "דנה דוגמה יב" — הכל בתא אחד */
       const m = f.match(/^(.*?)\s+(יא|יב|י"ב|י״ב|יא'|יב')$/);
       if (m) { f = m[1]; g = m[2]; }
       const w = f.split(' '); f = w[0]; l = w.slice(1).join(' ');
