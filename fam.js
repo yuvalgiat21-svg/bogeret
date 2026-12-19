@@ -10,7 +10,10 @@
    ═══════════════════════════════════════════════════════════════ */
 (function(){
 const ROOT='portal/bogeret/secure';
-const TYPES={week:['📰','סיכום שבוע'],trip:['🚌','אישור הורים לטיול / פעילות'],survey:['📋','סקר להורים']};
+const TYPES={week:['📰','סיכום שבוע'],shabbat:['🕯️','לו"ז שבת פנימייה'],trip:['🚌','אישור הורים לטיול / פעילות'],survey:['📋','סקר להורים']};
+/* 🕯️ לו"ז שבת (19.12.2026, בקשת יובל): כשהלו"ז של השבת מגיע בוואטסאפ של הצוות — מדביקים כאן. ההורים רואים אותו גם ביומן שלהם, ביום השבת.
+   📰 וגם 🕯️ — בלי תשובה מההורים. */
+const NOANS=t=>t==='week'||t==='shabbat';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kOf=n=>sha256hex('stu:'+n).slice(0,12);
 const toast=m=>{ let t=document.getElementById('famToast'); if(!t){ t=document.createElement('div'); t.id='famToast'; t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#8E033C;color:#fff;padding:10px 18px;border-radius:999px;font:700 14px Heebo,sans-serif;z-index:9999;box-shadow:0 4px 14px rgba(0,0,0,.2);transition:opacity .3s'; document.body.appendChild(t); } t.textContent=m; t.style.opacity='1'; clearTimeout(t._h); t._h=setTimeout(()=>{t.style.opacity='0'},2600); };
@@ -66,11 +69,11 @@ function listHtml(gs,st){
   return its.map(([id,it])=>{
     const targets=students().filter(s=>(it.groups||[]).includes(s.g)&&gs.includes(s.g));
     const rows=targets.map(s=>{const ix=F.ix[kOf(s.n)],f=ix&&F.fam[ix.t],a=f&&f.ans&&f.ans[id],got=f&&f.in&&f.in[id];return {s,ix,a,got}});
-    const ans=rows.filter(r=>r.a), yes=ans.filter(r=>r.a.ok===true).length, no=ans.filter(r=>r.a.ok===false).length, need=it.type!=='week';
+    const ans=rows.filter(r=>r.a), yes=ans.filter(r=>r.a.ok===true).length, no=ans.filter(r=>r.a.ok===false).length, need=!NOANS(it.type);
     const open=st.open[id];
     return `<div class="panel" style="margin-bottom:12px"><div class="panel-h" style="cursor:pointer" data-open="${id}"><h2>${TYPES[it.type][0]} ${esc(it.title)}</h2>
       <span class="ad-mut" style="font-size:12.5px">${esc((it.groups||[]).join(', '))} · ${dt(it.at)} · ${esc(it.by||'')}${need?` · <b>ענו ${ans.length}/${rows.length}</b>${it.type==='trip'?` (✓${yes} ✕${no})`:''}`:` · נשלח ל-${rows.filter(r=>r.got).length} משפחות`} ${open?'▾':'◂'}</span></div>
-      ${open?`<div class="panel-b">${it.date?`<div><b>מתי:</b> ${fmtD(it.date)}${it.place?' · '+esc(it.place):''}</div>`:''}${it.due?`<div><b>לאשר עד:</b> ${fmtD(it.due)}</div>`:''}
+      ${open?`<div class="panel-b">${it.date?`<div><b>${it.type==='shabbat'?'מתאריך:':'מתי:'}</b> ${fmtD(it.date)}${it.type==='shabbat'&&it.due?' עד '+fmtD(it.due):''}${it.place?' · '+esc(it.place):''}</div>`:''}${it.due&&it.type!=='shabbat'?`<div><b>לאשר עד:</b> ${fmtD(it.due)}</div>`:''}
         <div style="white-space:pre-wrap;margin:6px 0 10px">${esc(it.body||'')}</div>
         ${it.type==='survey'?surveyResults(it,rows):''}
         ${need?`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>חניך/ה</th><th>תשובת ההורים</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.s.n)} <small class="ad-mut">${esc(r.s.g)}</small></td>
@@ -95,6 +98,8 @@ function newHtml(gs){
    <div class="ad-filt">${Object.entries(TYPES).map(([k,[ic,l]])=>`<label style="display:flex;gap:4px;align-items:center"><input type="radio" name="fty" value="${k}" ${k==='week'?'checked':''}> ${ic} ${l}</label>`).join('')}</div>
    <div style="margin:8px 0"><b>לאילו קבוצות:</b> ${gs.map(g=>`<label style="margin-inline-end:10px"><input type="checkbox" data-g value="${esc(g)}" ${gs.length===1?'checked':''}> ${esc(g)}</label>`).join('')}</div>
    <input class="ad-sel" id="f_title" placeholder="כותרת — למשל: סיכום שבוע 23–27.11 / טיול שנתי לגליל / סקר שביעות רצון" style="width:100%;margin-bottom:8px">
+   <div id="f_sh" style="display:none;margin-bottom:8px" class="ad-filt"><label>הלו"ז מתחיל ב (בדרך כלל יום חמישי) <input type="date" class="ad-sel" id="f_sdate"></label></div>
+   <div id="f_hint" class="ad-mut" style="font-size:12.5px;margin-bottom:4px">אפשר להדביק כאן את סיכום השבוע ששלחתם להורים בוואטסאפ.</div>
    <textarea class="ad-sel" id="f_body" rows="6" placeholder="התוכן להורים" style="width:100%"></textarea>
    <div id="f_trip" style="display:none;margin-top:8px" class="ad-filt"><label>תאריך הטיול <input type="date" class="ad-sel" id="f_date"></label><label>מקום <input class="ad-sel" id="f_place" placeholder="לאן"></label><label>לאשר עד <input type="date" class="ad-sel" id="f_due"></label></div>
    <div id="f_survey" style="display:none;margin-top:8px"><b>השאלות</b> <span class="ad-mut" style="font-size:12.5px">— שאלה בכל שורה. לשאלה עם אפשרויות בחירה: כותבים את השאלה ואחריה את האפשרויות מופרדות בקו |</span>
@@ -139,6 +144,8 @@ async function publish(el,st){
   if(!groups.length) return alert('בחרו לפחות קבוצה אחת');
   if(!title) return alert('כתבו כותרת');
   const it={type,title,body,groups,by:ME.n,at:Date.now()};
+  if(type==='shabbat'){ it.date=el.querySelector('#f_sdate').value; if(!it.date) return alert('בחרו מאיזה יום הלו"ז מתחיל (בדרך כלל יום חמישי)');
+    const d=new Date(it.date+'T12:00:00'); d.setDate(d.getDate()+((6-d.getDay()+7)%7)); it.due=d.toISOString().slice(0,10);   /* עד מוצאי שבת (נשמר בשדה due) */ if(!body) return alert('הדביקו את הלו"ז של השבת'); }
   if(type==='trip'){ it.date=el.querySelector('#f_date').value; it.place=el.querySelector('#f_place').value.trim(); it.due=el.querySelector('#f_due').value; if(!it.date) return alert('בחרו את תאריך הטיול'); }
   if(type==='survey'){ it.qs=el.querySelector('#f_qs').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split('|').map(x=>x.trim()).filter(Boolean);return p.length>1?{q:p[0],o:p.slice(1)}:{q:p[0]}}); if(!it.qs.length) return alert('כתבו לפחות שאלה אחת'); }
   const targets=students().filter(s=>groups.includes(s.g)), noLink=targets.filter(s=>!F.ix[kOf(s.n)]);
@@ -153,10 +160,14 @@ function bind(el,st){
   const q=s=>el.querySelector(s), qa=s=>el.querySelectorAll(s);
   qa('[data-v]').forEach(b=>b.onclick=()=>{st.view=b.dataset.v;paint();});
   qa('[data-open]').forEach(b=>b.onclick=()=>{const id=b.dataset.open;st.open[id]=!st.open[id];paint();});
-  qa('input[name=fty]').forEach(r=>r.onchange=()=>{const v=q('input[name=fty]:checked').value;q('#f_trip').style.display=v==='trip'?'flex':'none';q('#f_survey').style.display=v==='survey'?'block':'none';});
+  qa('input[name=fty]').forEach(r=>r.onchange=()=>{const v=q('input[name=fty]:checked').value;q('#f_trip').style.display=v==='trip'?'flex':'none';q('#f_survey').style.display=v==='survey'?'block':'none';
+    q('#f_sh').style.display=v==='shabbat'?'flex':'none';
+    q('#f_hint').textContent=v==='week'?'אפשר להדביק כאן את סיכום השבוע ששלחתם להורים בוואטסאפ.':v==='shabbat'?'מדביקים את הלו"ז של השבת כמו שהגיע בוואטסאפ של הצוות (מיום חמישי ועד מוצאי שבת). ההורים יראו אותו גם ביומן, מהיום שבו הוא מתחיל. לבדוק שאין בו שמות של חניכים או פרטים אישיים.':'';
+    const t=q('#f_title'); if(v==='shabbat'&&!t.value.trim()) t.value='לו"ז שבת פנימייה';
+    if(v==='shabbat') qa('[data-g]').forEach(c=>c.checked=true);});   /* לו"ז שבת — לכל הקבוצות כברירת מחדל */
   const pb=q('[data-pub]'); if(pb) pb.onclick=()=>publish(el,st);
   qa('[data-wa]').forEach(b=>b.onclick=()=>{const it=F.items[b.dataset.wa];
-    const txt=`הורים יקרים, ${it.type==='week'?'פורסם סיכום השבוע':it.type==='trip'?'מחכה לאישורכם: '+it.title:'נשמח שתענו על סקר קצר'} באזור ההורים${it.type==='week'?': '+it.title:''}.\nנכנסים דרך הקישור האישי שקיבלתם מאיתנו 🙏`;
+    const txt=`הורים יקרים, ${it.type==='week'?'פורסם סיכום השבוע':it.type==='shabbat'?'פורסם הלו"ז של שבת הפנימייה':it.type==='trip'?'מחכה לאישורכם: '+it.title:'נשמח שתענו על סקר קצר'} באזור ההורים${it.type==='week'?': '+it.title:''}.\nנכנסים דרך הקישור האישי שקיבלתם מאיתנו 🙏`;
     window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');});
   qa('[data-del]').forEach(b=>b.onclick=async()=>{const id=b.dataset.del;if(!confirm('למחוק את הפרסום? הוא ייעלם גם אצל ההורים, יחד עם התשובות.'))return;
     const up={[`famit/${id}`]:null}; Object.entries(F.fam).forEach(([t,f])=>{if(f&&f.in&&f.in[id])up[`fam/${t}/in/${id}`]=null;if(f&&f.ans&&f.ans[id])up[`fam/${t}/ans/${id}`]=null;});

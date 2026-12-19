@@ -195,7 +195,7 @@ for (const [t, f] of Object.entries(fam)) {
   const link = `${BASE}parent.html?f=${t}`, nm = first(f.n || ''), sfx = t.slice(-10);
   for (const [id, it] of Object.entries(f.in || {})) {
     if (!it || !fresh(it.at) || (f.ans || {})[id]) continue;
-    const ttl = it.type === 'week' ? '📰 סיכום שבוע חדש' : it.type === 'trip' ? '🚌 מחכה לאישורכם' : '📋 סקר קצר מהצוות';
+    const ttl = it.type === 'week' ? '📰 סיכום שבוע חדש' : it.type === 'shabbat' ? '🕯️ לו"ז שבת פנימייה' : it.type === 'trip' ? '🚌 מחכה לאישורכם' : '📋 סקר קצר מהצוות';
     add(`fam:${t}`, `fi_${id}_${sfx}`, ttl, String(it.title || '').slice(0, 120), link);
   }
   const xr = Object.assign({}, f.xr || {});

@@ -4843,6 +4843,7 @@ function pcDetails(k){
     <div>🗓️ ${when}${e.tm?` · 🕘 <span dir="ltr">${e.tm}${e.et?'–'+e.et:''}</span>`:''}</div>
     <div class="pc-heb">${pcEsc(pcHeb(e.s))}</div>
     ${e.p?`<div>📍 ${pcEsc(e.p)}</div>`:''}${e.note?`<div>📝 ${pcEsc(e.note)}</div>`:''}
+    ${mine?`<div style="font-size:13px">${e.np?'🔒 לא מוצג להורים':'👪 מוצג להורים באזור ההורים'}</div>`:''}
     ${e.cf?`<div class="pc-cf">⚠️ מתנגש עם: ${e.cf.map(pcEsc).join(' · ')}</div>`:''}
     <div class="pc-src">מקור: ${pcEsc(e.src||'')}</div>
     ${PC_BOG(e)&&ME&&ME.mode==='admin'?`<div class="pc-acts"><a class="btn" target="_blank" rel="noopener" href="${pcOutlookLink(e)}" style="background:#0f6cbd;color:#fff;border-color:#0f6cbd;text-decoration:none">🙋 אצטרף — הוספה לאאוטלוק שלי</a></div><div class="pc-note">נפתח אירוע חדש באאוטלוק עם הפרטים. שומרים שם, ותוך כמה דקות הוא מופיע גם ביומן רכז בוגרת.</div>`:''}
@@ -4865,6 +4866,7 @@ function pcForm(){
       return `<label>באיזה יומן?<select name="grp">${adm?`<option value="" ${!f.grp?'selected':''}>🏠 יומן הפנימייה</option>`:''}${G.map(g=>`<option ${f.grp===g?'selected':''}>${pcEsc(g)}</option>`).join('')}</select></label>`; })()}
     <label>מקום<input name="p" maxlength="80" value="${pcEsc(f.p||'')}"></label>
     <label>הערה<input name="note" maxlength="200" value="${pcEsc(f.note||'')}"></label>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" name="par" value="1" ${f.np?'':'checked'} style="width:auto">👪 להציג להורים (ביומן שבאזור ההורים)</label>
     <div class="pc-note">האירוע נשמר באזור המוגן ומוצג לצוות המחובר. אירוע ביומן קבוצה מופיע ביומן שכבה בוגרת, ואירוע ביומן הפנימייה מופיע ביומן הפנימייה — ושניהם עוברים לבד גם ליומן הגוגל של החניכים שחיברו אותו. לא לכתוב פרטים אישיים של חניכים.</div>
     <div class="pc-acts"><button class="btn" type="submit" style="background:#FC5028;color:#fff;border-color:#FC5028">שמירה</button><button class="btn" type="button" data-close="1">ביטול</button></div>
   </form></div>`;
@@ -4876,6 +4878,7 @@ async function pcSave(fd){
   if(!o.grp&&!(ME&&ME.mode==='admin')){ alert('מדריכים מוסיפים אירועים ליומן הקבוצה בלבד — בחרו קבוצה.'); return; }
   ['tm','et','p','note'].forEach(k=>{ const v=(fd.get(k)||'').trim(); if(v) o[k]=v; });
   if(!o.tm) delete o.et;
+  if(!fd.get('par')) o.np=1;   /* 19.12.2026: אירוע שלא מוצג להורים (למשל פעילות צוות) */
   const id=PC.form.id||(Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   const old=(PC.custom||[]).find(x=>x.id===id);
   o.by=old?old.by:(ME&&ME.n||''); o.uid=old?old.uid:(ME&&ME.id||''); o.at=new Date().toISOString();
