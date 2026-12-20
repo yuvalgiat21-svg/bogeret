@@ -1842,6 +1842,12 @@ const PII_EVAC=['ph','p1','p1ph','p2','p2ph','addr','note'], PII_BUS=['addr'], P
 function piiLayerOfStu(s){ if(!s) return 'other'; if(s.acad||s.g==='אקדמיה') return 'acad'; const l=String(s.l||'').replace(/['׳"\s]/g,''); return l==='יא'?'ya':l==='יב'?'yb':'other'; }
 function piiLayerOfCls(c){ c=String(c||'').replace(/['׳"\s]/g,''); return /^יא/.test(c)?'ya':/^יב/.test(c)?'yb':/אקדמ/.test(c)?'acad':'other'; }
 function piiMine(){ if(!ME) return []; if(ME.mode==='admin') return PII_L.slice(); const s=ME.scope; return s==='ya'?['ya']:s==='yb'?['yb']:s==='academy'?['acad']:[]; }
+/* שכבה של רשומה (תיק חניך, תיעוד קשר — גרסה 27): לפי החניך/ה; אם אין — לפי הקבוצה; אם אין — השכבה של הכותב/ת */
+function lyrOfRec(stu,g){ let l='other'; const all=sfAll(); const s=stu?all.find(x=>x&&x.n===stu):null; if(s) l=piiLayerOfStu(s);
+  if(l==='other'&&g){ const t=all.find(x=>x&&x.g===g&&piiLayerOfStu(x)!=='other'); if(t) l=piiLayerOfStu(t); else if(g==='אקדמיה') l='acad'; }
+  if(l==='other'&&!(ME&&ME.mode==='admin')){ const m=piiMine(); if(m.length) l=m[0]; }
+  return l; }
+window.lyrOfRec=lyrOfRec; window.piiMineL=()=>piiMine();
 const piiPick=(o,F)=>{ const r={}; let any=0; F.forEach(k=>{ if(o&&o[k]!=null&&o[k]!==''){ r[k]=o[k]; any=1; } }); return any?r:null; };
 const piiStrip=(o,F)=>{ if(o) F.forEach(k=>{ if(k in o) delete o[k]; }); return o; };
 const piiEvKey=(bid,r)=>bid+'|'+String((r.first||'')+' '+(r.last||'')).replace(/["'`״׳\-\s]+/g,' ').trim();
@@ -3878,7 +3884,7 @@ window.privBackup=async function(){
   try{ const {dbm,rdb}=await secureDb(); const out={at:new Date().toISOString(),by:ME.id,data:{}}; let ok=0;
     /* החוקים לא פותחים את secure / bogeret_conf / bogeret_med בשלמותם — קוראים כל חלק בנפרד */
     const SEC=['afterday','att_sc','attendance','blocks','cal_custom','cal_paz','cal_rakaz','chk','chkv','edu_ov','forum','goals','grad_docs','grads','gsync','hugim_paz','lc','libedit','library','library_rakaz','limudi','links','master','meet','megamot','mfa','msg','rakaz','redl','redl_st','rooms','st_codes','stu','stu_cls','stu_fix','tik','visits','wa','fam','par','push','settings'];
-    const paths=SEC.map(k=>'portal/bogeret/secure/'+k).concat(MED_GROUPS.flatMap(g=>['bogeret_conf/'+g,'bogeret_med/'+g]),['bogeret_med/_backup','bogeret_audit','bogeret_pii']);
+    const paths=SEC.map(k=>'portal/bogeret/secure/'+k).concat(MED_GROUPS.flatMap(g=>['bogeret_conf/'+g,'bogeret_med/'+g]),['bogeret_med/_backup','bogeret_audit','bogeret_pii','bogeret_lyr','bogeret_tik']);
     for(const p of paths){
       try{ const v=(await dbm.get(dbm.ref(rdb,p))).val(); if(v!=null){ out.data[p]=v; ok++; } }catch(e){ out.data[p]={__error:String(e.code||e.message)}; } }
     const blob=new Blob([JSON.stringify(out)],{type:'application/json'}); const a=document.createElement('a');
@@ -9833,8 +9839,8 @@ window.syncRamzorFromSheet = async function() {
 };
 </script>
 <script src="school.js?v=1"></script>
-<script src="msg.js?v=14"></script>
-<script src="tik.js?v=32"></script>
+<script src="msg.js?v=15"></script>
+<script src="tik.js?v=33"></script>
 <script src="forum.js?v=5"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=10"></script>

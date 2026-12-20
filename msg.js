@@ -57,16 +57,47 @@ async function run(op,fail){
 const put=(path,val)=>run((dbm,rdb)=>dbm.set(dbm.ref(rdb,MSG_PATH+'/'+path),val));
 const patch=(path,val)=>run((dbm,rdb)=>dbm.update(dbm.ref(rdb,MSG_PATH+'/'+path),val));
 const del=path=>run((dbm,rdb)=>dbm.remove(dbm.ref(rdb,MSG_PATH+'/'+path)),'⚠️ המחיקה נכשלה');
+/* תיעוד הקשר עם חניכים נשמר לפי שכבה (גרסה 27): bogeret_tik/<ya|yb|acad|other>/logs/<id>. המקום הישן msg/logs — רק לרכז, להעברה */
+const LROOT='bogeret_tik', myLs=()=>window.piiMineL?piiMineL():[], LGL={};
+const logL=l=>window.lyrOfRec?lyrOfRec(l&&l.stu||'',''):'other';
+const logPath=(id,l)=>l==='old'?MSG_PATH+'/logs/'+id:LROOT+'/'+l+'/logs/'+id;
+const logPut=(id,v)=>{ const l=logL(v); LGL[id]=l; return run((dbm,rdb)=>dbm.set(dbm.ref(rdb,logPath(id,l)),v)); };
+const logPatch=(id,v)=>run((dbm,rdb)=>dbm.update(dbm.ref(rdb,logPath(id,LGL[id]||logL(M.logs[id]))),v));
+const logDel=id=>run((dbm,rdb)=>dbm.remove(dbm.ref(rdb,logPath(id,LGL[id]||logL(M.logs[id])))),'⚠️ המחיקה נכשלה');
+window.msgLogMigrate=async function(){ if(!isAdmin()) throw new Error('רק הרכז');
+  const {dbm,rdb}=await db(); const old=(await dbm.get(dbm.ref(rdb,MSG_PATH+'/logs'))).val()||{}; const by={}, cnt={}; let n=0;
+  Object.entries(old).forEach(([id,v])=>{ if(!v) return; const l=logL(v); (by[l]=by[l]||{})[id]=v; cnt[l]=(cnt[l]||0)+1; n++; });
+  const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
+  for(const [l,o] of Object.entries(by)){ const p=LROOT+'/'+l+'/logs';
+    const cur=(await dbm.get(dbm.ref(rdb,p))).val()||{}, w={};
+    Object.entries(o).forEach(([id,v])=>{ if(!cur[id]) w[id]=v; });
+    if(Object.keys(w).length) await dbm.update(dbm.ref(rdb,p),w);
+    const back=(await dbm.get(dbm.ref(rdb,p))).val()||{};
+    for(const [id,v] of Object.entries(o)){ const c=back[id]; if(!c||(w[id]&&canon(c)!==canon(v))) throw new Error('הבדיקה נכשלה ('+l+') — שום דבר לא נמחק.'); } }
+  if(n) await dbm.remove(dbm.ref(rdb,MSG_PATH+'/logs'));
+  return {n,byLayer:cnt}; };
 let UNSUB=null, RETRY=0;
 function restartListen(){ if(UNSUB){ try{ UNSUB(); }catch(e){} UNSUB=null; } M.started=false; setTimeout(msgStart,1500); }
 async function msgStart(){
   if(M.started||!me()) return; M.started=true;
   try{ const {dbm,rdb}=await db();
-    UNSUB=dbm.onValue(dbm.ref(rdb,MSG_PATH),snap=>{ const v=snap.val()||{}; const prev=M.ok; M.tasks=v.tasks||{}; M.posts=v.posts||{}; M.phones=v.phones||{}; M.smsg=v.smsg||{}; M.logs=v.logs||{}; M.ok=true; M.err=''; RETRY=0;
-      if(prev) notifyNew(); else markKnown(); badge(); if(active()) softRender(); grpContactFill(); grpCrmFill(); },
-      e=>{ console.warn('msg listen',e); DB=null; UNSUB=null; M.started=false;
+    /* כל חלק בנפרד (משימות, הודעות, טלפונים, הודעות לחניכים); תיעוד הקשר — רק מהשכבות שלי */
+    const PARTS=['tasks','posts','phones','smsg'], L=myLs(), got={}, LB={}, offs=[];
+    const ready=()=>PARTS.every(k=>got[k])&&L.every(l=>LB[l]);
+    const mergeL=()=>{ const o={}; Object.keys(LGL).forEach(k=>delete LGL[k]);
+      L.forEach(l=>Object.entries(LB[l]||{}).forEach(([id,v])=>{ if(v){ o[id]=v; LGL[id]=l; } }));
+      Object.entries(LB.old||{}).forEach(([id,v])=>{ if(v&&!o[id]){ o[id]=v; LGL[id]='old'; } }); M.logs=o; };
+    const done=()=>{ if(!ready()) return; const prev=M.ok; mergeL(); M.ok=true; M.err=''; RETRY=0;
+      if(prev) notifyNew(); else markKnown(); badge(); if(active()) softRender(); grpContactFill(); grpCrmFill(); };
+    const lost=e=>{ console.warn('msg listen',e); offs.forEach(f=>{ try{ f(); }catch(x){} }); DB=null; UNSUB=null; M.started=false;
         /* ההאזנה נותקה (בדרך כלל בגלל ניתוק רגעי של הכניסה) — מתחברים מחדש לבד */
-        if(++RETRY<=6) setTimeout(msgStart,2000*RETRY); else { M.err='החיבור לנתוני קשר ומעקב נותק. רעננו את הדף.'; if(active()) msgRender(); } });
+        if(++RETRY<=6) setTimeout(msgStart,2000*RETRY); else { M.err='החיבור לנתוני קשר ומעקב נותק. רעננו את הדף.'; if(active()) msgRender(); } };
+    PARTS.forEach(k=>offs.push(dbm.onValue(dbm.ref(rdb,MSG_PATH+'/'+k),snap=>{ M[k]=snap.val()||{}; got[k]=1; done(); },lost)));
+    L.forEach(l=>offs.push(dbm.onValue(dbm.ref(rdb,LROOT+'/'+l+'/logs'),snap=>{ LB[l]=snap.val()||{}; done(); },e=>{ console.warn('msg logs',l,e&&e.code); LB[l]={}; done(); })));
+    /* המקום הישן: נקרא אם החוקים עוד מתירים; הרכז מעביר לבד */
+    offs.push(dbm.onValue(dbm.ref(rdb,MSG_PATH+'/logs'),snap=>{ LB.old=snap.val()||{}; done();
+      if(isAdmin()&&snap.exists()&&!M.swept){ M.swept=1; setTimeout(()=>msgLogMigrate().then(x=>console.log('logs sweep',x)).catch(e=>{ M.swept=0; console.warn('logs sweep',e); }),5000); } },()=>{ LB.old={}; done(); }));
+    UNSUB=()=>offs.forEach(f=>{ try{ f(); }catch(x){} });
   }catch(e){ DB=null; M.started=false; if(++RETRY<=6) setTimeout(msgStart,2000*RETRY); else { M.err='לא ניתן להתחבר לענן. נסו לרענן.'; if(active()) msgRender(); } }
 }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&!M.started&&me()){ RETRY=0; msgStart(); } });
@@ -593,13 +624,13 @@ window.msgSaveLog=function(){
   const f=logRead(), stu=f.stu.trim(), x=f.x.trim();
   if(stuIdx(stu)<0){ msgToast('בחרו חניך/ה מהרשימה'); return; }
   if(!x){ msgToast('כתבו בקצרה מה היה'); return; }
-  const id=uid(); put('logs/'+id,{stu,k:f.k,x,on:f.on||todayIso(),by:me().id,at:Date.now()});
+  const id=uid(); logPut(id,{stu,k:f.k,x,on:f.on||todayIso(),by:me().id,at:Date.now()});
   const nx=f.nx.trim();
   if(nx){ put('tasks/'+uid(),{t:nx,d:'בעקבות '+(KINDS[f.k]||KINDS.note).l+': '+x.slice(0,200),area:f.k==='par'?'משפחות':f.k==='alert'?'רווחה ורמזור':'',who:[f.nw||me().id],due:f.nd||'',pri:f.k==='alert'?'high':'low',stu,st:'open',by:me().id,at:Date.now(),upd:Date.now(),from:id}); }
   M.lf=null; msgToast(nx?'✅ המגע תועד ונפתחה משימה לצעד הבא':'✅ המגע תועד'); msgRender();
 };
-window.msgAlertRes=function(id){ if(!canTask()) return; patch('logs/'+id,{res:Date.now(),resBy:me().id}); msgToast('✓ ההתרעה סומנה כטופלה'); };
-window.msgLogDel=function(id){ const l=M.logs[id]; if(!l||!(isAdmin()||l.by===me().id)) return; if(confirm('למחוק את התיעוד?')) del('logs/'+id); };
+window.msgAlertRes=function(id){ if(!canTask()) return; logPatch(id,{res:Date.now(),resBy:me().id}); msgToast('✓ ההתרעה סומנה כטופלה'); };
+window.msgLogDel=function(id){ const l=M.logs[id]; if(!l||!(isAdmin()||l.by===me().id)) return; if(confirm('למחוק את התיעוד?')) logDel(id); };
 function logForm(){
   const f=M.lf, L=myStudents().length?myStudents():students();
   return `<div class="m-modal" onclick="if(event.target===this)msgClose()"><div class="m-dlg">

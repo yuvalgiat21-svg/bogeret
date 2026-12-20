@@ -33,7 +33,7 @@ window.tikPersonal=function(n){ return Object.entries(T.r||{}).filter(([,r])=>r&
 const EV_CAT=['איחור','היעדרות / יציאה בלי אישור','אלימות פיזית','אלימות מילולית','ונדליזם','עישון / אלכוהול','הפרעה בכיתה','טלפון ומסכים','סדר וניקיון בחדר','אחר'];
 const EV_SEV={1:{l:'קל',c:'#b45309'},2:{l:'בינוני',c:'#c2410c'},3:{l:'חמור',c:'#b91c1c'}};
 const CONF='bogeret_conf';
-const T={r:{},fmt:{},c:{},mine:{},ok:false,started:false,stu:null,tab:'info',q:'',g:'',ed:null,rec:null};
+const T={r:{},rl:{},fmt:{},c:{},mine:{},ok:false,started:false,stu:null,tab:'info',q:'',g:'',ed:null,rec:null};
 window.TIK=T;
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const jq=s=>E(String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
@@ -87,6 +87,27 @@ const myEmail=()=>{ try{ const u=(typeof FBAUTH!=='undefined'&&FBAUTH&&FBAUTH.a&
 let DB=null; async function db(){ if(!DB) DB=await secureDb(); return DB; }
 async function run(op){ for(let i=0;i<2;i++){ try{ const {dbm,rdb}=await db(); await op(dbm,rdb); return true; }catch(e){ console.warn('tik',e); DB=null; if(i===0){ await new Promise(r=>setTimeout(r,1000)); continue; } toast('⚠️ השמירה נכשלה — בדקו חיבור ונסו שוב'); return false; } } }
 const put=(p,v)=>run((dbm,rdb)=>dbm.set(dbm.ref(rdb,ROOT+'/'+p),v));
+/* רשומות התיק נשמרות לפי שכבה (גרסה 27): bogeret_tik/<ya|yb|acad|other>/r/<id>. המקום הישן secure/tik/r — רק לרכז, להעברה */
+const TROOT='bogeret_tik', myL=()=>window.piiMineL?piiMineL():[];
+const recL=o=>window.lyrOfRec?lyrOfRec(o&&o.stu||'',o&&o.g||''):'other';
+async function putRec(id,o){ const nl=o?recL(o):null, ol=T.rl[id];
+  let ok=true; if(o) ok=await run((dbm,rdb)=>dbm.set(dbm.ref(rdb,TROOT+'/'+nl+'/r/'+id),o));
+  if(ok&&ol&&ol!==nl) ok=await run((dbm,rdb)=>dbm.remove(dbm.ref(rdb,ol==='old'?ROOT+'/r/'+id:TROOT+'/'+ol+'/r/'+id)));
+  if(ok&&o){ T.r[id]=o; T.rl[id]=nl; } else if(ok){ delete T.r[id]; delete T.rl[id]; }
+  return ok; }
+/* הרכז: העברה מהמקום הישן לאזור לפי שכבה. לא דורס רשומה חדשה יותר, בודק, ורק אז מוחק */
+window.tikMigrate=async function(){ if(!isAdmin()) throw new Error('רק הרכז');
+  const {dbm,rdb}=await db(); const old=(await dbm.get(dbm.ref(rdb,ROOT+'/r'))).val()||{}; const by={}, cnt={}; let n=0;
+  Object.entries(old).forEach(([id,r])=>{ if(!r) return; const l=recL(r); (by[l]=by[l]||{})[id]=r; cnt[l]=(cnt[l]||0)+1; n++; });
+  const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
+  for(const [l,o] of Object.entries(by)){ const p=TROOT+'/'+l+'/r';
+    const cur=(await dbm.get(dbm.ref(rdb,p))).val()||{}, w={};
+    Object.entries(o).forEach(([id,r])=>{ const c=cur[id]; if(!c||(c.upd||c.at||0)<=(r.upd||r.at||0)) w[id]=r; });
+    if(Object.keys(w).length) await dbm.update(dbm.ref(rdb,p),w);
+    const back=(await dbm.get(dbm.ref(rdb,p))).val()||{};
+    for(const [id,r] of Object.entries(o)){ const c=back[id]; if(!c||((c.upd||c.at||0)<=(r.upd||r.at||0)&&canon(c)!==canon(r))) throw new Error('הבדיקה נכשלה ('+l+') — שום דבר לא נמחק.'); } }
+  if(n) await dbm.remove(dbm.ref(rdb,ROOT+'/r'));
+  return {n,byLayer:cnt}; };
 /* ═══ מרכז הלמידה: תגבורים (בקשות + קבוצות קבועות) — לסנכרון מול המצב הלימודי ═══ */
 const LC={req:[],grp:[],tch:[],ses:{},exits:[],ok:false};
 function lcListen(dbm,rdb){ ['requests','fixedGroups','teachers','sessions','exits'].forEach(k=>{ try{ dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/lc/'+k),sn=>{ let v=[]; try{ v=JSON.parse(sn.val()||'[]')||[]; }catch(e){}
@@ -118,10 +139,23 @@ let MIGR=false;
 async function migrate(dbm,rdb){ if(MIGR||!isAdmin()) return; MIGR=true;
   for(const r of recs()){ if(!TYPES[r.t].priv||r.conf||!r.g) continue;
     try{ await dbm.set(dbm.ref(rdb,CONF+'/'+r.g+'/'+r.id),{f:r.f||{},tr:r.tr||'',bm:'',at:r.at||Date.now()});
-      await dbm.update(dbm.ref(rdb,ROOT+'/r/'+r.id),{f:null,tr:null,conf:1}); }catch(e){ console.warn('tik migrate',e); } } }
+      const o=Object.assign({},T.r[r.id]); delete o.f; delete o.tr; o.conf=1; await putRec(r.id,o); }catch(e){ console.warn('tik migrate',e); } } }
 function start(){ if(T.started||!me()) return; T.started=true;
-  db().then(({dbm,rdb})=>{ confListen(dbm,rdb); lcListen(dbm,rdb); rlListen(dbm,rdb); mgListen(dbm,rdb); elListen(dbm,rdb); return dbm.onValue(dbm.ref(rdb,ROOT),snap=>{ const v=snap.val()||{}; T.r=v.r||{}; T.fmt=v.fmt||{}; T.cal=v.cal||{}; T.tch=v.tch||{}; alParse(v.alfon); T.ok=true; mineFetch(dbm,rdb); migrate(dbm,rdb); refresh(); },
-    e=>{ console.warn('tik listen',e); T.started=false; DB=null; setTimeout(start,3000); }); }).catch(()=>{ T.started=false; DB=null; setTimeout(start,3000); }); }
+  db().then(({dbm,rdb})=>{ confListen(dbm,rdb); lcListen(dbm,rdb); rlListen(dbm,rdb); mgListen(dbm,rdb); elListen(dbm,rdb); 
+    /* החלקים הכלליים (פורמטים, יומן אישי, מורים, אלפון) — כל אחד בנפרד; הרשומות — רק מהשכבות שלי */
+    const PARTS=['fmt','cal','tch','alfon'], got={}, L=myL(), RB={};
+    const ready=()=>PARTS.every(k=>got[k])&&L.every(l=>RB[l]);
+    const mergeR=()=>{ const o={}, rl={}; L.forEach(l=>Object.entries(RB[l]||{}).forEach(([id,r])=>{ if(r){ o[id]=r; rl[id]=l; } }));
+      Object.entries(RB.old||{}).forEach(([id,r])=>{ if(r&&!o[id]){ o[id]=r; rl[id]='old'; } }); T.r=o; T.rl=rl; };
+    const done=()=>{ if(!ready()) return; mergeR(); T.ok=true; mineFetch(dbm,rdb); migrate(dbm,rdb); refresh(); };
+    const fail=k=>e=>{ console.warn('tik listen',k,e&&e.code); if(k==='old'){ RB.old={}; done(); return; }
+      if(PARTS.includes(k)) got[k]=1; else RB[k]={}; done(); };
+    PARTS.forEach(k=>dbm.onValue(dbm.ref(rdb,ROOT+'/'+k),snap=>{ const v=snap.val(); if(k==='alfon') alParse(v); else T[k]=v||{}; got[k]=1; done(); },fail(k)));
+    L.forEach(l=>dbm.onValue(dbm.ref(rdb,TROOT+'/'+l+'/r'),snap=>{ RB[l]=snap.val()||{}; done(); },fail(l)));
+    /* המקום הישן: נקרא אם החוקים עוד מתירים (רשומות שנכתבו במכשיר עם גרסה ישנה); הרכז מעביר אותן לבד */
+    dbm.onValue(dbm.ref(rdb,ROOT+'/r'),snap=>{ RB.old=snap.val()||{}; done();
+      if(isAdmin()&&snap.exists()&&!T.swept){ T.swept=1; setTimeout(()=>tikMigrate().then(x=>console.log('tik sweep',x)).catch(e=>{ T.swept=0; console.warn('tik sweep',e); }),4000); } },fail('old'));
+  }).catch(()=>{ T.started=false; DB=null; setTimeout(start,3000); }); }
 function refresh(){ const ae=document.activeElement; if(T.ed||T.rec) return; if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.closest('#sec-tik,.tik-modal')) return;
   if(active()) render(); if(window.grpRefresh) grpRefresh();
   /* יומני הקבוצות ביומן הראשי של הרכז מתעדכנים כשמגיעים תגבורים/יציאות/יומנים */
@@ -496,9 +530,9 @@ window.tikSave=function(){ edRead(); const e=T.ed, t=TYPES[e.t];
   (async()=>{ let ok;
     if(t.priv&&o.g){ const c={f:o.f,tr:o.tr||'',bm:(old&&old.conf&&cont(Object.assign({id},old))||{}).bm||myEmail(),at:o.at};
       ok=await run((dbm,rdb)=>dbm.set(dbm.ref(rdb,CONF+'/'+o.g+'/'+id),c));
-      if(ok){ T.mine[id]=c; const o2=Object.assign({},o); delete o2.f; delete o2.tr; o2.conf=1; ok=await put('r/'+id,o2);
+      if(ok){ T.mine[id]=c; const o2=Object.assign({},o); delete o2.f; delete o2.tr; o2.conf=1; ok=await putRec(id,o2);
         if(ok&&old&&old.conf&&old.g&&old.g!==o.g) run((dbm,rdb)=>dbm.remove(dbm.ref(rdb,CONF+'/'+old.g+'/'+id))); }
-    } else ok=await put('r/'+id,o);
+    } else ok=await putRec(id,o);
     if(!ok){ if(btn){ btn.disabled=false; btn.textContent='שמירה'; } toast('⚠️ השמירה לא הצליחה — מה שכתבתם לא נמחק: הוא נשאר בטופס ונשמר כטיוטה במכשיר. נסו שוב, או העתיקו ושלחו לרכז'); return; }
     edDraft(null); if(e.legacy&&!old) knLegacyDone(e.legacy);
     T.ed=null; edRender(); toast(`✅ נשמר${o.stu?' בתיק של '+o.stu:''}`); refresh(); })(); };
@@ -510,7 +544,7 @@ window.tikBusy=function(){ return {rec:!!T.rec, ed:!!T.ed}; };
 window.tikDraftNow=function(){ try{ if(T.ed){ edRead(); edDraft(T.ed); } }catch(x){} };
 window.tikDraftGet=function(){ try{ const d=JSON.parse(localStorage.getItem(DRAFT)||'null'); return d&&Date.now()-d.at<14*864e5?d:null; }catch(x){ return null; } };
 window.tikDel=function(id){ if(!confirm('למחוק את הרשומה? אי אפשר לשחזר.')) return; const r=T.r[id];
-  if(r&&r.conf&&r.g) run((dbm,rdb)=>dbm.remove(dbm.ref(rdb,CONF+'/'+r.g+'/'+id))); put('r/'+id,null); T.ed=null; edRender(); };
+  if(r&&r.conf&&r.g) run((dbm,rdb)=>dbm.remove(dbm.ref(rdb,CONF+'/'+r.g+'/'+id))); putRec(id,null); T.ed=null; edRender(); };
 window.tikView=function(id){ const r0=T.r[id]; if(!r0||!canSee(Object.assign({id},r0))) return; if(window.auditLog&&r0.conf) auditLog('conf',r0.stu||'',{t:r0.t||''}); const t=TYPES[r0.t]; const r=Object.assign({},r0,{f:rf(Object.assign({id},r0)),tr:rtr(Object.assign({id},r0))});
   let m=document.getElementById('tikEd'); if(!m){ m=document.createElement('div'); m.id='tikEd'; m.className='tik-modal'; document.body.appendChild(m); }
   m.innerHTML=`<div class="tk-dlg"><div class="tk-dlh"><b>${t.i} ${t.l}${r.stu?' — '+E(r.stu):''}</b><button onclick="document.getElementById('tikEd').remove()">✕</button></div>
