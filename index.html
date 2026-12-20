@@ -1826,6 +1826,76 @@ function layerPrune(){
   const L=window.LIMUDI; if(L&&Array.isArray(L.students)&&typeof limFind==='function'){
     const keep=new Set(sfAll().map(s=>limFind(s.n)).filter(Boolean)); L.students=L.students.filter(r=>keep.has(r)); }
 }
+/* ═══════════════════ 🔒 פרטים אישיים באזור נעול לפי שכבה (20.12.2026, גרסה 23, ISO 27001 — בקרה 5.15/8.3) ═══════════════════
+   ת"ז, כתובות, תאריכי לידה, טלפונים ופרטי הורים לא נשמרים יותר באזור המשותף (secure/blocks, stu_fix) שכל הצוות קורא.
+   הם נשמרים ב-bogeret_pii (מחוץ ל-portal), והחוקים פותחים כל חלק רק לרכז ולצוות של אותה שכבה:
+     stu/<ya|yb>          = JSON {שם: {tz,addr,bd,ph,fa,fp,mo,mp}}          — חניכים נוכחיים
+     fix/<ya|yb|acad>/<k> = {ph,fa,fp,mo,mp,bd,addr,city}                     — תיקונים ידניים (sfSave)
+     evac/<ya|yb|acad|other> = JSON {busId|שם: {ph,p1,p1ph,p2,p2ph,addr,note}} — פינוי חירום (other = רכז בלבד)
+     buses/<ya|yb|acad|other> = JSON {busId|שם: {addr}}
+     grads                = JSON [{name,d:{tz,phone,email,addr,...}}]          — בוגרים, רכז בלבד
+   בטעינה (piiLoad) הפרטים מתמזגים חזרה לרשימות, כך שהמסכים לא משתנים. ההעברה החד-פעמית: piiMigrate (רכז). */
+const PII_ROOT='bogeret_pii', PII_L=['ya','yb','acad','other'];
+const PII_STU=['tz','addr','bd','ph','fa','fp','mo','mp'];
+const PII_GRAD=['tz','phone','email','addr','bday','parent1','parent1phone','parent2','parent2phone','father','mother'];
+const PII_EVAC=['ph','p1','p1ph','p2','p2ph','addr','note'], PII_BUS=['addr'], PII_FIX=['ph','fa','fp','mo','mp','bd','addr','city'];
+function piiLayerOfStu(s){ if(!s) return 'other'; if(s.acad||s.g==='אקדמיה') return 'acad'; const l=String(s.l||'').replace(/['׳"\s]/g,''); return l==='יא'?'ya':l==='יב'?'yb':'other'; }
+function piiLayerOfCls(c){ c=String(c||'').replace(/['׳"\s]/g,''); return /^יא/.test(c)?'ya':/^יב/.test(c)?'yb':/אקדמ/.test(c)?'acad':'other'; }
+function piiMine(){ if(!ME) return []; if(ME.mode==='admin') return PII_L.slice(); const s=ME.scope; return s==='ya'?['ya']:s==='yb'?['yb']:s==='academy'?['acad']:[]; }
+const piiPick=(o,F)=>{ const r={}; let any=0; F.forEach(k=>{ if(o&&o[k]!=null&&o[k]!==''){ r[k]=o[k]; any=1; } }); return any?r:null; };
+const piiStrip=(o,F)=>{ if(o) F.forEach(k=>{ if(k in o) delete o[k]; }); return o; };
+const piiEvKey=(bid,r)=>bid+'|'+String((r.first||'')+' '+(r.last||'')).replace(/["'`״׳\-\s]+/g,' ').trim();
+const piiBusKey=(b,bi,r,ri)=>bi+'|'+ri+'|'+String(r.n||'').replace(/["'`״׳\-\s]+/g,' ').trim();
+async function piiGet(dbm,rdb,p){ try{ const v=(await dbm.get(dbm.ref(rdb,PII_ROOT+'/'+p))).val(); return v==null?null:(typeof v==='string'?JSON.parse(v):v); }catch(e){ return null; } }
+async function piiLoad(dbm,rdb){
+  const L=piiMine(); if(!L.length) return;
+  const get=p=>piiGet(dbm,rdb,p);
+  const [stu,ev,bu,gr]=await Promise.all([Promise.all(L.map(l=>get('stu/'+l))),Promise.all(L.map(l=>get('evac/'+l))),Promise.all(L.map(l=>get('buses/'+l))),ME.mode==='admin'?get('grads'):null]);
+  stu.forEach(m=>{ if(m) STUDENTS_DATA.forEach(s=>{ const v=m[s.n]; if(v) Object.assign(s,v); }); });
+  ev.forEach(m=>{ if(m&&EVAC_DATA.buses) Object.entries(EVAC_DATA.buses).forEach(([bid,b])=>(b.rows||[]).forEach(r=>{ const v=m[piiEvKey(bid,r)]; if(v) Object.assign(r,v); })); });
+  bu.forEach(m=>{ if(m) BUSES_EVAC.forEach((b,bi)=>(b.rows||[]).forEach((r,ri)=>{ const v=m[piiBusKey(b,bi,r,ri)]; if(v) Object.assign(r,v); })); });
+  if(Array.isArray(gr)) GRADUATES.forEach((x,i)=>{ const g=gr[i]; if(g&&g.name===x.name) Object.assign(x,g.d); });
+}
+/* פירוק בלוקים: מוציא את הפרטים האישיים מהמחרוזות (obj משתנה) ומחזיר אותם לפי שכבה */
+function piiSplitBlocks(obj){
+  const mk=()=>({ya:{},yb:{},acad:{},other:{}}), out={stu:mk(),evac:mk(),buses:mk(),grads:null,dup:0,n:{stu:0,evac:0,buses:0,grads:0}};
+  const J=k=>{ try{ return obj[k]?JSON.parse(obj[k]):null; }catch(e){ return null; } };
+  const put=(m,k,v,t)=>{ if(k in m) out.dup++; m[k]=v; out.n[t]++; };
+  const S=J('STUDENTS_DATA'); if(Array.isArray(S)){ S.forEach(s=>{ const p=piiPick(s,PII_STU); if(p) put(out.stu[piiLayerOfStu(s)],s.n,p,'stu'); piiStrip(s,PII_STU); }); obj.STUDENTS_DATA=JSON.stringify(S); }
+  const G=J('GRADUATES'); if(Array.isArray(G)){ out.grads=G.map(g=>{ const p=piiPick(g,PII_GRAD); piiStrip(g,PII_GRAD); if(p) out.n.grads++; return p?{name:g.name,d:p}:null; }); obj.GRADUATES=JSON.stringify(G); }
+  const E=J('EVAC_5787'); if(E&&E.buses){ Object.entries(E.buses).forEach(([bid,b])=>(b.rows||[]).forEach(r=>{ const p=piiPick(r,PII_EVAC); if(p) put(out.evac[piiLayerOfCls(r.cls)],piiEvKey(bid,r),p,'evac'); piiStrip(r,PII_EVAC); })); obj.EVAC_5787=JSON.stringify(E); }
+  const BU=J('BUSES_EVAC'); if(Array.isArray(BU)){ BU.forEach((b,bi)=>(b.rows||[]).forEach((r,ri)=>{ const p=piiPick(r,PII_BUS); if(p) put(out.buses[piiLayerOfCls(r.layer)],piiBusKey(b,bi,r,ri),p,'buses'); piiStrip(r,PII_BUS); })); obj.BUSES_EVAC=JSON.stringify(BU); }
+  return out;
+}
+async function piiWrite(dbm,rdb,parts,only){
+  const w=[]; const S=(p,v)=>w.push(dbm.set(dbm.ref(rdb,PII_ROOT+'/'+p),JSON.stringify(v)));
+  ['stu','evac','buses'].forEach(t=>{ if(only&&!only.includes(t)) return; PII_L.forEach(l=>S(t+'/'+l,parts[t][l])); });
+  if(parts.grads&&(!only||only.includes('grads'))) S('grads',parts.grads);
+  await Promise.all(w); }
+/* ההעברה החד-פעמית (רכז): גיבוי ← העתקה לאזור הנעול ← בדיקה ← מחיקה מהאזור המשותף */
+window.piiMigrate=async function(log){
+  log=log||(m=>console.log(m)); if(!ME||ME.mode!=='admin') throw new Error('admin only');
+  const {dbm,rdb}=await secureDb();
+  const B=(await dbm.get(dbm.ref(rdb,SECURE_PATH))).val()||{}; const fx=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/stu_fix'))).val()||{};
+  const obj=Object.assign({},B), parts=piiSplitBlocks(obj);
+  if(parts.dup) throw new Error('נמצאו '+parts.dup+' שמות כפולים — לא מעבירים. צריך בדיקה.');
+  const fixP={}, fixRest={};
+  Object.entries(fx).forEach(([k,v])=>{ const s=sfAll().find(x=>sfKey(x.n)===k), l=piiLayerOfStu(s), p=piiPick(v,PII_FIX); if(p) (fixP[l]=fixP[l]||{})[k]=p; fixRest[k]=piiStrip(Object.assign({},v),PII_FIX); });
+  log('מעתיק לאזור הנעול…');
+  await piiWrite(dbm,rdb,parts);
+  await Promise.all(Object.entries(fixP).flatMap(([l,m])=>Object.entries(m).map(([k,p])=>dbm.set(dbm.ref(rdb,PII_ROOT+'/fix/'+l+'/'+k),p))));
+  log('בודק שהכול הגיע…');
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  for(const t of ['stu','evac','buses']) for(const l of PII_L) if(!same(await piiGet(dbm,rdb,t+'/'+l),parts[t][l])) throw new Error('הבדיקה נכשלה ב-'+t+'/'+l+' — שום דבר לא נמחק.');
+  if(parts.grads&&!same(await piiGet(dbm,rdb,'grads'),parts.grads)) throw new Error('הבדיקה נכשלה בבוגרים — שום דבר לא נמחק.');
+  for(const [l,m] of Object.entries(fixP)) if(!same(await piiGet(dbm,rdb,'fix/'+l),m)) throw new Error('הבדיקה נכשלה בתיקונים ('+l+') — שום דבר לא נמחק.');
+  log('מוחק מהאזור המשותף…');
+  const up={}; ['STUDENTS_DATA','GRADUATES','EVAC_5787','BUSES_EVAC'].forEach(k=>{ if(obj[k]!==B[k]) up[k]=obj[k]; });
+  if(Object.keys(up).length) await dbm.update(dbm.ref(rdb,SECURE_PATH),up);
+  await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/grads'),obj.GRADUATES||'[]');
+  await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/stu_fix'),fixRest);
+  const r={stu:parts.n.stu,grads:parts.n.grads,evac:parts.n.evac,buses:parts.n.buses,fix:Object.values(fixP).reduce((a,m)=>a+Object.keys(m).length,0)};
+  log(`✅ הועבר: ${r.stu} חניכים, ${r.fix} תיקונים, ${r.grads} בוגרים, ${r.evac} שורות פינוי, ${r.buses} שורות אוטובוסים.`); return r; };
 async function loadSecure(){
   if(SECURE_LOADED) return;
   const {dbm,rdb}=await secureDb();
@@ -1856,6 +1926,7 @@ async function loadSecure(){
   _fill(EVAC_DATA, P('EVAC_5787'));
   _fill(ACADEMY_ROOMS, P('ACADEMY_ROOMS'));
   _fill(D, P('DATA_JSON'));
+  await piiLoad(dbm,rdb);
   ybMergeAll();
   syncRamzorRows(); buildAcadStudents(); syncAcadRamzor();
   /* עותק של רשימת הבוגרים לבעלי תפקידים (רוני) — רק המנהל כותב, רק כשמשהו השתנה */
@@ -1931,6 +2002,7 @@ window.addEventListener('message', async ev=>{
 window.secureUpload = async function(obj){
   if(!ME || ME.mode!=='admin') throw new Error('admin only');
   const {dbm,rdb}=await secureDb();
+  obj=Object.assign({},obj); const parts=piiSplitBlocks(obj); await piiWrite(dbm,rdb,parts);
   await dbm.set(dbm.ref(rdb,SECURE_PATH), obj);
   return Object.keys(obj).length;
 };
@@ -2486,7 +2558,9 @@ window.SF_MAP={};
 function sfApply(map){ if(!map) return; window.SF_MAP=map; sfAll().forEach(s=>{ const f=map[sfKey(s.n)]; if(!f) return; SF_F.forEach(([k])=>{ if(f[k]) s[k]=f[k]; });
   if(f.g&&f.g!==s.g){ if(!s.gSrc) s.gSrc=s.g; s.g=f.g; } }); }
 const sfGroups=()=>[...new Set(sfAll().map(s=>s.g).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
-async function stuFixLoad(dbm,rdb){ try{ sfApply((await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/stu_fix'))).val()); }catch(e){ console.warn('stu_fix',e); } }
+async function stuFixLoad(dbm,rdb){ try{ const map=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/stu_fix'))).val()||{};
+  for(const l of piiMine()){ const f=await piiGet(dbm,rdb,'fix/'+l); if(f) Object.entries(f).forEach(([k,v])=>{ map[k]=Object.assign({},map[k]||{},v); }); }
+  sfApply(map); }catch(e){ console.warn('stu_fix',e); } }
 const sfMiss=s=>{ const m=[]; if(!s.ph) m.push('טלפון'); if(!s.fp&&!s.mp) m.push('טלפון הורה'); if(!s.bd) m.push('תאריך לידה'); if(!s.addr&&!s.city) m.push('כתובת'); return m; };
 const sfCan=()=>!!(ME&&(ME.mode==='admin'||ME.mode==='edit'));
 window.sfOpen=function(n){
@@ -2506,7 +2580,9 @@ window.sfSave=async function(btn){
   if(gMoved&&!confirm(`להעביר את ${n} מ${s.g} ל${gSel}?\nהחניך/ה יופיע/תופיע בקבוצה החדשה אצל כל הצוות.`)) return;
   if(gSel!==gHome) o.g=gSel;
   o.by=ME.id; o.at=Date.now(); btn.disabled=true; btn.textContent='שומר…';
-  try{ const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/stu_fix/'+sfKey(n)),o); }
+  try{ const {dbm,rdb}=await secureDb(); const p=piiPick(o,PII_FIX), rest=piiStrip(Object.assign({},o),PII_FIX);
+    await dbm.set(dbm.ref(rdb,PII_ROOT+'/fix/'+piiLayerOfStu(s)+'/'+sfKey(n)),p);
+    await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/stu_fix/'+sfKey(n)),rest); }
   catch(e){ btn.disabled=false; btn.textContent='שמירה'; alert('השמירה נכשלה. בדקו חיבור לאינטרנט ונסו שוב.'); return; }
   SF_F.forEach(([k])=>{ if(o[k]) s[k]=o[k]; }); window.SF_MAP[sfKey(n)]=o;
   if(gMoved){ alert(`✓ ${n} הועבר/ה ל${gSel}. הפורטל ייטען מחדש כדי שכל המסכים יתעדכנו.`); location.reload(); return; }
@@ -3751,7 +3827,7 @@ window.privAudit=async function(){
 window.privBackup=async function(){
   const st=document.getElementById('privBk'); if(!ME||ME.mode!=='admin') return; st.textContent='⏳ אוסף נתונים…';
   try{ const {dbm,rdb}=await secureDb(); const out={at:new Date().toISOString(),by:ME.id,data:{}}; let ok=0;
-    for(const p of ['portal/bogeret/secure','bogeret_conf','bogeret_med','bogeret_audit']){
+    for(const p of ['portal/bogeret/secure','bogeret_conf','bogeret_med','bogeret_audit','bogeret_pii']){
       try{ out.data[p]=(await dbm.get(dbm.ref(rdb,p))).val(); ok++; }catch(e){ out.data[p]={__error:String(e.code||e.message)}; } }
     const blob=new Blob([JSON.stringify(out)],{type:'application/json'}); const a=document.createElement('a');
     a.href=URL.createObjectURL(blob); a.download='bogeret-backup-'+out.at.slice(0,10)+'.json'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },3000);
@@ -4190,8 +4266,10 @@ window.evacPublish = async function(obj){
   if(!ME || ME.mode!=='admin') throw new Error('admin only');
   if(!obj || !obj.buses) throw new Error('no data');
   const {dbm,rdb}=await secureDb();
-  await dbm.set(dbm.ref(rdb,SECURE_PATH+'/'+EVAC_KEY), JSON.stringify(obj));
-  _fill(EVAC_DATA, obj);
+  const full=JSON.parse(JSON.stringify(obj)), o2={EVAC_5787:JSON.stringify(obj)}, parts=piiSplitBlocks(o2);
+  await piiWrite(dbm,rdb,parts,['evac']);
+  await dbm.set(dbm.ref(rdb,SECURE_PATH+'/'+EVAC_KEY), o2.EVAC_5787);
+  _fill(EVAC_DATA, full);
   return Object.values(obj.buses).reduce((a,b)=>a+b.rows.length,0);
 };
 window.evacImport = async function(inp){
