@@ -1566,21 +1566,22 @@ function showPwStep(){ startApp(); aiStart(); setTimeout(mfaBanner,4000); idleSt
    דקה לפני היציאה מופיעה אזהרה עם "אני עדיין כאן". בזמן הקלטת שיחה אין יציאה. טופס פתוח בתיק נשמר כטיוטה במכשיר. */
 const IDLE_MS=30*60*1000, IDLE_WARN=60*1000, IDLE_KEY='bogeret_last_act';
 let IDLE_T=null, IDLE_W=null;
-function idleTouch(){ try{ localStorage.setItem(IDLE_KEY,String(Date.now())); }catch(e){} if(IDLE_W){ IDLE_W.remove(); IDLE_W=null; } }
+function idleTouch(){ if(LOCK_EL) return; try{ localStorage.setItem(IDLE_KEY,String(Date.now())); }catch(e){} if(IDLE_W){ IDLE_W.remove(); IDLE_W=null; } }
 function idleLast(){ return +(localStorage.getItem(IDLE_KEY)||Date.now()); }
 async function idleOut(){
   try{ if(window.tikDraftNow) tikDraftNow(); }catch(e){}
-  try{ localStorage.setItem('idle_out_flag','1'); }catch(e){}
+  try{ localStorage.setItem('idle_out_flag','1'); localStorage.removeItem('bio_locked'); }catch(e){}
   if(window.fbSignOut) fbSignOut(); else location.reload(); }
 function idleCheck(){
   if(!FBUSER) return;
-  const busy=window.tikBusy?tikBusy():{}; if(busy.rec){ idleTouch(); return; }
-  const left=IDLE_MS-(Date.now()-idleLast());
+  const busy=window.tikBusy?tikBusy():{}; if(busy.rec&&!LOCK_EL){ idleTouch(); return; }
+  const idle=Date.now()-idleLast(), left=IDLE_MS-idle;
   if(left<=0){ idleOut(); return; }
-  if(left<=IDLE_WARN&&!IDLE_W){
+  if(!LOCK_EL&&bioId()&&(idle>=LOCK_MS||localStorage.getItem('bio_locked'))){ lockShow(); return; }
+  if(left<=IDLE_WARN&&!IDLE_W&&!LOCK_EL){
     IDLE_W=document.createElement('div');
     IDLE_W.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99998;display:flex;align-items:center;justify-content:center;font-family:Heebo,sans-serif;direction:rtl;padding:12px';
-    IDLE_W.innerHTML='<div style="background:#fff;border-radius:14px;max-width:380px;padding:20px 22px;border-top:6px solid #FC5028;text-align:center;line-height:1.7"><div style="font-size:34px">⏱️</div><b>עוד דקה הפורטל ייסגר</b><br>לא הייתה פעילות כבר כמעט 30 דקות. כדי לשמור על המידע, הפורטל יוצא לבד.'+(busy.ed?'<br><span style="color:#7A6A66;font-size:13px">הטופס הפתוח יישמר כטיוטה במכשיר.</span>':'')+'<br><button onclick="idleTouch()" style="margin-top:10px;background:#FC5028;color:#fff;border:none;border-radius:8px;padding:8px 18px;font-family:Heebo;font-weight:700;cursor:pointer">אני עדיין כאן</button></div>';
+    IDLE_W.innerHTML='<div style="background:#fff;border-radius:14px;max-width:380px;padding:20px 22px;border-top:6px solid #FC5028;text-align:center;line-height:1.7"><div style="font-size:34px">⏱️</div><b>עוד דקה הפורטל ייסגר</b><br>לא הייתה פעילות כבר כמעט 30 דקות. כדי לשמור על המידע, הפורטל יוצא לבד, וצריך להיכנס מחדש עם סיסמה וקוד.'+(busy.ed?'<br><span style="color:#7A6A66;font-size:13px">הטופס הפתוח יישמר כטיוטה במכשיר.</span>':'')+'<br><button onclick="idleTouch()" style="margin-top:10px;background:#FC5028;color:#fff;border:none;border-radius:8px;padding:8px 18px;font-family:Heebo;font-weight:700;cursor:pointer">אני עדיין כאן</button></div>';
     document.body.appendChild(IDLE_W); } }
 window.idleTouch=idleTouch;
 function idleStart(){
@@ -1588,7 +1589,59 @@ function idleStart(){
   let last=0; const on=()=>{ const n=Date.now(); if(n-last>15000){ last=n; idleTouch(); } };
   ['mousemove','mousedown','keydown','touchstart','scroll','wheel'].forEach(ev=>document.addEventListener(ev,on,{passive:true,capture:true}));
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden) idleCheck(); });
-  IDLE_T=setInterval(idleCheck,15000); }
+  IDLE_T=setInterval(idleCheck,15000);
+  if(localStorage.getItem('bio_locked')&&bioId()) lockShow();
+  setTimeout(bioOffer,9000); }
+
+/* ═══════════════════ 🔒 נעילת מסך בזיהוי פנים / טביעת אצבע (20.12.2026, בקשת יובל) ═══════════════════
+   אחרי 5 דקות בלי פעילות — המסך ננעל ומוסתר, ופותחים בזיהוי פנים / אצבע של המכשיר (WebAuthn, מאמת מובנה).
+   אחרי 30 דקות — יציאה מלאה כמו קודם (סיסמה + קוד). הנעילה נבדקת במכשיר בלבד (כמו נעילת טלפון).
+   ההגדרה נשמרת במכשיר: bio_lock_v1 = {<uid>: credentialId} (לא מתחיל ב-bogeret_, ולכן לא מסתנכרן). מצב נעול: bio_locked. */
+const LOCK_MS=5*60*1000, BIO_KEY='bio_lock_v1';
+let LOCK_EL=null;
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+function bioMap(){ try{ return JSON.parse(localStorage.getItem(BIO_KEY)||'{}'); }catch(e){ return {}; } }
+function bioId(){ return ME&&bioMap()[ME.id]; }
+async function bioAvail(){ try{ return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }catch(e){ return false; } }
+window.bioOn=()=>!!bioId();
+window.bioSetup=async function(){
+  if(!ME||!FBUSER||LOCK_EL) return false;
+  if(!await bioAvail()){ alert('במכשיר הזה אין זיהוי פנים או טביעת אצבע זמינים לדפדפן.'); return false; }
+  try{ const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'פורטל בוגרת'},
+      user:{id:new TextEncoder().encode('bog:'+ME.id),name:ME.id,displayName:ME.n||ME.id},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});
+    const m=bioMap(); m[ME.id]=b64u(c.rawId); localStorage.setItem(BIO_KEY,JSON.stringify(m)); return true;
+  }catch(e){ alert('ההפעלה לא הושלמה. אפשר לנסות שוב.'); return false; } };
+window.bioOff=function(){ const m=bioMap(); if(ME) delete m[ME.id]; localStorage.setItem(BIO_KEY,JSON.stringify(m)); };
+function lockShow(){
+  if(LOCK_EL||!FBUSER) return; try{ localStorage.setItem('bio_locked','1'); }catch(e){}
+  try{ if(window.tikDraftNow) tikDraftNow(); }catch(e){}
+  if(IDLE_W){ IDLE_W.remove(); IDLE_W=null; }
+  LOCK_EL=document.createElement('div');
+  LOCK_EL.style.cssText='position:fixed;inset:0;background:#FFF1EB;z-index:2147483000;display:flex;align-items:center;justify-content:center;font-family:Heebo,sans-serif;direction:rtl;padding:16px';
+  LOCK_EL.innerHTML='<div style="background:#fff;border-radius:16px;max-width:360px;width:100%;padding:26px 22px;border-top:6px solid #FC5028;text-align:center;line-height:1.7;box-shadow:0 6px 24px rgba(0,0,0,.12)"><div style="font-size:44px">🔒</div><b style="font-size:19px">הפורטל נעול</b><br><span style="color:#7A6A66;font-size:14px">לא הייתה פעילות כמה דקות, ולכן המסך ננעל כדי לשמור על המידע.</span><br><button id="lockOpen" style="margin-top:14px;background:#FC5028;color:#fff;border:none;border-radius:10px;padding:11px 22px;font-family:Heebo;font-size:16px;font-weight:700;cursor:pointer;width:100%">🔓 פתיחה בזיהוי פנים / אצבע</button><div id="lockErr" style="color:#8E033C;font-size:13px;min-height:18px;margin-top:6px"></div><button id="lockOut" style="background:none;border:none;color:#8E033C;text-decoration:underline;font-family:Assistant;cursor:pointer;font-size:14px">יציאה וכניסה מחדש עם סיסמה וקוד</button></div>';
+  document.body.appendChild(LOCK_EL);
+  LOCK_EL.querySelector('#lockOpen').onclick=lockOpen; LOCK_EL.querySelector('#lockOut').onclick=idleOut;
+  setTimeout(lockOpen,300); }
+async function lockOpen(){
+  const id=bioId(), er=LOCK_EL&&LOCK_EL.querySelector('#lockErr'); if(!id){ idleOut(); return; }
+  try{ await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:ub64(id)}],userVerification:'required',timeout:60000}});
+    try{ localStorage.removeItem('bio_locked'); }catch(e){} if(LOCK_EL){ LOCK_EL.remove(); LOCK_EL=null; } idleTouch();
+  }catch(e){ if(er) er.textContent='הזיהוי לא הצליח. אפשר ללחוץ שוב.'; } }
+window.addEventListener('storage',e=>{ if(e.key==='bio_locked'&&e.newValue&&FBUSER&&bioId()) lockShow(); });
+/* חלון קטן אחרי כניסה: הצעה להפעיל (פעם אחת לכל מכשיר ומשתמש) */
+async function bioOffer(){
+  if(!ME||bioId()||!await bioAvail()) return; const k='bio_offer_'+ME.id; if(localStorage.getItem(k)) return;
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;bottom:16px;left:16px;z-index:9990;background:#fff;border:1px solid #F3C2B0;border-right:5px solid #FC5028;border-radius:12px;padding:12px 14px;max-width:330px;font-family:Assistant,sans-serif;direction:rtl;box-shadow:0 4px 16px rgba(0,0,0,.12);font-size:14px;line-height:1.6';
+  d.innerHTML='<b>🔒 נעילה בזיהוי פנים / אצבע</b><br>אחרי 5 דקות בלי פעילות המסך יינעל, ותפתחו אותו בשנייה בלי להקליד. אחרי 30 דקות — יציאה מלאה.<div style="margin-top:8px;display:flex;gap:8px"><button id="bioY" style="background:#FC5028;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-family:Heebo;font-weight:700;cursor:pointer">הפעלה</button><button id="bioN" style="background:none;border:1px solid #F3C2B0;border-radius:8px;padding:6px 12px;font-family:Heebo;cursor:pointer">לא עכשיו</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('#bioN').onclick=()=>{ localStorage.setItem(k,'1'); d.remove(); };
+  d.querySelector('#bioY').onclick=async()=>{ if(await bioSetup()){ localStorage.setItem(k,'1'); d.innerHTML='<b>✅ הופעל.</b> מעכשיו המסך יינעל אחרי 5 דקות בלי פעילות.'; setTimeout(()=>d.remove(),4000); } };
+}
+
 
 /* עוזר הצ'אט (ai-chat.js) — רק אחרי כניסה ל-Firebase */
 function aiStart(){ if(window.BogeretAI&&FBUSER) BogeretAI.show({role:'staff',getToken:()=>FBUSER.getIdToken()}); }
@@ -3667,10 +3720,12 @@ window.privRender=async function(){
   el.innerHTML=`<div class="panel"><div class="panel-h"><h2>🛡️ איך שומרים על המידע</h2>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="privCp" onclick="privCopy()">📋 העתקת הקישור לשיתוף</button><a class="btn" href="${PRIV_URL}" target="_blank" rel="noopener">↗️ פתיחה בחלון</a></div></div>
     <div class="panel-b"><div style="font-size:13px;color:var(--text2);margin-bottom:8px">זה הדף שמסביר להורים, לחניכים ולכפר איך הנתונים נשמרים. אפשר לשלוח את הקישור בקבוצות ההורים. הוא מופיע גם באזור ההורים ובאפליקציית החניכים.</div>
+    <div id="privBio" style="background:#FFF1EB;border:1px solid #F3C2B0;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14px"></div>
     <iframe src="docs/guides/privacy.html" title="אבטחה ופרטיות" style="width:100%;height:70vh;border:1px solid #F3C2B0;border-radius:10px;background:#fff"></iframe></div></div>`
    +(adm?`<div class="panel"><div class="panel-h"><h2>🔐 קוד מהטלפון — מי חיבר</h2></div><div class="panel-b" id="privMfa">טוען…</div></div>
     <div class="panel"><div class="panel-h"><h2>👁️ יומן צפייה במידע רגיש</h2><select id="privAudM" onchange="privAudit()" style="font-family:inherit"></select></div><div class="panel-b" id="privAud">טוען…</div></div>
     <div class="panel"><div class="panel-h"><h2>📦 גיבוי</h2></div><div class="panel-b"><div style="font-size:13px;color:var(--text2);margin-bottom:8px">הורדת קובץ גיבוי מלא של הנתונים (תיקי חניכים, שיחות חסויות, מידע רפואי, נוכחות ועוד). <b>הקובץ רגיש:</b> שומרים אותו רק בדרייב, בתיקייה "פרטי-לא-לשתף", ולא שולחים לאף אחד.</div><button class="btn" onclick="privBackup()">📦 הורדת גיבוי עכשיו</button> <span id="privBk" style="font-size:13px"></span></div></div>`:'');
+  privBioPaint();
   if(!adm) return;
   try{ const {dbm,rdb}=await secureDb();
     const v=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/mfa'))).val()||{};
@@ -3681,6 +3736,9 @@ window.privRender=async function(){
   const sel=document.getElementById('privAudM'); const d=new Date();
   for(let i=0;i<6;i++){ const x=new Date(d.getFullYear(),d.getMonth()-i,1); const m=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'); sel.insertAdjacentHTML('beforeend',`<option value="${m}">${x.toLocaleDateString('he-IL',{month:'long',year:'numeric'})}</option>`); }
   privAudit(); };
+window.privBioPaint=async function(){ const el=document.getElementById('privBio'); if(!el) return;
+  const on=window.bioOn&&bioOn(), av=window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(()=>false);
+  el.innerHTML='<b>🔒 נעילה בזיהוי פנים / אצבע במכשיר הזה:</b> '+(on?'פעילה ✅ — אחרי 5 דקות בלי פעילות המסך ננעל. <button class="btn" onclick="bioOff();privBioPaint()">כיבוי</button>':(av?'כבויה — בלי נעילה, הפורטל יוצא אחרי 30 דקות. <button class="btn" onclick="bioSetup().then(privBioPaint)">הפעלה</button>':'אין במכשיר הזה זיהוי פנים או אצבע זמינים. הפורטל יוצא אחרי 30 דקות בלי פעילות.')); };
 window.privAudit=async function(){
   const el=document.getElementById('privAud'), m=(document.getElementById('privAudM')||{}).value; if(!el||!m) return; el.textContent='טוען…';
   try{ const {dbm,rdb}=await secureDb(); const v=(await dbm.get(dbm.ref(rdb,'bogeret_audit/'+m))).val()||{};
