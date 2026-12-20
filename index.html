@@ -1660,6 +1660,7 @@ async function loadSecure(){
   }catch(e){ window.LIMUDI=null; }
   await clsFix(dbm,rdb);
   await stuFixLoad(dbm,rdb);
+  visCloudStart(dbm,rdb).catch(e=>console.warn('visits',e));   /* ☁️ ביקורי בית מהענן (21.12.2026) */
   layerPrune();
   SECURE_LOADED=true;
   loadPhotos();   /* תמונות החניכים — נטענות ברקע, לא מעכבות את הכניסה */
@@ -2843,12 +2844,52 @@ const VIS_PHASES_YA=['סוכות','פסח','חופש גדול'];
 const VIS_PHASES_YB=['סוכות'];
 const VIS_ST=['','מתוכנן','בוצע','בוטל','לא רלוונטי'];
 const VIS_CLR={'':'#8496ab','מתוכנן':'#b45309','בוצע':'#047857','בוטל':'#b91c1c','לא רלוונטי':'#8496ab'};
-function visLoad(){ try{const r=localStorage.getItem(VIS_KEY); if(r) return JSON.parse(r);}catch(e){} return {}; }
+/* ☁️ ביקורי בית בענן (21.12.2026, בקשת יובל): עד היום נשמר רק בדפדפן (localStorage), ולכן כל מחשב/טלפון ראה משהו אחר.
+   עכשיו: portal/bogeret/secure/visits/<sha16("שם|שלב")> = {k:"שם|שלב", date, status, form, by, at} — משותף לכל הצוות המחובר ומתעדכן חי.
+   localStorage נשאר עותק במכשיר (לטעינה מהירה ולמקרה שאין חיבור). עריכה שלא נשמרה בענן נכנסת לתור (VIS_PEND) ונשלחת שוב בטעינה הבאה.
+   העברה חד-פעמית בכל מכשיר: מה שיש רק במכשיר (ולא בענן) עולה לענן (VIS_MIG). צריך כלל Firebase "visits" (קריאה/כתיבה כמו tik). */
+const VIS_PATH='portal/bogeret/secure/visits', VIS_PEND='bogeret_visits_pend', VIS_MIG='bogeret_visits_mig1';
+let VISC=null, VIS_ERR='';
+const visToast=t=>{ if(window.famToastShow) return famToastShow(t); let el=document.getElementById('visToast'); if(!el){ el=document.createElement('div'); el.id='visToast'; el.style.cssText='position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 16px;border-radius:10px;z-index:99999;font:600 14px Heebo,sans-serif;max-width:90vw;text-align:center'; document.body.appendChild(el); } el.textContent=t; el.style.display='block'; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none',4500); };
+const visHk=k=>sha256hex('vis:'+k).slice(0,16);
+const visCanEdit=()=>!!(window.ME&&(ME.mode==='admin'||ME.mode==='edit'||(ME.canEdit||[]).includes('visits')));
+function visLocal(){ try{const r=localStorage.getItem(VIS_KEY); if(r) return JSON.parse(r);}catch(e){} return {}; }
+function visLoad(){
+  if(!VISC) return visLocal();
+  const o={}; Object.values(VISC).forEach(e=>{ if(e&&e.k){ const x={}; ['date','status','form'].forEach(f=>{ if(e[f]!=null&&e[f]!=='') x[f]=e[f]; }); o[e.k]=x; } }); return o;
+}
 function visSave(o){ try{localStorage.setItem(VIS_KEY,JSON.stringify(o));}catch(e){} }
+function visPend(){ try{return JSON.parse(localStorage.getItem(VIS_PEND)||'{}')||{};}catch(e){return {};} }
+async function visPush(k,fields){
+  const {dbm,rdb}=await secureDb();
+  await dbm.update(dbm.ref(rdb,VIS_PATH+'/'+visHk(k)),Object.assign({k,by:(window.ME&&ME.n)||'',at:Date.now()},fields));
+}
+function visRepaint(){ Object.keys(window.visCfg||{}).forEach(gid=>{ const el=document.getElementById(gid); if(el&&!el.contains(document.activeElement)) el.innerHTML=visTable(gid); }); }
+async function visCloudStart(dbm,rdb){
+  if(visCloudStart.on) return; visCloudStart.on=1;
+  dbm.onValue(dbm.ref(rdb,VIS_PATH),async snap=>{
+    const first=VISC===null; VISC=snap.val()||{}; VIS_ERR='';
+    if(first&&visCanEdit()){
+      /* 1) עריכות שלא נשמרו בענן  2) העברה חד-פעמית של מה שיש רק במכשיר הזה */
+      const pend=visPend(), loc=visLocal(), up={};
+      Object.entries(pend).forEach(([k,f])=>{ up[k]=Object.assign(up[k]||{},f); });
+      if(!localStorage.getItem(VIS_MIG)) Object.entries(loc).forEach(([k,e])=>{ const c=VISC[visHk(k)]||{};
+        ['date','status','form'].forEach(f=>{ if(e&&e[f]&&!c[f]) (up[k]=up[k]||{})[f]=e[f]; }); });
+      let ok=true; for(const [k,f] of Object.entries(up)){ try{ await visPush(k,f); }catch(e){ ok=false; console.warn('visits push',e); } }
+      if(ok){ try{ localStorage.removeItem(VIS_PEND); localStorage.setItem(VIS_MIG,'1'); }catch(e){} }
+      if(Object.keys(up).length&&ok) visToast(`☁️ ${Object.keys(up).length} ביקורי בית מהמכשיר הזה הועברו לענן`);
+    }
+    visSave(visLoad()); visRepaint();
+  },e=>{ VIS_ERR=String(e&&e.message||e); console.warn('visits',e); visCloudStart.on=0; visRepaint(); });
+}
 window.visCfg={};
 window.visSet=function(gid,name,ph,f,v){
-  const st=visLoad(); const k=name+'|'+ph;
-  st[k]=st[k]||{}; st[k][f]=v; visSave(st);
+  const k=name+'|'+ph;
+  if(VISC){ const h=visHk(k); VISC[h]=Object.assign({k},VISC[h]||{},{[f]:v}); }
+  const st=visLoad(); if(!VISC){ st[k]=st[k]||{}; st[k][f]=v; } visSave(st);
+  visPush(k,{[f]:v}).catch(e=>{ console.warn('visits save',e);
+    try{ const p=visPend(); p[k]=Object.assign(p[k]||{},{[f]:v}); localStorage.setItem(VIS_PEND,JSON.stringify(p)); }catch(x){}
+    visToast('⚠️ הביקור נשמר רק במכשיר הזה (אין חיבור לענן). הוא יישלח שוב בפתיחה הבאה של הפורטל.'); });
   if(f==='status'){ const el=document.getElementById(gid); if(el) el.innerHTML=visTable(gid); }
 };
 function visTable(gid){
@@ -2886,8 +2927,9 @@ function viewVisits(names, gid, phases){
   window.visCfg[gid]={names:names,phases:phases};
   return (window.ME&&ME.mode==='view'&&(ME.canEdit||[]).includes('visits') ? `<div class="info-box" style="background:rgba(4,120,87,.08);border-color:rgba(4,120,87,.32);"><div class="icon">✏️</div><div><b>הלשונית הזו פתוחה לעריכה עבורך.</b> שאר הפורטל בצפייה בלבד.</div></div>` : '')
    + info('🏡','ביקורי בית',
-    `${phases.length>1?'שלוש תקופות בשנה: '+phases.join(' · ')+'.':'תקופה אחת בשנה: סוכות.'} לכל תקופה: תאריך הביקור, סטטוס ומסמך הביקור (מדביקים קישור פעם אחת, ומאז יש כפתור "פתיחת המסמך"). נשמר אוטומטית.`)
+    `${phases.length>1?'שלוש תקופות בשנה: '+phases.join(' · ')+'.':'תקופה אחת בשנה: סוכות.'} לכל תקופה: תאריך הביקור, סטטוס ומסמך הביקור (מדביקים קישור פעם אחת, ומאז יש כפתור "פתיחת המסמך"). נשמר אוטומטית בענן, וכל הצוות רואה את אותם נתונים בכל מחשב וטלפון.`)
    + `<div class="panel"><div class="panel-h"><h2>🏡 ביקורי בית — ${names.length} חניכים</h2></div>
+      ${VIS_ERR?`<div class="info-box" style="margin:0 14px 10px"><div class="icon">⚠️</div><div>אין גישה לביקורי הבית בענן — מוצג רק מה שנשמר במכשיר הזה.</div></div>`:''}
       <div class="panel-b" id="${gid}">${visTable(gid)}</div></div>`;
 }
 
