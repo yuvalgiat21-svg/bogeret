@@ -105,6 +105,13 @@ try {
     const all = P('STUDENTS_DATA').concat(P('ACADEMY_ROOMS').flatMap(r => (r.m || []).map(x => ({ n: x.n }))));
     const m = {}; all.forEach(s => { const r = limFind(obj, s.n); if (r && r['כיתה']) m[sha256hex('stu:' + s.n).slice(0, 12)] = String(r['כיתה']); });
     put('stu_cls', { date: obj.date || '', m });
+    /* 🔒 עותק לכל שכבה (גרסה 26): limudi/by/<ya|yb|acad> — מדריכים טוענים רק את השכבה שלהם */
+    const lay = s => s.acad ? 'acad' : (String(s.l || '').replace(/['׳"\s]/g, '') === 'יא' ? 'ya' : String(s.l || '').replace(/['׳"\s]/g, '') === 'יב' ? 'yb' : '');
+    const by = { ya: [], yb: [], acad: [] }, used = new Set();
+    P('STUDENTS_DATA').map(x => ({ n: x.n, l: x.l, acad: x.g === 'אקדמיה' })).concat(P('ACADEMY_ROOMS').flatMap(r => (r.m || []).map(x => ({ n: x.n, acad: true }))))
+      .forEach(s => { const r = limFind(obj, s.n), l = lay(s); if (r && by[l] && !used.has(r)) { used.add(r); by[l].push(r); } });
+    Object.keys(by).forEach(l => put('limudi/by/' + l, JSON.stringify(Object.assign({}, obj, { students: by[l] }))));
+    Object.assign(res, { by: Object.fromEntries(Object.entries(by).map(([l, a]) => [l, a.length])) });
     const C = k => obj.students.filter(s => s['רמה'] === k).length;
     Object.assign(res, { n: obj.students.length, date: obj.date || '', cls: Object.keys(m).length, of: all.length, red: C('אדום'), orange: C('כתום'), yellow: C('צהוב'), green: C('ירוק') });
   }

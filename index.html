@@ -1940,8 +1940,11 @@ async function loadSecure(){
     const as=await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/attendance/latest'));
     window.ATT = as.exists() ? JSON.parse(as.val()) : null;
   }catch(e){ window.ATT=null; }
+  /* 🔒 מצב לימודי לפי שכבה (20.12.2026, גרסה 26): הרכז טוען את הכול (latest); מדריך/ה טוען/ת רק את limudi/by/<השכבה שלו/ה> */
   if(ME && (ME.mode==='admin' || (ME.mode==='edit' && LIM_OWN[ME.id]))) try{
-    const ls=await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/limudi/latest'));
+    let ls=null;
+    if(ME.mode!=='admin'){ const l=piiMine()[0]; if(l) ls=await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/limudi/by/'+l)).catch(()=>null); }
+    if(!ls||!ls.exists()) ls=await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/limudi/latest'));
     window.LIMUDI = ls.exists() ? JSON.parse(ls.val()) : null;
   }catch(e){ window.LIMUDI=null; }
   await clsFix(dbm,rdb);
@@ -1978,6 +1981,21 @@ async function clsFix(dbm,rdb,force){
   const fmt=c=>String(c).replace(/^(יא|יב|ט|י|ח)(\d+)$/,"$1'$2").replace(/^(יא|יב|ט|י|ח)$/,"$1'");
   all.forEach(s=>{ const c=map.m[key(s.n)]; if(c){ if(s.cls0===undefined) s.cls0=s.cls||''; s.cls=fmt(c); } });
 }
+/* 🔒 עותק לכל שכבה: limudi/by/<ya|yb|acad> = אותו JSON רק עם חניכי השכבה (לפי השם בפורטל). שורות שלא הותאמו — רק לרכז. */
+function limSplit(obj){
+  const by={ya:[],yb:[],acad:[]}, used=new Set(), prev=window.LIMUDI;
+  window.LIMUDI=obj;
+  try{ sfAll().forEach(st=>{ const r=limFind(st.n), l=piiLayerOfStu(st); if(r&&by[l]&&!used.has(r)){ used.add(r); by[l].push(r); } }); }
+  finally{ window.LIMUDI=prev; }
+  const out={}; Object.keys(by).forEach(l=>out[l]=JSON.stringify(Object.assign({},obj,{students:by[l]})));
+  return {out, n:Object.fromEntries(Object.entries(by).map(([l,a])=>[l,a.length])), un:obj.students.length-used.size};
+}
+async function limSplitWrite(dbm,rdb,obj){ const r=limSplit(obj);
+  for(const [l,t] of Object.entries(r.out)) await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/limudi/by/'+l),t); return r; }
+/* הרכז, פעם אחת: לפצל את המצב הלימודי הקיים */
+window.limSplitNow=async function(){ if(!ME||ME.mode!=='admin') throw new Error('admin only');
+  const {dbm,rdb}=await secureDb(); const ls=await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/limudi/latest')); if(!ls.exists()) return null;
+  const r=await limSplitWrite(dbm,rdb,JSON.parse(ls.val())); return {n:r.n, unmatched:r.un}; };
 /* עדכון המצב הלימודי — מופעל ע"י העדכון השבועי מסמרט סקול (מנהל בלבד) */
 window.limudiPublish = async function(obj){
   if(!ME || ME.mode!=='admin') throw new Error('admin only');
@@ -1986,6 +2004,7 @@ window.limudiPublish = async function(obj){
   const txt=JSON.stringify(obj);
   await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/limudi/latest'), txt);
   await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/limudi/history/'+(obj.date||String(Date.now())).replace(/[.#$\[\]\/]/g,'-')), txt);
+  await limSplitWrite(dbm,rdb,obj);
   window.LIMUDI=obj;
   try{ await clsFix(dbm,rdb,true); }catch(e){ console.warn('cls',e); }
   return obj.students.length;
