@@ -3404,7 +3404,7 @@ function medToast(t){ try{ if(typeof visToast==='function') return visToast(t); 
 function medPush(g,n,fields){ return secureDb().then(({dbm,rdb})=>dbm.update(dbm.ref(rdb,MED_ROOT+'/'+g+'/'+medK(n)),
   Object.assign({n},fields,{at:Date.now(),by:(ME&&ME.id)||''}))); }
 window.medSet=function(gid,n,f,v){
-  const g=medStuG(n); if(!g||!MED_OK[g]){ medToast('🔒 המידע הרפואי של החניך/ה הזה/ו פתוח רק לרכז ולצוות של הקבוצה'); return; }
+  const g=medStuG(n); if(!g||!MED_HAD[g]){ medToast('🔒 המידע הרפואי של החניך/ה הזה/ו פתוח רק לרכז ולצוות של הקבוצה'); return; }
   const k=medK(n); MEDC[g]=MEDC[g]||{}; MEDC[g][k]=Object.assign({n},MEDC[g][k]||{},{[f]:v});
   clearTimeout(MED_T[k+f]); MED_T[k+f]=setTimeout(()=>medPush(g,n,{[f]:v}).catch(e=>{ console.warn('med save',e);
     medToast('⚠️ המידע הרפואי לא נשמר בענן. בדקו את החיבור ונסו שוב.'); }),700);
@@ -3416,11 +3416,15 @@ function medRepaint(){
   if(window.refreshMedMain) refreshMedMain(); }
 function medCloudStart(dbm,rdb){
   if(medCloudStart.on) return; medCloudStart.on=1;
-  MED_GROUPS.forEach(g=>{ let first=true;
-    dbm.onValue(dbm.ref(rdb,MED_ROOT+'/'+g),snap=>{ MEDC[g]=snap.val()||{}; MED_OK[g]=1;
+  MED_GROUPS.forEach(g=>medListen(dbm,rdb,g,true)); }
+/* MED_HAD = הייתה גישה לקבוצה. Firebase מבטל לפעמים האזנה זמן קצר אחרי הכניסה (כמו בביקורי בית) — אז מנסים שוב, בלי לשנות את ההרשאה */
+const MED_HAD={};
+function medListen(dbm,rdb,g,first,tries){
+  dbm.onValue(dbm.ref(rdb,MED_ROOT+'/'+g),snap=>{ MEDC[g]=snap.val()||{}; MED_OK[g]=1; MED_HAD[g]=1;
       if(first){ first=false; if(++MED_DONE===MED_GROUPS.length) medMigrate(dbm,rdb); }
       medRepaint(); },
-      ()=>{ MED_OK[g]=0; if(first){ first=false; if(++MED_DONE===MED_GROUPS.length) medMigrate(dbm,rdb); } }); }); }
+    ()=>{ if(first){ first=false; MED_OK[g]=0; if(++MED_DONE===MED_GROUPS.length) medMigrate(dbm,rdb); return; }
+      const n=(tries||0)+1; if(MED_HAD[g]&&n<=8) setTimeout(()=>medListen(dbm,rdb,g,false,n),3000*n); }); }
 /* העברה חד-פעמית: (1) מכל מכשיר — עריכות שנשמרו רק בדפדפן עוברות לענן (רק לקבוצות שמותר), והעותק בדפדפן נמחק.
    (2) הרכז — המידע מהחבילה המוגנת עובר לענן, גיבוי ב-bogeret_med/_backup (רכז בלבד), והמידע נמחק מהחבילה שכל הצוות קורא. */
 async function medMigrate(dbm,rdb){
@@ -3428,22 +3432,22 @@ async function medMigrate(dbm,rdb){
   const admin=ME&&ME.mode==='admin';
   /* הגנה: בלי גישה לענן לא נוגעים בכלום (למשל אם הקוד עלה לפני חוקי Firebase). הרכז — רק כשיש גישה לכל הקבוצות שיש בהן חניכים */
   const used=[...new Set(medAll().map(s=>s.g).filter(Boolean))];
-  if(!MED_GROUPS.some(g=>MED_OK[g])||(admin&&!used.every(g=>MED_OK[g]))){ medRepaint(); return; }
+  if(!MED_GROUPS.some(g=>MED_HAD[g])||(admin&&!used.every(g=>MED_HAD[g]))){ medRepaint(); return; }
   const src={};
   if(admin){
     (D.medical||[]).forEach(m=>{ if(m&&m.name) src[m.name]=Object.assign(src[m.name]||{},{info:m.info||''}); });
     Object.entries(SEED_MED).forEach(([n,v])=>{ src[n]=Object.assign(src[n]||{},{info:(v&&v.info)||''}); });
   }
   Object.entries(loc).forEach(([n,v])=>{ src[n]=Object.assign(src[n]||{},v||{}); });   /* העריכות בדפדפן גוברות */
-  let ok=true, moved=0;
+  let ok=true, moved=0, skipped=0;   /* skipped = רשומה עם תוכן שלא עלתה לענן (אין גישה לקבוצה) — אז לא מוחקים כלום */
   for(const [n,v] of Object.entries(src)){
-    const g=medStuG(n); if(!g||!MED_OK[g]) continue;
+    const g=medStuG(n); if(!g||!MED_HAD[g]){ if(v&&(v.info||v.meds||v.alrg)) skipped++; continue; }
     const cur=(MEDC[g]||{})[medK(n)]||{}, up={};
     ['info','meds','alrg'].forEach(f=>{ if(v[f]&&!cur[f]) up[f]=String(v[f]); });
     if(!Object.keys(up).length) continue;
     try{ await medPush(g,n,up); moved++; }catch(e){ ok=false; console.warn('med migrate',e); } }
-  if(ok){ try{ localStorage.removeItem(MED_KEY); }catch(e){} }
-  if(admin&&ok&&!localStorage.getItem(MED_MIG)){
+  if(ok&&!skipped){ try{ localStorage.removeItem(MED_KEY); }catch(e){} }
+  if(admin&&ok&&!skipped&&!localStorage.getItem(MED_MIG)){
     try{
       const B=(await dbm.get(dbm.ref(rdb,SECURE_PATH))).val()||{};
       const dj=B.DATA_JSON?JSON.parse(B.DATA_JSON):null;
@@ -3463,7 +3467,7 @@ window.medNames={};
 function medTable(gid){
   const st=medLoad(); const names=window.medNames[gid];
   if(MED_DONE<MED_GROUPS.length) return '<div style="padding:14px;color:var(--text2)">🔒 טוען את המידע הרפואי…</div>';
-  const mine=names.filter(s=>MED_OK[medStuG(s.n)]);
+  const mine=names.filter(s=>MED_HAD[medStuG(s.n)]);
   if(!mine.length) return '<div style="padding:14px;color:var(--text2)">🔒 המידע הרפואי פתוח רק לרכז ולצוות של הקבוצה.</div>';
   const flag=mine.filter(s=>{const e=st[s.n]||{}; return e.info||e.meds||e.alrg;}).length;
   return `<div class="cards" style="margin-bottom:12px;">
