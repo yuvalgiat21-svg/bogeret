@@ -2868,7 +2868,7 @@ function visRepaint(){ Object.keys(window.visCfg||{}).forEach(gid=>{ const el=do
 async function visCloudStart(dbm,rdb){
   if(visCloudStart.on) return; visCloudStart.on=1;
   dbm.onValue(dbm.ref(rdb,VIS_PATH),async snap=>{
-    const first=VISC===null; VISC=snap.val()||{}; VIS_ERR='';
+    const first=VISC===null; VISC=snap.val()||{}; VIS_ERR=''; visCloudStart.tries=0;
     if(first&&visCanEdit()){
       /* 1) עריכות שלא נשמרו בענן  2) העברה חד-פעמית של מה שיש רק במכשיר הזה */
       const pend=visPend(), loc=visLocal(), up={};
@@ -2880,7 +2880,11 @@ async function visCloudStart(dbm,rdb){
       if(Object.keys(up).length&&ok) visToast(`☁️ ${Object.keys(up).length} ביקורי בית מהמכשיר הזה הועברו לענן`);
     }
     visSave(visLoad()); visRepaint();
-  },e=>{ VIS_ERR=String(e&&e.message||e); console.warn('visits',e); visCloudStart.on=0; visRepaint(); });
+  },e=>{ console.warn('visits',e); visCloudStart.on=0;
+    /* 🔁 החיבור מתחדש לפעמים זמן קצר אחרי הכניסה ו-Firebase מבטל את ההאזנה — מנסים שוב לבד (עד 8 פעמים). הנתונים שכבר נטענו נשארים */
+    const n=visCloudStart.tries=(visCloudStart.tries||0)+1;
+    if(n<=8) setTimeout(()=>secureDb().then(({dbm,rdb})=>visCloudStart(dbm,rdb)).catch(()=>{}),3000*n);
+    else { VIS_ERR=String(e&&e.message||e); visRepaint(); } });
 }
 window.visCfg={};
 window.visSet=function(gid,name,ph,f,v){
