@@ -1368,7 +1368,8 @@ async function fbSignInEmail(){
     try{
       res = await FBAUTH.m.signInWithEmailAndPassword(FBAUTH.a, em, pw);
     }catch(e1){
-      if(/user-not-found|invalid-credential/.test(e1.code||'')){
+      if((e1.code||'')==='auth/multi-factor-auth-required'){ res = await mfaSignIn(e1); }
+      else if(/user-not-found|invalid-credential/.test(e1.code||'')){
         // כניסה ראשונה — יצירת חשבון אוטומטית
         try{
           res = await FBAUTH.m.createUserWithEmailAndPassword(FBAUTH.a, em, pw);
@@ -1421,6 +1422,104 @@ async function afterFbAuth(fu){
   showPwStep();
 }
 window.fbSignInEmail=fbSignInEmail;
+/* ═══════════════════ 🔐 אימות דו-שלבי לצוות (20.12.2026, ISO 27001 — בקרה 8.5) ═══════════════════
+   קוד בן 6 ספרות מאפליקציה בטלפון (Google Authenticator / Microsoft Authenticator), דרך Firebase Auth עם Identity Platform (TOTP).
+   שלב 1 (עכשיו): כל איש צוות מחבר אפליקציה. מי שחיבר — הכניסה דורשת קוד. מי שעוד לא — מקבל תזכורת אחרי הכניסה.
+   שלב 2 (אחרי שכולם חיברו): חוקי Firebase יחייבו כניסה עם קוד (auth.token.firebase.sign_in_second_factor).
+   מי חיבר: portal/bogeret/secure/mfa/<sha(מייל)[:16]> = {n,at} (בלי המייל עצמו). */
+const MFA_PATH='portal/bogeret/secure/mfa';
+const mfaKey=em=>sha256hex('mfa:'+normEmail(em)).slice(0,16);
+function mfaEsc(t){ return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function mfaEnrolled(fu){ try{ return FBAUTH.m.multiFactor(fu).enrolledFactors.length>0; }catch(e){ return false; } }
+/* שלב הקוד בכניסה */
+function mfaAskCode(title,sub){
+  return new Promise(res=>{
+    const box=document.querySelector('#loginScreen .login-box'); if(!box){ res(prompt(title)||''); return; }
+    box.innerHTML=`<img class="login-logo" src="${LOGO_SRC}" alt="עתיד מבואות ים">
+      <h2>🔐 ${mfaEsc(title)}</h2><p>${mfaEsc(sub)}</p>
+      <input id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 ספרות" style="direction:ltr;text-align:center;font-size:22px;letter-spacing:6px;">
+      <button id="mfaGo">אישור</button><div class="error" id="loginError"></div>
+      <button onclick="location.reload()" style="background:none;border:none;color:#8496ab;font-family:'Heebo';font-size:12px;margin-top:11px;cursor:pointer;text-decoration:underline;">חזרה</button>
+      <div style="font-size:11.5px;color:#8496ab;margin-top:12px;line-height:1.7;background:#f4f7fb;border-radius:9px;padding:10px 12px;">אין לך גישה לטלפון? פנה/י ליובל.</div>`;
+    const inp=document.getElementById('mfaCode'), go=()=>res(inp.value.replace(/\D/g,''));
+    document.getElementById('mfaGo').onclick=go; inp.onkeydown=e=>{ if(e.key==='Enter') go(); }; inp.focus(); });
+}
+async function mfaSignIn(e1){
+  const m=FBAUTH.m, resolver=m.getMultiFactorResolver(FBAUTH.a,e1);
+  const hint=resolver.hints.find(h=>h.factorId===m.TotpMultiFactorGenerator.FACTOR_ID)||resolver.hints[0];
+  for(let i=0;i<5;i++){
+    const code=await mfaAskCode('קוד מהאפליקציה','פתח/י את אפליקציית הקודים בטלפון והקלד/י את 6 הספרות של "פורטל בוגרת".');
+    try{ return await resolver.resolveSignIn(m.TotpMultiFactorGenerator.assertionForSignIn(hint.uid,code)); }
+    catch(e){ if(!/invalid-verification-code|invalid-code|missing-code/.test(e.code||'')) throw e;
+      setTimeout(()=>{ const er=document.getElementById('loginError'); if(er){ er.textContent='הקוד לא נכון או שפג תוקפו. נסה/י את הקוד החדש שבאפליקציה.'; er.style.display='block'; } },0); } }
+  throw Object.assign(new Error('mfa'),{code:'auth/too-many-requests'});
+}
+/* חיבור האפליקציה (פעם אחת לכל איש צוות) */
+function mfaQr(text){ return new Promise(res=>{
+  const draw=()=>{ try{ const q=qrcode(0,'M'); q.addData(text); q.make(); res(q.createSvgTag({cellSize:5,margin:2})); }catch(e){ res(''); } };
+  if(window.qrcode) return draw();
+  const s=document.createElement('script'); s.src='vendor/qrcode-generator-1.4.4.min.js'; s.onload=draw; s.onerror=()=>res(''); document.head.appendChild(s); }); }
+window.mfaSetup=async function(){
+  if(!FBAUTH||!FBUSER) return;
+  const m=FBAUTH.m, u=FBAUTH.a.currentUser;
+  const wrap=document.createElement('div'); wrap.id='mfaModal';
+  wrap.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:12px;font-family:Heebo,Assistant,sans-serif;direction:rtl';
+  const close=()=>wrap.remove();
+  const card=html=>{ wrap.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:460px;width:100%;max-height:94vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.25);border-top:6px solid #FC5028">${html}</div>`; };
+  document.body.appendChild(wrap);
+  card('<div style="padding:20px;text-align:center">🔐 מכין את החיבור…</div>');
+  let secret;
+  try{ secret=await m.TotpMultiFactorGenerator.generateSecret(await m.multiFactor(u).getSession()); }
+  catch(e){ const c=e.code||'';
+    card(`<h3 style="margin:0 0 8px;color:#8E033C">🔐 חיבור אפליקציית קודים</h3><p style="line-height:1.7">${
+      /requires-recent-login/.test(c)?'מטעמי אבטחה צריך להתחבר מחדש לפני החיבור. יוצאים, נכנסים שוב, ולוחצים שוב על "חיבור אפליקציית קודים".':
+      /operation-not-allowed|unsupported/.test(c)?'האפשרות עוד לא הופעלה בפורטל. נסו שוב מחר.':'משהו השתבש: '+mfaEsc(c||e.message)}</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end">${/requires-recent-login/.test(c)?'<button onclick="fbSignOut()" style="background:#FC5028;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-family:Heebo;cursor:pointer">יציאה והתחברות מחדש</button>':''}<button id="mfaX" style="background:#eee;border:none;border-radius:8px;padding:8px 14px;font-family:Heebo;cursor:pointer">סגירה</button></div>`);
+    wrap.querySelector('#mfaX').onclick=close; return; }
+  const url=secret.generateQrCodeUrl(u.email,'פורטל בוגרת'), svg=await mfaQr(url);
+  const key=String(secret.secretKey||'').replace(/(.{4})/g,'$1 ').trim();
+  card(`<h3 style="margin:0 0 6px;color:#8E033C">🔐 חיבור אפליקציית קודים</h3>
+    <div style="font-size:14px;line-height:1.75;color:#333">
+      <b>1.</b> מתקינים בטלפון את <b>Google Authenticator</b> (או Microsoft Authenticator) מחנות האפליקציות.<br>
+      <b>2.</b> באפליקציה לוחצים <b>+</b> ← <b>סריקת קוד QR</b>, וסורקים את הריבוע:</div>
+    <div style="text-align:center;margin:10px 0">${svg||''}</div>
+    <div style="font-size:13px;color:#555;line-height:1.7">עובדים מהטלפון עצמו? <a href="${mfaEsc(url)}" style="color:#FC5028;font-weight:700">לחיצה כאן פותחת את האפליקציה</a>,
+      או בוחרים באפליקציה "הזנת מפתח" ומקלידים: <span style="direction:ltr;display:inline-block;font-family:monospace;background:#FFF1EB;padding:2px 6px;border-radius:5px">${mfaEsc(key)}</span></div>
+    <div style="font-size:14px;margin:12px 0 6px"><b>3.</b> מקלידים כאן את 6 הספרות שהאפליקציה מציגה:</div>
+    <input id="mfaIn" inputmode="numeric" maxlength="6" placeholder="000000" style="width:100%;box-sizing:border-box;direction:ltr;text-align:center;font-size:22px;letter-spacing:6px;padding:8px;border:1px solid #F3C2B0;border-radius:9px">
+    <div id="mfaErr" style="color:#b91c1c;font-size:13px;margin-top:6px;display:none"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button id="mfaX" style="background:#eee;border:none;border-radius:8px;padding:8px 14px;font-family:Heebo;cursor:pointer">אחר כך</button>
+      <button id="mfaOk" style="background:#FC5028;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-family:Heebo;font-weight:700;cursor:pointer">חיבור</button></div>
+    <div style="font-size:12px;color:#7A6A66;margin-top:10px;line-height:1.6">מעכשיו, בכל כניסה לפורטל ממכשיר חדש, יתבקש גם הקוד מהאפליקציה. הטלפון החליף? פנו ליובל.</div>`);
+  wrap.querySelector('#mfaX').onclick=close;
+  wrap.querySelector('#mfaOk').onclick=async()=>{
+    const code=wrap.querySelector('#mfaIn').value.replace(/\D/g,''), er=wrap.querySelector('#mfaErr');
+    try{ await m.multiFactor(u).enroll(m.TotpMultiFactorGenerator.assertionForEnrollment(secret,code),'אפליקציית קודים');
+      try{ const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,MFA_PATH+'/'+mfaKey(u.email)),{n:(ME&&ME.n)||'',at:Date.now()}); }catch(e){ console.warn('mfa mark',e); }
+      card('<div style="text-align:center;padding:16px;line-height:1.8"><div style="font-size:40px">✅</div><b>האפליקציה חוברה!</b><br>מהכניסה הבאה הפורטל יבקש גם קוד מהאפליקציה.</div><div style="text-align:center"><button id="mfaX" style="background:#FC5028;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-family:Heebo;cursor:pointer">סגירה</button></div>');
+      wrap.querySelector('#mfaX').onclick=close; mfaBanner(); }
+    catch(e){ er.textContent=/invalid-verification-code|invalid-code/.test(e.code||'')?'הקוד לא נכון. בדקו שהשעה בטלפון נכונה ונסו את הקוד הבא.':'החיבור נכשל: '+(e.code||e.message); er.style.display='block'; } };
+};
+/* תזכורת אחרי הכניסה, למי שעוד לא חיבר. אצל הרכז: כמה חיברו */
+async function mfaBanner(){
+  try{
+    if(!FBAUTH||!FBUSER||false) return;
+    const u=FBAUTH.a.currentUser; if(!u) return;
+    let b=document.getElementById('mfaBan');
+    const on=mfaEnrolled(u);
+    if(on){ if(b) b.remove(); try{ const {dbm,rdb}=await secureDb(); const r=dbm.ref(rdb,MFA_PATH+'/'+mfaKey(u.email)); if(!(await dbm.get(r)).exists()) await dbm.set(r,{n:(ME&&ME.n)||'',at:Date.now()}); }catch(e){} }
+    let adm='';
+    if(ME&&ME.mode==='admin') try{ const {dbm,rdb}=await secureDb(); const v=(await dbm.get(dbm.ref(rdb,MFA_PATH))).val()||{};
+      const names=Object.values(v).map(x=>x&&x.n).filter(Boolean); adm=`חיברו עד עכשיו ${names.length} אנשי צוות${names.length?': '+names.map(mfaEsc).join(', '):''}`; }catch(e){}
+    if(on&&!adm) return;
+    if(!b){ b=document.createElement('div'); b.id='mfaBan'; b.style.cssText='position:fixed;bottom:14px;left:14px;z-index:9000;max-width:360px;background:#FFF1EB;border:1px solid #F3C2B0;border-right:6px solid #FC5028;border-radius:12px;padding:10px 14px;font-family:Heebo,sans-serif;font-size:13px;line-height:1.6;direction:rtl;box-shadow:0 4px 18px rgba(0,0,0,.12)'; document.body.appendChild(b); }
+    b.innerHTML=(on?'':'<b>🔐 שכבת הגנה נוספת לחשבון</b><br>חברו פעם אחת אפליקציית קודים בטלפון, כדי שאף אחד לא ייכנס בשמכם גם אם ידע את הסיסמה.<br>')
+      +(adm?`<div style="color:#7A6A66;font-size:12px;margin-top:4px">${adm}</div>`:'')
+      +`<div style="display:flex;gap:8px;margin-top:6px">${on?'':'<button onclick="mfaSetup()" style="background:#FC5028;color:#fff;border:none;border-radius:7px;padding:5px 12px;font-family:Heebo;font-weight:700;cursor:pointer">חיבור עכשיו</button>'}<button onclick="this.closest(\'#mfaBan\').remove()" style="background:none;border:none;color:#7A6A66;font-family:Heebo;cursor:pointer;text-decoration:underline">${on?'סגירה':'אחר כך'}</button></div>`;
+  }catch(e){ console.warn('mfa banner',e); }
+}
+
 window.fbSignOut=async function(){
   try{ if(!FBAUTH) await fbInit(); await FBAUTH.m.signOut(FBAUTH.a); }catch(e){}
   sessionStorage.clear(); location.reload();
@@ -1428,7 +1527,7 @@ window.fbSignOut=async function(){
 
 /* ═══════════════════ שכבה 2: סיסמה אישית בפורטל ═══════════════════ */
 /* שכבת הסיסמה השנייה בוטלה — זיהוי Firebase מספיק */
-function showPwStep(){ startApp(); aiStart(); }
+function showPwStep(){ startApp(); aiStart(); setTimeout(mfaBanner,4000); }
 /* עוזר הצ'אט (ai-chat.js) — רק אחרי כניסה ל-Firebase */
 function aiStart(){ if(window.BogeretAI&&FBUSER) BogeretAI.show({role:'staff',getToken:()=>FBUSER.getIdToken()}); }
 
