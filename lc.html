@@ -500,7 +500,7 @@ function render(){
   $('#roleSw').innerHTML=ONLY==='exits'&&ME_N?`<button class="on" style="cursor:default">👤 ${esc(ME_N)}${ME_R?' · '+esc(ME_R):''}</button>`:ALLOWED&&ALLOWED.length===1?`<button class="on" style="cursor:default">${ROLES.find(r=>r[0]===UI.role).slice(1).join(' ')}${ME_N?' · '+esc(ME_N):''}</button>`:ROLES.filter(r=>!ALLOWED||ALLOWED.includes(r[0])).map(([k,i,l])=>`<button class="${UI.role===k?'on':''}" onclick="setRole('${k}')" title="${l}">${i} <span>${l}</span></button>`).join('');
   const un=S.notes.filter(n=>n.to===UI.role&&!n.read).length;
   $('#bell').innerHTML='🔔'+(un?`<span class="n">${un}</span>`:'');
-  const pend=S.requests.filter(r=>r.status==='pending').length,pex=S.exits.filter(e=>e.status==='pending'&&(!UI.xgrp||xgrp(ST(e.sid))===UI.xgrp)).length;
+  const pend=S.requests.filter(r=>r.status==='pending').length,pex=S.exits.filter(e=>exitOpen(e)&&(!UI.xgrp||xgrp(ST(e.sid))===UI.xgrp)).length;
   let tabs=ROLE_TABS[UI.role];
   if(ONLY==='exits')tabs=['exits']; /* יומני החניכים לא שייכים לאישורי יציאה (בקשת יובל 14.12.2026) */
   else if(NAVNEW&&tabs)tabs=tabs.filter(k=>k!=='exits');
@@ -936,6 +936,9 @@ function saveAct(){
 function exitDay(e){return new Date(e.date+'T12:00:00').getDay()}
 /* יציאה לכמה ימים (בקשת יובל 27.11.2026): rdate = תאריך החזרה. ביום הראשון מ-from, בימי הביניים כל היום, ביום האחרון עד to */
 const exitEnd=e=>e.rdate&&e.rdate>e.date?e.rdate:e.date;
+/* בקשה שזמן החזרה שלה עבר ולא הוחלט עליה — לא נחשבת "מחכה לאישור" (בקשת יובל 20.12.2026) */
+const exitPast=e=>{const d=exitEnd(e),t=todayIso();if(d!==t)return d<t;const h=+e.to;return h>0&&new Date().getHours()>=h};
+const exitOpen=e=>e.status==='pending'&&!exitPast(e);
 function exitCovers(e,date,h){if(date<e.date||date>exitEnd(e))return false;const lo=date===e.date?e.from:0,hi=date===exitEnd(e)?e.to:24;return h>=lo&&h<hi}
 const dayL=d=>DAYS[new Date(d+'T12:00:00').getDay()]||(new Date(d+'T12:00:00').getDay()===5?'שישי':'שבת');
 function exitWhen(e){return exitEnd(e)!==e.date?`מ-${dayL(e.date)} ${fmt(e.date)} ${hh(e.from)} עד ${dayL(exitEnd(e))} ${fmt(exitEnd(e))} ${hh(e.to)}`:`ב-${fmt(e.date)} ${hh(e.from)}–${hh(e.to)}`}
@@ -961,6 +964,7 @@ function exitWho(e){const L=[];
   Object.keys(e.ovr||{}).forEach(r=>{const o=e.ovr[r];L.push(`${o.ok?'✓':'✕'} ${OVR_L[r]}${o.at?' · '+xAt(o.at):''}`)});
   return L.length?`<div class="muted" style="font-size:12px;line-height:1.5;margin-top:3px">${L.join('<br>')}</div>`:''}
 function exitTag(e){
+  if(e.status==='pending'&&exitPast(e))return `<span class="tag gr">⌛ עבר הזמן — לא אושר</span>${e.parOk?'<div class="muted" style="font-size:12px">ההורים אישרו</div>':''}`+exitWho(e);
   if(e.status==='approved')return '<span class="tag ok">✓ אושר סופית</span>'+exitWho(e);
   if(e.status==='rejected')return `<span class="tag err">✕ לא אושר${e.decidedBy?' ('+esc(e.decidedBy)+')':''}</span>`+exitWho(e);
   const asg=e.asg?`<div class="muted" style="font-size:12px">↪ הועבר/ה ל${esc(e.asg.n||'')}${e.asg.by?' (ע"י '+esc(e.asg.by)+')':''}</div>`:'';
@@ -972,21 +976,23 @@ function xgrp(s){const g=grpOf(s);if(/^(חוף|צוק)/.test(g))return "קהיל
 function XGROUPS(){const base=UI.role==='madrich'&&MY_GROUPS?S.students.filter(s=>MY_GROUPS.includes(grpOf(s))):S.students;return [...new Set(base.map(xgrp))].filter(Boolean).sort()}
 function xgrpSel(){return `<select onchange="UI.xgrp=this.value;render()">${XGROUPS().map(g=>`<option ${UI.xgrp===g?'selected':''}>${esc(g)}</option>`).join('')}</select>`}
 function vExits(){
-  if(!UI.xgrp||!XGROUPS().includes(UI.xgrp)){const p=S.exits.find(e=>e.status==='pending'&&XGROUPS().includes(xgrp(ST(e.sid))));UI.xgrp=p?xgrp(ST(p.sid)):XGROUPS()[0]}
+  if(!UI.xgrp||!XGROUPS().includes(UI.xgrp)){const p=S.exits.find(e=>exitOpen(e)&&XGROUPS().includes(xgrp(ST(e.sid))));UI.xgrp=p?xgrp(ST(p.sid)):XGROUPS()[0]}
   const all=S.exits.filter(e=>xgrp(ST(e.sid))===UI.xgrp), cut=new Date(Date.now()-14*864e5).toISOString().slice(0,10);
-  const pend=all.filter(e=>e.status==='pending').sort((a,b)=>a.date.localeCompare(b.date));
+  const pend=all.filter(exitOpen).sort((a,b)=>a.date.localeCompare(b.date));
+  const past=all.filter(e=>e.status==='pending'&&exitPast(e)&&exitEnd(e)>=cut).sort((a,b)=>b.date.localeCompare(a.date));
   const done=all.filter(e=>e.status!=='pending'&&exitEnd(e)>=cut).sort((a,b)=>b.date.localeCompare(a.date));
   const un=ONLY==='exits'?S.notes.filter(n=>n.to===UI.role&&!n.read).length:0;
-  const toMe=ME_ID?S.exits.filter(e=>e.status==='pending'&&e.asg&&e.asg.id===ME_ID&&xgrp(ST(e.sid))!==UI.xgrp):[];
+  const toMe=ME_ID?S.exits.filter(e=>exitOpen(e)&&e.asg&&e.asg.id===ME_ID&&xgrp(ST(e.sid))!==UI.xgrp):[];
   const row=e=>{const cf=exitConflicts(e);return `<tr><td><b>${esc(ST(e.sid).name)}</b><div class="muted">ביקש/ה: ${esc(e.by)}</div></td><td>${exitWhenHtml(e)}</td><td>${esc(e.reason)}${e.dest?`<div class="muted">📍 ${esc(e.dest)}</div>`:''}${e.how?`<div class="muted">🚗 ${esc(e.how)}</div>`:''}</td>
    <td>${cf.map(c=>`<span class="tag ${c.type==='tutor'?'err':'warn'}" style="margin:2px">${c.type==='tutor'?'📚':c.type==='act'?'🎭':'🏫'} ${esc(c.label)}</span>`).join('')||'<span class="tag ok">אין</span>'}</td>
-   <td>${exitTag(e)}</td><td style="white-space:nowrap">${e.status==='approved'?`<button class="btn sm" onclick="gatePass('${e.id}')">🎫 אישור לשער</button>`:''}${e.status==='pending'?`${e.parOk&&!madFinal(e)?`<button class="btn sm pri" onclick="approveExit('${e.id}')">✓ אישור סופי</button> `:''}${e.parOk?'':`<button class="btn sm" onclick="parentOkModal('${e.id}')">👪 הורים אישרו</button> `}${madFinal(e)?'':`<button class="btn sm" onclick="assignModal('${e.id}')">↪ העברה</button> `}<button class="btn sm ghost danger" onclick="decideExit('${e.id}',false)">✕ דחייה</button>`:''}</td></tr>`};
+   <td>${exitTag(e)}</td><td style="white-space:nowrap">${e.status==='approved'?`<button class="btn sm" onclick="gatePass('${e.id}')">🎫 אישור לשער</button>`:''}${exitOpen(e)?`${e.parOk&&!madFinal(e)?`<button class="btn sm pri" onclick="approveExit('${e.id}')">✓ אישור סופי</button> `:''}${e.parOk?'':`<button class="btn sm" onclick="parentOkModal('${e.id}')">👪 הורים אישרו</button> `}${madFinal(e)?'':`<button class="btn sm" onclick="assignModal('${e.id}')">↪ העברה</button> `}<button class="btn sm ghost danger" onclick="decideExit('${e.id}',false)">✕ דחייה</button>`:''}</td></tr>`};
   const tbl=(list,empty)=>`<div class="panel" style="overflow-x:auto"><table class="tb"><thead><tr><th>חניך/ה</th><th>מתי</th><th>סיבה</th><th>מתנגש עם</th><th>אישורים</th><th></th></tr></thead><tbody>
   ${list.map(row).join('')||`<tr><td colspan="6"><div class="empty">${empty}</div></td></tr>`}</tbody></table></div>`;
   return `<div class="title"><h2>אישורי יציאה</h2>${xgrpSel()}<span class="sp"></span>${un?`<button class="btn" onclick="openNotes()">🔔 ${un} חדשות</button>`:''}<button class="btn pri" onclick="newExitModal('','madrich')">➕ יציאה חדשה</button></div>
   ${toMe.length?`<h3 class="xh">↪ הועברו אליך <span>${toMe.length}</span></h3>${tbl(toMe,'')}`:''}
   <h3 class="xh">⏳ מחכות לאישור <span>${pend.length}</span></h3>${tbl(pend,'אין בקשות שמחכות לאישור בקבוצה הזו 🎉')}
-  <h3 class="xh">✓ אושרו / נדחו <small>(שבועיים אחרונים)</small> <span>${done.length}</span></h3>${tbl(done,'אין יציאות בשבועיים האחרונים')}`;
+  <h3 class="xh">✓ אושרו / נדחו <small>(שבועיים אחרונים)</small> <span>${done.length}</span></h3>${tbl(done,'אין יציאות בשבועיים האחרונים')}
+  ${past.length?`<h3 class="xh">⌛ עבר הזמן בלי החלטה <small>(שבועיים אחרונים)</small> <span>${past.length}</span></h3>${tbl(past,'')}`:''}`;
 }
 /* יציאה שמתנגשת בהתחייבות (הכרעת יובל 27.11.2026): תגבור → רק מנהלת מרכז הלמידה מתירה; חוג → רק רכזת המח"מ */
 /* סיבות יציאה קבועות (בקשת יובל 27.11.2026) — אותה רשימה כמו באפליקציית החניכים */
@@ -1001,7 +1007,7 @@ const EX_R=['יציאה לאם הדרך','יציאה לאלונית','יציאה
 const OVR_L={manager:'מנהלת מרכז הלמידה',mahat:'רכזת המח"מ'};
 function exitNeeds(e){const cf=exitConflicts(e),n=[];if(cf.some(c=>c.type==='tutor'))n.push('manager');if(cf.some(c=>c.type==='act'))n.push('mahat');return n}
 function exitMissing(e){return exitNeeds(e).filter(r=>!(e.ovr||{})[r])}
-function exitsFor(role){return role==='manager'||role==='mahat'?S.exits.filter(e=>e.status==='pending'&&exitMissing(e).includes(role)):[]}
+function exitsFor(role){return role==='manager'||role==='mahat'?S.exits.filter(e=>exitOpen(e)&&exitMissing(e).includes(role)):[]}
 function askOverride(e){exitMissing(e).forEach(r=>{if(!(e.asked||{})[r]){e.asked=Object.assign({},e.asked,{[r]:Date.now()});notify(r,`בקשת יציאה של ${ST(e.sid).name} ב-${exitWhen(e).replace(/^ב-/,'')} מתנגשת ב${r==='manager'?'תגבור':'חוג'} — מחכה לאישורך`)}})}
 /* אישור סופי של המדריך/ה = אישור שניתן אחרי אישור ההורים (מ-16.12.2026) */
 function madFinal(e){return !!(e.madOk&&e.parOk&&e.madOk.at>=e.parOk.at)}

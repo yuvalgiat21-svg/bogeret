@@ -6,6 +6,8 @@
    משתמש ב: ME, USERS, STUDENTS_DATA, ACAD_STUDENTS, RAMZOR_DATA_NEW, GRP_CLR, secureDb, avatar, showStudentDetails,
             ATTD/attdLoad/ATTD_OK_REASONS, PC/pcLoad/pcLoadCustom, GOALS/goalsFetch, MSG (msg.js)
    ═══════════════════════════════════════════════════════════════════════ */
+/* בקשת יציאה שזמן החזרה שלה עבר לא נחשבת ממתינה (20.12.2026) */
+const exLive=e=>{ if(e.status!=='pending') return false; const end=e.rdate&&e.rdate>e.date?e.rdate:e.date, t=new Date(), ti=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); if(end!==ti) return end>ti; const h=+e.to; return !(h>0&&t.getHours()>=h); };
 (function(){
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const me=()=>(typeof ME!=='undefined'&&ME)||null;
@@ -246,7 +248,7 @@ function vControl(){
   const late=T.filter(lateT);
   const oldPosts=P.filter(p=>p.ack!==false&&Date.now()-p.at>864e5).map(p=>({p,miss:USERS.filter(u=>inAud(p,u)&&!(p.acks||{})[u.id])})).filter(o=>o.miss.length);
   const exits=lcCol('exits')||[], reqs=lcCol('requests')||[];
-  const exPend=exits.filter(e=>e.status==='pending'), exOld=exPend.filter(e=>Date.now()-(e.ts||0)>2*864e5), exPar=exPend.filter(e=>e.madOk&&!e.parOk);
+  const exPend=exits.filter(exLive), exOld=exPend.filter(e=>Date.now()-(e.ts||0)>2*864e5), exPar=exPend.filter(e=>e.madOk&&!e.parOk);
   const urgent=reqs.filter(r=>r.status==='pending'&&r.exam&&r.exam>=today()&&r.exam<=addD(today(),4));
   const reqOld=reqs.filter(r=>r.status==='pending'&&Date.now()-(r.created||0)>3*864e5);
 
@@ -338,7 +340,7 @@ function vMine(){
   const u=me(), S=myStudents(u), names_=new Set(S.map(x=>x.s.n)), abs=absences(7), grps=myGroupNames(u), calG=homeCalGroups(u);
   const T=msgTasks().filter(t=>(t.who||[]).includes(u.id)&&t.st!=='done'), P=msgPosts().filter(p=>p.ack!==false&&inAud(p,u)&&!(p.acks||{})[u.id]);
   const exits=(lcCol('exits')||[]).filter(e=>names_.has(e.sid));
-  const exPend=exits.filter(e=>e.status==='pending'), exSoon=exits.filter(e=>e.status==='approved'&&e.date>=today()&&e.date<=addD(today(),7));
+  const exPend=exits.filter(exLive), exSoon=exits.filter(e=>e.status==='approved'&&e.date>=today()&&e.date<=addD(today(),7));
   const rz=S.map(x=>({x,r:ramzorOf(x.s.n)}));
   const red=rz.filter(o=>o.r.cur==='red'||o.r.cur==='orange');
   const absHigh=S.filter(x=>(abs[x.s.n]||[]).length>=2);
