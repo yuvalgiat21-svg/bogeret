@@ -7383,6 +7383,16 @@ const SYNC = (() => {
   const enc = s => encodeURIComponent(String(s)).replace(/\./g,'%2E').replace(/\$/g,'%24');
   const dec = s => { try{ return decodeURIComponent(s); }catch(e){ return s; } };
 
+  /* 🔒 מידע לפי שכבה (20.12.2026, עדכון גרסה 24): רמזור, ביקורי בית, דמי כיס, תזונה, חוגים והיום שאחרי
+     לא נשמרים יותר ב-portal/bogeret/m (פתוח לכל הצוות) אלא ב-bogeret_lyr/<ya|yb|acad|other>/<מפתח>/<רשומה>.
+     השכבה נקבעת לפי שם החניך/ה בתחילת מפתח הרשומה (ביקורי בית: "שם|שלב"). כל איש צוות טוען ושומר רק את השכבה שלו,
+     ורשומות של שכבות אחרות נמחקות מהמכשיר שלו. הם גם לא נכנסים יותר לגרסאות הגיבוי בענן. */
+  const LYR_KEYS=['bogeret_ramzor_v1','bogeret_visits_v2','bogeret_pocket_v3','bogeret_diet_v1','bogeret_hugim_v1','bogeret_after_v1'];
+  const LYR_ROOT='bogeret_lyr';
+  const isLyr = k => LYR_KEYS.includes(k);
+  const lyrOf = rk => { const n=String(rk).split('|')[0].trim(); const s=(typeof sfAll==='function'?sfAll():[]).find(x=>x&&x.n===n); return piiLayerOfStu(s); };
+  const lyrMine = () => (typeof piiMine==='function'?piiMine():[]);
+
   /* ── פיצול מפתח אחסון לרשומות בודדות ── */
   function split(raw){
     if(raw==null) return {};
@@ -7437,22 +7447,27 @@ const SYNC = (() => {
       rdb = fb.getDatabase(app);
       const s = await fb.get(fb.ref(rdb, ROOT+'/m'));
       if(s.exists()) mergeCloud(s.val());
+      await lyrLoad();
       ready = true;
       baseline();
       listen();
       cleanupCloud();
+      /* הרכז: אם מכשיר עם גרסה ישנה כתב שוב מידע לפי שכבה ל-m — להעביר אותו לאזור הנעול */
+      if(window.ME && ME.mode==='admin' && s.exists() && Object.keys(s.val()).some(ek=>isLyr(dec(ek))))
+        fb.get(fb.ref(rdb, LYR_ROOT+'/yb')).then(x=>{ if(x.exists()) lyrMigrate(null,true).then(r=>console.log('lyr sweep',r)).catch(e=>console.warn('lyr sweep',e)); }).catch(()=>{});
       return true;
     }catch(e){ console.warn('Firebase:',e); ready=false; return false; }
   }
 
   /* ── מיזוג: רשומה־רשומה, האחרון בזמן מנצח ── */
-  function mergeCloud(m){
+  function mergeCloud(m, fromLyr){
     if(!m) return false;
     let changed=0;
     applying=true;
     try{
       Object.entries(m).forEach(([ek,recs])=>{
         const k=dec(ek); if(!isOurKey(k) || !recs) return;
+        if(isLyr(k)!==!!fromLyr) return;
         const cur=split(localStorage.getItem(k));
         const out={...cur}; let dirty=false;
         Object.entries(recs).forEach(([erk,cell])=>{
@@ -7470,6 +7485,30 @@ const SYNC = (() => {
     return changed>0;
   }
 
+  /* טעינת השכבות שלי + ניקוי רשומות של שכבות אחרות מהמכשיר */
+  async function lyrLoad(){
+    const mine=lyrMine();
+    for(const l of mine){
+      try{ const s=await fb.get(fb.ref(rdb, LYR_ROOT+'/'+l)); if(s.exists()) mergeCloud(s.val(), true); }catch(e){ console.warn('lyr',l,e); }
+    }
+    if(window.ME && ME.mode==='admin') return;
+    const keep = rk => mine.includes(lyrOf(rk));
+    applying=true;
+    try{
+      LYR_KEYS.forEach(k=>{
+        const raw=localStorage.getItem(k); if(raw==null) return;
+        const recs=split(raw), out={}; let drop=0;
+        Object.entries(recs).forEach(([rk,v])=>{ if(rk==='__all'||keep(rk)) out[rk]=v; else drop++; });
+        if(drop) localStorage.setItem(k, JSON.stringify(out));
+      });
+      const lv=localVersions(); let ch=0;
+      lv.forEach(x=>{ if(!x||!x.s) return; LYR_KEYS.forEach(k=>{ if(x.s[k]==null) return;
+        const recs=split(x.s[k]), out={}; Object.entries(recs).forEach(([rk,v])=>{ if(rk==='__all'||keep(rk)) out[rk]=v; });
+        x.s[k]=JSON.stringify(out); ch++; }); });
+      if(ch) try{ localStorage.setItem(VERS_KEY, JSON.stringify(lv)); }catch(e){}
+    } finally { applying=false; }
+  }
+
   function uiBusy(){
     const a=document.activeElement;
     if(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return true;
@@ -7478,15 +7517,17 @@ const SYNC = (() => {
     return false;
   }
   function listen(){
-    fb.onValue(fb.ref(rdb, ROOT+'/m'), s=>{
+    lyrMine().forEach(l=>fb.onValue(fb.ref(rdb, LYR_ROOT+'/'+l), s=>onCloud(s,true), e=>console.warn('lyr listen',l,e)));
+    fb.onValue(fb.ref(rdb, ROOT+'/m'), s=>onCloud(s,false));
+  }
+  function onCloud(s, fromLyr){
       if(!s.exists()) return;
-      if(mergeCloud(s.val())){
+      if(mergeCloud(s.val(), fromLyr)){
         baseline();
         /* לא לטעון מחדש באמצע עבודה: חלון פתוח או הקלדה בשדה (תיקון 14.12.2026 — ארבל איבד הערכת רמזור) */
         if(Date.now()-lastTouch > 15000 && !uiBusy()){ location.reload(); }
         else banner('הפורטל עודכן על ידי מדריך אחר', true);
       }
-    });
   }
 
   /* ── דחיפה: רק רשומות שהשתנו ── */
@@ -7494,21 +7535,25 @@ const SYNC = (() => {
     const st=snapshot();
     pushLocal(st, note);
     if(!ready){ status('לא מחובר'); return; }
-    const now=Date.now(), upd={}, sent={};
+    const now=Date.now(), upd={}, lupd={}, sent={}, mine=lyrMine();
     Object.entries(st).forEach(([k,raw])=>{
       Object.entries(split(raw)).forEach(([rk,v])=>{
         const mk=k+'\u0000'+rk, s2=sig(v);
         if(lastSent[mk]===s2) return;
-        upd['m/'+enc(k)+'/'+enc(rk)]={v:v, at:now, by:user()};
+        const cell={v:v, at:now, by:user()};
+        if(isLyr(k)){ const l=lyrOf(rk); if(!mine.includes(l)) return; (lupd[l]=lupd[l]||{})[enc(k)+'/'+enc(rk)]=cell; }
+        else upd['m/'+enc(k)+'/'+enc(rk)]=cell;
         sent[mk]=s2; meta[mk]=now;
       });
     });
-    const n=Object.keys(upd).length;
+    const n=Object.keys(upd).length+Object.values(lupd).reduce((a,o)=>a+Object.keys(o).length,0);
     if(!n){ status(); return; }
     try{
-      await fb.update(fb.ref(rdb, ROOT), upd);
+      if(Object.keys(upd).length) await fb.update(fb.ref(rdb, ROOT), upd);
+      for(const [l,o] of Object.entries(lupd)) await fb.update(fb.ref(rdb, LYR_ROOT+'/'+l), o);
+      const vst={}; Object.entries(st).forEach(([k,raw])=>{ if(!isLyr(k)) vst[k]=raw; });
       await fb.set(fb.ref(rdb, ROOT+'/versions/'+now),
-        { state: JSON.stringify(st), by:user(), at:now, note: note||'שמירה אוטומטית' });
+        { state: JSON.stringify(vst), by:user(), at:now, note: note||'שמירה אוטומטית' });
       Object.assign(lastSent, sent); metaSave();
       status('נשמר ✓ ('+n+')'); setTimeout(()=>status(), 2500);
     }catch(e){ status('השמירה נכשלה'); console.warn(e); }
@@ -7626,7 +7671,45 @@ const SYNC = (() => {
     window.addEventListener('beforeunload', ()=>{ if(timer){ clearTimeout(timer); push(); } });
   }
 
-  return { init, push, connect, retry, user, setUser, localVersions, cloudVersions,
+  /* הרכז: העברת המידע לפי שכבה מ-m לאזור הנעול, ומחיקתו מ-m ומגרסאות הגיבוי בענן.
+     בודק שהכול הגיע לפני כל מחיקה. quiet = ניקוי אוטומטי של שאריות (מכשיר עם גרסה ישנה שעוד כתב ל-m). */
+  async function lyrMigrate(log, quiet){
+    log=log||(()=>{});
+    if(!(window.ME && ME.mode==='admin')) throw new Error('רק הרכז');
+    const m=(await fb.get(fb.ref(rdb, ROOT+'/m'))).val()||{};
+    const parts={}, src={}; let cnt=0;
+    Object.entries(m).forEach(([ek,recs])=>{ const k=dec(ek); if(!isLyr(k)||!recs) return; src[ek]=recs;
+      Object.entries(recs).forEach(([erk,cell])=>{ const l=lyrOf(dec(erk)); (parts[l]=parts[l]||{})[ek+'/'+erk]=cell; cnt++; }); });
+    const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
+    const byL={}; Object.entries(parts).forEach(([l,o])=>byL[l]=Object.keys(o).length);
+    if(cnt){
+      log('מעתיק…');
+      for(const [l,o] of Object.entries(parts)){
+        /* לא לדרוס רשומה חדשה יותר שכבר יש באזור הנעול */
+        const cur=(await fb.get(fb.ref(rdb, LYR_ROOT+'/'+l))).val()||{}; const w={};
+        Object.entries(o).forEach(([p,cell])=>{ const [ek,erk]=p.split('/'); const c=(cur[ek]||{})[erk]; if(!c||(c.at||0)<=(cell.at||0)) w[p]=cell; });
+        if(Object.keys(w).length) await fb.update(fb.ref(rdb, LYR_ROOT+'/'+l), w);
+      }
+      log('בודק…');
+      for(const [l,o] of Object.entries(parts)){
+        const cur=(await fb.get(fb.ref(rdb, LYR_ROOT+'/'+l))).val()||{};
+        for(const p of Object.keys(o)){ const [ek,erk]=p.split('/'); const c=(cur[ek]||{})[erk];
+          if(!c || ((c.at||0)<=(o[p].at||0) && canon(c)!==canon(o[p]))) throw new Error('הבדיקה נכשלה ('+l+') — שום דבר לא נמחק.'); }
+      }
+      log('מוחק מהסנכרון הכללי…');
+      for(const ek of Object.keys(src)) await fb.remove(fb.ref(rdb, ROOT+'/m/'+ek));
+    }
+    let pv=0;
+    if(!quiet || cnt){
+      log('מנקה גרסאות גיבוי…');
+      const vs=(await fb.get(fb.ref(rdb, ROOT+'/versions'))).val()||{};
+      for(const [id,v] of Object.entries(vs)){ let st; try{ st=JSON.parse(v.state||'{}'); }catch(e){ continue; }
+        if(st && LYR_KEYS.some(k=>st[k]!==undefined)){ LYR_KEYS.forEach(k=>delete st[k]); await fb.update(fb.ref(rdb, ROOT+'/versions/'+id),{state:JSON.stringify(st)}); pv++; } }
+    }
+    return {records:cnt, byLayer:byL, versions:pv};
+  }
+
+  return { init, push, connect, retry, user, setUser, localVersions, cloudVersions, lyrMigrate,
            recoverMerge, snapshot, isReady:()=>ready, status, banner,
            restoreState:(o)=>{ applying=true; try{
              for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i); if(isOurKey(k)) localStorage.removeItem(k);}
