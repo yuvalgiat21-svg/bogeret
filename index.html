@@ -1471,6 +1471,21 @@ window.mfaSetup=async function(){
   let secret;
   try{ secret=await m.TotpMultiFactorGenerator.generateSecret(await m.multiFactor(u).getSession()); }
   catch(e){ const c=e.code||'';
+    if(/requires-recent-login/.test(c)){
+      /* במקום יציאה וכניסה: מקלידים שוב את הסיסמה בתוך החלון (reauthenticate) */
+      card(`<h3 style="margin:0 0 8px;color:#8E033C">🔐 חיבור אפליקציית קודים</h3>
+        <p style="line-height:1.75">מטעמי אבטחה, הקלד/י שוב את הסיסמה שלך לפורטל:</p>
+        <input id="mfaPw" type="password" autocomplete="current-password" placeholder="הסיסמה לפורטל" style="width:100%;box-sizing:border-box;padding:9px;border:1px solid #F3C2B0;border-radius:9px;font-size:16px">
+        <div id="mfaPe" style="color:#b91c1c;font-size:13px;margin-top:6px;min-height:18px"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button id="mfaX" style="background:#eee;border:none;border-radius:8px;padding:8px 14px;font-family:Heebo;cursor:pointer">אחר כך</button>
+          <button id="mfaPg" style="background:#FC5028;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-family:Heebo;font-weight:700;cursor:pointer">המשך</button></div>`);
+      wrap.querySelector('#mfaX').onclick=close;
+      const pw=wrap.querySelector('#mfaPw'), go=async()=>{ const pe=wrap.querySelector('#mfaPe'); pe.textContent='בודק…';
+        try{ await m.reauthenticateWithCredential(u, m.EmailAuthProvider.credential(u.email, pw.value)); close(); mfaSetup(); }
+        catch(e5){ const c5=e5.code||''; pe.textContent=/wrong-password|invalid-credential|invalid-login/.test(c5)?'הסיסמה שגויה. נסה/י שוב.':/too-many/.test(c5)?'יותר מדי ניסיונות. נסה/י שוב בעוד כמה דקות.':'משהו השתבש: '+c5; } };
+      wrap.querySelector('#mfaPg').onclick=go; pw.onkeydown=e6=>{ if(e6.key==='Enter') go(); }; pw.focus();
+      return; }
     if(/unverified-email/.test(c)){
       /* Firebase מחייב מייל מאומת לפני חיבור. שולחים מייל אימות, ואחרי הלחיצה על הקישור ממשיכים */
       card(`<h3 style="margin:0 0 8px;color:#8E033C">🔐 חיבור אפליקציית קודים</h3>
