@@ -1471,6 +1471,24 @@ window.mfaSetup=async function(){
   let secret;
   try{ secret=await m.TotpMultiFactorGenerator.generateSecret(await m.multiFactor(u).getSession()); }
   catch(e){ const c=e.code||'';
+    if(/unverified-email/.test(c)){
+      /* Firebase מחייב מייל מאומת לפני חיבור. שולחים מייל אימות, ואחרי הלחיצה על הקישור ממשיכים */
+      card(`<h3 style="margin:0 0 8px;color:#8E033C">🔐 חיבור אפליקציית קודים</h3>
+        <p style="line-height:1.75">לפני החיבור צריך לאמת פעם אחת את כתובת המייל שלך.<br><b>1.</b> לוחצים "שליחת מייל אימות".<br><b>2.</b> פותחים את המייל (כדאי לבדוק גם בספאם) ולוחצים על הקישור.<br><b>3.</b> חוזרים לכאן ולוחצים "אימתתי, ממשיכים".</p>
+        <div id="mfaVm" style="font-size:13px;color:#047857;min-height:18px"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+          <button id="mfaX" style="background:#eee;border:none;border-radius:8px;padding:8px 14px;font-family:Heebo;cursor:pointer">אחר כך</button>
+          <button id="mfaVs" style="background:#fff;border:1px solid #FC5028;color:#FC5028;border-radius:8px;padding:8px 14px;font-family:Heebo;cursor:pointer">שליחת מייל אימות</button>
+          <button id="mfaVg" style="background:#FC5028;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-family:Heebo;font-weight:700;cursor:pointer">אימתתי, ממשיכים</button></div>`);
+      wrap.querySelector('#mfaX').onclick=close;
+      wrap.querySelector('#mfaVs').onclick=async()=>{ const vm=wrap.querySelector('#mfaVm');
+        try{ await m.sendEmailVerification(u); vm.style.color='#047857'; vm.textContent='נשלח מייל אימות אל '+u.email; }
+        catch(e2){ vm.style.color='#b91c1c'; vm.textContent=/too-many/.test(e2.code||'')?'כבר נשלח מייל. בדקו את תיבת הדואר ונסו שוב בעוד כמה דקות.':'השליחה נכשלה: '+(e2.code||e2.message); } };
+      wrap.querySelector('#mfaVg').onclick=async()=>{ const vm=wrap.querySelector('#mfaVm');
+        try{ await u.reload(); }catch(e3){}
+        if(FBAUTH.a.currentUser&&FBAUTH.a.currentUser.emailVerified){ try{ await u.getIdToken(true); }catch(e4){} close(); mfaSetup(); }
+        else{ vm.style.color='#b91c1c'; vm.textContent='המייל עוד לא אומת. לוחצים על הקישור במייל ואז שוב כאן.'; } };
+      return; }
     card(`<h3 style="margin:0 0 8px;color:#8E033C">🔐 חיבור אפליקציית קודים</h3><p style="line-height:1.7">${
       /requires-recent-login/.test(c)?'מטעמי אבטחה צריך להתחבר מחדש לפני החיבור. יוצאים, נכנסים שוב, ולוחצים שוב על "חיבור אפליקציית קודים".':
       /operation-not-allowed|unsupported/.test(c)?'האפשרות עוד לא הופעלה בפורטל. נסו שוב מחר.':'משהו השתבש: '+mfaEsc(c||e.message)}</p>
