@@ -159,7 +159,7 @@ window.tikConn=function(v){ T.conn=v; render(); };
 /* ═══════════ התיק האישי ═══════════ */
 const TABS=[['info','📇 פרטים'],['diary','📅 יומן אישי'],['talks','💬 שיחות ותיעוד'],['events','📊 מונה אירועים'],['clubs','🎨 חוגים ומלווה'],['home','🏡 ביקורים ודמי כיס'],['health','🏥 בריאות'],['study','🏫 בית ספר'],['lc','📖 מרכז למידה'],['exits','🚪 יציאות'],['ramzor','🚦 רמזור']];
 window.tikOpen=function(n,tab){ if(!stuBy(n)) return; const sm=document.getElementById('student-modal'); if(sm) sm.style.display='none';
-  T.stu=n; T.tab=tab||'info'; if(!active()) show('tik'); else render(); window.scrollTo({top:0}); };
+  T.stu=n; T.tab=tab||'info'; if(window.auditLog) auditLog('tik',n); if(!active()) show('tik'); else render(); window.scrollTo({top:0}); };
 window.tikBack=function(){ T.stu=null; render(); };
 window.tikTab=function(k){ T.tab=k; render(); };
 function fileView(){
@@ -505,10 +505,13 @@ window.tikSave=function(){ edRead(); const e=T.ed, t=TYPES[e.t];
 /* טיוטה במכשיר: נשמרת בכל שמירה ומוצעת לשחזור כשפותחים שוב טופס לאותו חניך/ה */
 const DRAFT='bogeret_tik_draft';
 function edDraft(e){ try{ if(!e) localStorage.removeItem(DRAFT); else localStorage.setItem(DRAFT,JSON.stringify({e,at:Date.now()})); }catch(x){} }
+/* ליציאה האוטומטית (index.html): האם מקליטים, ושמירת טיוטה לפני יציאה */
+window.tikBusy=function(){ return {rec:!!T.rec, ed:!!T.ed}; };
+window.tikDraftNow=function(){ try{ if(T.ed){ edRead(); edDraft(T.ed); } }catch(x){} };
 window.tikDraftGet=function(){ try{ const d=JSON.parse(localStorage.getItem(DRAFT)||'null'); return d&&Date.now()-d.at<14*864e5?d:null; }catch(x){ return null; } };
 window.tikDel=function(id){ if(!confirm('למחוק את הרשומה? אי אפשר לשחזר.')) return; const r=T.r[id];
   if(r&&r.conf&&r.g) run((dbm,rdb)=>dbm.remove(dbm.ref(rdb,CONF+'/'+r.g+'/'+id))); put('r/'+id,null); T.ed=null; edRender(); };
-window.tikView=function(id){ const r0=T.r[id]; if(!r0||!canSee(Object.assign({id},r0))) return; const t=TYPES[r0.t]; const r=Object.assign({},r0,{f:rf(Object.assign({id},r0)),tr:rtr(Object.assign({id},r0))});
+window.tikView=function(id){ const r0=T.r[id]; if(!r0||!canSee(Object.assign({id},r0))) return; if(window.auditLog&&r0.conf) auditLog('conf',r0.stu||'',{t:r0.t||''}); const t=TYPES[r0.t]; const r=Object.assign({},r0,{f:rf(Object.assign({id},r0)),tr:rtr(Object.assign({id},r0))});
   let m=document.getElementById('tikEd'); if(!m){ m=document.createElement('div'); m.id='tikEd'; m.className='tik-modal'; document.body.appendChild(m); }
   m.innerHTML=`<div class="tk-dlg"><div class="tk-dlh"><b>${t.i} ${t.l}${r.stu?' — '+E(r.stu):''}</b><button onclick="document.getElementById('tikEd').remove()">✕</button></div>
     <div class="tk-sub">${fmtD(r.d)} · ${E(uName(r.by))}${r.cat?' · '+E(r.cat):''}${r.t==='events'&&EV_SEV[r.sev]?' · '+EV_SEV[r.sev].l:''}</div>

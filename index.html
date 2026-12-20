@@ -1560,7 +1560,36 @@ window.fbSignOut=async function(){
 
 /* ═══════════════════ שכבה 2: סיסמה אישית בפורטל ═══════════════════ */
 /* שכבת הסיסמה השנייה בוטלה — זיהוי Firebase מספיק */
-function showPwStep(){ startApp(); aiStart(); setTimeout(mfaBanner,4000); }
+function showPwStep(){ startApp(); aiStart(); setTimeout(mfaBanner,4000); idleStart(); }
+/* ═══════════════════ ⏱️ יציאה אוטומטית אחרי 30 דקות בלי פעילות (20.12.2026, ISO 27001 — בקרה 8.5) ═══════════════════
+   פעילות = עכבר, מקלדת, מגע או גלילה, בכל לשונית של הפורטל באותו מכשיר (bogeret_last_act).
+   דקה לפני היציאה מופיעה אזהרה עם "אני עדיין כאן". בזמן הקלטת שיחה אין יציאה. טופס פתוח בתיק נשמר כטיוטה במכשיר. */
+const IDLE_MS=30*60*1000, IDLE_WARN=60*1000, IDLE_KEY='bogeret_last_act';
+let IDLE_T=null, IDLE_W=null;
+function idleTouch(){ try{ localStorage.setItem(IDLE_KEY,String(Date.now())); }catch(e){} if(IDLE_W){ IDLE_W.remove(); IDLE_W=null; } }
+function idleLast(){ return +(localStorage.getItem(IDLE_KEY)||Date.now()); }
+async function idleOut(){
+  try{ if(window.tikDraftNow) tikDraftNow(); }catch(e){}
+  try{ localStorage.setItem('idle_out_flag','1'); }catch(e){}
+  if(window.fbSignOut) fbSignOut(); else location.reload(); }
+function idleCheck(){
+  if(!FBUSER) return;
+  const busy=window.tikBusy?tikBusy():{}; if(busy.rec){ idleTouch(); return; }
+  const left=IDLE_MS-(Date.now()-idleLast());
+  if(left<=0){ idleOut(); return; }
+  if(left<=IDLE_WARN&&!IDLE_W){
+    IDLE_W=document.createElement('div');
+    IDLE_W.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99998;display:flex;align-items:center;justify-content:center;font-family:Heebo,sans-serif;direction:rtl;padding:12px';
+    IDLE_W.innerHTML='<div style="background:#fff;border-radius:14px;max-width:380px;padding:20px 22px;border-top:6px solid #FC5028;text-align:center;line-height:1.7"><div style="font-size:34px">⏱️</div><b>עוד דקה הפורטל ייסגר</b><br>לא הייתה פעילות כבר כמעט 30 דקות. כדי לשמור על המידע, הפורטל יוצא לבד.'+(busy.ed?'<br><span style="color:#7A6A66;font-size:13px">הטופס הפתוח יישמר כטיוטה במכשיר.</span>':'')+'<br><button onclick="idleTouch()" style="margin-top:10px;background:#FC5028;color:#fff;border:none;border-radius:8px;padding:8px 18px;font-family:Heebo;font-weight:700;cursor:pointer">אני עדיין כאן</button></div>';
+    document.body.appendChild(IDLE_W); } }
+window.idleTouch=idleTouch;
+function idleStart(){
+  if(IDLE_T) return; idleTouch();
+  let last=0; const on=()=>{ const n=Date.now(); if(n-last>15000){ last=n; idleTouch(); } };
+  ['mousemove','mousedown','keydown','touchstart','scroll','wheel'].forEach(ev=>document.addEventListener(ev,on,{passive:true,capture:true}));
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) idleCheck(); });
+  IDLE_T=setInterval(idleCheck,15000); }
+
 /* עוזר הצ'אט (ai-chat.js) — רק אחרי כניסה ל-Firebase */
 function aiStart(){ if(window.BogeretAI&&FBUSER) BogeretAI.show({role:'staff',getToken:()=>FBUSER.getIdToken()}); }
 
@@ -1581,7 +1610,7 @@ function renderLogin(){
     <input type="email" id="fbEmail" placeholder="כתובת המייל שלך" autocomplete="username" style="direction:ltr;text-align:left;">
     <input type="password" id="fbPass" placeholder="סיסמה" autocomplete="current-password" style="margin-top:9px;" onkeydown="if(event.key==='Enter')fbSignInEmail()">
     <button onclick="fbSignInEmail()">כניסה</button>
-    <div class="error" id="loginError"></div>
+    <div class="error" id="loginError">${(()=>{ try{ if(localStorage.getItem('idle_out_flag')){ localStorage.removeItem('idle_out_flag'); return '⏱️ יצאת אוטומטית אחרי 30 דקות בלי פעילות. אפשר להיכנס שוב.'; } }catch(e){} return ''; })()}</div>
     <button onclick="fbResetMail()" style="background:none;border:none;color:#8496ab;font-family:'Heebo';font-size:12px;margin-top:11px;cursor:pointer;text-decoration:underline;">שכחתי סיסמה</button>
     <a href="docs/demos/staff.html" target="_blank" rel="noopener" style="display:block;margin-top:10px;font-family:'Heebo';font-size:13px;font-weight:700;color:#8E033C;text-decoration:none;">🎬 איך עובדים בפורטל? לומדה קצרה</a>
     <div style="font-size:11.5px;color:#8496ab;margin-top:12px;line-height:1.7;background:#f4f7fb;border-radius:9px;padding:10px 12px;">
@@ -1794,6 +1823,7 @@ async function loadSecure(){
   await stuFixLoad(dbm,rdb);
   visCloudStart(dbm,rdb).catch(e=>console.warn('visits',e));   /* ☁️ ביקורי בית מהענן (21.12.2026) */
   try{ medCloudStart(dbm,rdb); }catch(e){ console.warn('med',e); }   /* 🔒 מידע רפואי — רק לקבוצה (20.12.2026) */
+  try{ privPurge(dbm,rdb); }catch(e){ console.warn('privPurge',e); }
   layerPrune();
   SECURE_LOADED=true;
   loadPhotos();   /* תמונות החניכים — נטענות ברקע, לא מעכבות את הכניסה */
@@ -2019,6 +2049,7 @@ const NEW_TABS = [
   {id:'calendar', icon:'📅', label:'יומן',           tier:'main'},
   {id:'sums',     icon:'🧠', label:'סיכומי שיחות',   tier:'main'},
   {id:'wa',       icon:'🤖', label:'עדכוני ווצאפ',   tier:'main', admin:true},
+  {id:'privacy',  icon:'🛡️', label:'אבטחה ופרטיות',  tier:'main'},
   {id:'pedagogy', icon:'🏫', label:'בית ספר',        tier:'more'},
   {id:'graduates',icon:'🎖️', label:'בוגרים',         tier:'more'},
   {id:'evacplan', icon:'🚨', label:'פינוי בחירום',   tier:'more', danger:true},
@@ -3546,6 +3577,19 @@ function medRepaint(){
   const a=document.activeElement; if(a&&a.dataset&&a.dataset.med) return;   /* לא לרענן באמצע הקלדה */
   Object.keys(window.medNames).forEach(gid=>{ const el=document.getElementById(gid); if(el) el.innerHTML=medTable(gid); });
   if(window.refreshMedMain) refreshMedMain(); }
+/* הרכז, פעם אחת: מחיקת טיוטות שיחות (גם חסויות) מהסנכרון הכללי ומגרסאות הגיבוי, שכל הצוות יכול לקרוא (20.12.2026) */
+async function privPurge(dbm,rdb){
+  if(!ME||ME.mode!=='admin'||localStorage.getItem('priv_purge2')) return;
+  const KEYS=['bogeret_tik_draft','bogeret_last_act'];
+  try{
+    for(const k of KEYS) await dbm.remove(dbm.ref(rdb,'portal/bogeret/m/'+encodeURIComponent(k).replace(/\./g,'%2E')));
+    const vs=(await dbm.get(dbm.ref(rdb,'portal/bogeret/versions'))).val()||{}; let pv=0;
+    for(const [id,v] of Object.entries(vs)){ let st=null; try{ st=JSON.parse(v&&v.state||'null'); }catch(e){}
+      if(st&&KEYS.some(k=>st[k]!==undefined)){ KEYS.forEach(k=>delete st[k]); await dbm.update(dbm.ref(rdb,'portal/bogeret/versions/'+id),{state:JSON.stringify(st)}); pv++; } }
+    try{ const lv=JSON.parse(localStorage.getItem('bogeret_versions')||'[]'); lv.forEach(x=>{ if(x&&x.s) KEYS.forEach(k=>delete x.s[k]); }); localStorage.setItem('bogeret_versions',JSON.stringify(lv)); }catch(e){}
+    localStorage.setItem('priv_purge2','1'); console.log('priv purge: versions',pv);
+  }catch(e){ console.warn('priv purge',e); }
+}
 function medCloudStart(dbm,rdb){
   if(medCloudStart.on) return; medCloudStart.on=1;
   MED_GROUPS.forEach(g=>medListen(dbm,rdb,g,true)); }
@@ -3605,8 +3649,65 @@ async function medMigrate(dbm,rdb){
   }catch(e){ console.warn('med purge',e); }
   medRepaint(); }
 window.medNames={};
+/* ═══════════════════ 👁️ יומן צפייה במידע רגיש (20.12.2026, ISO 27001 — בקרה 8.15) ═══════════════════
+   נרשם: פתיחת תיק חניך/ה (tik), צפייה בשיחה חסויה (conf), צפייה בטבלה הרפואית (med).
+   נשמר מחוץ ל-portal: bogeret_audit/<YYYY-MM>/<id> = {u,a,n,g,t,at}. לפי החוקים: כל איש צוות יכול רק להוסיף, ורק הרכז קורא.
+   אותה צפייה נרשמת פעם אחת ב-10 דקות. אם החוקים עוד לא מאפשרים — לא קורה כלום. */
+
+/* ═══════════════════ 🛡️ לשונית אבטחה ופרטיות (20.12.2026) ═══════════════════
+   לכולם: הדף הציבורי docs/guides/privacy.html (להורים, לחניכים ולכפר) + קישור לשיתוף.
+   לרכז: מי חיבר קוד מהטלפון, יומן צפייה במידע רגיש (bogeret_audit), וגיבוי מלא להורדה. */
+const PRIV_URL='https://yuvalgiat21-svg.github.io/bogeret/docs/guides/privacy.html';
+function privEsc(t){ return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const PRIV_A={tik:'פתיחת תיק אישי',conf:'צפייה בשיחה חסויה',med:'צפייה בטבלה הרפואית'};
+window.privCopy=function(){ try{ navigator.clipboard.writeText(PRIV_URL); }catch(e){} const b=document.getElementById('privCp'); if(b){ b.textContent='✓ הקישור הועתק'; setTimeout(()=>b.textContent='📋 העתקת הקישור לשיתוף',2500); } };
+window.privRender=async function(){
+  const el=document.getElementById('privBody'); if(!el) return;
+  const adm=ME&&ME.mode==='admin';
+  el.innerHTML=`<div class="panel"><div class="panel-h"><h2>🛡️ איך שומרים על המידע</h2>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="privCp" onclick="privCopy()">📋 העתקת הקישור לשיתוף</button><a class="btn" href="${PRIV_URL}" target="_blank" rel="noopener">↗️ פתיחה בחלון</a></div></div>
+    <div class="panel-b"><div style="font-size:13px;color:var(--text2);margin-bottom:8px">זה הדף שמסביר להורים, לחניכים ולכפר איך הנתונים נשמרים. אפשר לשלוח את הקישור בקבוצות ההורים. הוא מופיע גם באזור ההורים ובאפליקציית החניכים.</div>
+    <iframe src="docs/guides/privacy.html" title="אבטחה ופרטיות" style="width:100%;height:70vh;border:1px solid #F3C2B0;border-radius:10px;background:#fff"></iframe></div></div>`
+   +(adm?`<div class="panel"><div class="panel-h"><h2>🔐 קוד מהטלפון — מי חיבר</h2></div><div class="panel-b" id="privMfa">טוען…</div></div>
+    <div class="panel"><div class="panel-h"><h2>👁️ יומן צפייה במידע רגיש</h2><select id="privAudM" onchange="privAudit()" style="font-family:inherit"></select></div><div class="panel-b" id="privAud">טוען…</div></div>
+    <div class="panel"><div class="panel-h"><h2>📦 גיבוי</h2></div><div class="panel-b"><div style="font-size:13px;color:var(--text2);margin-bottom:8px">הורדת קובץ גיבוי מלא של הנתונים (תיקי חניכים, שיחות חסויות, מידע רפואי, נוכחות ועוד). <b>הקובץ רגיש:</b> שומרים אותו רק בדרייב, בתיקייה "פרטי-לא-לשתף", ולא שולחים לאף אחד.</div><button class="btn" onclick="privBackup()">📦 הורדת גיבוי עכשיו</button> <span id="privBk" style="font-size:13px"></span></div></div>`:'');
+  if(!adm) return;
+  try{ const {dbm,rdb}=await secureDb();
+    const v=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/mfa'))).val()||{};
+    const done=Object.values(v).map(x=>x&&x.n).filter(Boolean);
+    const all=USERS.filter(u=>!u.lcOnly).map(u=>u.n), left=all.filter(n=>!done.includes(n));
+    document.getElementById('privMfa').innerHTML=`<b>חיברו ${done.length} מתוך ${all.length}.</b><br>✅ ${done.map(privEsc).join(' · ')||'—'}<br><span style="color:var(--text2)">⏳ עוד לא: ${left.map(privEsc).join(' · ')||'—'}</span><div style="font-size:12px;color:var(--text2);margin-top:6px">כשכולם יחברו, אפשר לחייב קוד בכל כניסה (שינוי בחוקי Firebase, באישור).</div>`;
+  }catch(e){ document.getElementById('privMfa').textContent='לא ניתן לטעון.'; }
+  const sel=document.getElementById('privAudM'); const d=new Date();
+  for(let i=0;i<6;i++){ const x=new Date(d.getFullYear(),d.getMonth()-i,1); const m=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'); sel.insertAdjacentHTML('beforeend',`<option value="${m}">${x.toLocaleDateString('he-IL',{month:'long',year:'numeric'})}</option>`); }
+  privAudit(); };
+window.privAudit=async function(){
+  const el=document.getElementById('privAud'), m=(document.getElementById('privAudM')||{}).value; if(!el||!m) return; el.textContent='טוען…';
+  try{ const {dbm,rdb}=await secureDb(); const v=(await dbm.get(dbm.ref(rdb,'bogeret_audit/'+m))).val()||{};
+    const rows=Object.values(v).filter(Boolean).sort((a,b)=>b.at-a.at);
+    if(!rows.length){ el.innerHTML='<span style="color:var(--text2)">אין רישומים בחודש הזה.</span>'; return; }
+    const by={}; rows.forEach(r=>{ const u=(USERS.find(x=>x.id===r.u)||{}).n||r.u; by[u]=(by[u]||0)+1; });
+    el.innerHTML=`<div style="font-size:13px;margin-bottom:8px">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([u,c])=>`<span style="display:inline-block;background:#FFF1EB;border:1px solid #F3C2B0;border-radius:12px;padding:2px 9px;margin:2px">${privEsc(u)}: ${c}</span>`).join('')}</div>
+      <div style="max-height:420px;overflow:auto"><table class="tbl" style="width:100%;font-size:13px"><tr><th>מתי</th><th>מי</th><th>מה</th><th>חניך/ה / קבוצה</th></tr>${rows.slice(0,500).map(r=>`<tr><td>${new Date(r.at).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${privEsc((USERS.find(x=>x.id===r.u)||{}).n||r.u)}</td><td>${privEsc(PRIV_A[r.a]||r.a)}</td><td>${privEsc(r.n||r.g||'')}</td></tr>`).join('')}</table></div>`;
+  }catch(e){ el.innerHTML='<span style="color:var(--text2)">היומן עוד לא פעיל (צריך לעדכן את חוקי Firebase).</span>'; } };
+window.privBackup=async function(){
+  const st=document.getElementById('privBk'); if(!ME||ME.mode!=='admin') return; st.textContent='⏳ אוסף נתונים…';
+  try{ const {dbm,rdb}=await secureDb(); const out={at:new Date().toISOString(),by:ME.id,data:{}}; let ok=0;
+    for(const p of ['portal/bogeret/secure','bogeret_conf','bogeret_med','bogeret_audit']){
+      try{ out.data[p]=(await dbm.get(dbm.ref(rdb,p))).val(); ok++; }catch(e){ out.data[p]={__error:String(e.code||e.message)}; } }
+    const blob=new Blob([JSON.stringify(out)],{type:'application/json'}); const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download='bogeret-backup-'+out.at.slice(0,10)+'.json'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },3000);
+    st.textContent=`✅ הקובץ ירד (${(blob.size/1048576).toFixed(1)}MB, ${ok} אזורים). העבירו אותו לתיקייה "פרטי-לא-לשתף" בדרייב ומחקו מההורדות.`;
+  }catch(e){ st.textContent='הגיבוי נכשל: '+(e.code||e.message); } };
+const AUD_SEEN={};
+window.auditLog=function(a,n,extra){
+  try{ if(!FBUSER||!ME) return; const key=a+'|'+(n||'')+'|'+((extra&&extra.g)||''); const now=Date.now();
+    if(AUD_SEEN[key]&&now-AUD_SEEN[key]<10*60*1000) return; AUD_SEEN[key]=now;
+    const d=new Date(), m=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    secureDb().then(({dbm,rdb})=>dbm.push(dbm.ref(rdb,'bogeret_audit/'+m),Object.assign({u:ME.id,a:String(a).slice(0,10),n:String(n||'').slice(0,80),at:now},extra||{}))).catch(()=>{});
+  }catch(e){} };
 function medTable(gid){
-  const st=medLoad(); const names=window.medNames[gid];
+  const st=medLoad(); const names=window.medNames[gid]; if(MED_DONE>=MED_GROUPS.length) auditLog('med','',{g:String(gid||'')});
   if(MED_DONE<MED_GROUPS.length) return '<div style="padding:14px;color:var(--text2)">🔒 טוען את המידע הרפואי…</div>';
   const mine=names.filter(s=>MED_HAD[medStuG(s.n)]);
   if(!mine.length) return '<div style="padding:14px;color:var(--text2)">🔒 המידע הרפואי פתוח רק לרכז ולצוות של הקבוצה.</div>';
@@ -7004,6 +7105,7 @@ function reorganize(){
   const pFo=mkSub('pr-forum'); pFo.innerHTML='<div id="forumBody"></div>';
   /* סיכומי שיחות — לשונית ראשית */
   const sm=mkSec('sums'); sm.innerHTML=viewSumLib(); main.appendChild(sm);
+  const pv=mkSec('privacy'); pv.innerHTML='<div id="privBody"></div>'; main.appendChild(pv);
   const rk=mkSec('rakaz'); rk.innerHTML=info('🎤','שיחות רכז תשפ"ז','מפגש חודשי של הרכז עם כל שכבה, 9 מפגשים מאוקטובר עד יוני. לכל שכבה: התוכנית השנתית, ולכל מפגש מצגת בלחיצות (עם תרגול בכיתה ושיעורי בית), המצגת בדרייב, דף העבודה ומדריך המנחה.')+'<div id="rkBody"><div style="color:var(--text3);padding:14px">טוען…</div></div>'; main.appendChild(rk);
   const nf=mkSec('nfl'); nf.innerHTML=info('🚗','הנהג את מציאות חייך','סדרת 12 הרצאות לחניכי בוגרת לפי הספר של בוב פרוקטור, פרק לכל הרצאה. לכל הרצאה: מצגת בלחיצות (עם תרגול בכיתה ושיעורי בית), דף עבודה ומדריך מנחה.')+'<div id="nflBody"></div>'; main.appendChild(nf); nflRender();
   const pB=mkSub('pr-bluebook');
@@ -7134,7 +7236,8 @@ const SYNC = (() => {
       k.startsWith('knowledge_') || k==='emergency_url')
     && k!==USER_KEY && k!==VERS_KEY && k!==META_KEY
     && k!=='bogeret_auth_v1'   /* סיסמאות לא מסתנכרנות לעולם */
-    && k!=='bogeret_med_v1';   /* 🔒 מידע רפואי — רק ב-bogeret_med, לא בסנכרון שכל הצוות קורא (20.12.2026) */
+    && k!=='bogeret_med_v1'
+    && k!=='bogeret_tik_draft' && k!=='bogeret_last_act';   /* 🔒 טיוטות שיחות (גם חסויות) נשארות רק במכשיר (20.12.2026) */   /* 🔒 מידע רפואי — רק ב-bogeret_med, לא בסנכרון שכל הצוות קורא (20.12.2026) */
 
   /* ── קידוד בטוח למפתחות Firebase ── */
   const enc = s => encodeURIComponent(String(s)).replace(/\./g,'%2E').replace(/\$/g,'%24');
@@ -7548,8 +7651,8 @@ function lcMount(){
 /* ── סרגל לשוניות עם לשוניות אב ותפריט נפתח ── */
 /* סרגל לפי תפקיד: מה בשורה הראשית ומה תחת "עוד" */
 const NAV_LAYOUT={
-  admin:['home','overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','rakaz','nfl','tik','parents','graduates','evacplan','sums','wa','users'],
-  staff:['mine','tik','groups','msg','sums','calendar','attendance','parents']
+  admin:['home','overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','rakaz','nfl','tik','parents','graduates','evacplan','sums','wa','users','privacy'],
+  staff:['mine','tik','groups','msg','sums','calendar','attendance','parents','privacy']
 };
 const navRole=()=>ME&&ME.mode==='admin'?'admin':'staff';
 function navVisible(){
@@ -7680,6 +7783,7 @@ function show(id) {
   if(staffLocked()&&id!=='groups'&&id!=='tik') id='groups';
   if (id==='calendar'){ document.querySelectorAll('#sec-calendar .subsec').forEach(x=>x.classList.toggle('active',x.id==='cal-board')); setTimeout(()=>{ if(window.pcalRender) pcalRender(); },60); }
   if (id==='sums' && window.renderSumLib) setTimeout(renderSumLib,0);
+  if (id==='privacy' && window.privRender) setTimeout(privRender,0);
   if (id==='lc'){ const f=document.getElementById('lcFrame'); if(f && !f.getAttribute('src')){ f.dataset.mode=NAV_MODE; f.setAttribute('src',lcSrc()); } }
   document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));

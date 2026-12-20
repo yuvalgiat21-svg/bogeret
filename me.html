@@ -100,7 +100,8 @@ function loginView(msg){
    <input id="code" class="code" maxlength="9" placeholder="XXXX-XXXX" autocomplete="one-time-code" inputmode="latin" autocapitalize="characters" spellcheck="false" style="margin-top:12px">
    <button class="btn pri" id="go">כניסה</button><div class="err" id="er">${esc(msg||'')}</div></div>
   ${/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/i.test(navigator.userAgent)?`<div class="card" style="border-color:#FC5028;background:#fff7f3"><b>⚠️ פתחת את האפליקציה מתוך וואטסאפ או אינסטגרם</b><div class="mut">שם הטלפון לא זוכר את הכניסה, ולכן צריך להקליד את הקוד כל פעם. פותחים את הקישור ב${/iphone|ipad/i.test(navigator.userAgent)?'ספארי':'כרום'} (שלוש הנקודות ← "פתיחה בדפדפן"), ואז מוסיפים למסך הבית.</div></div>`:''}
-  <div style="text-align:center"><a href="docs/demos/student.html" style="font-weight:700;text-decoration:none">🎬 איך זה עובד? לומדה קצרה</a></div>`;
+  <div style="text-align:center"><a href="docs/demos/student.html" style="font-weight:700;text-decoration:none">🎬 איך זה עובד? לומדה קצרה</a></div>
+  <div style="text-align:center;margin-top:8px;font-size:13px"><a href="docs/guides/privacy.html" target="_blank" rel="noopener" style="text-decoration:none">🛡️ איך שומרים על המידע שלך</a></div>`;
   const c=$('#code'); c.oninput=()=>{let v=norm(c.value).slice(0,8);c.value=v.length>4?v.slice(0,4)+'-'+v.slice(4):v};
   c.onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
   $('#go').onclick=async()=>{
