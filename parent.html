@@ -202,8 +202,8 @@ async function famArea(){
     if(!ins.length&&!xr.length){ $('#app').innerHTML=appH()+calH()+`<div class="card res"><div style="font-size:40px">📭</div><div class="big">עוד אין כאן כלום</div><div class="mut">כאן יופיעו סיכומי השבוע, אישורים לטיולים, סקרים ובקשות יציאה. שמרו את הקישור.</div></div>`; bindApp(); bindCal(); return; }
     $('#app').innerHTML=appH()+exH+calH()+(!ins.length?'':(pend.length?`<div class="card" style="border-color:#FC5028;background:#fff7f3"><b>⏳ מחכים לתשובתכם: ${pend.length}</b></div>`:'')+
       ins.map(([id,it])=>{
-        const a=ans[id], ic=it.type==='week'?'📰':it.type==='shabbat'?'🕯️':it.type==='trip'?'🚌':'📋', isOpen=open===id||(!a&&!noAns(it.type)&&open==null&&pend[0]&&pend[0][0]===id);
-        const st=noAns(it.type)?'':a?(it.type==='trip'?(a.ok?'<span style="color:var(--ok);font-weight:800">✓ אישרתם</span>':'<span style="color:var(--err);font-weight:800">✕ לא אישרתם</span>'):'<span style="color:var(--ok);font-weight:800">✓ עניתם</span>'):'<span style="color:#b45309;font-weight:800">⏳ מחכה לתשובה</span>';
+        const a=ans[id], ic=it.type==='week'?'📰':it.type==='shabbat'?'🕯️':it.type==='trip'?'🚌':it.type==='home'?'🏠':'📋', isOpen=open===id||(!a&&!noAns(it.type)&&open==null&&pend[0]&&pend[0][0]===id);
+        const st=noAns(it.type)?'':a?(it.type==='home'?'<span style="color:var(--ok);font-weight:800">✓ הגיע/ה הביתה</span>':it.type==='trip'?(a.ok?'<span style="color:var(--ok);font-weight:800">✓ אישרתם</span>':'<span style="color:var(--err);font-weight:800">✕ לא אישרתם</span>'):'<span style="color:var(--ok);font-weight:800">✓ עניתם</span>'):'<span style="color:#b45309;font-weight:800">⏳ מחכה לתשובה</span>';
         return `<div class="card"><div data-o="${id}" style="cursor:pointer;display:flex;gap:8px;align-items:center"><span style="font-size:24px">${ic}</span><div style="flex:1"><b>${esc(it.title)}</b><div class="mut" style="font-size:13px">${when(it.at)}${it.by?' · '+esc(it.by):''}</div></div>${st}</div>
           ${isOpen?`<div style="margin-top:10px">${it.date?`<div><b>${it.type==='shabbat'?'מתאריך:':'מתי:'}</b> ${dd(it.date)}${it.type==='shabbat'&&it.due?' עד '+dd(it.due):''}${it.place?' · <b>לאן:</b> '+esc(it.place):''}</div>`:''}${it.due&&it.type!=='shabbat'?`<div><b>לאשר עד:</b> ${dd(it.due)}</div>`:''}
             <div style="white-space:pre-wrap;margin:8px 0">${esc(it.body||'')}</div>${a?answered(it,a):form(id,it)}</div>`:''}</div>`;
@@ -220,6 +220,9 @@ async function famArea(){
   function who(){ return `<label>מי עונה?</label><div style="display:flex;gap:8px"><select id="rel" style="flex:0 0 40%"><option>אמא</option><option>אבא</option><option>אפוטרופוס/ית</option><option>אחר</option></select><input id="pn" placeholder="השם שלך"></div>`; }
   function form(id,it){
     if(it.type==='week'||it.type==='shabbat') return '';
+    /* 🏠 הגעה הביתה (מ-20.12.2026): השרת יוצר את הפריט ביום היציאה לחופשה או לשבת; ההורה מאשר/ת בלחיצה אחת, והמדריך/ה רואה בפורטל */
+    if(it.type==='home') return `<div style="font-weight:700;margin:4px 0 6px">${esc(String(F.n||'').split(' ')[0]||'הבן/הבת')} הגיע/ה הביתה בשלום?</div>`+who()
+      +`<button class="btn yes" data-send="${id}" data-ok="1">✓ כן, הגיע/ה הביתה</button><div class="mut" style="font-size:13px">עוד לא הגיע/ה? אין צורך לעשות כלום — אפשר לחזור לכאן אחר כך.</div><div class="err" id="er"></div>`;
     if(it.type==='trip') return who()+`<label>הערה לצוות (לא חובה)</label><input id="note" placeholder="למשל: רגישות למזון, צריך לחזור מוקדם">
       <button class="btn yes" data-send="${id}" data-ok="1">✓ אני מאשר/ת את ההשתתפות</button><button class="btn no" data-send="${id}" data-ok="0">✕ לא מאשר/ת</button><div class="err" id="er"></div>`;
     return (it.qs||[]).map((q,i)=>`<label>${i+1}. ${esc(q.q)}</label>${q.o&&q.o.length?`<select id="q${i}"><option value="">בחרו…</option>${q.o.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`:`<input id="q${i}" maxlength="400">`}`).join('')
@@ -236,7 +239,8 @@ async function famArea(){
   async function send(id,ok){
     const it=F.in[id], pn=$('#pn').value.trim(); if(!pn) return $('#er').textContent='כתבו את השם שלך';
     const a={pn:$('#rel').value+' · '+pn.slice(0,40),at:Date.now()};
-    if(it.type==='trip'){ a.ok=ok==='1'; const n=$('#note').value.trim(); if(n) a.note=n.slice(0,300); if(!a.ok&&!confirm('לא לאשר את ההשתתפות?')) return; }
+    if(it.type==='home') a.ok=true;
+    else if(it.type==='trip'){ a.ok=ok==='1'; const n=$('#note').value.trim(); if(n) a.note=n.slice(0,300); if(!a.ok&&!confirm('לא לאשר את ההשתתפות?')) return; }
     else { a.a=(it.qs||[]).map((q,i)=>($('#q'+i).value||'').trim().slice(0,400)); if(a.a.every(x=>!x)) return $('#er').textContent='ענו לפחות על שאלה אחת'; }
     document.querySelectorAll('[data-send]').forEach(b=>b.disabled=true);
     try{ await dbM.set(dbM.ref(rdb,`${P}/ans/${id}`),a); F.ans=Object.assign({},F.ans,{[id]:a}); open=id; draw(); }

@@ -185,6 +185,22 @@ for (const [tk, x] of Object.entries(par)) {
   if (!f || !f.on || (f.xr || {})[tk]) continue;
   famUpd[`fam/${ix.t}/xr/${tk}`] = Object.assign({ date: x.date, from: x.from, to: x.to, reason: String(x.reason || '').slice(0, 300), at: x.at }, x.rdate ? { rdate: x.rdate } : {}, x.dest ? { dest: String(x.dest).slice(0, 80) } : {}, x.how ? { how: String(x.how).slice(0, 120) } : {});
 }
+/* ── 🏠 הגעה הביתה ביציאה לחופשה או לשבת (בקשת איתי, 20.12.2026) ──
+   יום היציאה מגיע מ-nights.json → home (נבנה מ-NIGHTS_5787 ב-tools/push/nights_build.mjs). ביום היציאה וביום שאחריו:
+   • מ-12:00 נוצר לכל משפחה שנכנסה לאזור ההורים פריט fam/<קוד>/in/hm_<YYYYMMDD> (type 'home'), וההורה מאשר/ת שם שהחניך/ה הגיע/ה.
+   • החניך/ה מסמן/ת באפליקציה: stu/<k>/rep/_home/h<YYYYMMDD>. המדריך/ה יכול/ה לסמן "וידאתי": stu/<k>/hm/h<YYYYMMDD>.
+   • תזכורת לחניך/ה ביום היציאה 17:00–22:00 ולהורים 19:00–22:00, רק אם עוד לא סומן. */
+const addDay = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const HOME = (NIGHTS.home || []).filter(h => h && /^\d{4}-\d{2}-\d{2}$/.test(String(h.d)) && today >= h.d && today <= addDay(h.d, 1)).pop() || null;
+const HM_D = HOME ? HOME.d.replace(/-/g, '') : '', HM_FID = 'hm_' + HM_D, HM_SID = 'h' + HM_D;
+if (HOME && (today > HOME.d || ilHour >= 12)) {
+  const lbl = HOME.l && HOME.l !== 'בבית' ? HOME.l : 'שבת בבית';
+  for (const [k, ix] of Object.entries(famIx)) {
+    const f = ix && ix.t && fam[ix.t];
+    if (!f || !f.on || (f.in || {})[HM_FID]) continue;
+    famUpd[`fam/${ix.t}/in/${HM_FID}`] = { type: 'home', title: `הגעה הביתה — ${lbl}`, body: 'כשהגיע/ה הביתה בשלום — נשמח שתאשרו כאן בלחיצה אחת.', date: HOME.d, at: now, by: 'צוות השכבה הבוגרת' };
+  }
+}
 if (Object.keys(famUpd).length) {
   if (DRY) console.log('DRY fam exits', Object.keys(famUpd));
   else { await db.ref(ROOT).update(famUpd); console.log('fam exits', Object.keys(famUpd).length); }
@@ -194,7 +210,7 @@ for (const [t, f] of Object.entries(fam)) {
   if (!f || !f.tok || !f.on) continue;
   const link = `${BASE}parent.html?f=${t}`, nm = first(f.n || ''), sfx = t.slice(-10);
   for (const [id, it] of Object.entries(f.in || {})) {
-    if (!it || !fresh(it.at) || (f.ans || {})[id]) continue;
+    if (!it || !fresh(it.at) || (f.ans || {})[id] || it.type === 'home') continue;
     const ttl = it.type === 'week' ? '📰 סיכום שבוע חדש' : it.type === 'shabbat' ? '🕯️ לו"ז שבת פנימייה' : it.type === 'trip' ? '🚌 מחכה לאישורכם' : '📋 סקר קצר מהצוות';
     add(`fam:${t}`, `fi_${id}_${sfx}`, ttl, String(it.title || '').slice(0, 120), link);
   }
@@ -239,12 +255,40 @@ for (const [k, u] of Object.entries(stu)) {
   }
 }
 
+/* 🏠 תזכורות "הגעתי הביתה" (ראו למעלה) */
+if (HOME && today === HOME.d) {
+  for (const [k, u] of Object.entries(stu)) {
+    if (!u || !u.p) continue;
+    const me_ = ((u.rep || {})._home || {})[HM_SID], chk = (u.hm || {})[HM_SID], ix = famIx[k], f = ix && ix.t && fam[ix.t], pa = f && (f.ans || {})[HM_FID];
+    if (ilHour >= 17 && ilHour < 22 && !me_ && !chk && !pa) add(`st_${k}`, `hs_${HM_D}_${k}`, `🏠 ${first(u.p.n)}, הגעת הביתה?`, 'לחיצה אחת באפליקציה "✓ הגעתי הביתה" — כדי שהצוות וההורים יהיו רגועים 🙂', ME_URL);
+    if (ilHour >= 19 && ilHour < 22 && f && f.on && f.tok && !pa && !chk) add(`fam:${ix.t}`, `hp_${HM_D}_${ix.t.slice(-10)}`, `🏠 ${first(u.p.n)} הגיע/ה הביתה?`, 'נשמח לאישור קצר באזור ההורים', `${BASE}parent.html?f=${ix.t}`);
+  }
+}
+
+/* ── 🏢 חזרה למבנה בשעות בית הספר (בקשת איתי, 20.12.2026) ──
+   החניך/ה מבקש/ת ב-me.html: stu/<k>/rep/_mb/<id> = {t: JSON {d,f,u,c,r,cx}, at}. המדריך/ה מחליט/ה בפורטל (where.js): stu/<k>/mbs/<id> = {st:'ok'|'no',by,note}.
+   התראה למדריכי הקבוצה על בקשה חדשה, ולחניך/ה על התשובה. */
+const HHMM = v => /^\d{1,2}:\d{2}$/.test(String(v));
+for (const [k, u] of Object.entries(stu)) {
+  if (!u || !u.p) continue;
+  for (const [id, r] of Object.entries(((u.rep || {})._mb) || {})) {
+    if (!r || !r.at || r.at < START || now - r.at > 8 * 864e5) continue;
+    let x; try { x = JSON.parse(String(r.t || '')); } catch (e) { continue; }
+    if (!x || x.cx || !/^\d{4}-\d{2}-\d{2}$/.test(String(x.d)) || !HHMM(x.f) || !HHMM(x.u) || x.d < today) continue;
+    const s = (u.mbs || {})[id] || {}, dd = x.d.split('-').reverse().slice(0, 2).map(Number).join('.');
+    const det = `${dd} ${x.f}–${x.u} · ${String(x.c || '').slice(0, 40)}${x.r ? ' · ' + String(x.r).slice(0, 60) : ''}`.slice(0, 140);
+    if (!s.st) for (const c of counselors(u.p.g, u.p.l)) add(c, `mb_${id}_${c}`, `🏢 ${u.p.n} מבקש/ת לחזור למבנה`, `${det} — מחכה לאישור שלך`, `${BASE}?open=mb:`);
+    if (s.st === 'ok') add(`st_${k}`, `mbok_${id}`, `✅ ${first(u.p.n)}, אושר לחזור למבנה`, `${dd} ${x.f}–${x.u}${s.by ? ' · ' + s.by : ''}`, ME_URL);
+    if (s.st === 'no') add(`st_${k}`, `mbno_${id}`, '✋ החזרה למבנה לא אושרה', `${dd} ${x.f}–${x.u}${s.note ? ' · ' + String(s.note).slice(0, 60) : ''}`, ME_URL);
+  }
+}
+
 /* ── הודעות מהצוות לחניכים (stu/<k>/in) ── */
 for (const [k, u] of Object.entries(stu)) {
   if (!u || !u.in) continue;
   for (const [id, m] of Object.entries(u.in)) {
     if (!m || !fresh(m.at) || (u.inr || {})[id]) continue;
-    add(`st_${k}`, `sm_${id}_${k}`, `📩 הודעה מ${m.by || 'הצוות'}`, String(m.title || m.body || '').slice(0, 120), ME_URL);
+    add(`st_${k}`, `sm_${id}_${k}`, `${Array.isArray(m.sv) ? '📊 סקר קצר מ' : '📩 הודעה מ'}${m.by || 'הצוות'}`, String(m.title || m.body || '').slice(0, 120), ME_URL);
   }
 }
 

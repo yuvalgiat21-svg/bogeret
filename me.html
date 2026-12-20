@@ -17,6 +17,7 @@
   • כניסה בקוד אישי בלבד (יובל מפיק בפורטל ← נוכחות). כל חניך/ה רואה רק את עצמו/ה.
   • בדיקת נוכחות: 08:00 ו-20:00 — בכפר / לא בכפר + סיבה + פירוט.
   • בקשת יציאה → קישור להורה בוואטסאפ (parent.html) → אישור מדריך/ה (ואם צריך: מנהלת מרכז הלמידה / רכזת המח"מ) → אישור לשער.
+  • 🏢 חזרה למבנה, 🏠 הגעתי הביתה ו-📊 סקרים (20.12.2026) — נשמרים בערוץ התשובות הקיים stu/<k>/rep (בלי שינוי בחוקי Firebase).
   אין כאן נתוני חניכים: הכול נטען מהאזור המוגן אחרי הכניסה.
 -->
 <style>
@@ -88,7 +89,7 @@ const norm=c=>String(c||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
 /* חלון הבדיקה: בוקר 05:00–13:59 · ערב 17:00–23:59 */
 function curSlot(){const d=new Date(),h=d.getHours();if(h>=5&&h<14)return {c:iso(d)+'_m',l:'בוקר',t:'08:00'};if(h>=17)return {c:iso(d)+'_e',l:'ערב',t:'20:00'};return null}
 
-let FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
+let MBS={}, SVD={}, SVEDIT={}, NIGHTS=null, FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
 
 /* ── כניסה ── */
 function loginView(msg){
@@ -148,6 +149,8 @@ authM.onAuthStateChanged(auth,async u=>{
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/inr`),s=>{INR=s.val()||{};render()}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/rep`),s=>{REP=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/gc`),s=>{GC=s.val();render()},()=>{}));
+  unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/mbs`),s=>{MBS=s.val()||{};render()},()=>{}));
+  if(!NIGHTS) fetch('tools/push/nights.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{NIGHTS=j;render()}).catch(()=>{});
   watchChk();
   render(); pushRefresh(); markSeen();
   setInterval(()=>{ const s=curSlot(); if((s&&s.c)!==CUR){ watchChk(); render(); } },60000);
@@ -162,19 +165,24 @@ function watchChk(){
 function render(){
   if(!K) return;
   if(VIEW==='exit'){ if(!$('#sx')) exitForm(); return; }   /* לא מוחקים טופס באמצע מילוי */
+  if(VIEW==='mb'){ if(!$('#mbGo')) mbForm(); return; }
+  const fo=document.activeElement, keepF=fo&&fo.dataset&&(fo.dataset.svq||fo.dataset.rtx)?{a:fo.dataset.svq?'svq':'rtx',v:fo.dataset.svq||fo.dataset.rtx}:null;
   const keep=AWAY&&$('#dt')?{r:$('#rs').value,d:$('#dt').value}:null;
   const first=String(P.n||'').split(' ')[0];
   $('#app').innerHTML=`<div class="top"><h1>שלום ${esc(first)} 👋</h1><small>${esc(P.g||'')} · השכבה הבוגרת, מבואות ים</small></div>
    ${chkCard()}
+   ${homeCard()}
    ${msgCard()}
    <div class="card"><h2>🚪 יציאה מהכפר</h2><div class="mut">ממלאים בקשה → שולחים להורה בוואטסאפ → ההורה מאשר/ת → המדריך/ה מאשר/ת → מקבלים כאן אישור לשער.</div>
     <button class="btn pri" id="nx">בקשת יציאה חדשה</button>${exitsList()}</div>
+   ${mbCard()}
    ${armyCard()}
    ${calCard()}
    ${pushCard()}
    <div style="text-align:center;margin-top:18px"><a href="#" id="lo" class="mut">יציאה מהחשבון</a></div>`;
   if(keep&&$('#dt')){ $('#rs').value=keep.r; $('#dt').value=keep.d; }
   bindHome();
+  if(keepF){ const e=document.querySelector(`[data-${keepF.a}="${keepF.v}"]`); if(e&&e.tagName!=='SELECT'){ e.focus(); try{ const n=e.value.length; e.setSelectionRange(n,n); }catch(x){} } }
 }
 /* הכנה לצבא — קישורים לתרגול (נוסף 14.12.2026; אותם קישורים בפורטל, גוף "הכנה לצבא") */
 const ARMY_LINKS=[{icon:'🧠',t:'תרגול לדפ"ר',d:'מבחן הפסיכוטכני של צה"ל: תרגול וסימולציות. נכנסים עם חשבון גוגל, ההרשמה בחינם',u:'https://dpr.co.il/'}];
@@ -232,6 +240,12 @@ function bindHome(){
   document.querySelectorAll('[data-rtx]').forEach(t=>t.oninput=()=>{ RDRAFT[t.dataset.rtx]=t.value; });
   document.querySelectorAll('[data-rsend]').forEach(b=>b.onclick=()=>sendReply(b.dataset.rsend));
   document.querySelectorAll('[data-tdone]').forEach(b=>b.onclick=()=>{ RDRAFT[b.dataset.tdone]='✅ ביצעתי'; sendReply(b.dataset.tdone); });
+  document.querySelectorAll('[data-svq]').forEach(e=>{ const [id,i]=e.dataset.svq.split(':'); const f=()=>{ (SVD[id]=SVD[id]||[])[+i]=e.value; }; e.oninput=f; e.onchange=f; });
+  document.querySelectorAll('[data-svsend]').forEach(b=>b.onclick=()=>svSend(b.dataset.svsend));
+  document.querySelectorAll('[data-svedit]').forEach(b=>b.onclick=()=>{ const id=b.dataset.svedit; SVEDIT[id]=1; SVD[id]=(svAns(id)||[]).slice(); render(); });
+  on('mbNew',()=>{VIEW='mb';render()});
+  document.querySelectorAll('[data-mbcx]').forEach(b=>b.onclick=()=>mbCancel(b.dataset.mbcx));
+  on('homeGo',homeMark);
 }
 /* תשובה להודעה מהצוות (בקשת יובל 13.12.2026): stu/<k>/rep/<מזהה ההודעה>/<מזהה> = {t,at} — הצוות רואה בקשר ומעקב ← הודעות לחניכים */
 async function sendReply(id){
@@ -286,7 +300,9 @@ function msgCard(){
   if(!L.length) return '';
   const un=L.filter(([id])=>!INR[id]).length;
   const nt=L.filter(([id,m])=>m.task&&!Object.values(REP[id]||{}).some(r=>r&&String(r.t||'').startsWith('✅'))).length;
-  return `<div class="card"><h2>📩 הודעות ומשימות מהצוות ${nt?`<span class="tag e">${nt} משימות פתוחות</span>`:''} ${un?`<span class="tag e">${un} חדשות</span>`:''}</h2>${L.map(([id,m])=>{ const open=OPENM===id||(!OPENM&&!INR[id]&&L.findIndex(x=>!INR[x[0]])===L.findIndex(x=>x[0]===id));
+  const ns=L.filter(([id,m])=>Array.isArray(m.sv)&&!svAns(id)).length;
+  return `<div class="card"><h2>📩 הודעות ומשימות מהצוות ${nt?`<span class="tag e">${nt} משימות פתוחות</span>`:''} ${ns?`<span class="tag e">${ns} ${ns>1?'סקרים מחכים':'סקר מחכה'} לך</span>`:''} ${un?`<span class="tag e">${un} חדשות</span>`:''}</h2>${L.map(([id,m])=>{ const open=OPENM===id||(!OPENM&&!INR[id]&&L.findIndex(x=>!INR[x[0]])===L.findIndex(x=>x[0]===id));
+    if(Array.isArray(m.sv)) return svItem(id,m,open);
     const R=Object.values(REP[id]||{}).filter(r=>r&&r.at).sort((a,b)=>a.at-b.at), dn=m.task&&R.some(r=>String(r.t||'').startsWith('✅'));
     const late=m.task&&!dn&&m.due&&m.due<new Date().toISOString().slice(0,10);
     return `<div class="ex"><div data-msg="${id}" style="cursor:pointer"><b>${INR[id]?'':'🔴 '}${m.task?'✅ משימה: ':''}${esc(m.title||String(m.body||'').slice(0,40))}</b>${m.task?(dn?' <span class="tag">✓ בוצע</span>':` <span class="tag e">${late?'באיחור':'פתוחה'}</span>`):R.length?' <span class="tag">✓ ענית</span>':''}
@@ -296,6 +312,99 @@ function msgCard(){
         ${m.task&&!dn?`<button class="btn pri" data-tdone="${id}" style="margin-top:8px">✅ ביצעתי</button>`:''}
         <textarea data-rtx="${id}" placeholder="כתיבת תשובה לצוות…" style="margin-top:8px">${esc(RDRAFT[id]||'')}</textarea>
         <button class="btn sec" data-rsend="${id}" style="margin-top:6px">📤 שליחת תשובה</button>`:''}</div>`; }).join('')}</div>`;
+}
+
+/* ── 📊 סקר מהצוות (בקשת איתי קלדרון, 20.12.2026) ──
+   הצוות שולח סקר מניהול הקבוצה ← 📊 סקרים: הודעה רגילה (stu/<k>/in) עם sv = [{q, o:[אפשרויות]}].
+   התשובות נשמרות בערוץ התשובות: stu/<k>/rep/<מזהה הסקר>/svans = {t:'📊'+JSON של מערך התשובות, at}. אפשר לשנות תשובה (נכתב מחדש). */
+function svAns(id){ const r=((REP||{})[id]||{}).svans; if(!r) return null; try{ const a=JSON.parse(String(r.t||'').replace(/^📊/,'')); return Array.isArray(a)?a:null; }catch(e){ return null; } }
+function svItem(id,m,open){
+  const a=svAns(id), edit=!a||SVEDIT[id], d=SVD[id]||[];
+  const head=`<div data-msg="${id}" style="cursor:pointer"><b>${INR[id]?'':'🔴 '}📊 סקר: ${esc(m.title||'סקר קצר')}</b> ${a?'<span class="tag ok">✓ ענית</span>':'<span class="tag e">מחכה לתשובה שלך</span>'}
+    <div class="mut" style="font-size:13px">${esc(m.by||'')} · ${new Date(m.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})} · ${m.sv.length} ${m.sv.length>1?'שאלות':'שאלה'}</div></div>`;
+  if(!open) return `<div class="ex">${head}</div>`;
+  const body=m.body?`<div style="white-space:pre-wrap;margin-top:6px">${esc(m.body)}</div>`:'';
+  if(!edit) return `<div class="ex">${head}${body}${m.sv.map((q,i)=>`<div style="margin-top:8px"><b>${i+1}. ${esc(q.q)}</b><div style="background:#FFF1EB;border-radius:10px;padding:6px 10px;margin-top:3px">${esc(a[i]||'—')}</div></div>`).join('')}
+    <div class="mut" style="font-size:13px;margin-top:8px">✓ התשובות נשלחו לצוות. אפשר לשנות אותן.</div><button class="btn sec" data-svedit="${id}">✏️ שינוי התשובות</button></div>`;
+  return `<div class="ex">${head}${body}${m.sv.map((q,i)=>`<label>${i+1}. ${esc(q.q)}</label>${q.o&&q.o.length?`<select data-svq="${id}:${i}"><option value="">בחירה…</option>${q.o.map(o=>`<option ${d[i]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`
+      :`<textarea data-svq="${id}:${i}" maxlength="400" placeholder="התשובה שלך">${esc(d[i]||'')}</textarea>`}`).join('')}
+    <button class="btn pri" data-svsend="${id}">📤 שליחת התשובות</button><div class="mut" style="font-size:13px;margin-top:6px">התשובות מגיעות לצוות השכבה, עם השם שלך.</div></div>`;
+}
+async function svSend(id){
+  const m=IN[id]; if(!m||!Array.isArray(m.sv)) return;
+  const per=Math.max(40,Math.floor(880/m.sv.length));
+  const a=m.sv.map((q,i)=>String((SVD[id]||[])[i]||'').trim().slice(0,per));
+  if(a.every(x=>!x)) return alert('צריך לענות לפחות על שאלה אחת');
+  try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/${id}/svans`),{t:('📊'+JSON.stringify(a)).slice(0,1000),at:Date.now()});
+    if(!INR[id]) set(ref(rdb,`${ROOT}/stu/${K}/inr/${id}`),Date.now()).catch(()=>{});
+    delete SVEDIT[id]; toast('📤 תודה! התשובות נשלחו'); render(); }
+  catch(e){ alert('השליחה נכשלה — בדקו אינטרנט ונסו שוב'); }
+}
+
+/* ── 🏠 הגעתי הביתה (בקשת איתי קלדרון, 20.12.2026) ──
+   ביום היציאה הביתה (לפי לוח הלילות: tools/push/nights.json → home) ולמחרת: כפתור "הגעתי הביתה".
+   נשמר ב-stu/<k>/rep/_home/h<תאריך> = {t,at}. ההורה מאשר באזור ההורים, והמדריך/ה רואה את שניהם בפורטל. */
+const addD=(s,n)=>{ const d=new Date(s+'T12:00:00'); d.setDate(d.getDate()+n); return iso(d); };
+function homeDep(){ if(!NIGHTS||!Array.isArray(NIGHTS.home)) return null; const td=iso(new Date()); return NIGHTS.home.find(h=>h&&td>=h.d&&td<=addD(h.d,1)&&(td>h.d||new Date().getHours()>=12))||null; }   /* ביום היציאה — מ-12:00 */
+function homeCard(){
+  const h=homeDep(); if(!h) return '';
+  const id='h'+h.d.replace(/-/g,''), mk=((REP||{})._home||{})[id], lbl=h.l&&h.l!=='בבית'?h.l:'שבת בבית';
+  if(mk) return `<div class="card done"><h2>🏠 הגעת הביתה ✓</h2><div class="mut">נרשם ב-${new Date(mk.at).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}. הצוות וההורים רואים שהגעת בשלום. ${h.l==='בבית'?'סופ"ש נעים':'חג שמח'}! 🙂</div></div>`;
+  return `<div class="card" style="border:2px solid var(--o)"><h2>🏠 יציאה הביתה — ${esc(lbl)}</h2><div class="mut">כשמגיעים הביתה לוחצים כאן, כדי שהמדריך/ה וההורים יידעו שהגעת בשלום.</div>
+    <button class="btn yes" id="homeGo">✓ הגעתי הביתה</button></div>`;
+}
+async function homeMark(){
+  const h=homeDep(); if(!h) return; const b=$('#homeGo'); if(b) b.disabled=true;
+  try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_home/h${h.d.replace(/-/g,'')}`),{t:'🏠 הגעתי הביתה',at:Date.now()}); toast('✓ נרשם — הצוות וההורים יראו שהגעת'); }
+  catch(e){ if(b) b.disabled=false; alert('השליחה נכשלה — בדקו אינטרנט ונסו שוב'); }
+}
+
+/* ── 🏢 חזרה למבנה (בקשת איתי קלדרון, 20.12.2026) ──
+   בשיעור חופשי או כשצריך לחזור לפנימייה בשעות בית הספר. זו לא יציאה מהכפר ולא צריך אישור הורים — רק המדריך/ה.
+   הבקשה: stu/<k>/rep/_mb/<מזהה> = {t: JSON {d:תאריך, f:משעה, u:עד שעה, c:סיבה, r:פירוט, cx:1 אם בוטלה}, at}.
+   ההחלטה של המדריך/ה: stu/<k>/mbs/<מזהה> = {st:'ok'|'no', by, at, note, end}. */
+const MB_R=['שיעור חופשי','לא מרגיש/ה טוב','מנוחה','להביא ציוד / להתארגן','פגישה בפנימייה','אחר'];
+function mbAll(){ return Object.entries(((REP||{})._mb)||{}).map(([id,r])=>{ let x=null; try{ x=JSON.parse(String(r&&r.t||'')); }catch(e){} return x&&x.d?Object.assign(x,{id,at:r.at}):null; }).filter(Boolean); }
+const nowHM=()=>{ const d=new Date(); return pad(d.getHours())+':'+pad(d.getMinutes()); };
+function mbCard(){
+  const td=iso(new Date()), L=mbAll().filter(x=>x.d>=addD(td,-1)).sort((a,b)=>(b.d+b.f).localeCompare(a.d+a.f)).slice(0,6);
+  return `<div class="card"><h2>🏢 חזרה למבנה</h2><div class="mut">בשיעור חופשי, או כשצריך לחזור לפנימייה בשעות בית הספר: שולחים בקשה, והמדריך/ה מאשר/ת כאן.</div>
+   <button class="btn sec" id="mbNew">בקשה לחזור למבנה</button>
+   ${L.length?'<div style="margin-top:12px">'+L.map(x=>{ const s=MBS[x.id]||{}, past=x.d<td||(x.d===td&&x.u<=nowHM());
+     const tag=x.cx?'<span class="tag">בוטל</span>':s.st==='ok'?(s.end?'<span class="tag">הסתיים</span>':`<span class="tag ok">✓ אושר${s.by?' ('+esc(s.by)+')':''}</span>`):s.st==='no'?'<span class="tag e">✕ לא אושר</span>':past?'<span class="tag">עבר הזמן</span>':'<span class="tag w">⏳ מחכה לאישור המדריך/ה</span>';
+     return `<div class="ex"><b>${x.d===td?'היום':dayN(x.d)+' '+fmt(x.d)} · ${esc(x.f)}–${esc(x.u)}</b><div class="mut">${esc(x.c||'')}${x.r?' — '+esc(x.r):''}</div><div>${tag}</div>
+       ${s.st==='no'&&s.note?`<div class="mut" style="font-size:13px">${esc(s.note)}</div>`:''}
+       ${!x.cx&&!past&&s.st!=='no'&&!s.end?`<button class="btn sec" data-mbcx="${x.id}" style="padding:9px;font-size:15px">ביטול הבקשה</button>`:''}</div>`; }).join('')+'</div>':''}</div>`;
+}
+function mbTimes(sel,lo){ let o=''; for(let m=7*60;m<=19*60;m+=30){ const v=pad(Math.floor(m/60))+':'+pad(m%60); if(lo&&v<lo) continue; o+=`<option ${v===sel?'selected':''}>${v}</option>`; } return o; }
+function mbForm(){
+  const td=iso(new Date()), d=new Date(), m=d.getHours()*60+d.getMinutes(), nx=Math.min(18*60,Math.max(7*60,Math.ceil(m/30)*30));
+  const f0=pad(Math.floor(nx/60))+':'+pad(nx%60), u0=pad(Math.min(19,Math.floor(nx/60)+2))+':'+pad(nx%60);
+  $('#app').innerHTML=`<div class="top"><h1>🏢 חזרה למבנה</h1><small>${esc(P.n||'')} · ${esc(P.g||'')}</small></div>
+  <div class="card"><div class="mut">הבקשה מגיעה למדריך/ה עם התראה. התשובה תופיע כאן באפליקציה.</div>
+   <label>ביום</label><input type="date" id="mbD" min="${td}" max="${addD(td,7)}" value="${td}">
+   <div class="row2"><div><label>משעה</label><select id="mbF">${mbTimes(f0)}</select></div><div><label>עד שעה</label><select id="mbU">${mbTimes(u0)}</select></div></div>
+   <label>למה?</label><select id="mbC">${MB_R.map(r=>`<option>${r}</option>`).join('')}</select>
+   <label>פירוט קצר</label><textarea id="mbR" maxlength="200" placeholder="למשל: אין שיעור בשעה 3–4, רוצה לנוח בחדר"></textarea>
+   <button class="btn pri" id="mbGo">שליחה למדריך/ה</button><button class="btn sec" id="mbBack">ביטול</button><div class="err" id="er"></div></div>`;
+  $('#mbBack').onclick=()=>{VIEW='home';render()};
+  $('#mbGo').onclick=async()=>{
+    const dd=$('#mbD').value, f=$('#mbF').value, u=$('#mbU').value, c=$('#mbC').value, r=$('#mbR').value.trim().slice(0,200);
+    if(!dd||dd<td) return $('#er').textContent='בחרו תאריך מהיום והלאה';
+    if(u<=f) return $('#er').textContent='שעת הסיום צריכה להיות אחרי שעת ההתחלה';
+    if(dd===td&&u<=nowHM()) return $('#er').textContent='השעה הזו כבר עברה';
+    if(c==='אחר'&&r.length<3) return $('#er').textContent='כתבו בקצרה מה הסיבה';
+    $('#mbGo').disabled=true;
+    const id=Date.now().toString(36)+rnd(4);
+    try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_mb/${id}`),{t:JSON.stringify({d:dd,f,u,c,r}),at:Date.now()}); VIEW='home'; render(); toast('📤 הבקשה נשלחה למדריך/ה'); }
+    catch(e){ $('#mbGo').disabled=false; $('#er').textContent='השליחה נכשלה — בדקו אינטרנט ונסו שוב'; }
+  };
+}
+async function mbCancel(id){
+  const r=((REP||{})._mb||{})[id]; if(!r||!confirm('לבטל את הבקשה לחזור למבנה?')) return;
+  let x={}; try{ x=JSON.parse(r.t); }catch(e){}
+  try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_mb/${id}`),{t:JSON.stringify(Object.assign(x,{cx:1})),at:r.at}); toast('הבקשה בוטלה'); }
+  catch(e){ alert('לא הצלחתי לבטל — בדקו אינטרנט'); }
 }
 
 /* ── בקשת יציאה ── */

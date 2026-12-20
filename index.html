@@ -2327,16 +2327,19 @@ const MASTER_OWN={eran:['yb']};
 function masterCan(g){ if(!ME) return false; if(ME.mode==='admin') return true; return (MASTER_OWN[ME.id]||[]).includes(g); }
 function limCan(g){ if(!ME) return false; if(ME.mode==='admin') return true; if(ME.mode!=='edit') return false; return (LIM_OWN[ME.id]||[]).includes(g); }
 /* ניהול קבוצה — סדר הלשוניות (בקשת יובל 28.11.2026): יומן קבוצה · חניכי הקבוצה · בית ספר · תוכנית חינוכית · רמזור · מרכז למידה · הורים · ואחריהם השאר */
-const GRP_NEW={codes:'🔑 קודי אפליקציה',cal:'📅 יומן קבוצה',contact:'💬 שיחות אישיות',kn:'📋 סיכומים ותיעוד',crm:'📲 קשר ומשימות',school:'🏫 בית ספר',lc:'📖 מרכז למידה',parents:'👪 הורים'};
+const GRP_NEW={codes:'🔑 קודי אפליקציה',cal:'📅 יומן קבוצה',contact:'💬 שיחות אישיות',kn:'📋 סיכומים ותיעוד',crm:'📲 קשר ומשימות',school:'🏫 בית ספר',lc:'📖 מרכז למידה',parents:'👪 הורים',svy:'📊 סקרים',mb:'🏢 חזרה למבנה',home:'🏠 הגעה הביתה'};
 function grpOrder(items,subs,key,famG){
   const lbl=Object.fromEntries(items.map(x=>[x.k,x]));
   /* 📋 סיכומים ותיעוד — לשונית נפרדת אחרי שיחות אישיות (בקשת יובל 16.12.2026: ב-יב לא מצאו איפה מוסיפים שיחת משמעת ותיעוד אחר) */
-  const order=['cal','roster','contact'].concat(subs.kn?['kn']:[]).concat(['crm','school','edu','ramzor','lc','parents','codes']);   /* codes = קודי הכניסה של הקבוצה לאפליקציית החניכים (chk.js, מ-14.12.2026) */
+  const order=['cal','roster','contact'].concat(subs.kn?['kn']:[]).concat(['crm','school','edu','ramzor','lc','parents','svy','mb','home','codes']);   /* svy/mb/home — בקשת איתי 20.12.2026 (svy.js, where.js) */   /* codes = קודי הכניסה של הקבוצה לאפליקציית החניכים (chk.js, מ-14.12.2026) */
   const rest=items.map(x=>x.k).filter(k=>!order.includes(k)&&k!=='limudi'&&k!=='kn');
   const ks=order.concat(rest);
   const it=ks.map(k=>Object.assign({},lbl[k]||{k,label:GRP_NEW[k]},{hl:false},k==='kn'?{label:GRP_NEW.kn}:{}));
   const box=(kind)=>`<div data-grpx="${kind}" data-key="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`;
-  const add={cal:box('cal'),contact:`<div data-msggrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,crm:`<div data-crmgrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,school:box('school'),lc:box('lc'),parents:`<div data-famgrp="${String(famG).replace(/"/g,'&quot;')}"></div>`,codes:`<div data-codesgrp="${String(famG).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`};
+  const add={cal:box('cal'),contact:`<div data-msggrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,crm:`<div data-crmgrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,school:box('school'),lc:box('lc'),parents:`<div data-famgrp="${String(famG).replace(/"/g,'&quot;')}"></div>`,codes:`<div data-codesgrp="${String(famG).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,
+    svy:`<div data-svygrp="${String(famG).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,
+    mb:`<div data-mbgrp="${String(famG).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,
+    home:`<div data-homegrp="${String(famG).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`};
   const sb={}; ks.forEach(k=>{ sb[k]=add[k]!==undefined?add[k]:subs[k]; });
   return {items:it,subs:sb};
 }
@@ -6699,7 +6702,7 @@ function reorganize(){
 
 
   main.appendChild(gr);
-  setTimeout(()=>{ if(window.grpRefresh) grpRefresh(); if(window.famRender) famRender(); if(window.chkCodesPaint) chkCodesPaint(); },0);
+  setTimeout(()=>{ if(window.grpRefresh) grpRefresh(); if(window.famRender) famRender(); if(window.chkCodesPaint) chkCodesPaint(); if(window.whereRender) whereRender(); if(window.svyRender) svyRender(); },0);
 
   /* ---------- 3.5 גופי מנהיגות ---------- */
   /* גופי המנהיגות עברו לתוכנית מלווה (ראו למטה) */
@@ -6803,6 +6806,9 @@ function reorganize(){
   /* ---------- נוכחות — לשונית ראשית ---------- */
   const at=mkSec('attendance');
   const chd=document.createElement('div'); chd.id='chkdash'; at.appendChild(chd);   /* בדיקת נוכחות מהטלפון (chk.js) */
+  /* 🏢 חזרה למבנה + 🏠 הגעה הביתה (where.js, בקשת איתי 20.12.2026) */
+  const mbd=document.createElement('div'); mbd.id='mbdash'; at.appendChild(mbd);
+  const hmd=document.createElement('div'); hmd.id='homedash'; at.appendChild(hmd);
   const atd=document.createElement('div'); atd.id='attdash'; at.appendChild(atd);
   while(old.attendance.firstChild) at.appendChild(old.attendance.firstChild);
   main.appendChild(at);
@@ -6831,6 +6837,8 @@ function reorganize(){
   if(window.pcalRender) pcalRender();
   if(window.attdRender) attdRender();
   if(window.chkRender) chkRender();
+  if(window.whereRender) whereRender();
+  if(window.svyRender) svyRender();
   if(window.famRender) famRender();
   if(window.roomsRender) roomsRender();
   if(window.lnkSideRender) lnkSideRender();
@@ -7354,7 +7362,7 @@ async function navLoadMode(){
    בסרגל הקודם הכל נשאר ברצף, ואישורי היציאה בתוך מרכז הלמידה */
 function attTeardown(at){
   const bar=document.getElementById('atSubnav'); if(!bar) return;
-  ['at-main','at-sc'].forEach(id=>{ const s=document.getElementById(id); if(s){ while(s.firstChild) at.appendChild(s.firstChild); s.remove(); } });
+  ['at-main','at-mb','at-home','at-sc'].forEach(id=>{ const s=document.getElementById(id); if(s){ while(s.firstChild) at.appendChild(s.firstChild); s.remove(); } });
   const ex=document.getElementById('at-exits'); if(ex) ex.remove(); bar.remove();
 }
 function attExitsSync(){
@@ -7365,19 +7373,23 @@ function attExitsSync(){
   if(!want||bar) return;
   const main=document.createElement('div'); main.className='subsec active'; main.id='at-main';
   const sc=document.createElement('div'); sc.className='subsec'; sc.id='at-sc';
-  [...at.childNodes].forEach(n=>{ (n.id==='chkdash'?main:sc).appendChild(n); });
+  const mb=document.createElement('div'); mb.className='subsec'; mb.id='at-mb';
+  const hm=document.createElement('div'); hm.className='subsec'; hm.id='at-home';
+  [...at.childNodes].forEach(n=>{ (n.id==='chkdash'?main:n.id==='mbdash'?mb:n.id==='homedash'?hm:sc).appendChild(n); });
   const items=[{k:'main',label:'✅ נוכחות'}];
   let ex=null;
   if(lcOk){ ex=document.createElement('div'); ex.className='subsec'; ex.id='at-exits';
     ex.innerHTML='<iframe id="exitsFrame" title="אישורי יציאה" style="width:100%;height:calc(100vh - 210px);min-height:600px;border:0;border-radius:14px;background:#FBF6F3;display:block;"></iframe>';
     items.push({k:'exits',label:'🚪 אישורי יציאה'}); }
+  items.push({k:'mb',label:'🏢 חזרה למבנה'},{k:'home',label:'🏠 הגעה הביתה'});
   items.push({k:'sc',label:'📊 נוכחות סמרט קמפוס'});
   bar=mkNav('at',items,k=>{
     at.querySelectorAll(':scope > .subsec').forEach(s=>s.classList.toggle('active',s.id==='at-'+k));
     if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=11&only=exits'); }
+    if((k==='mb'||k==='home')&&window.whereRender) whereRender();
   });
   bar.dataset.lc=String(lcOk);
-  at.appendChild(bar); at.appendChild(main); if(ex) at.appendChild(ex); at.appendChild(sc);
+  at.appendChild(bar); at.appendChild(main); if(ex) at.appendChild(ex); at.appendChild(mb); at.appendChild(hm); at.appendChild(sc);
 }
 window.navToggle=function(g,ev){
   if(ev) ev.stopPropagation();
@@ -9177,7 +9189,7 @@ window.syncRamzorFromSheet = async function() {
 };
 </script>
 <script src="school.js?v=1"></script>
-<script src="msg.js?v=13"></script>
+<script src="msg.js?v=14"></script>
 <script src="tik.js?v=32"></script>
 <script src="forum.js?v=5"></script>
 <script src="weather.js?v=1"></script>
@@ -9185,7 +9197,9 @@ window.syncRamzorFromSheet = async function() {
 <script src="chk.js?v=9"></script>
 <script src="fam.js?v=5"></script>
 <script src="rooms.js?v=1"></script>
-<script src="push.js?v=2"></script>
+<script src="push.js?v=3"></script>
+<script src="where.js?v=1"></script>
+<script src="svy.js?v=1"></script>
 <script src="ai-chat.js?v=1"></script>
 </body>
 </html>

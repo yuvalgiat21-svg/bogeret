@@ -356,6 +356,9 @@ function stuEcho(m){
   const reps=[]; got.forEach(s=>Object.values(((STU_ACC[sKey(s.n)].rep)||{})[m.id]||{}).forEach(r=>{ if(r&&r.at) reps.push({n:s.n,t:r.t,at:r.at}); }));
   reps.sort((a,b)=>a.at-b.at);
   const notRd=got.filter(s=>!rd.includes(s));
+  /* 📊 סקר לחניכים (svy.js, 20.12.2026): התשובות שמורות כ-JSON ב-rep/<id>/svans — כאן רק סיכום, והתוצאות בניהול קבוצה */
+  if(Array.isArray(m.sv)){ const ans=got.filter(s=>(((STU_ACC[sKey(s.n)].rep)||{})[m.id]||{}).svans).length;
+    return `<div class="m-sub" style="margin-top:8px">📊 ענו על הסקר: <b>${ans}</b> מתוך ${got.length} · התוצאות המלאות: ניהול קבוצה ← 📊 סקרים · <a href="#" onclick="msgStuEcho();return false">🔄 רענון</a></div>`; }
   return `<div class="m-sub" style="margin-top:8px">👀 קראו באפליקציה: <b>${rd.length}</b> מתוך ${got.length}${notRd.length&&notRd.length<=8?` · עוד לא קראו: ${notRd.map(s=>E(s.n)).join(', ')}`:''} · <a href="#" onclick="msgStuEcho();return false">🔄 רענון</a></div>
     ${reps.length?`<div style="margin-top:8px;border-top:1px dashed #F3C2B0;padding-top:8px"><b>💬 תשובות (${reps.length})</b>${reps.map(r=>`<div style="background:#FFF1EB;border-radius:10px;padding:8px 10px;margin-top:6px"><b>${typeof stuLink==='function'?stuLink(r.n):E(r.n)}</b> <small class="m-sub">${fmtAt(r.at)}</small><div style="white-space:pre-wrap">${E(r.t)}</div></div>`).join('')}</div>`:''}`;
 }
@@ -486,7 +489,7 @@ function crmHtml(key){
   const S=crmStu(key), names=new Set(S.map(s=>s.n)), st=CR[key]=CR[key]||{kind:'msg',some:false,n:[],title:'',body:'',due:'',wa:true,f:'all'};
   if(!STU_ACC){ if(!M.accW){ M.accW=1; stuAcc().then(()=>{ M.accW=0; grpCrmFill(); }); } }
   const acc=STU_ACC||{}, k=jq(key), can=canTask();
-  const L=list(M.smsg).filter(m=>stuTargets(m).some(s=>names.has(s.n))).sort((a,b)=>b.at-a.at);
+  const L=list(M.smsg).filter(m=>!Array.isArray(m.sv)&&stuTargets(m).some(s=>names.has(s.n))).sort((a,b)=>b.at-a.at);   /* סקרים — בלשונית 📊 סקרים */
   const tasks=L.filter(m=>m.task);
   const openOf=s=>tasks.filter(m=>stuTargets(m).some(x=>x.n===s.n)&&!taskDone(m,s));
   const unreadOf=s=>{ const u=acc[sKey(s.n)]; return u?L.filter(m=>(u.in||{})[m.id]&&!((u.inr||{})[m.id])).length:0; };
