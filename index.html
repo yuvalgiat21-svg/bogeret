@@ -3142,7 +3142,9 @@ const VIS_CLR={'':'#8496ab','מתוכנן':'#b45309','בוצע':'#047857','בו�
    עכשיו: portal/bogeret/secure/visits/<sha16("שם|שלב")> = {k:"שם|שלב", date, status, form, by, at} — משותף לכל הצוות המחובר ומתעדכן חי.
    localStorage נשאר עותק במכשיר (לטעינה מהירה ולמקרה שאין חיבור). עריכה שלא נשמרה בענן נכנסת לתור (VIS_PEND) ונשלחת שוב בטעינה הבאה.
    העברה חד-פעמית בכל מכשיר: מה שיש רק במכשיר (ולא בענן) עולה לענן (VIS_MIG). צריך כלל Firebase "visits" (קריאה/כתיבה כמו tik). */
-const VIS_PATH='portal/bogeret/secure/visits', VIS_PEND='bogeret_visits_pend', VIS_MIG='bogeret_visits_mig1';
+/* 🔒 מ-20.12.2026 (עדכון גרסה 25): ביקורי הבית עברו ל-bogeret_lyr/<שכבה>/_visits/<sha16> — רק לרכז ולצוות של השכבה.
+   portal/bogeret/secure/visits (פתוח לכל הצוות) מתרוקן בהעברה (visMigrate). כל איש צוות מאזין רק לשכבות שלו (piiMine). */
+const VIS_OLD='portal/bogeret/secure/visits', VIS_LROOT='bogeret_lyr', VIS_PEND='bogeret_visits_pend', VIS_MIG='bogeret_visits_mig1';
 let VISC=null, VIS_ERR='';
 const visToast=t=>{ if(window.famToastShow) return famToastShow(t); let el=document.getElementById('visToast'); if(!el){ el=document.createElement('div'); el.id='visToast'; el.style.cssText='position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 16px;border-radius:10px;z-index:99999;font:600 14px Heebo,sans-serif;max-width:90vw;text-align:center'; document.body.appendChild(el); } el.textContent=t; el.style.display='block'; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none',4500); };
 const visHk=k=>sha256hex('vis:'+k).slice(0,16);
@@ -3154,20 +3156,47 @@ function visLoad(){
 }
 function visSave(o){ try{localStorage.setItem(VIS_KEY,JSON.stringify(o));}catch(e){} }
 function visPend(){ try{return JSON.parse(localStorage.getItem(VIS_PEND)||'{}')||{};}catch(e){return {};} }
+const visLayer=k=>{ const n=String(k).split('|')[0].trim(); return piiLayerOfStu(sfAll().find(x=>x&&x.n===n)); };
+const visMine=k=>piiMine().includes(visLayer(k));
 async function visPush(k,fields){
-  const {dbm,rdb}=await secureDb();
-  await dbm.update(dbm.ref(rdb,VIS_PATH+'/'+visHk(k)),Object.assign({k,by:(window.ME&&ME.n)||'',at:Date.now()},fields));
+  const {dbm,rdb}=await secureDb(); const l=visLayer(k);
+  if(!piiMine().includes(l)) throw new Error('not my layer');
+  await dbm.update(dbm.ref(rdb,VIS_LROOT+'/'+l+'/_visits/'+visHk(k)),Object.assign({k,by:(window.ME&&ME.n)||'',at:Date.now()},fields));
 }
+/* הרכז: העברה מ-secure/visits לאזור הנעול. לא דורס רשומה חדשה יותר, בודק, ורק אז מוחק. */
+window.visMigrate=async function(quiet){
+  if(!(window.ME&&ME.mode==='admin')) throw new Error('רק הרכז');
+  const {dbm,rdb}=await secureDb();
+  const old=(await dbm.get(dbm.ref(rdb,VIS_OLD))).val()||{}; const by={}; let n=0;
+  Object.entries(old).forEach(([h,e])=>{ if(!e||!e.k) return; const l=visLayer(e.k); (by[l]=by[l]||{})[h]=e; n++; });
+  const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
+  for(const [l,o] of Object.entries(by)){
+    const cur=(await dbm.get(dbm.ref(rdb,VIS_LROOT+'/'+l+'/_visits'))).val()||{}, w={};
+    Object.entries(o).forEach(([h,e])=>{ const c=cur[h]; if(!c||(c.at||0)<=(e.at||0)) w[h]=e; });
+    if(Object.keys(w).length) await dbm.update(dbm.ref(rdb,VIS_LROOT+'/'+l+'/_visits'),w);
+    const back=(await dbm.get(dbm.ref(rdb,VIS_LROOT+'/'+l+'/_visits'))).val()||{};
+    for(const [h,e] of Object.entries(o)){ const c=back[h]; if(!c||((c.at||0)<=(e.at||0)&&canon(c)!==canon(e))) throw new Error('הבדיקה נכשלה ('+l+') — שום דבר לא נמחק.'); }
+  }
+  if(n) await dbm.remove(dbm.ref(rdb,VIS_OLD));
+  const cnt={}; Object.entries(by).forEach(([l,o])=>cnt[l]=Object.keys(o).length);
+  return {n,byLayer:cnt};
+};
 function visRepaint(){ Object.keys(window.visCfg||{}).forEach(gid=>{ const el=document.getElementById(gid); if(el&&!el.contains(document.activeElement)) el.innerHTML=visTable(gid); }); }
+const VIS_BY={};
 async function visCloudStart(dbm,rdb){
   if(visCloudStart.on) return; visCloudStart.on=1;
-  dbm.onValue(dbm.ref(rdb,VIS_PATH),async snap=>{
-    const first=VISC===null; VISC=snap.val()||{}; VIS_ERR=''; visCloudStart.tries=0;
+  const mine=piiMine(); if(!mine.length) return;
+  /* הרכז: שאריות במקום הישן (מכשיר עם גרסה ישנה) עוברות לבד לאזור הנעול — רק אחרי שההעברה הראשונה נעשתה */
+  if(ME.mode==='admin') dbm.get(dbm.ref(rdb,VIS_LROOT+'/yb/_visits')).then(x=>{ if(x.exists()) dbm.get(dbm.ref(rdb,VIS_OLD)).then(o=>{ if(o.exists()) visMigrate(true).then(r=>console.log('visits sweep',r)).catch(e=>console.warn('visits sweep',e)); }); }).catch(()=>{});
+  mine.forEach(l=>dbm.onValue(dbm.ref(rdb,VIS_LROOT+'/'+l+'/_visits'),async snap=>{
+    VIS_BY[l]=snap.val()||{};
+    if(!mine.every(x=>VIS_BY[x])) return;   /* מחכים שכל השכבות שלי ייטענו */
+    const first=VISC===null; VISC=Object.assign({},...mine.map(x=>VIS_BY[x])); VIS_ERR=''; visCloudStart.tries=0;
     if(first&&visCanEdit()){
       /* 1) עריכות שלא נשמרו בענן  2) העברה חד-פעמית של מה שיש רק במכשיר הזה */
       const pend=visPend(), loc=visLocal(), up={};
-      Object.entries(pend).forEach(([k,f])=>{ up[k]=Object.assign(up[k]||{},f); });
-      if(!localStorage.getItem(VIS_MIG)) Object.entries(loc).forEach(([k,e])=>{ const c=VISC[visHk(k)]||{};
+      Object.entries(pend).forEach(([k,f])=>{ if(visMine(k)) up[k]=Object.assign(up[k]||{},f); });
+      if(!localStorage.getItem(VIS_MIG)) Object.entries(loc).forEach(([k,e])=>{ if(!visMine(k)) return; const c=VISC[visHk(k)]||{};
         ['date','status','form'].forEach(f=>{ if(e&&e[f]&&!c[f]) (up[k]=up[k]||{})[f]=e[f]; }); });
       let ok=true; for(const [k,f] of Object.entries(up)){ try{ await visPush(k,f); }catch(e){ ok=false; console.warn('visits push',e); } }
       if(ok){ try{ localStorage.removeItem(VIS_PEND); localStorage.setItem(VIS_MIG,'1'); }catch(e){} }
@@ -3178,7 +3207,7 @@ async function visCloudStart(dbm,rdb){
     /* 🔁 החיבור מתחדש לפעמים זמן קצר אחרי הכניסה ו-Firebase מבטל את ההאזנה — מנסים שוב לבד (עד 8 פעמים). הנתונים שכבר נטענו נשארים */
     const n=visCloudStart.tries=(visCloudStart.tries||0)+1;
     if(n<=8) setTimeout(()=>secureDb().then(({dbm,rdb})=>visCloudStart(dbm,rdb)).catch(()=>{}),3000*n);
-    else { VIS_ERR=String(e&&e.message||e); visRepaint(); } });
+    else { VIS_ERR=String(e&&e.message||e); visRepaint(); } }));
 }
 window.visCfg={};
 window.visSet=function(gid,name,ph,f,v){
