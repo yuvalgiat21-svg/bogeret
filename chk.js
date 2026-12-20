@@ -61,8 +61,11 @@ async function db(){ return await secureDb(); }
 async function listen(){
   C.unsub.forEach(f=>{try{f()}catch(e){}}); C.unsub=[];
   const {dbm,rdb}=await db(), c=`${C.date}_${C.slot}`;
-  C.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/chk/${c}`),s=>{C.ans=s.val()||{};paint();},e=>console.warn('chk',e)));
-  C.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/chkv/${c}`),s=>{C.ver=s.val()||{};paint();},e=>console.warn('chkv',e)));
+  /* 🔁 תיקון 20.12.2026 (פיילוט, ארבל: "חניכים סימנו שהם בכפר אבל זה לא מופיע לי"): אם הקריאה נכשלת (למשל בטלפון, לפני שההתחברות הסתיימה)
+     Firebase מבטל את ההאזנה לתמיד והמסך נשאר על 0. עכשיו מנסים שוב לבד, עד 8 פעמים */
+  const again=(tag,e)=>{ console.warn(tag,e); if((C.lTry=(C.lTry||0)+1)<=8&&!C.lWait){ C.lWait=1; setTimeout(()=>{ C.lWait=0; listen().catch(()=>{}); },3000*C.lTry); } };
+  C.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/chk/${c}`),s=>{C.ans=s.val()||{};C.lTry=0;paint();},e=>again('chk',e)));
+  C.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/chkv/${c}`),s=>{C.ver=s.val()||{};paint();},e=>again('chkv',e)));
   if(C.cfg==null) dbm.get(dbm.ref(rdb,`${ROOT}/chk_cfg`)).then(s=>{C.cfg=s.val()||{};paint();}).catch(()=>{C.cfg={};});
   /* קודי כניסה: הרכז מנהל את כולם; מדריך/ה רואה רק את הקודים של הקבוצה שלו/ה (בקשת יובל 9.12.2026) */
   /* אם הקריאה נכשלת (למשל לפני שההתחברות הסתיימה) — מנסים שוב לבד, עד 6 פעמים (תיקון 13.12.2026: מדריכים לא ראו קודים) */
@@ -107,8 +110,9 @@ async function listenLive(){
   const c=liveSlot(); if(L.slot===c&&L.unsub.length) return;
   L.unsub.forEach(f=>{try{f()}catch(e){}}); L.unsub=[]; L.slot=c; L.ans={}; L.ver={};
   const {dbm,rdb}=await db();
-  L.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/chk/${c}`),s=>{L.ans=s.val()||{};paintLive();},e=>console.warn('live chk',e)));
-  L.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/chkv/${c}`),s=>{L.ver=s.val()||{};paintLive();},e=>console.warn('live chkv',e)));
+  const again=(tag,e)=>{ console.warn(tag,e); if((L.lTry=(L.lTry||0)+1)<=8&&!L.lWait){ L.lWait=1; setTimeout(()=>{ L.lWait=0; L.unsub.forEach(f=>{try{f()}catch(x){}}); L.unsub=[]; listenLive().catch(()=>{}); },3000*L.lTry); } };
+  L.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/chk/${c}`),s=>{L.ans=s.val()||{};L.lTry=0;paintLive();},e=>again('live chk',e)));
+  L.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/chkv/${c}`),s=>{L.ver=s.val()||{};paintLive();},e=>again('live chkv',e)));
   L.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/lc/exits`),s=>{ try{ const v=s.val(); L.exits=(typeof v==='string'?JSON.parse(v||'[]'):v)||[]; }catch(e){ L.exits=[]; } paintLive();},e=>console.warn('live exits',e)));
   if(!L.tick) L.tick=setInterval(()=>{ if(liveSlot()!==L.slot) listenLive().catch(()=>{}); paintLive(); },60000);
 }
