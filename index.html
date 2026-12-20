@@ -7377,6 +7377,7 @@ const SYNC = (() => {
     && k!==USER_KEY && k!==VERS_KEY && k!==META_KEY
     && k!=='bogeret_auth_v1'   /* סיסמאות לא מסתנכרנות לעולם */
     && k!=='bogeret_med_v1'
+    && k!=='bogeret_visits_v2'   /* ביקורי בית נשמרים ב-secure/visits — העותק בסנכרון גרם לטעינה מחדש בלולאה (20.12.2026) */
     && k!=='bogeret_tik_draft' && k!=='bogeret_last_act';   /* 🔒 טיוטות שיחות (גם חסויות) נשארות רק במכשיר (20.12.2026) */   /* 🔒 מידע רפואי — רק ב-bogeret_med, לא בסנכרון שכל הצוות קורא (20.12.2026) */
 
   /* ── קידוד בטוח למפתחות Firebase ── */
@@ -7387,7 +7388,7 @@ const SYNC = (() => {
      לא נשמרים יותר ב-portal/bogeret/m (פתוח לכל הצוות) אלא ב-bogeret_lyr/<ya|yb|acad|other>/<מפתח>/<רשומה>.
      השכבה נקבעת לפי שם החניך/ה בתחילת מפתח הרשומה (ביקורי בית: "שם|שלב"). כל איש צוות טוען ושומר רק את השכבה שלו,
      ורשומות של שכבות אחרות נמחקות מהמכשיר שלו. הם גם לא נכנסים יותר לגרסאות הגיבוי בענן. */
-  const LYR_KEYS=['bogeret_ramzor_v1','bogeret_visits_v2','bogeret_pocket_v3','bogeret_diet_v1','bogeret_hugim_v1','bogeret_after_v1'];
+  const LYR_KEYS=['bogeret_ramzor_v1','bogeret_pocket_v3','bogeret_diet_v1','bogeret_hugim_v1','bogeret_after_v1'];
   const LYR_ROOT='bogeret_lyr';
   const isLyr = k => LYR_KEYS.includes(k);
   const lyrOf = rk => { const n=String(rk).split('|')[0].trim(); const s=(typeof sfAll==='function'?sfAll():[]).find(x=>x&&x.n===n); return piiLayerOfStu(s); };
@@ -7699,12 +7700,17 @@ const SYNC = (() => {
       log('מוחק מהסנכרון הכללי…');
       for(const ek of Object.keys(src)) await fb.remove(fb.ref(rdb, ROOT+'/m/'+ek));
     }
+    /* עותק ישן של ביקורי הבית (המקור: secure/visits) — לא נחוץ יותר בסנכרון */
+    const OLD=['bogeret_visits_v2'];
+    for(const k of OLD){ if(m[enc(k)]) { await fb.remove(fb.ref(rdb, ROOT+'/m/'+enc(k))); cnt++; }
+      for(const l of ['ya','yb','acad','other']) await fb.remove(fb.ref(rdb, LYR_ROOT+'/'+l+'/'+enc(k))); }
     let pv=0;
     if(!quiet || cnt){
       log('מנקה גרסאות גיבוי…');
       const vs=(await fb.get(fb.ref(rdb, ROOT+'/versions'))).val()||{};
       for(const [id,v] of Object.entries(vs)){ let st; try{ st=JSON.parse(v.state||'{}'); }catch(e){ continue; }
-        if(st && LYR_KEYS.some(k=>st[k]!==undefined)){ LYR_KEYS.forEach(k=>delete st[k]); await fb.update(fb.ref(rdb, ROOT+'/versions/'+id),{state:JSON.stringify(st)}); pv++; } }
+        const DK=LYR_KEYS.concat(OLD);
+        if(st && DK.some(k=>st[k]!==undefined)){ DK.forEach(k=>delete st[k]); await fb.update(fb.ref(rdb, ROOT+'/versions/'+id),{state:JSON.stringify(st)}); pv++; } }
     }
     return {records:cnt, byLayer:byL, versions:pv};
   }
