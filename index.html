@@ -1885,7 +1885,8 @@ window.piiMigrate=async function(log){
   await piiWrite(dbm,rdb,parts);
   await Promise.all(Object.entries(fixP).flatMap(([l,m])=>Object.entries(m).map(([k,p])=>dbm.set(dbm.ref(rdb,PII_ROOT+'/fix/'+l+'/'+k),p))));
   log('בודק שהכול הגיע…');
-  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
+  const same=(a,b)=>canon(a==null?{}:a)===canon(b==null?{}:b);
   for(const t of ['stu','evac','buses']) for(const l of PII_L) if(!same(await piiGet(dbm,rdb,t+'/'+l),parts[t][l])) throw new Error('הבדיקה נכשלה ב-'+t+'/'+l+' — שום דבר לא נמחק.');
   if(parts.grads&&!same(await piiGet(dbm,rdb,'grads'),parts.grads)) throw new Error('הבדיקה נכשלה בבוגרים — שום דבר לא נמחק.');
   for(const [l,m] of Object.entries(fixP)) if(!same(await piiGet(dbm,rdb,'fix/'+l),m)) throw new Error('הבדיקה נכשלה בתיקונים ('+l+') — שום דבר לא נמחק.');
@@ -3827,11 +3828,14 @@ window.privAudit=async function(){
 window.privBackup=async function(){
   const st=document.getElementById('privBk'); if(!ME||ME.mode!=='admin') return; st.textContent='⏳ אוסף נתונים…';
   try{ const {dbm,rdb}=await secureDb(); const out={at:new Date().toISOString(),by:ME.id,data:{}}; let ok=0;
-    for(const p of ['portal/bogeret/secure','bogeret_conf','bogeret_med','bogeret_audit','bogeret_pii']){
-      try{ out.data[p]=(await dbm.get(dbm.ref(rdb,p))).val(); ok++; }catch(e){ out.data[p]={__error:String(e.code||e.message)}; } }
+    /* החוקים לא פותחים את secure / bogeret_conf / bogeret_med בשלמותם — קוראים כל חלק בנפרד */
+    const SEC=['afterday','att_sc','attendance','blocks','cal_custom','cal_paz','cal_rakaz','chk','chkv','edu_ov','forum','goals','grad_docs','grads','gsync','hugim_paz','lc','libedit','library','library_rakaz','limudi','links','master','meet','megamot','mfa','msg','rakaz','redl','redl_st','rooms','st_codes','stu','stu_cls','stu_fix','tik','visits','wa','fam','par','push','settings'];
+    const paths=SEC.map(k=>'portal/bogeret/secure/'+k).concat(MED_GROUPS.flatMap(g=>['bogeret_conf/'+g,'bogeret_med/'+g]),['bogeret_med/_backup','bogeret_audit','bogeret_pii']);
+    for(const p of paths){
+      try{ const v=(await dbm.get(dbm.ref(rdb,p))).val(); if(v!=null){ out.data[p]=v; ok++; } }catch(e){ out.data[p]={__error:String(e.code||e.message)}; } }
     const blob=new Blob([JSON.stringify(out)],{type:'application/json'}); const a=document.createElement('a');
     a.href=URL.createObjectURL(blob); a.download='bogeret-backup-'+out.at.slice(0,10)+'.json'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },3000);
-    st.textContent=`✅ הקובץ ירד (${(blob.size/1048576).toFixed(1)}MB, ${ok} אזורים). העבירו אותו לתיקייה "פרטי-לא-לשתף" בדרייב ומחקו מההורדות.`;
+    st.textContent=`✅ הקובץ ירד (${(blob.size/1048576).toFixed(1)}MB, ${ok} חלקים). העבירו אותו לתיקייה "פרטי-לא-לשתף" בדרייב ומחקו מההורדות.`;
   }catch(e){ st.textContent='הגיבוי נכשל: '+(e.code||e.message); } };
 const AUD_SEEN={};
 window.auditLog=function(a,n,extra){
