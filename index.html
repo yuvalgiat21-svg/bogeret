@@ -3462,6 +3462,15 @@ async function medMigrate(dbm,rdb){
       localStorage.setItem(MED_MIG,'1');
       if(hasMed||moved) medToast(`🔒 המידע הרפואי הועבר לאזור נפרד, הפתוח רק לרכז ולצוות של כל קבוצה (${moved} עדכונים)`);
     }catch(e){ console.warn('med strip',e); } }
+  /* הרכז, פעם אחת: מחיקת העותק של המידע הרפואי מהסנכרון הכללי (portal/bogeret/m) ומגרסאות הגיבוי (portal/bogeret/versions), שכל הצוות יכול לקרוא */
+  if(admin&&ok&&!skipped&&!localStorage.getItem('bogeret_med_purge1')) try{
+    await dbm.remove(dbm.ref(rdb,'portal/bogeret/m/bogeret_med_v1'));
+    const vs=(await dbm.get(dbm.ref(rdb,'portal/bogeret/versions'))).val()||{}; let pv=0;
+    for(const [id,v] of Object.entries(vs)){ let st=null; try{ st=JSON.parse(v&&v.state||'null'); }catch(e){}
+      if(st&&st.bogeret_med_v1!==undefined){ delete st.bogeret_med_v1; await dbm.update(dbm.ref(rdb,'portal/bogeret/versions/'+id),{state:JSON.stringify(st)}); pv++; } }
+    try{ const lv=JSON.parse(localStorage.getItem('bogeret_versions')||'[]'); lv.forEach(x=>{ if(x&&x.s) delete x.s.bogeret_med_v1; }); localStorage.setItem('bogeret_versions',JSON.stringify(lv)); }catch(e){}
+    localStorage.setItem('bogeret_med_purge1','1'); console.log('med purge: versions',pv);
+  }catch(e){ console.warn('med purge',e); }
   medRepaint(); }
 window.medNames={};
 function medTable(gid){
@@ -6992,7 +7001,8 @@ const SYNC = (() => {
   const isOurKey = k => k && (k.startsWith('bogeret_') || k.startsWith('kn_') ||
       k.startsWith('knowledge_') || k==='emergency_url')
     && k!==USER_KEY && k!==VERS_KEY && k!==META_KEY
-    && k!=='bogeret_auth_v1';   /* סיסמאות לא מסתנכרנות לעולם */
+    && k!=='bogeret_auth_v1'   /* סיסמאות לא מסתנכרנות לעולם */
+    && k!=='bogeret_med_v1';   /* 🔒 מידע רפואי — רק ב-bogeret_med, לא בסנכרון שכל הצוות קורא (20.12.2026) */
 
   /* ── קידוד בטוח למפתחות Firebase ── */
   const enc = s => encodeURIComponent(String(s)).replace(/\./g,'%2E').replace(/\$/g,'%24');
