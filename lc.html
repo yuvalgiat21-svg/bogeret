@@ -510,8 +510,8 @@ function commit(msg,type='ok'){save();render();if(msg)toast(msg,type)}
 
 /* ============ תפקידים והרשאות ============ */
 const ROLES=[['manager','👩‍💼','מנהלת המרכז'],['coord','🗂️','רכזת המרכז'],['mahat','🎭','פז · רכזת מח"מ'],['madrich','🧭','מדריך/ה'],['teacher','🧑‍🏫','מורה'],['student','🎓','חניך/ה']];
-const ROLE_TABS={manager:['dash','req','exok','groups','teachers','students','cal','calendars','settings'],coord:['dash','cal','req','calendars','teachers'],mahat:['activities','exok','calendars'],madrich:['exits','calendars']};
-const TAB_L={exok:'🚪 יציאות לאישורי',dash:'📊 לוח בקרה',cal:'🗓️ לוח שבועי',req:'📥 פניות',groups:'🧩 קבוצות לפי רמות',teachers:'🧑‍🏫 מורים',students:'🎓 חניכים ומערכות שעות',calendars:'📅 יומני חניכים',settings:'⚙️ הגדרות',activities:'🎭 חוגים ומשתתפים',exits:'🚪 אישורי יציאה'};
+const ROLE_TABS={manager:['dash','req','priv','exok','groups','teachers','students','cal','calendars','settings'],coord:['dash','cal','req','priv','calendars','teachers'],mahat:['activities','exok','calendars'],madrich:['exits','calendars']};
+const TAB_L={priv:'🎯 שיעורים פרטניים',exok:'🚪 יציאות לאישורי',dash:'📊 לוח בקרה',cal:'🗓️ לוח שבועי',req:'📥 פניות',groups:'🧩 קבוצות לפי רמות',teachers:'🧑‍🏫 מורים',students:'🎓 חניכים ומערכות שעות',calendars:'📅 יומני חניכים',settings:'⚙️ הגדרות',activities:'🎭 חוגים ומשתתפים',exits:'🚪 אישורי יציאה'};
 const ROLE_DESC={manager:'<b>מנהלת מרכז הלמידה</b> — סנכרון מול מערכת הלמידה של בית הספר, בניית קבוצות לפי רמות, גיוס מורים ותמונת מצב.',
  coord:'<b>רכזת מרכז הלמידה</b> — המתפעלת הראשית: פניות, שיבוצים, לוח שבועי ונוכחות.',
  mahat:'<b>פז, רכזת המח"מ</b> — הזנת חוגים ומשתתפים, וזיהוי התנגשויות ביומני החניכים.',
@@ -525,7 +525,7 @@ function openNotes(){
   openModal(`<div class="mh"><h3>🔔 התראות · ${ROLES.find(r=>r[0]===UI.role)[2]}</h3><span class="sp"></span><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="mb feed">${my.map(n=>`<div style="${n.read?'':'font-weight:700'}"><small>${new Date(n.ts).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}</small>${esc(n.msg)}</div>`).join('')||'<div class="empty">אין התראות</div>'}</div>`);
   my.forEach(n=>n.read=true);save();render();
 }
-const VIEWS={dash:()=>vDash(),cal:()=>vCal(),req:()=>vReq(),groups:()=>vGroups(),teachers:()=>vTeachers(),students:()=>vStudents(),calendars:()=>vCalendars(),settings:()=>vSettings(),activities:()=>vActivities(),exits:()=>vExits(),exok:()=>vExitOk()};
+const VIEWS={priv:()=>vPriv(),dash:()=>vDash(),cal:()=>vCal(),req:()=>vReq(),groups:()=>vGroups(),teachers:()=>vTeachers(),students:()=>vStudents(),calendars:()=>vCalendars(),settings:()=>vSettings(),activities:()=>vActivities(),exits:()=>vExits(),exok:()=>vExitOk()};
 function render(){
   $('#roleSw').innerHTML=ONLY==='exits'&&ME_N?`<button class="on" style="cursor:default">👤 ${esc(ME_N)}${ME_R?' · '+esc(ME_R):''}</button>`:ALLOWED&&ALLOWED.length===1?`<button class="on" style="cursor:default">${ROLES.find(r=>r[0]===UI.role).slice(1).join(' ')}${ME_N?' · '+esc(ME_N):''}</button>`:ROLES.filter(r=>!ALLOWED||ALLOWED.includes(r[0])).map(([k,i,l])=>`<button class="${UI.role===k?'on':''}" onclick="setRole('${k}')" title="${l}">${i} <span>${l}</span></button>`).join('');
   const un=S.notes.filter(n=>n.to===UI.role&&!n.read).length;
@@ -1186,14 +1186,14 @@ function vGroups(){
   return `<div class="title"><h2>בניית קבוצות לפי רמות</h2><span class="sp"></span><select onchange="UI.gs=this.value;render()">${SUBJECTS.map(s=>`<option ${UI.gs===s?'selected':''}>${s}</option>`).join('')}</select></div>
   <div class="alert info"><span>💡</span><div>קבוצה קבועה = אותו מורה, אותה שעה, כל שבוע עד הבגרות. המערכת מציעה רק שעות שבהן <b>כל</b> חברי הקבוצה פנויים בכל השבועות (שיעורים, חוגים, יציאות).</div></div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-bottom:16px">${cols}</div>
-  <div class="panel"><h3>קבוצות קבועות פעילות (${S.fixedGroups.length})</h3>${S.fixedGroups.map(g=>{const t=T(g.tid);return `<div class="ses" style="--c:${t?t.color:'#ccc'}"><div class="sp"><b>${esc(subjLabel(g.subject,g.level))}</b> · יום ${DAYS[g.d]} ${hh(g.h)} · ${esc(t?t.name:'—')}<div class="muted">${g.sids.map(i=>esc(ST(i).name)).join(', ')} · ${g.weeks.length} שבועות, עד ${fmt(addDays(g.weeks.at(-1),g.d))}</div></div></div>`}).join('')||'<div class="empty">עדיין אין קבוצות קבועות</div>'}</div>`;
+  <div class="panel"><h3>קבוצות קבועות פעילות (${S.fixedGroups.filter(g=>g.kind!=='priv').length})</h3>${S.fixedGroups.filter(g=>g.kind!=='priv').map(g=>{const t=T(g.tid);return `<div class="ses" style="--c:${t?t.color:'#ccc'}"><div class="sp"><b>${esc(subjLabel(g.subject,g.level))}</b> · יום ${DAYS[g.d]} ${hh(g.h)} · ${esc(t?t.name:'—')}<div class="muted">${g.sids.map(i=>esc(ST(i).name)).join(', ')} · ${g.weeks.length} שבועות, עד ${fmt(addDays(g.weeks.at(-1),g.d))}</div></div></div>`}).join('')||'<div class="empty">עדיין אין קבוצות קבועות</div>'}</div>`;
 }
-function groupSlots(sub,lvl,sids,nW){
+function groupSlots(sub,lvl,sids,nW,solo){
   const weeks=Array.from({length:nW},(_,i)=>addDays(weekOf(),7*(i+1))),out=[];
   for(const t of S.teachers){if(!teaches(t,sub,lvl))continue;
     for(const a of t.avail){const [d,h]=a.split('-').map(Number);if(blocked(h)||!sids.length)continue;let ok=sids.length<=t.max;
       for(const w of weeks){if(!ok)break;const s=S.sessions[sk(w,d,h,t.id)];
-        if(s&&s.students.length&&(s.subject!==sub||s.students.length+sids.length>t.max)){ok=false;break}
+        if(s&&s.students.length&&(solo||s.subject!==sub||s.students.length+sids.length>t.max)){ok=false;break}
         for(const sid of sids)if(blockers(sid,w,d,h).length||studentBusyAt(sid,w,d,h)){ok=false;break}}
       if(ok)out.push({t,d,h})}}
   return {weeks,out:out.sort((a,b)=>a.d-b.d||a.h-b.h)};
@@ -1223,6 +1223,85 @@ function createFixed(tid,d,h){
   S.fixedGroups.push({id:gid,subject:g.sub,level:g.lvl,tid,d,h,sids:[...g.sids],weeks:g.weeks});
   const msg=`נפתחה קבוצה קבועה: ${subjLabel(g.sub,g.lvl)}, יום ${DAYS[d]} ${hh(h)} אצל ${T(tid).name} (${g.sids.length} חניכים, ${g.weeks.length} שבועות)`;
   log(msg);notify('coord',msg);closeModal();commit('הקבוצה נפתחה ושובצה לכל השבועות ✓');
+}
+
+/* ============ 🎯 שיעורים פרטניים (בקשת יובל, 21.12.2026) ============
+   שיעור פרטני = מורה + חניך/ה אחד/ת, אותו יום ושעה כל שבוע, עם סילבוס אישי (נושא לכל מפגש) ויעד לשיפור הציון.
+   נשמר כקבוצה קבועה עם kind:'priv' (S.fixedGroups), וכל מפגש הוא שיבוץ רגיל בלוח (S.sessions) — כך הוא מופיע במערכת של המורה ושל החניך/ה ונספר בהתנגשויות.
+   שדות נוספים: room, topic (נושא כללי), why (למה), cur/goal (ציון נוכחי/יעד), syl:[{d:תאריך, t:נושא המפגש, done:0|1, n:הערה}]. */
+const PRIV=()=>S.fixedGroups.filter(g=>g.kind==='priv');
+function privDone(g){return (g.syl||[]).filter(x=>x.done).length}
+function vPriv(){
+  const today=todayIso(),L=PRIV().sort((a,b)=>(a.end<today)-(b.end<today)||a.d-b.d||a.h-b.h);
+  return `<div class="title"><h2>🎯 שיעורים פרטניים</h2><span class="muted">${L.filter(g=>g.end>=today).length} פעילים</span><span class="sp"></span><button class="btn pri" onclick="privModal()">➕ שיעור פרטני חדש</button></div>
+  <div class="alert info"><span>💡</span><div>שיעור פרטני = מורה וחניך/ה, אותו יום ושעה כל שבוע, עם <b>סילבוס אישי</b>: נושא לכל מפגש ויעד לשיפור הציון. המפגשים נכנסים ללוח השבועי ולמערכת של המורה.</div></div>
+  ${L.length?`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">${L.map(g=>{const t=T(g.tid),st=ST(g.sids[0]),n=(g.syl||[]).length,dn=privDone(g),past=g.end<today,nx=(g.syl||[]).find(x=>x.d>=today);
+    return `<div class="tcard" style="--c:${t?t.color:'#ccc'};${past?'opacity:.6':''}"><div class="row"><span class="av" style="background:${t?t.color:'#999'}">${initials(st?st.name:'?')}</span><div><b class="hd">${esc(st?st.name:'—')}</b><div class="muted">${esc(subjLabel(g.subject,g.level))} · ${esc(t?t.name:'—')}</div></div><span class="sp"></span><button class="btn sm" onclick="privOpen('${g.id}')">📋 סילבוס</button></div>
+     <div class="muted" style="margin-top:8px">🗓️ יום ${DAYS[g.d]} ${hh(g.h)}${g.room?' · 📍 '+esc(g.room):''} · עד ${fmt(g.end)}</div>
+     ${g.topic?`<div style="margin-top:4px">📚 ${esc(g.topic)}</div>`:''}
+     ${g.cur||g.goal?`<div class="muted">🎯 ${g.cur?'ציון נוכחי '+esc(g.cur):''}${g.cur&&g.goal?' ← ':''}${g.goal?'יעד '+esc(g.goal):''}</div>`:''}
+     ${nx&&!past?`<div class="muted">הבא: ${fmt(nx.d)}${nx.t?' — '+esc(nx.t):' — <span style="color:var(--err)">עוד לא נקבע נושא</span>'}</div>`:''}
+     <div class="row" style="margin-top:8px"><span class="muted">${dn}/${n} מפגשים התקיימו</span><span class="sp"></span><b>${n?Math.round(dn/n*100):0}%</b></div><div class="bar"><i style="width:${n?dn/n*100:0}%;background:${t?t.color:'var(--o)'}"></i></div></div>`}).join('')}</div>`:'<div class="empty">עדיין אין שיעורים פרטניים</div>'}`;
+}
+function privModal(sid){
+  const pend=new Set(S.requests.filter(r=>r.status==='pending').map(r=>r.sid));
+  window._pv={sid:sid||'',sub:SUBJECTS[0],nW:8};
+  openModal(`<div class="mh"><h3>🎯 שיעור פרטני חדש</h3><span class="sp"></span><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="mb">
+   <div class="f2"><div class="fld"><label>חניך/ה <span class="muted">(⏳ = יש פנייה פתוחה)</span></label><select id="pv_s" onchange="_pv.sid=this.value;privRefresh()"><option value="">בחירה</option>${S.students.slice().sort((a,b)=>a.name.localeCompare(b.name,'he')).map(s=>`<option value="${s.id}" ${s.id===sid?'selected':''}>${pend.has(s.id)?'⏳ ':''}${esc(s.name)} · ${esc(s.grade)}'</option>`).join('')}</select></div>
+   <div class="fld"><label>מקצוע</label><select id="pv_sub" onchange="_pv.sub=this.value;privRefresh()">${SUBJECTS.map(x=>`<option>${x}</option>`).join('')}</select></div></div>
+   <div class="fld"><label>נושא הלימוד</label><input id="pv_tp" maxlength="120" placeholder="למשל: הכנה לבגרות 35382 — הסתברות וגיאומטריה"></div>
+   <div class="f2"><div class="fld"><label>ציון נוכחי</label><input id="pv_cur" maxlength="10" placeholder="למשל: 52"></div><div class="fld"><label>יעד</label><input id="pv_goal" maxlength="10" placeholder="למשל: 75"></div></div>
+   <div class="f2"><div class="fld"><label>כיתה / חדר</label><input id="pv_room" maxlength="40" placeholder="למשל: חדר 2"></div><div class="fld"><label>למה צריך שיעור פרטני?</label><input id="pv_why" maxlength="200" placeholder="למשל: פער גדול בחומר של יא"></div></div>
+   <div class="fld"><label>לכמה שבועות?</label><div class="pick">${[4,6,8,10,12,16].map(n=>`<button data-pn="${n}" onclick="_pv.nW=${n};privRefresh()">${n} שבועות</button>`).join('')}</div></div>
+   <div class="fld"><label>זמנים שמתאימים (המורה מלמד/ת את המקצוע, והחניך/ה פנוי/ה בכל השבועות)</label><div id="pvO"></div></div></div>`);
+  privRefresh();
+}
+function privRefresh(){
+  const g=_pv;document.querySelectorAll('[data-pn]').forEach(b=>b.classList.toggle('on',+b.dataset.pn===g.nW));
+  if(!g.sid){$('#pvO').innerHTML='<div class="muted">בחרו חניך/ה</div>';return}
+  const st=ST(g.sid),lvl=LEVELED.includes(g.sub)?(st.levels||{})[g.sub]||null:null;g.lvl=lvl;
+  const {weeks,out}=groupSlots(g.sub,lvl,[g.sid],g.nW,true);g.weeks=weeks;
+  $('#pvO').innerHTML=out.map((o,i)=>`<div class="opt"><div class="dt">${DAYS[o.d]}<small>${hh(o.h)} · כל שבוע</small></div><div class="sp"><b>${esc(o.t.name)}</b><div class="muted">${esc(o.t.room)} · מ-${fmt(dateOf(weeks[0],o.d))} עד ${fmt(dateOf(weeks.at(-1),o.d))}</div></div><button class="btn ${i?'':'pri'}" onclick="createPriv('${o.t.id}',${o.d},${o.h})">בחירה</button></div>`).join('')
+    ||`<div class="empty">אין זמן פנוי שמתאים בכל ${g.nW} השבועות. נסו פחות שבועות, מקצוע אחר, או הוסיפו זמינות למורה.</div>`;
+}
+function createPriv(tid,d,h){
+  const g=_pv,gid=uid(),v=id=>($('#'+id)||{value:''}).value.trim();
+  S.requests.filter(r=>r.sid===g.sid&&r.subject===g.sub&&r.status==='pending').forEach(r=>{r.status='closed';r.ans=r.ans||'שובצת לשיעורים פרטניים קבועים';r.note=(r.note?r.note+' · ':'')+'הועבר/ה לשיעור פרטני'});
+  const syl=g.weeks.map(w=>({d:dateOf(w,d),t:'',done:0,n:''}));
+  g.weeks.forEach(w=>{const r={id:uid(),sid:g.sid,subject:g.sub,reason:'שיעור פרטני',exam:'',pref:[],note:'',status:'pending',key:null,created:Date.now(),by:'מנהלת',fixed:gid};S.requests.push(r);assign(r.id,sk(w,d,h,tid),{force:true,silent:true});const s=S.sessions[sk(w,d,h,tid)];if(s)s.priv=gid});
+  S.fixedGroups.push({id:gid,kind:'priv',subject:g.sub,level:g.lvl,tid,d,h,sids:[g.sid],weeks:g.weeks,end:syl.at(-1).d,room:v('pv_room'),topic:v('pv_tp'),why:v('pv_why'),cur:v('pv_cur'),goal:v('pv_goal'),syl,at:Date.now()});
+  const msg=`נפתח שיעור פרטני: ${ST(g.sid).name} · ${subjLabel(g.sub,g.lvl)}, יום ${DAYS[d]} ${hh(h)} אצל ${T(tid).name} (${g.weeks.length} שבועות)`;
+  log(msg);notify('coord',msg);closeModal();save();render();privOpen(gid);toast('השיעור נפתח ✓ עכשיו כותבים נושא לכל מפגש','ok');
+}
+function privOpen(id){
+  const g=S.fixedGroups.find(x=>x.id===id);if(!g)return;const t=T(g.tid),st=ST(g.sids[0]),today=todayIso();
+  openModal(`<div class="mh"><h3>📋 סילבוס אישי · ${esc(st?st.name:'')}</h3><span class="sp"></span><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="mb">
+   <div class="row" style="margin-bottom:10px"><span class="tag">${esc(subjLabel(g.subject,g.level))}</span><span class="tag gr">${esc(t?t.name:'—')}</span><span class="tag gr">יום ${DAYS[g.d]} ${hh(g.h)}</span></div>
+   <div class="fld"><label>נושא הלימוד</label><input id="pe_tp" maxlength="120" value="${esc(g.topic||'')}"></div>
+   <div class="f2"><div class="fld"><label>ציון נוכחי</label><input id="pe_cur" maxlength="10" value="${esc(g.cur||'')}"></div><div class="fld"><label>יעד</label><input id="pe_goal" maxlength="10" value="${esc(g.goal||'')}"></div></div>
+   <div class="f2"><div class="fld"><label>כיתה / חדר</label><input id="pe_room" maxlength="40" value="${esc(g.room||'')}"></div><div class="fld"><label>למה צריך שיעור פרטני?</label><input id="pe_why" maxlength="200" value="${esc(g.why||'')}"></div></div>
+   <div class="step">המפגשים — נושא לכל מפגש, וסימון כשהתקיים</div>
+   <div style="overflow-x:auto"><table class="tb"><thead><tr><th>#</th><th>תאריך</th><th>נושא המפגש</th><th>התקיים</th><th>הערה</th></tr></thead><tbody>
+   ${(g.syl||[]).map((x,i)=>`<tr style="${x.d===today?'background:#FFF8F5':''}"><td>${i+1}</td><td style="white-space:nowrap">${fmt(x.d)}${x.d===today?' <b>היום</b>':''}</td>
+     <td><input data-sy="${i}" maxlength="120" value="${esc(x.t||'')}" placeholder="למשל: משוואות ריבועיות" style="min-width:170px"></td>
+     <td style="text-align:center"><input type="checkbox" data-sd="${i}" ${x.done?'checked':''} ${x.d>today?'disabled title="עוד לא הגיע"':''}></td>
+     <td><input data-sn="${i}" maxlength="150" value="${esc(x.n||'')}" placeholder="מה הספקנו / שיעורי בית" style="min-width:150px"></td></tr>`).join('')}
+   </tbody></table></div></div>
+   <div class="mf"><button class="btn pri" onclick="privSave('${id}')">שמירה</button><button class="btn" onclick="closeModal()">סגירה</button><span class="sp"></span><button class="btn ghost danger" onclick="privEnd('${id}')">סיום השיעורים</button></div>`);
+}
+function privSave(id){
+  const g=S.fixedGroups.find(x=>x.id===id);if(!g)return;const v=i=>$('#'+i).value.trim();
+  g.topic=v('pe_tp');g.cur=v('pe_cur');g.goal=v('pe_goal');g.room=v('pe_room');g.why=v('pe_why');
+  (g.syl||[]).forEach((x,i)=>{x.t=document.querySelector(`[data-sy="${i}"]`).value.trim();x.n=document.querySelector(`[data-sn="${i}"]`).value.trim();x.done=document.querySelector(`[data-sd="${i}"]`).checked?1:0;
+    const w=weekOf(x.d),s=S.sessions[sk(w,g.d,g.h,g.tid)];if(s)s.note=x.t?'פרטני: '+x.t:''});
+  log(`עודכן הסילבוס של ${ST(g.sids[0])?ST(g.sids[0]).name:''} (${g.subject})`);closeModal();commit('הסילבוס נשמר ✓');
+}
+function privEnd(id){
+  const g=S.fixedGroups.find(x=>x.id===id);if(!g)return;const today=todayIso();
+  if(!confirm('לסיים את השיעורים הפרטניים? המפגשים העתידיים יימחקו מהלוח. מה שכבר התקיים נשאר.'))return;
+  S.requests.filter(r=>r.fixed===id&&r.status==='assigned'&&r.key).forEach(r=>{const p=pk(r.key);if(dateOf(p.w,p.d)>today){const ss=S.sessions[r.key];if(ss)ss.note='';unassign(r.id,true)}});
+  g.syl=(g.syl||[]).filter(x=>x.d<=today);g.end=g.syl.length?g.syl.at(-1).d:today;
+  log(`הסתיימו השיעורים הפרטניים של ${ST(g.sids[0])?ST(g.sids[0]).name:''} (${g.subject})`);closeModal();commit('השיעורים הסתיימו');
 }
 
 if(LIVE)liveInit();
