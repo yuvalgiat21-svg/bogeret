@@ -89,7 +89,7 @@ const norm=c=>String(c||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
 /* חלון הבדיקה: בוקר 05:00–13:59 · ערב 17:00–23:59 */
 function curSlot(){const d=new Date(),h=d.getHours();if(h>=5&&h<14)return {c:iso(d)+'_m',l:'בוקר',t:'08:00'};if(h>=17)return {c:iso(d)+'_e',l:'ערב',t:'20:00'};return null}
 
-let LCS={}, LCNEW=null, MBS={}, SVD={}, SVEDIT={}, NIGHTS=null, FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
+let MAR={}, LCS={}, LCNEW=null, MBS={}, SVD={}, SVEDIT={}, NIGHTS=null, FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
 
 /* ── כניסה ── */
 function loginView(msg){
@@ -152,6 +152,7 @@ authM.onAuthStateChanged(auth,async u=>{
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/gc`),s=>{GC=s.val();render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/mbs`),s=>{MBS=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/lcs`),s=>{LCS=s.val()||{};render()},()=>{}));
+  unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/mar`),s=>{MAR=s.val()||{};render()},()=>{}));
   if(!NIGHTS) fetch('tools/push/nights.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{NIGHTS=j;render()}).catch(()=>{});
   watchChk();
   render(); pushRefresh(); markSeen();
@@ -178,6 +179,7 @@ function render(){
    ${msgCard()}
    <div class="card"><h2>🚪 יציאה מהכפר</h2><div class="mut">ממלאים בקשה → שולחים להורה בוואטסאפ → ההורה מאשר/ת → המדריך/ה מאשר/ת → מקבלים כאן אישור לשער.</div>
     <button class="btn pri" id="nx">בקשת יציאה חדשה</button>${exitsList()}</div>
+   ${marCard()}
    ${lcCard()}
    ${mbCard()}
    ${armyCard()}
@@ -249,6 +251,7 @@ function bindHome(){
   document.querySelectorAll('[data-svedit]').forEach(b=>b.onclick=()=>{ const id=b.dataset.svedit; SVEDIT[id]=1; SVD[id]=(svAns(id)||[]).slice(); render(); });
   on('mbNew',()=>{VIEW='mb';render()});
   on('lcNew',()=>{VIEW='lc';render()});
+  document.querySelectorAll('[data-marj]').forEach(b=>b.onclick=()=>marJoin(b.dataset.marj,+b.dataset.j));
   document.querySelectorAll('[data-lccx]').forEach(b=>b.onclick=()=>lcCancel(b.dataset.lccx));
   document.querySelectorAll('[data-mbcx]').forEach(b=>b.onclick=()=>mbCancel(b.dataset.mbcx));
   on('homeGo',homeMark);
@@ -411,6 +414,25 @@ async function mbCancel(id){
   let x={}; try{ x=JSON.parse(r.t); }catch(e){}
   try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_mb/${id}`),{t:JSON.stringify(Object.assign(x,{cx:1})),at:r.at}); toast('הבקשה בוטלה'); }
   catch(e){ alert('לא הצלחתי לבטל — בדקו אינטרנט'); }
+}
+
+/* ── 🏃 מרתונים (בקשת יובל, 21.12.2026) ──
+   השרת כותב ל-stu/<k>/mar/<id> את המרתונים שפתוחים לשכבה שלי = {t,sub,lvl,d,f,u,room,tn,de,cap,n,w,st:'in'|'wait'|'',pos,open}.
+   הרשמה / ביטול: stu/<k>/rep/_mar/<id> = {t: JSON {j:1|0}, at}. השרת מעדכן תוך כמה דקות (סדר ההרשמה קובע מי נכנס ומי בהמתנה). */
+function marMine(id){ const r=((REP||{})._mar||{})[id]; if(!r||Date.now()-r.at>15*60000) return null; try{ return JSON.parse(r.t).j?1:0; }catch(e){ return null; } }
+function marCard(){
+  const td=iso(new Date()), L=Object.entries(MAR||{}).filter(([id,m])=>m&&m.d>=td).sort((a,b)=>a[1].d.localeCompare(b[1].d));
+  if(!L.length) return '';
+  return `<div class="card"><h2>🏃 מרתונים</h2><div class="mut">מפגשי לימוד ארוכים לפני מבחנים. מספר המקומות מוגבל — מי שנרשם/ה ראשון/ה נכנס/ת, והשאר ברשימת המתנה. כשמתפנה מקום מקבלים התראה.</div>
+   ${L.map(([id,m])=>{ const j=marMine(id), wait=j!==null&&((j===1&&!m.st)||(j===0&&m.st)), full=m.n>=m.cap;
+     const tag=wait?'<span class="tag w">⏳ מעדכן… (עד כמה דקות)</span>':m.st==='in'?'<span class="tag ok">✓ את/ה רשום/ה</span>':m.st==='wait'?`<span class="tag w">⏳ ברשימת המתנה · מקום ${m.pos}</span>`:!m.open?'<span class="tag">ההרשמה סגורה</span>':full?`<span class="tag e">מלא · ${m.w} ממתינים</span>`:`<span class="tag ok">${m.cap-m.n} מקומות פנויים</span>`;
+     const btn=wait?'':m.st?`<button class="btn sec" data-marj="${id}" data-j="0" style="padding:9px;font-size:15px">ביטול ההרשמה</button>`:m.open?`<button class="btn pri" data-marj="${id}" data-j="1" style="padding:10px;font-size:15px">${full?'הצטרפות לרשימת ההמתנה':'הרשמה'}</button>`:'';
+     return `<div class="ex"><b>${esc(m.t)}</b><div class="mut">${esc(m.sub)}${m.lvl?' · '+m.lvl+' יח"ל':''} · ${dayN(m.d)} ${fmt(m.d)} · ${esc(m.f)}–${esc(m.u)}${m.room?' · 📍 '+esc(m.room):''}${m.tn?' · '+esc(m.tn):''}</div>${m.de?`<div class="mut" style="font-size:14px">${esc(m.de)}</div>`:''}<div>${tag}</div>${btn}</div>`; }).join('')}</div>`;
+}
+async function marJoin(id,j){
+  if(!j&&!confirm('לבטל את ההרשמה? אם תירשם/י שוב, תעבור/י לסוף התור.')) return;
+  try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_mar/${id}`),{t:JSON.stringify({j}),at:Date.now()}); toast(j?'📤 ההרשמה נשלחה — תוך כמה דקות יופיע אם נכנסת או שאת/ה בהמתנה':'ההרשמה בוטלה'); render(); }
+  catch(e){ alert('לא הצלחתי — בדקו אינטרנט ונסו שוב'); }
 }
 
 /* ── 📚 בקשת שיעור במרכז הלמידה (בקשת יובל, 21.12.2026) ──

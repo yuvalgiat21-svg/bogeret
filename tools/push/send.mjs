@@ -317,6 +317,52 @@ for (const [k, u] of Object.entries(stu)) {
   if (Object.keys(up).length) { if (DRY) console.log('DRY lc requests', Object.keys(up)); else { await db.ref(ROOT).update(up); console.log('lc requests synced', Object.keys(up).length); } }
 }
 
+/* ── 🏃 מרתונים (בקשת יובל, 21.12.2026) ──
+   מרכז הלמידה (lc.html) שומר את המרתונים ב-secure/lc/marathons (JSON) ואת ההרשמות ב-secure/lc/mreg/<id>/<k> = {n,g,on,at,by}.
+   החניך/ה נרשם/ת או מבטל/ת ב-me.html: stu/<k>/rep/_mar/<id> = {t: JSON {j:1|0}, at}. כאן: מעדכנים את mreg, מחשבים מי בפנים (הראשונים עד cap) ומי ברשימת המתנה,
+   וכותבים לכל חניך/ה בשכבה המתאימה את המרתונים הפתוחים ב-stu/<k>/mar/<id>. התראות: מרתון חדש לשכבה, ו"התפנה לך מקום" כשעוברים מהמתנה פנימה. */
+{
+  const lc2 = await get('lc'), mreg = lc2.mreg || {}, upM = {};
+  let mars = [], tch = []; try { mars = JSON.parse(lc2.marathons || '[]') || []; } catch (e) { } try { tch = JSON.parse(lc2.teachers || '[]') || []; } catch (e) { }
+  const live = mars.filter(m => m && /^[a-z0-9]{4,40}$/.test(m.id) && /^\d{4}-\d{2}-\d{2}$/.test(m.date) && m.date >= today);
+  const ids = new Set(live.map(m => m.id));
+  /* 1. הרשמות וביטולים מהאפליקציה */
+  for (const [k, u] of Object.entries(stu)) {
+    if (!u || !u.p || !/^[0-9a-f]{12}$/.test(k)) continue;
+    for (const [mid, r] of Object.entries(((u.rep || {})._mar) || {})) {
+      if (!ids.has(mid) || !r || !r.at) continue;
+      let x; try { x = JSON.parse(String(r.t || '')); } catch (e) { continue; }
+      const m = live.find(z => z.id === mid), cur = (mreg[mid] || {})[k], on = x && x.j ? 1 : 0;
+      if (on && !m.open && !(cur && cur.on)) continue;                       /* ההרשמה סגורה */
+      if (on && !(m.grades || []).includes(String(u.p.l || '').replace(/['׳"]/g, ''))) continue;
+      if (cur && r.at <= Math.max(cur.src || 0, cur.at || 0, cur.off || 0)) continue;   /* כבר טופל, או שהמנהלת שינתה אחר כך (הוספה/הסרה ידנית גוברת) */
+      if (!cur && !on) continue;
+      const nv = on ? { n: u.p.n || '', g: u.p.g || '', on: 1, at: cur && cur.on ? cur.at : r.at, by: '', src: r.at } : Object.assign({}, cur, { on: 0, off: r.at, offBy: 'החניך/ה', src: r.at });
+      (mreg[mid] = mreg[mid] || {})[k] = nv; upM[`lc/mreg/${mid}/${k}`] = nv;
+    }
+  }
+  /* 2. מצב לכל חניך/ה + התראות */
+  const tName = id => ((tch.find(t => t && t.id === id) || {}).name || '');
+  for (const [k, u] of Object.entries(stu)) {
+    if (!u || !u.p || !/^[0-9a-f]{12}$/.test(k)) continue;
+    const gr = String(u.p.l || '').replace(/['׳"]/g, ''), mine = {};
+    for (const m of live) {
+      const L = Object.entries(mreg[m.id] || {}).filter(([, x]) => x && x.on).sort((a, b) => (a[1].at || 0) - (b[1].at || 0)).map(([kk]) => kk);
+      const pos = L.indexOf(k), cap = Math.max(1, +m.cap || 1);
+      if (!(m.grades || []).includes(gr) && pos < 0) continue;
+      if (!m.open && pos < 0) continue;
+      const st = pos < 0 ? '' : pos < cap ? 'in' : 'wait';
+      mine[m.id] = { t: String(m.title || m.sub || '').slice(0, 80), sub: String(m.sub || ''), lvl: m.lvl || 0, d: m.date, f: String(m.f || ''), u: String(m.u || ''), room: String(m.room || '').slice(0, 40),
+        tn: tName(m.tid), de: String(m.desc || '').slice(0, 200), cap, n: Math.min(L.length, cap), w: Math.max(0, L.length - cap), st, pos: st === 'wait' ? pos - cap + 1 : 0, open: m.open ? 1 : 0 };
+      const prev = (u.mar || {})[m.id] || {}, dd = m.date.split('-').reverse().slice(0, 2).map(Number).join('.');
+      if (st === 'in' && prev.st === 'wait') add(`st_${k}`, `mrin_${m.id}_${k}`, `🎉 ${first(u.p.n)}, התפנה לך מקום!`, `נכנסת למרתון "${mine[m.id].t}" — ${dd} ${m.f}`, ME_URL);
+      if (!prev.d && !st && m.open) add(`st_${k}`, `mrnew_${m.id}_${k}`, `🏃 מרתון חדש: ${mine[m.id].t}`, `${dd} ${m.f}–${m.u} · ${cap} מקומות. נרשמים באפליקציה`, ME_URL);
+    }
+    if (JSON.stringify(u.mar || {}) !== JSON.stringify(mine)) upM[`stu/${k}/mar`] = Object.keys(mine).length ? mine : null;
+  }
+  if (Object.keys(upM).length) { if (DRY) console.log('DRY marathons', Object.keys(upM).length); else { await db.ref(ROOT).update(upM); console.log('marathons synced', Object.keys(upM).length); } }
+}
+
 /* ── הודעות מהצוות לחניכים (stu/<k>/in) ── */
 for (const [k, u] of Object.entries(stu)) {
   if (!u || !u.in) continue;

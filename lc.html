@@ -242,18 +242,19 @@ const LIVE=!!P;
 /* ?only=exits — מצב "אישורי יציאה" בתוך לשונית הנוכחות בפורטל · ?nav=new — בסרגל החדש היציאות לא מופיעות כאן */
 const QS=new URLSearchParams(location.search), ONLY=QS.get('only')||'', NAVNEW=QS.get('nav')==='new';
 const LC_PATH='portal/bogeret/secure/lc';
-const COLS=['settings','teachers','requests','sessions','activities','exits','notes','fixedGroups','log','sync','stu'];
-let LAST={},DB=null,ALLOWED=null,MY_GROUPS=null,ME_N='',ME_R='',ME_ID='';
+const COLS=['settings','teachers','requests','sessions','activities','exits','notes','fixedGroups','log','sync','stu','marathons'];
+let MREG={},LAST={},DB=null,ALLOWED=null,MY_GROUPS=null,ME_N='',ME_R='',ME_ID='';
 let UI={grp:'',calSid:null,gs:'מתמטיקה',role:'coord',tab:'dash',week:weekOf(),tid:null,sid:null,f:{t:'',s:''},rf:{st:'pending',s:'',q:''},sw:null,paint:{}};
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
 function save(){if(LIVE)return liveSave();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function log(msg){S.log.unshift({ts:Date.now(),msg:LIVE&&ME_N?`${msg} (${ME_N})`:msg});S.log=S.log.slice(0,100)}
-function blankState(){return {settings:{hours:[14,15,16,17,18,19,20],blocked:[19],max:4},teachers:[],requests:[],sessions:{},activities:[],exits:[],notes:[],fixedGroups:[],log:[],sync:{date:'',src:'סמרט סקול'},stu:{},students:[]}}
+function blankState(){return {marathons:[],settings:{hours:[14,15,16,17,18,19,20],blocked:[19],max:4},teachers:[],requests:[],sessions:{},activities:[],exits:[],notes:[],fixedGroups:[],log:[],sync:{date:'',src:'סמרט סקול'},stu:{},students:[]}}
 function buildStudents(){
   S.students=(P.students()||[]).filter(s=>s&&s.n).map(s=>{const x=S.stu[s.n]||{};return {id:s.n,name:s.n,grade:String(s.l||'').replace(/['׳"]/g,''),group:s.g||'',busy:x.busy||[],levels:x.levels||{},code:''}});
 }
 function applyRemote(v){
   if(!S)S=blankState();let ch=false;const b=blankState();
+  {const m=JSON.stringify(v.mreg||{});if(m!==LAST._mreg){LAST._mreg=m;MREG=v.mreg||{};ch=true}}
   for(const c of COLS){const str=v[c];if(str===LAST[c])continue;LAST[c]=str;try{S[c]=str?JSON.parse(str):b[c]}catch(e){S[c]=b[c]}ch=true}
   buildStudents();return ch;
 }
@@ -454,7 +455,7 @@ function autoAssign(o={}){
 /* ============ נתוני דמו ============ */
 function seed(){
   let x=7;const rnd=()=>(x=(x*9301+49297)%233280)/233280;const pick=a=>a[Math.floor(rnd()*a.length)];
-  const D={settings:{hours:[14,15,16,17,18,19,20],blocked:[19],max:4},teachers:[],students:[],requests:[],sessions:{},log:[],activities:[],exits:[],notes:[],fixedGroups:[],sync:{date:'2026-09-03',src:'סמרט סקול'}};
+  const D={marathons:[],settings:{hours:[14,15,16,17,18,19,20],blocked:[19],max:4},teachers:[],students:[],requests:[],sessions:{},log:[],activities:[],exits:[],notes:[],fixedGroups:[],sync:{date:'2026-09-03',src:'סמרט סקול'}};
   const ACT=[['אקדמיה לכדורסל','0-17 0-18 2-17 2-18 4-17','#2C6FD1','צוות האקדמיה'],['מוזיקה','1-16 1-17','#8A4FD6','מדריך מוזיקה'],['תיאטרון','3-17 3-18','#D6457A','מדריכת תיאטרון'],['רובוטיקה','2-14 2-15','#0E9AA7','מדריך רובוטיקה']];
   D.activities=ACT.map((a,i)=>({id:'a'+i,name:a[0],slots:a[1].split(' '),color:a[2],instructor:a[3],participants:[]}));
   const TT=[
@@ -510,8 +511,8 @@ function commit(msg,type='ok'){save();render();if(msg)toast(msg,type)}
 
 /* ============ תפקידים והרשאות ============ */
 const ROLES=[['manager','👩‍💼','מנהלת המרכז'],['coord','🗂️','רכזת המרכז'],['mahat','🎭','פז · רכזת מח"מ'],['madrich','🧭','מדריך/ה'],['teacher','🧑‍🏫','מורה'],['student','🎓','חניך/ה']];
-const ROLE_TABS={manager:['dash','req','priv','exok','groups','teachers','students','cal','calendars','settings'],coord:['dash','cal','req','priv','calendars','teachers'],mahat:['activities','exok','calendars'],madrich:['exits','calendars']};
-const TAB_L={priv:'🎯 שיעורים פרטניים',exok:'🚪 יציאות לאישורי',dash:'📊 לוח בקרה',cal:'🗓️ לוח שבועי',req:'📥 פניות',groups:'🧩 קבוצות לפי רמות',teachers:'🧑‍🏫 מורים',students:'🎓 חניכים ומערכות שעות',calendars:'📅 יומני חניכים',settings:'⚙️ הגדרות',activities:'🎭 חוגים ומשתתפים',exits:'🚪 אישורי יציאה'};
+const ROLE_TABS={manager:['dash','req','priv','mar','exok','groups','teachers','students','cal','calendars','settings'],coord:['dash','cal','req','priv','mar','calendars','teachers'],mahat:['activities','exok','calendars'],madrich:['exits','calendars']};
+const TAB_L={priv:'🎯 שיעורים פרטניים',mar:'🏃 מרתונים',exok:'🚪 יציאות לאישורי',dash:'📊 לוח בקרה',cal:'🗓️ לוח שבועי',req:'📥 פניות',groups:'🧩 קבוצות לפי רמות',teachers:'🧑‍🏫 מורים',students:'🎓 חניכים ומערכות שעות',calendars:'📅 יומני חניכים',settings:'⚙️ הגדרות',activities:'🎭 חוגים ומשתתפים',exits:'🚪 אישורי יציאה'};
 const ROLE_DESC={manager:'<b>מנהלת מרכז הלמידה</b> — סנכרון מול מערכת הלמידה של בית הספר, בניית קבוצות לפי רמות, גיוס מורים ותמונת מצב.',
  coord:'<b>רכזת מרכז הלמידה</b> — המתפעלת הראשית: פניות, שיבוצים, לוח שבועי ונוכחות.',
  mahat:'<b>פז, רכזת המח"מ</b> — הזנת חוגים ומשתתפים, וזיהוי התנגשויות ביומני החניכים.',
@@ -525,7 +526,7 @@ function openNotes(){
   openModal(`<div class="mh"><h3>🔔 התראות · ${ROLES.find(r=>r[0]===UI.role)[2]}</h3><span class="sp"></span><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="mb feed">${my.map(n=>`<div style="${n.read?'':'font-weight:700'}"><small>${new Date(n.ts).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}</small>${esc(n.msg)}</div>`).join('')||'<div class="empty">אין התראות</div>'}</div>`);
   my.forEach(n=>n.read=true);save();render();
 }
-const VIEWS={priv:()=>vPriv(),dash:()=>vDash(),cal:()=>vCal(),req:()=>vReq(),groups:()=>vGroups(),teachers:()=>vTeachers(),students:()=>vStudents(),calendars:()=>vCalendars(),settings:()=>vSettings(),activities:()=>vActivities(),exits:()=>vExits(),exok:()=>vExitOk()};
+const VIEWS={mar:()=>vMar(),priv:()=>vPriv(),dash:()=>vDash(),cal:()=>vCal(),req:()=>vReq(),groups:()=>vGroups(),teachers:()=>vTeachers(),students:()=>vStudents(),calendars:()=>vCalendars(),settings:()=>vSettings(),activities:()=>vActivities(),exits:()=>vExits(),exok:()=>vExitOk()};
 function render(){
   $('#roleSw').innerHTML=ONLY==='exits'&&ME_N?`<button class="on" style="cursor:default">👤 ${esc(ME_N)}${ME_R?' · '+esc(ME_R):''}</button>`:ALLOWED&&ALLOWED.length===1?`<button class="on" style="cursor:default">${ROLES.find(r=>r[0]===UI.role).slice(1).join(' ')}${ME_N?' · '+esc(ME_N):''}</button>`:ROLES.filter(r=>!ALLOWED||ALLOWED.includes(r[0])).map(([k,i,l])=>`<button class="${UI.role===k?'on':''}" onclick="setRole('${k}')" title="${l}">${i} <span>${l}</span></button>`).join('');
   const un=S.notes.filter(n=>n.to===UI.role&&!n.read).length;
@@ -1303,6 +1304,79 @@ function privEnd(id){
   g.syl=(g.syl||[]).filter(x=>x.d<=today);g.end=g.syl.length?g.syl.at(-1).d:today;
   log(`הסתיימו השיעורים הפרטניים של ${ST(g.sids[0])?ST(g.sids[0]).name:''} (${g.subject})`);closeModal();commit('השיעורים הסתיימו');
 }
+
+/* ============ 🏃 מרתונים (בקשת יובל, 21.12.2026) ============
+   מרתון = מפגש לימוד ארוך: מורה, כיתה, תאריך ושעות, מקצוע ורמה, לשכבות מסוימות, עם מספר מקומות שמנהלת המרכז קובעת.
+   S.marathons = [{id,title,sub,lvl,grades:['יא','יב'],tid,room,date,f,u,cap,desc,open:1}].
+   ההרשמות (מהאפליקציה דרך השרת, או ידנית כאן): secure/lc/mreg/<id>/<k> = {n,g,on:1|0,at,by}. הסדר לפי at: הראשונים עד cap = רשומים, השאר = רשימת המתנה.
+   כשמישהו מבטל, הבא בתור עולה לבד — והשרת (send.mjs) שולח לו התראה. החניכים רואים את המרתונים ב-stu/<k>/mar (השרת כותב). */
+const MAR_G=['יא','יב'];
+function marLists(m){
+  const L=Object.entries(MREG[m.id]||{}).filter(([k,x])=>x&&x.on).sort((a,b)=>(a[1].at||0)-(b[1].at||0)).map(([k,x])=>({k,n:x.n,g:x.g,at:x.at,by:x.by}));
+  return {inn:L.slice(0,m.cap),wait:L.slice(m.cap)};
+}
+function marWrite(mid,k,o){
+  if(!LIVE){MREG[mid]=MREG[mid]||{};MREG[mid][k]=Object.assign(MREG[mid][k]||{},o);render();return}
+  DB.dbm.update(DB.dbm.ref(DB.rdb,LC_PATH),{[`mreg/${mid}/${k}`]:Object.assign({},(MREG[mid]||{})[k]||{},o)}).catch(()=>toast('השמירה נכשלה — בדקו חיבור לאינטרנט','err'));
+}
+const marKey=n=>LIVE&&P&&P.key?P.key(n):'demo_'+n;
+function vMar(){
+  const today=todayIso(),L=(S.marathons||[]).slice().sort((a,b)=>(a.date<today)-(b.date<today)||a.date.localeCompare(b.date));
+  return `<div class="title"><h2>🏃 מרתונים</h2><span class="muted">${L.filter(m=>m.date>=today).length} קרובים</span><span class="sp"></span><button class="btn pri" onclick="marModal()">➕ מרתון חדש</button></div>
+  <div class="alert info"><span>💡</span><div>פותחים מרתון וקובעים כמה מקומות יש. החניכים מהשכבות שבחרתם רואים אותו באפליקציה ונרשמים. כשהמקומות נגמרים נפתחת <b>רשימת המתנה</b>, וכשמישהו מבטל — הבא בתור נכנס לבד ומקבל התראה.</div></div>
+  ${L.length?L.map(m=>{const t=T(m.tid),{inn,wait}=marLists(m),past=m.date<today,full=inn.length>=m.cap;
+   return `<div class="panel" style="${past?'opacity:.6':''}"><div class="row"><h3 style="margin:0">${esc(m.title||m.sub)}</h3><span class="tag">${esc(subjLabel(m.sub,m.lvl))}</span>${(m.grades||[]).map(g=>`<span class="tag gr">${g}'</span>`).join('')}
+     ${past?'<span class="tag gr">הסתיים</span>':!m.open?'<span class="tag warn">🔒 ההרשמה סגורה</span>':full?'<span class="tag err">מלא · רשימת המתנה</span>':'<span class="tag ok">✓ ההרשמה פתוחה</span>'}<span class="sp"></span>
+     <button class="btn sm" onclick="marModal('${m.id}')">✏️ עריכה</button></div>
+    <div class="muted" style="margin:6px 0">🗓️ יום ${DAYS[new Date(m.date+'T12:00:00').getDay()]||''} ${fmt(m.date)} · ${esc(m.f)}–${esc(m.u)} · 📍 ${esc(m.room||'—')} · 🧑‍🏫 ${esc(t?t.name:'—')}${m.desc?' · '+esc(m.desc):''}</div>
+    <div class="row" style="margin:8px 0"><b>${inn.length}/${m.cap} רשומים</b>${wait.length?`<span class="muted">· ${wait.length} ברשימת המתנה</span>`:''}<span class="sp"></span>
+     ${past?'':`<select id="mad_${m.id}" style="max-width:200px"><option value="">➕ רישום ידני של חניך/ה</option>${S.students.filter(s=>!(m.grades||[]).length||(m.grades||[]).includes(s.grade)).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><button class="btn sm" onclick="marAdd('${m.id}')">הוספה</button>`}</div>
+    <div class="bar"><i style="width:${Math.min(100,inn.length/m.cap*100)}%;background:${full?'var(--err)':'var(--ok)'}"></i></div>
+    <div class="f2" style="margin-top:10px"><div><div class="step">✅ רשומים</div>${inn.map((x,i)=>`<div class="row" style="padding:3px 0"><span>${i+1}. ${esc(x.n)}</span><span class="muted">${esc(x.g||'')}${x.by?' · נרשם/ה ע"י '+esc(x.by):''}</span><span class="sp"></span>${past?'':`<button class="btn sm ghost danger" onclick="marDel('${m.id}','${x.k}')">הסרה</button>`}</div>`).join('')||'<div class="muted">עוד אין</div>'}</div>
+     <div><div class="step">⏳ רשימת המתנה</div>${wait.map((x,i)=>`<div class="row" style="padding:3px 0"><span>${i+1}. ${esc(x.n)}</span><span class="muted">${esc(x.g||'')}</span><span class="sp"></span>${past?'':`<button class="btn sm ghost danger" onclick="marDel('${m.id}','${x.k}')">הסרה</button>`}</div>`).join('')||'<div class="muted">ריקה</div>'}</div></div></div>`}).join(''):'<div class="empty">עדיין אין מרתונים</div>'}`;
+}
+function marAdd(mid){
+  const sid=$('#mad_'+mid).value;if(!sid)return;const st=ST(sid),k=marKey(st.name),cur=(MREG[mid]||{})[k];
+  if(cur&&cur.on)return toast('כבר ברשימה','err');
+  marWrite(mid,k,{n:st.name,g:st.group,on:1,at:Date.now(),by:ME_N||'מנהלת המרכז'});log(`${st.name} נרשם/ה ידנית למרתון`);toast('נוסף/ה ✓','ok');
+}
+function marDel(mid,k){
+  const x=(MREG[mid]||{})[k];if(!x||!confirm(`להסיר את ${x.n} מהמרתון? אם יש רשימת המתנה, הבא/ה בתור ייכנס/תיכנס במקום.`))return;
+  marWrite(mid,k,{on:0,off:Date.now(),offBy:ME_N||'מנהלת המרכז'});log(`${x.n} הוסר/ה ממרתון`);
+}
+function marModal(id){
+  const m=id?JSON.parse(JSON.stringify(S.marathons.find(x=>x.id===id))):{id:uid(),title:'',sub:SUBJECTS[0],lvl:null,grades:['יא','יב'],tid:'',room:'',date:addDays(todayIso(),7),f:'14:00',u:'18:00',cap:15,desc:'',open:1};
+  window._mr=m;
+  const tms=[];for(let x=8*60;x<=22*60;x+=30)tms.push(pad2(Math.floor(x/60))+':'+pad2(x%60));
+  openModal(`<div class="mh"><h3>🏃 ${id?'עריכת מרתון':'מרתון חדש'}</h3><span class="sp"></span><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="mb">
+   <div class="fld"><label>שם המרתון</label><input id="mr_t" maxlength="80" value="${esc(m.title)}" placeholder="למשל: מרתון הכנה לבגרות במתמטיקה"></div>
+   <div class="f2"><div class="fld"><label>מקצוע</label><select id="mr_s" onchange="_mr.sub=this.value;marTch()">${SUBJECTS.map(x=>`<option ${m.sub===x?'selected':''}>${x}</option>`).join('')}</select></div>
+   <div class="fld"><label>רמה</label><select id="mr_l"><option value="">כל הרמות</option>${[3,4,5].map(l=>`<option value="${l}" ${m.lvl===l?'selected':''}>${l} יח"ל</option>`).join('')}</select></div></div>
+   <div class="fld"><label>לאילו שכבות?</label><div class="pick">${MAR_G.map(g=>`<button data-mg="${g}" class="${m.grades.includes(g)?'on':''}" onclick="const a=_mr.grades,i=a.indexOf('${g}');i<0?a.push('${g}'):a.splice(i,1);this.classList.toggle('on')">${g}'</button>`).join('')}</div></div>
+   <div class="f2"><div class="fld"><label>מורה</label><select id="mr_tid"></select></div><div class="fld"><label>כיתה / חדר</label><input id="mr_r" maxlength="40" value="${esc(m.room)}" placeholder="למשל: חדר 2"></div></div>
+   <div class="f2"><div class="fld"><label>תאריך</label><input type="date" id="mr_d" value="${m.date}"></div><div class="fld"><label>מספר מקומות</label><input type="number" id="mr_c" min="1" max="200" value="${m.cap}"></div></div>
+   <div class="f2"><div class="fld"><label>משעה</label><select id="mr_f">${tms.map(x=>`<option ${x===m.f?'selected':''}>${x}</option>`).join('')}</select></div><div class="fld"><label>עד שעה</label><select id="mr_u">${tms.map(x=>`<option ${x===m.u?'selected':''}>${x}</option>`).join('')}</select></div></div>
+   <div class="fld"><label>פרטים לחניכים</label><input id="mr_de" maxlength="200" value="${esc(m.desc)}" placeholder="למשל: להביא מחשבון ואת חוברת הבגרות"></div>
+   <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="mr_o" ${m.open?'checked':''} style="width:auto"> ההרשמה פתוחה</label>
+  </div><div class="mf"><button class="btn pri" onclick="marSave(${id?'true':'false'})">שמירה</button><button class="btn" onclick="closeModal()">ביטול</button>${id?`<span class="sp"></span><button class="btn ghost danger" onclick="marRemove('${id}')">מחיקה</button>`:''}</div>`);
+  marTch();
+}
+const pad2=n=>String(n).padStart(2,'0');
+function marTch(){const m=_mr,ts=S.teachers.filter(t=>t.subjects[m.sub]!==undefined),o=S.teachers.filter(t=>t.subjects[m.sub]===undefined);
+  $('#mr_tid').innerHTML=`<option value="">בחירת מורה</option>${ts.map(t=>`<option value="${t.id}" ${t.id===m.tid?'selected':''}>${esc(t.name)}</option>`).join('')}${o.length?`<optgroup label="מורים אחרים">${o.map(t=>`<option value="${t.id}" ${t.id===m.tid?'selected':''}>${esc(t.name)}</option>`).join('')}</optgroup>`:''}`}
+function marSave(ex){
+  const m=_mr,v=i=>$('#'+i).value.trim();
+  Object.assign(m,{title:v('mr_t'),sub:v('mr_s'),lvl:v('mr_l')?+v('mr_l'):null,tid:v('mr_tid'),room:v('mr_r'),date:v('mr_d'),cap:Math.max(1,Math.min(200,+v('mr_c')||1)),f:v('mr_f'),u:v('mr_u'),desc:v('mr_de'),open:$('#mr_o').checked?1:0});
+  if(!m.title)m.title='מרתון '+m.sub;
+  if(!m.grades.length)return toast('בחרו לפחות שכבה אחת','err');
+  if(!m.tid)return toast('בחרו מורה','err');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(m.date))return toast('בחרו תאריך','err');
+  if(m.u<=m.f)return toast('שעת הסיום צריכה להיות אחרי שעת ההתחלה','err');
+  S.marathons=S.marathons||[];const i=S.marathons.findIndex(x=>x.id===m.id);i<0?S.marathons.push(m):S.marathons[i]=m;
+  log(`${ex?'עודכן':'נפתח'} מרתון: ${m.title} (${fmt(m.date)})`);if(!ex)notify('coord',`נפתח מרתון: ${m.title}, ${fmt(m.date)} ${m.f}`);closeModal();commit('המרתון נשמר ✓');
+}
+function marRemove(id){const m=S.marathons.find(x=>x.id===id),{inn,wait}=marLists(m);if(!confirm(`למחוק את המרתון?${inn.length+wait.length?` ${inn.length+wait.length} חניכים רשומים — הוא ייעלם להם מהאפליקציה.`:''}`))return;
+  S.marathons=S.marathons.filter(x=>x.id!==id);log(`נמחק מרתון: ${m.title}`);closeModal();commit('נמחק')}
 
 if(LIVE)liveInit();
 else{S=load()||seed();save();render();}
