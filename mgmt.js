@@ -1,0 +1,278 @@
+/* ═══ 🏛️ הנהלה (בקשת יובל 21.12.2026, עדכון גרסה מס' 39) — בשלב זה לרכז בלבד ═══
+   1. 🎓 מחולל תעודות (sec-teudot): המסלול של תעודת הפנימייה, לפי הטיוטה להתנסות של יובל (ארטיפקט "תעודות מחצית – טיוטה להתנסות"):
+      המדריך/ה כותב/ת 4 פרקים בתוך התעודה ומאשר/ת כל פרק → הרכז בודק, מתקן, מאשר וחותם (או מחזיר עם הערה) →
+      חתימות: מדריך/ה · ש"ש · עו"ס → מנהל הפנימייה חותם אחרון ונועל (ויכול להעיר הערות בכל שלב) → אישור הפקה (רכזת המח"ם) → הדפסה (A4 לכל חניך/ה).
+      נשמר באזור המוגן: portal/bogeret/secure/teudot/<תקופה>/<קבוצה> = JSON {c:{<שם>:{t[4],ok[4],st,sig{},note,cm[],h[],lockAt}},at,by}
+      חתימות (תמונה): portal/bogeret/secure/teudot/sig/<מפתח> = dataURL. הנתונים לא בריפו.
+      כרגע רק הרכז נכנס, ולכן הוא יכול לבצע כל תחנה. כשמשתפים את הצוות — צריך כלל Firebase שמתיר להם לכתוב ל-teudot (באישור יובל).
+   2. 📝 פרוטוקול פורום מוביל (sec-fprot): האתר "פרוטוקול חי" (https://yuvalgiat21-svg.github.io/forum-moviel/) בתוך מסגרת.
+      לאתר יש כניסה ונתונים משלו (Firestore בפרויקט forum-moviel-mevoot-yam), והוא לא משתנה מכאן. */
+(function(){
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const J=s=>String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
+const me=()=>(typeof ME!=='undefined'&&ME)||null;
+const isAdmin=()=>!!(me()&&me().mode==='admin');
+const toast=t=>{ if(window.famToastShow) return famToastShow(t); const d=document.createElement('div'); d.className='td-toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),4000); };
+const now=()=>Date.now();
+const tm=t=>new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+const PATH='portal/bogeret/secure/teudot';
+const FORUM_URL='https://yuvalgiat21-svg.github.io/forum-moviel/';
+const LOGO='docs/guides/atid-logo.jpg';
+
+/* ═════════════ 🎓 מחולל תעודות ═════════════ */
+const PERS=[['תשפז-א',"סיום מחצית א' · תשפ\"ז"],['תשפז-ב',"סיום שנת הלימודים · תשפ\"ז"]];
+const GRPS=[['שלדג',"שלדג (יא')"],['שחף',"שחף (יא')"],['שיר',"שיר (יא')"],['yb',"קהילת יב'"],['academy','אקדמיה לכדורסל']];
+const SEC=[['כישורים אקדמיים','l'],['מיומנויות חברתיות','l'],['התפתחות אישית','l'],['מאיתנו אליך','s']];
+const ST=[
+ {r:'מדריך/ת הקבוצה',do:'כותב/ת את ארבעת הפרקים בתוך התעודה, מאשר/ת כל פרק ושולח/ת לבדיקת הרכז',btn:'שליחה לבדיקת הרכז'},
+ {r:'רכז השכבה',sign:1,do:'בודק, מתקן ניסוח, מאשר וחותם, או מחזיר למדריך/ה עם הערה',btn:'אישור סופי, חתימה ושליחה לחתימות'},
+ {r:'מדריך/ת הקבוצה',sign:1,do:'חותם/ת על הנוסח שאושר',btn:'חתימה'},
+ {r:'ש"ש הקבוצה',sign:1,do:'חותם/ת',btn:'חתימה'},
+ {r:'עו"ס השכבה',sign:1,do:'חותם/ת',btn:'חתימה'},
+ {r:'מנהל הפנימייה',sign:1,do:'מעיר הערות בכל שלב, חותם אחרון ונועל את התעודה',btn:'חתימה ונעילה'},
+ {r:'אישור הפקה',do:'רכזת המח"ם מאשרת הפקה ושליחה להדפסה',btn:'אישור הפקה ושליחה להדפסה'},
+ {r:'מוכן להדפסה',do:'עמוד A4 לכל חניך/ה'}];
+const LOCK=5, PAZ=6, END=7;
+const PAPER=[[5,'מנהל הפנימייה'],[1,'רכז השכבה'],[2,'מדריך/ת הקבוצה'],[4,'עו"ס השכבה'],[3,'ש"ש הקבוצה']];
+const TD={per:PERS[0][0], g:'שלדג', d:{}, sig:{}, view:0, sel:null, loaded:{}, busy:false, err:''};
+window.TEUDOT=TD;
+
+function namesOf(g){ const S=typeof STUDENTS_DATA!=='undefined'?STUDENTS_DATA:[];
+  if(g==='academy') return (typeof ACAD_STUDENTS!=='undefined'?ACAD_STUDENTS:[]).map(s=>s.n);
+  return (g==='yb'?S.filter(s=>s.l==="יב'"):S.filter(s=>s.g===g)).map(s=>s.n).sort((a,b)=>a.localeCompare(b,'he')); }
+const gLabel=g=>(GRPS.find(x=>x[0]===g)||[g,g])[1];
+const pLabel=p=>(PERS.find(x=>x[0]===p)||[p,p])[1];
+/* מי בתפקיד (לתצוגה בלבד) */
+function whoOf(i,g){ const U=typeof USERS!=='undefined'?USERS:[], gn=g==='yb'?'יב':g==='academy'?'אקדמיה':g;
+  const f=fn=>U.filter(fn).map(u=>u.n).join(', ');
+  if(i===0||i===2) return f(u=>u.mode==='edit'&&/מדריך|מדריכת/.test(u.r)&&String(u.r).includes(gn));
+  if(i===1) return f(u=>u.mode==='admin');
+  if(i===3) return f(u=>/שינשין|ש"ש/.test(u.r)&&String(u.r).includes(g==='yb'?'יב':g));
+  if(i===4) return f(u=>/עו"ס/.test(u.r)&&(g==='yb'?u.scope==='yb':u.scope==='ya'));
+  return ''; }
+const sigKey=i=>(i===1||i===5||i===6)?'all_'+i:TD.g+'_'+i;
+
+const key=()=>TD.per+'/'+TD.g;
+const data=()=>TD.d[key()]=TD.d[key()]||{c:{}};
+function cert(n){ const D=data(); return D.c[n]=D.c[n]||{t:['','','',''],ok:[0,0,0,0],st:0,sig:{},note:'',cm:[],h:[]}; }
+const certs=()=>namesOf(TD.g).map(n=>Object.assign({n},cert(n)));
+const at=i=>certs().filter(c=>c.st===i);
+const hist=(c,t)=>{ c.h=c.h||[]; c.h.push({at:now(),t,by:me()?me().n:''}); };
+
+async function load(force){ const k=key(); if(TD.loaded[k]&&!force) return;
+  try{ const {dbm,rdb}=await secureDb();
+    const sn=await dbm.get(dbm.ref(rdb,PATH+'/'+k)); const v=sn.val();
+    try{ TD.d[k]=v?JSON.parse(v):{c:{}}; }catch(e){ TD.d[k]={c:{}}; }
+    if(!TD.sigLoaded){ const s=await dbm.get(dbm.ref(rdb,PATH+'/sig')); TD.sig=s.val()||{}; TD.sigLoaded=true; }
+    TD.loaded[k]=true; TD.err=''; }
+  catch(e){ TD.err='לא הצלחתי לטעון מהענן. מנסה שוב…'; setTimeout(()=>{ load(force).then(paint); },3000); }
+  paint(); }
+let SV=null;
+function saveLater(){ clearTimeout(SV); SV=setTimeout(save,800); }
+async function save(){ clearTimeout(SV); const k=key(), D=data(); D.at=now(); D.by=me()?me().id:'';
+  try{ const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,PATH+'/'+k),JSON.stringify(D)); TD.err=''; TD.saved=now(); }
+  catch(e){ TD.err='השמירה בענן נכשלה. הטקסט נשאר כאן, נסו שוב בעוד רגע.'; }
+  const s=document.getElementById('tdSaved'); if(s) s.textContent=TD.err||('✓ נשמר '+tm(TD.saved)); }
+
+/* ---------- פעולות ---------- */
+window.tdSet=function(f,v){ if(f==='per'||f==='g'){ save(); TD[f]=v; TD.sel=null; TD.view=0; load().then(paint); return; } TD[f]=v; paint(); };
+window.tdSel=function(n){ TD.sel=n; paint(); };
+window.tdView=function(i){ TD.view=i; const h=at(i); if(h.length) TD.sel=h[0].n; paint(); };
+window.tdText=function(i,el){ const c=cert(TD.sel); if(c.ok[i]) return; c.t[i]=el.value; chk(); saveLater(); };
+window.tdOk=function(i){ const c=cert(TD.sel);
+  if(c.ok[i]){ c.ok[i]=0; hist(c,`פרק ${i+1} נפתח לעריכה`); save(); paint(); return; }
+  const ta=document.querySelector(`#tdPaper textarea[data-i="${i}"]`);
+  if(!String(c.t[i]||'').trim()){ toast('אי אפשר לאשר פרק ריק'); return; }
+  if(ta&&ta.scrollHeight>ta.clientHeight+1){ toast('הפרק ארוך מדי לתיבה. מקצרים ואז מאשרים'); return; }
+  c.ok[i]=1; hist(c,`פרק ${i+1} (${SEC[i][0]}) אושר`); save(); paint(); };
+const valid=c=>c.ok.every(Boolean);
+window.tdGo=function(all){ const v=TD.view, s=ST[v];
+  const list=all?at(v).map(x=>cert(x.n)):[cert(TD.sel)];
+  if((v===0||v===1)&&!list.every(valid)){ toast('קודם מאשרים את כל ארבעת הפרקים בכל תעודה'); return; }
+  if(s.sign&&!TD.sig[sigKey(v)]){ TD.pend=all?'all':'one'; padOpen(); return; }
+  const names=all?at(v).map(x=>x.n):[TD.sel];
+  list.forEach((c,ix)=>{ if(s.sign) c.sig[v]=1; if(v===LOCK) c.lockAt=now(); c.st=v+1; c.note='';
+    hist(c,`${s.r} ${v===0?'שלח/ה לבדיקת הרכז':v===1?'אישר וחתם':v===LOCK?'חתם ונעל':v===PAZ?'אישר/ה הפקה':'חתם/ה'} ← ${v===PAZ?'מוכן להדפסה':'עבר ל'+ST[v+1].r}`); });
+  save();
+  toast(v===LOCK?'🔒 נחתם וננעל. עבר לאישור הפקה':v===PAZ?'🖨️ מוכן להדפסה':`📨 ${list.length===1?'התעודה עברה':list.length+' תעודות עברו'} ל${ST[v+1].r}`);
+  const rest=at(v); if(rest.length) TD.sel=rest[0].n; else { TD.view=v+1; TD.sel=names[0]; }
+  paint(); if(v===PAZ&&!rest.length) tdPrint(); };
+window.tdBack=function(){ const n=(document.getElementById('tdNote')||{}).value||''; if(!n.trim()){ const e=document.getElementById('tdNote'); if(e){ e.focus(); e.placeholder='צריך לכתוב מה לתקן'; } return; }
+  const c=cert(TD.sel), k=Object.keys(c.sig||{}).length;
+  hist(c,`${ST[TD.view].r} החזיר/ה לתיקון: "${n.trim()}"${k?` · ${k} חתימות נמחקו`:''}`);
+  c.st=0; c.sig={}; c.note=n.trim(); c.ok=[0,0,0,0]; delete c.lockAt; save(); TD.view=0; toast('↩️ התעודה חזרה למדריך/ה עם ההערה'); paint(); };
+window.tdCm=function(){ const t=(document.getElementById('tdCmt')||{}).value||'', s=+((document.getElementById('tdCms')||{}).value||0); if(!t.trim()) return;
+  const c=cert(TD.sel); c.cm=c.cm||[]; c.cm.push({at:now(),t:t.trim(),s}); hist(c,`מנהל הפנימייה העיר${s?' על פרק '+s:''}: "${t.trim()}"`); save(); toast('💬 ההערה נשמרה בתעודה'); paint(); };
+window.tdCmDone=function(j){ const c=cert(TD.sel); c.cm[j].done=1; hist(c,'הערת המנהל סומנה כטופלה'); save(); paint(); };
+
+/* ---------- חתימה ---------- */
+let PAD=null;
+function padOpen(){ const v=TD.view, w=whoOf(v,TD.g);
+  modal(`<h3>החתימה של ${E(ST[v].r)}${w?` (${E(w)})`:''}</h3><p>חותמים פעם אחת באצבע או בעכבר. החתימה נשמרת באזור המוגן ומופיעה על כל תעודה שנחתמת בתחנה הזו.</p>
+   <canvas id="tdCv" aria-label="משטח חתימה"></canvas><div class="td-pm" id="tdPm"></div>
+   <div class="td-row"><button class="td-b p" onclick="tdPadSave()">שמירה והמשך</button><button class="td-b" onclick="tdPadClr()">ניקוי</button><button class="td-b" onclick="tdModal()">ביטול</button></div>`);
+  const cv=document.getElementById('tdCv'), r=cv.getBoundingClientRect(); cv.width=r.width*2; cv.height=r.height*2;
+  const x=cv.getContext('2d'); x.lineWidth=5; x.lineCap='round'; x.lineJoin='round'; x.strokeStyle='#1a2a6c'; PAD={cv,x,n:0}; let dn=false;
+  const pt=e=>{ const b=cv.getBoundingClientRect(); return [(e.clientX-b.left)*2,(e.clientY-b.top)*2]; };
+  cv.addEventListener('pointerdown',e=>{ dn=true; PAD.n++; cv.setPointerCapture(e.pointerId); x.beginPath(); x.moveTo(...pt(e)); });
+  cv.addEventListener('pointermove',e=>{ if(!dn) return; x.lineTo(...pt(e)); x.stroke(); PAD.n++; });
+  cv.addEventListener('pointerup',()=>dn=false); }
+window.tdPadClr=function(){ if(!PAD) return; PAD.x.clearRect(0,0,PAD.cv.width,PAD.cv.height); PAD.n=0; };
+window.tdPadSave=async function(){ if(!PAD||PAD.n<2){ document.getElementById('tdPm').textContent='עוד לא חתמת. חותמים בתוך המסגרת'; return; }
+  const k=sigKey(TD.view), url=PAD.cv.toDataURL('image/png');
+  try{ const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,PATH+'/sig/'+k),url); TD.sig[k]=url; }
+  catch(e){ document.getElementById('tdPm').textContent='שמירת החתימה נכשלה. נסו שוב'; return; }
+  tdModal(); const p=TD.pend; TD.pend=null; if(p) tdGo(p==='all'); };
+window.tdSigReset=async function(){ const k=sigKey(TD.view); if(!TD.sig[k]||!confirm('למחוק את החתימה השמורה של התחנה הזו ולחתום מחדש? (התעודות שכבר נחתמו יציגו את החתימה החדשה)')) return;
+  try{ const {dbm,rdb}=await secureDb(); await dbm.remove(dbm.ref(rdb,PATH+'/sig/'+k)); delete TD.sig[k]; paint(); }catch(e){ toast('המחיקה נכשלה'); } };
+
+/* ---------- התעודה ---------- */
+function paper(c,mode){ const edit=mode==='edit', sig=PAPER.map(([i,l])=>{ const im=c.sig&&c.sig[i]&&TD.sig[sigKey(i)]; const nx=c.st===i;
+    return `<div class="${nx&&mode!=='print'?'nx':''}">${im?`<img src="${im}" alt="חתימה">`:''}<span>${l}${nx&&mode!=='print'?' ←':''}</span></div>`; }).join('');
+  return `<div class="td-pw"><div class="td-paper">
+   ${mode==='print'&&c.st<END?'<div class="td-wm">טיוטה</div>':''}
+   <div class="td-ph"><div>תעודת פנימייה<small>${E(pLabel(TD.per))}</small></div><img src="${LOGO}" alt="עתיד מבואות ים"></div>
+   <div class="td-pn"><span>שם החניך/ה: ${E(c.n)}</span><span>קבוצה: ${E(gLabel(TD.g))}</span></div>
+   ${SEC.map(([h,k],i)=>`<div class="td-bx ${k} ${edit&&c.ok[i]?'ap':''}"><b>${i+1}. ${h}<span class="td-ctl">${mode!=='print'&&(c.cm||[]).some(m=>m.s===i+1&&!m.done)?'<em class="td-chip u">💬</em>':''}${edit?(c.ok[i]?`<em class="td-chip a">✓ מאושר</em><button onclick="tdOk(${i})">✏️ עריכה</button>`:`<button class="p" onclick="tdOk(${i})">✓ אישור</button>`):''}<em class="td-over" id="tdO${i}"></em></span></b>
+    ${edit?`<textarea data-i="${i}" aria-label="${h}" oninput="tdText(${i},this)" ${c.ok[i]?'readonly':''} placeholder="${i===3?'כמה מילים אישיות מהצוות':'כותבים כאן…'}">${E(c.t[i])}</textarea>`:`<div class="td-tx">${E(c.t[i])}</div>`}</div>`).join('')}
+   <div class="td-ps">${sig}</div></div></div>`; }
+function chk(){ const o=[]; document.querySelectorAll('#tdPaper .td-bx').forEach((b,i)=>{ const x=b.querySelector('textarea,.td-tx'); const ov=x&&x.scrollHeight>x.clientHeight+1; b.classList.toggle('over',ov); const e=document.getElementById('tdO'+i); if(e) e.textContent=ov?'ארוך מדי':''; o.push(ov); });
+  const g=document.getElementById('tdGoBtn'); if(!g) return; const c=cert(TD.sel); if(TD.view>1||c.st!==TD.view){ return; }
+  const n=c.ok.filter(Boolean).length, bad=o.some(Boolean)?'יש פרק ארוך מדי (מסומן באדום). מקצרים ואז מאשרים':n<4?`אושרו ${n} מתוך 4 פרקים. מאשרים כל פרק ב"✓ אישור"`:'';
+  g.disabled=!!bad; const w=document.getElementById('tdWhy'); if(w) w.textContent=bad; }
+
+function where(c,v){ if(c.st===v) return v===END?'מוכן להדפסה':'בתחנה הזו'; if(c.st===END) return 'מוכן להדפסה'; return (c.st<v?'עוד לא הגיעה':'עברה הלאה')+' · '+ST[c.st].r; }
+function html(){ if(!isAdmin()) return '';
+  const k=key(); if(!TD.loaded[k]){ load(); return '<div class="td-empty">טוען…</div>'; }
+  const L=certs(); if(!L.length) return `${head()}<div class="td-empty">אין חניכים בקבוצה הזו (או שהרשימה עוד נטענת).</div>`;
+  const v=TD.view, s=ST[v], here=L.filter(c=>c.st===v); if(!TD.sel||!L.find(c=>c.n===TD.sel)) TD.sel=(here[0]||L[0]).n;
+  const c=Object.assign({n:TD.sel},cert(TD.sel)), minSt=Math.min(...L.map(x=>x.st)), w=whoOf(v,TD.g);
+  const editable=c.st===v&&(v===0||v===1);
+  let side=`<h3>${E(s.r)}${w?` <small>${E(w)}</small>`:''}</h3><div class="td-role">${E(s.do)}</div>`;
+  if(v===END) side+=here.length?`<div class="td-msg">${here.length} מתוך ${L.length} תעודות מוכנות להדפסה.</div><div class="td-row"><button class="td-b b" onclick="tdPrint(1)">🖨️ הדפסה / PDF (${here.length})</button></div>`:'<div class="td-msg">עוד אין תעודות שעברו את אישור ההפקה.</div>';
+  else side+=here.length?`<div class="td-ntf">🔔 <b>${here.length} ${here.length===1?'תעודה':'תעודות'}</b> ${v===0?'לכתיבה':v===1?'לבדיקה':v===PAZ?'לאישור הפקה':'מחכות לחתימה'}</div>`:'<div class="td-msg">אין תעודות בתחנה הזו כרגע.</div>';
+  side+=`<ul class="td-lst">${L.map(x=>`<li><button class="${x.n===TD.sel?'on':''}" onclick="tdSel('${J(x.n)}')">${E(x.n)}<span>${where(x,v)}${(x.cm||[]).some(m=>!m.done)?' · 💬':''}</span></button></li>`).join('')}</ul>`;
+  if(c.st===v&&v<END){
+    if(c.note&&v===0) side+=`<div class="td-msg red">חזרה לתיקון: ${E(c.note)}</div>`;
+    side+=`<div class="td-row"><button class="td-b p" id="tdGoBtn" onclick="tdGo(0)">${s.btn}</button>${here.length>1?`<button class="td-b b" onclick="tdGo(1)">${v===0?'שליחת כל הקבוצה':v===1?'אישור כל הקבוצה':v===PAZ?'אישור הפקה לכל הקבוצה':'חתימה על כל הקבוצה'} (${here.length})</button>`:''}</div><div class="td-why" id="tdWhy"></div>`;
+    if(v>0) side+=`<div class="td-row"><input id="tdNote" placeholder="מה צריך לתקן?" aria-label="הערה לתיקון"><button class="td-b" onclick="tdBack()">החזרה למדריך/ה</button></div><div class="td-why">${v===1?'התעודה חוזרת למדריך/ה עם ההערה.':'התעודה חוזרת למדריך/ה, והחתימות שכבר ניתנו נמחקות.'}</div>`;
+    if(ST[v].sign&&TD.sig[sigKey(v)]) side+=`<div class="td-why">✍️ יש חתימה שמורה לתחנה הזו. <a href="#" onclick="tdSigReset();return false">חתימה מחדש</a></div>`; }
+  if((c.cm||[]).length) side+=`<div class="td-cap">💬 הערות המנהל</div>`+c.cm.map((m,j)=>`<div class="td-msg ${m.done?'':'red'}">${m.s?'פרק '+m.s+': ':''}${E(m.t)} <span class="td-why">${tm(m.at)}${m.done?' · ✓ טופל':''}</span>${!m.done&&editable?` <button class="td-b sm" onclick="tdCmDone(${j})">✓ טופל</button>`:''}</div>`).join('');
+  if(v===LOCK&&c.st<=LOCK) side+=`<div class="td-cap">הערה של המנהל לתעודה של ${E(c.n)}</div><div class="td-row"><select id="tdCms"><option value="0">כללי</option>${SEC.map(([h],i)=>`<option value="${i+1}">פרק ${i+1}: ${h}</option>`).join('')}</select><input id="tdCmt" placeholder="ההערה"><button class="td-b b" onclick="tdCm()">הוספה</button></div><div class="td-why">ההערה מגיעה למי שהתעודה אצלו/ה עכשיו, בלי לעצור את הסבב.</div>`;
+  side+=`<details class="td-h"><summary>ההיסטוריה של התעודה</summary><ul>${(c.h||[]).slice().reverse().map(e=>`<li><time>${tm(e.at)}</time> ${E(e.t)}${e.by?` <i>(${E(e.by)})</i>`:''}</li>`).join('')||'<li>עוד אין</li>'}</ul></details>`;
+  const lockMsg=c.st>LOCK?`<div class="td-msg">🔒 התעודה נעולה מאז חתימת המנהל${c.lockAt?` (${tm(c.lockAt)})`:''}. שינוי רק בהחזרה למדריך/ה.</div>`:'';
+  const edl=editable?'✏️ כותבים בתוך התיבות. הכל נשמר לבד':c.st>LOCK?'🔒 נעולה':c.st>=2?'✍️ הנוסח אושר בידי הרכז':c.st<v?'התעודה עוד לא הגיעה לתחנה הזו':'בעבודה אצל '+ST[c.st].r;
+  return `${head()}
+   <div class="td-track">${ST.map((x,i)=>{ const h=L.filter(y=>y.st===i).length; return `<button class="td-stn ${h?'has':''} ${v===i?'view':''} ${i<=minSt?'past':''}" onclick="tdView(${i})"><div class="td-dot">${i===END?'⎙':i+1}</div><b>${E(x.r)}</b><small>${h} ${h===1?'תעודה':'תעודות'}</small></button>`; }).join('')}</div>
+   <div class="td-main"><div class="td-pane">${side}</div><div id="tdPaper">${lockMsg}${paper(c,editable?'edit':'view')}<div class="td-edl">${edl} · <span id="tdSaved">${TD.err?E(TD.err):TD.saved?'✓ נשמר '+tm(TD.saved):''}</span></div></div></div>`; }
+function head(){ return `<div class="td-top"><div><h2>🎓 מחולל תעודות</h2><small>המסלול של תעודת הפנימייה: כתיבה ← בדיקת רכז ← חתימות הצוות ← מנהל הפנימייה ← הפקה והדפסה</small></div>
+   <div class="td-sel"><select onchange="tdSet('per',this.value)" aria-label="תקופה">${PERS.map(([k,l])=>`<option value="${k}" ${TD.per===k?'selected':''}>${l}</option>`).join('')}</select>
+   <select onchange="tdSet('g',this.value)" aria-label="קבוצה">${GRPS.map(([k,l])=>`<option value="${k}" ${TD.g===k?'selected':''}>${l}</option>`).join('')}</select>
+   <button class="td-b" onclick="tdPrint(0)">👁️ תצוגה להדפסה</button></div></div>
+   <div class="td-note">🔐 בשלב הזה רק אתה רואה את הלשונית, ולכן אתה יכול לבצע כל תחנה בשם בעל התפקיד. כשנשתף את הצוות, כל אחד יראה רק את התחנה שלו.</div>
+   ${TD.err?`<div class="td-msg red">${E(TD.err)}</div>`:''}`; }
+
+/* ---------- הדפסה ---------- */
+window.tdPrint=function(onlyReady){ const L=certs().filter(c=>!onlyReady||c.st===END); if(!L.length){ toast('אין תעודות להדפסה'); return; }
+  const w=window.open('','_blank'); if(!w){ toast('הדפדפן חסם חלון חדש. מאשרים חלונות קופצים ומנסים שוב'); return; }
+  const base=location.href.replace(/[^/]*$/,'');
+  w.document.write(`<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>תעודות · ${E(gLabel(TD.g))} · ${E(pLabel(TD.per))}</title><base href="${base}">
+   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+   <style>${CSS_PAPER}@page{size:A4;margin:0}body{margin:0;background:#eee}.td-pw{width:210mm;margin:0 auto 8mm;container-type:inline-size}.td-paper{border:0;border-radius:0;box-shadow:none}
+   @media print{body{background:#fff}.td-pw{margin:0;page-break-after:always;break-after:page}.bar{display:none}}
+   .bar{position:sticky;top:0;background:#8E033C;color:#fff;padding:10px;text-align:center;font-family:Assistant;z-index:2}.bar button{font:inherit;font-weight:700;padding:6px 16px;border-radius:8px;border:0;margin-inline-start:8px;cursor:pointer}</style></head>
+   <body><div class="bar">${L.length} תעודות · עמוד A4 לכל חניך/ה <button onclick="print()">🖨️ הדפסה / שמירה כ-PDF</button></div>${L.map(c=>paper(c,'print')).join('')}</body></html>`);
+  w.document.close(); };
+
+/* ---------- חלון ---------- */
+function modal(h){ let m=document.getElementById('tdModal'); if(!h){ if(m) m.remove(); return; }
+  if(!m){ m=document.createElement('div'); m.id='tdModal'; document.body.appendChild(m); }
+  m.innerHTML=`<div class="td-ov" onclick="if(event.target===this)tdModal()"><div class="td-dlg" role="dialog" aria-modal="true">${h}</div></div>`; }
+window.tdModal=()=>modal('');
+
+function paint(){ const el=document.getElementById('teudotBody'); if(!el) return;
+  const a=document.activeElement; if(a&&el.contains(a)&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')) return;
+  el.innerHTML=html(); setTimeout(chk,0); }
+window.tdPaint=paint;
+
+/* ═════════════ 📝 פרוטוקול פורום מוביל ═════════════ */
+function fprotHtml(){ return `<div class="td-top"><div><h2>📝 מחולל פרוטוקול — פורום מוביל</h2><small>הפרוטוקול החי של ישיבות פורום מוביל: נוכחות, דיווח לפי בעלי תפקידים, משימות, מעקב וארכיון</small></div>
+   <div class="td-sel"><button class="td-b" onclick="window.open('${FORUM_URL}','_blank')">↗️ פתיחה בחלון נפרד</button>
+   <button class="td-b" onclick="fpStaff()">📣 עדכוני הצוות שכבר בפורטל</button></div></div>
+   <div class="td-note">לפרוטוקול יש כניסה משלו (בגוגל או בקוד שקיבלת), והוא נשמר בנפרד מהפורטל. אם המסגרת לא נטענת כאן, פותחים בחלון נפרד.</div>
+   <iframe id="fpFrame" title="פרוטוקול חי — פורום מוביל" allow="clipboard-write" style="width:100%;height:calc(100vh - 230px);min-height:560px;border:1px solid #F3C2B0;border-radius:14px;background:#fff;display:block"></iframe>`; }
+window.fpStaff=function(){ show('prof'); setTimeout(()=>{ const b=document.querySelector('#prSubnav button[data-k="forum"]'); if(b) b.click(); },80); };
+
+/* ═════════════ הרכבה ═════════════ */
+window.mgmtMount=function(){ if(!isAdmin()) return; const main=document.getElementById('mainContent'); if(!main) return;
+  if(!document.getElementById('sec-teudot')){ const s=document.createElement('div'); s.className='sec'; s.id='sec-teudot'; s.innerHTML='<div id="teudotBody" class="td"></div>'; main.appendChild(s); }
+  if(!document.getElementById('sec-maps')){ const s=document.createElement('div'); s.className='sec'; s.id='sec-maps'; s.innerHTML='<div data-mapall="1"></div>'; main.appendChild(s); }
+  if(!document.getElementById('sec-fprot')){ const s=document.createElement('div'); s.className='sec'; s.id='sec-fprot'; s.innerHTML=`<div class="td">${fprotHtml()}</div>`; main.appendChild(s); } };
+const prevShow=window.show; window.show=function(id){ prevShow&&prevShow(id);
+  if(id==='teudot'){ mgmtMount(); paint(); }
+  if(id==='maps'){ mgmtMount(); if(window.mapsPaint) mapsPaint(); }
+  if(id==='fprot'){ mgmtMount(); const f=document.getElementById('fpFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src',FORUM_URL); } };
+addEventListener('resize',()=>{ if(document.getElementById('tdPaper')) chk(); });
+
+/* ---------- עיצוב ---------- */
+const CSS_PAPER=`.td-pw{container-type:inline-size}
+.td-paper{position:relative;background:#fff;color:#241a18;border:1px solid #e3cfc7;border-radius:4px;aspect-ratio:210/297;padding:4.5cqw;display:flex;flex-direction:column;gap:1.6cqw;font-family:Assistant,Arial,sans-serif;font-size:2.5cqw;line-height:1.38;box-shadow:0 8px 24px rgba(142,3,60,.12);overflow:hidden}
+.td-ph{display:flex;justify-content:space-between;align-items:center;border-bottom:.7cqw solid #FC5028;padding-bottom:1.5cqw}
+.td-ph div{font-family:Heebo,sans-serif;color:#8E033C;font-weight:800;font-size:4cqw;line-height:1.1}.td-ph div small{display:block;font-size:2.6cqw;color:#FC5028;font-weight:700}
+.td-ph img{height:7.5cqw}
+.td-pn{display:flex;justify-content:space-between;gap:2cqw;font-weight:700;color:#8E033C;font-size:2.9cqw}
+.td-bx{border:.3cqw solid #F3C2B0;border-radius:1cqw;padding:1.2cqw 1.8cqw;display:flex;flex-direction:column;overflow:hidden}
+.td-bx.l{height:19%}.td-bx.s{height:14%}
+.td-bx b{color:#FC5028;font-family:Heebo,sans-serif;font-size:2.8cqw;display:flex;justify-content:space-between;align-items:center;gap:1cqw;white-space:nowrap}
+.td-tx,.td-bx textarea{font:inherit;font-size:2.9cqw;line-height:1.38;flex:1;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;color:#241a18;background:transparent;border:0;padding:0;margin:0;resize:none;width:100%;min-height:0}
+.td-bx textarea{background:#FFFBF8;outline:1px dashed #FC5028;border-radius:.6cqw}.td-bx textarea:focus{outline:2px solid #FC5028;background:#fff}
+.td-bx.over{border-color:#d33;background:#fff4f4}.td-bx.ap{border-color:#7cc9a1}.td-bx.ap textarea{outline:0;background:#F6FCF8}
+.td-ps{margin-top:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.4cqw;text-align:center;font-size:1.9cqw;color:#7A6A66}
+.td-ps div{display:flex;flex-direction:column;justify-content:flex-end;min-height:9cqw}.td-ps img{height:6.5cqw;object-fit:contain;width:100%}
+.td-ps span{border-top:.25cqw solid #7A6A66;padding-top:.6cqw}.td-ps .nx span{color:#FC5028;font-weight:700;border-top-color:#FC5028}
+.td-wm{position:absolute;top:40%;left:0;right:0;text-align:center;font-family:Heebo;font-weight:800;font-size:16cqw;color:rgba(142,3,60,.08);transform:rotate(-20deg);pointer-events:none}`;
+const css=document.createElement('style'); css.textContent=CSS_PAPER+`
+.td{font-family:Assistant,Rubik,sans-serif;color:#241a18}
+.td h2{font-family:Heebo,sans-serif;color:#8E033C;font-size:22px;margin:0}.td-top small{color:#7A6A66}
+.td-top{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.td-sel{display:flex;gap:8px;flex-wrap:wrap}
+.td select,.td input{font:inherit;font-size:15px;border:1px solid #F3C2B0;border-radius:10px;padding:7px 10px;background:#fff;min-height:40px;max-width:100%}
+.td-b{font:inherit;font-weight:700;border:1px solid #F3C2B0;background:#fff;color:#8E033C;border-radius:10px;padding:8px 14px;cursor:pointer;min-height:40px}
+.td-b.p{background:#FC5028;border-color:#FC5028;color:#fff}.td-b.b{background:#8E033C;border-color:#8E033C;color:#fff}.td-b:disabled{opacity:.45;cursor:not-allowed}
+.td-b.sm{min-height:30px;padding:2px 10px;font-size:13px}
+.td-note{background:#FFF1EB;border-radius:12px;padding:9px 12px;margin-bottom:10px;font-size:14px;color:#5c4a46}
+.td-empty{color:#7A6A66;padding:14px}
+.td-track{display:grid;grid-template-columns:repeat(8,minmax(84px,1fr));overflow-x:auto;margin:6px 0 12px;padding-bottom:4px}
+.td-stn{position:relative;font:inherit;text-align:center;border:0;background:none;border-radius:12px;padding:6px 4px 8px;cursor:pointer;color:#241a18}
+.td-stn::before{content:"";position:absolute;top:27px;left:50%;width:100%;height:4px;background:#F3C2B0;z-index:0}.td-stn:first-child::before{display:none}.td-stn.past::before{background:#FC5028}
+.td-dot{position:relative;z-index:1;width:42px;height:42px;border-radius:50%;margin:0 auto 4px;display:grid;place-items:center;background:#fff;border:3px solid #F3C2B0;font-family:Heebo;font-weight:800;color:#7A6A66}
+.td-stn.has .td-dot{border-color:#FC5028;color:#FC5028}.td-stn.view{background:#FFF1EB}.td-stn.view .td-dot{background:#FC5028;color:#fff;border-color:#FC5028}
+.td-stn b{display:block;font-family:Heebo;font-size:13px;color:#8E033C;line-height:1.15}.td-stn small{display:block;color:#7A6A66;font-size:12px}
+.td-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+@media(max-width:860px){.td-main{grid-template-columns:minmax(0,1fr)}}
+.td-pane{background:#fff;border:1px solid #F3C2B0;border-radius:16px;padding:14px;min-width:0}
+.td-pane h3{font-family:Heebo;color:#8E033C;font-size:19px;margin:0}.td-pane h3 small{color:#7A6A66;font-family:Assistant;font-size:14px;font-weight:600}
+.td-role{color:#7A6A66;font-size:14px;margin:2px 0 10px}
+.td-ntf{background:#FFF1EB;border-radius:12px;padding:9px 12px;margin-bottom:10px}
+.td-msg{border-radius:10px;padding:8px 10px;font-size:15px;margin:8px 0;background:#FFF1EB;border-inline-start:4px solid #FC5028}.td-msg.red{border-color:#d33;background:#fff4f4}
+.td-lst{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:5px;max-height:330px;overflow:auto}
+.td-lst button{font:inherit;width:100%;display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:start;border:1px solid #F3C2B0;background:#fff;border-radius:10px;padding:8px 10px;cursor:pointer;font-weight:600;color:#241a18}
+.td-lst button.on{border:2px solid #FC5028;background:#FFF1EB}.td-lst span{font-size:12.5px;color:#7A6A66}
+.td-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.td-row input{flex:1;min-width:140px}
+.td-why{font-size:13px;color:#7A6A66;margin-top:5px}
+.td-cap{font-family:Heebo;font-weight:700;color:#FC5028;margin:12px 0 4px}
+.td-h{margin-top:12px;font-size:14px}.td-h summary{cursor:pointer;font-weight:700;color:#8E033C}.td-h ul{list-style:none;padding:0;margin:6px 0 0}.td-h li{border-bottom:1px solid #F3C2B0;padding:4px 0}.td-h time{color:#7A6A66}
+.td-edl{font-size:13px;color:#7A6A66;text-align:center;margin-top:6px}
+.td-ctl{display:flex;gap:1cqw;align-items:center;font-family:Assistant}
+.td-ctl button{font:inherit;font-weight:700;min-height:0;font-size:2.2cqw;padding:.5cqw 1.4cqw;border-radius:1cqw;border:1px solid #F3C2B0;background:#fff;color:#8E033C;cursor:pointer}.td-ctl button.p{background:#FC5028;border-color:#FC5028;color:#fff}
+.td-chip{font-style:normal;font-size:2.1cqw;border-radius:9cqw;padding:.2cqw 1.4cqw}.td-chip.a{background:#D5F2E3;color:#0a6a3d}.td-chip.u{background:#FFE2D6;color:#a3330f}
+.td-over{font-style:normal;color:#d33;font-size:2.3cqw}
+@media(max-width:600px){.td-bx b{flex-wrap:wrap;white-space:normal}.td-ctl button{font-size:11px;padding:3px 7px}.td-chip{font-size:10px}}
+.td-ov{position:fixed;inset:0;background:rgba(20,10,8,.55);display:flex;align-items:center;justify-content:center;padding:14px;z-index:1000}
+.td-dlg{background:#fff;border-radius:16px;padding:18px;width:min(520px,100%);max-height:92vh;overflow:auto;font-family:Assistant,sans-serif}
+.td-dlg h3{font-family:Heebo;color:#8E033C;font-size:20px;margin:0 0 6px}
+.td-dlg canvas{width:100%;height:170px;background:#fff;border:2px dashed #F3C2B0;border-radius:12px;touch-action:none;display:block}
+.td-pm{color:#d33;font-weight:700;font-size:14px;margin-top:6px}
+.td-toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#241a18;color:#fff;border-radius:12px;padding:12px 18px;font-weight:600;z-index:1100}`;
+document.head.appendChild(css);
+})();

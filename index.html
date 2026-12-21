@@ -2202,7 +2202,7 @@ const GRP_CLR = {'שלדג':'#0284c7','שחף':'#7c3aed','שיר':'#d97706','ק�
 /* ── סרגל הלשוניות ──
    סרגל חדש: לשוניות ראשיות (main) לעבודה היומיומית + תפריט "עוד" (more) לשאר.
    סרגל קודם (classic): כל הלשוניות בשורה אחת, כמו שהיה. המנהל בוחר בין השניים, והבחירה נשמרת בענן לכל הצוות. */
-const NAV_GROUPS = { plan:{icon:'🎓', label:'תוכניות'} };
+const NAV_GROUPS = { plan:{icon:'🎓', label:'תוכניות'}, mgmt:{icon:'🏛️', label:'הנהלה'} };
 const NEW_TABS = [
   {id:'home',     icon:'🎛️', label:'חדר בקרה',       tier:'main', admin:true},
   {id:'mine',     icon:'🏠', label:'הקבוצה שלי',     tier:'main', staff:true},
@@ -2221,13 +2221,17 @@ const NEW_TABS = [
   {id:'sums',     icon:'🧠', label:'סיכומי שיחות',   tier:'main'},
   {id:'wa',       icon:'🤖', label:'עדכוני ווצאפ',   tier:'main', admin:true},
   {id:'privacy',  icon:'🛡️', label:'אבטחה ופרטיות',  tier:'main'},
+  /* 🏛️ הנהלה — מחולל תעודות, פרוטוקול פורום מוביל, מיפויים (mgmt.js, maps.js · 21.12.2026) — בשלב זה לרכז בלבד */
+  {id:'teudot',   icon:'🎓', label:'מחולל תעודות',   tier:'main', grp:'mgmt', admin:true},
+  {id:'fprot',    icon:'📝', label:'פרוטוקול פורום מוביל', tier:'main', grp:'mgmt', admin:true},
+  {id:'maps',     icon:'🗺️', label:'מיפויים',        tier:'main', grp:'mgmt', admin:true},
   {id:'pedagogy', icon:'🏫', label:'בית ספר',        tier:'more'},
   {id:'graduates',icon:'🎖️', label:'בוגרים',         tier:'more'},
   {id:'evacplan', icon:'🚨', label:'פינוי בחירום',   tier:'more', danger:true},
   {id:'users',    icon:'🔐', label:'משתמשים',        tier:'more', admin:true},
 ];
 /* סדר הסרגל הקודם (כפי שהיה באוויר לפני השינוי) */
-const CLASSIC_ORDER = ['overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','tik','parents','graduates','evacplan','sums','wa','users'];
+const CLASSIC_ORDER = ['overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','tik','parents','graduates','evacplan','sums','wa','teudot','fprot','maps','users'];
 const NAV_MODE_KEY='bogeret_nav_mode', NAV_MODE_PATH='portal/bogeret/secure/settings/nav_mode';
 let NAV_MODE=(()=>{ try{ return localStorage.getItem(NAV_MODE_KEY)==='classic'?'classic':'new'; }catch(e){ return 'new'; } })();
 
@@ -2668,6 +2672,9 @@ function masterCan(g){ if(!ME) return false; if(ME.mode==='admin') return true; 
 function limCan(g){ if(!ME) return false; if(ME.mode==='admin') return true; if(ME.mode!=='edit') return false; return (LIM_OWN[ME.id]||[]).includes(g); }
 /* ניהול קבוצה — סדר הלשוניות (בקשת יובל 28.11.2026): יומן קבוצה · חניכי הקבוצה · בית ספר · תוכנית חינוכית · רמזור · מרכז למידה · הורים · ואחריהם השאר */
 const GRP_NEW={codes:'🔑 קודי אפליקציה',cal:'📅 יומן קבוצה',contact:'💬 שיחות אישיות',kn:'📋 סיכומים ותיעוד',crm:'📲 קשר ומשימות',school:'🏫 בית ספר',lc:'📖 מרכז למידה',parents:'👪 הורים',svy:'📊 סקרים',mb:'🏢 חזרה למבנה',home:'🏠 הגעה הביתה'};
+/* 🗺️ מיפוי לכל קבוצה (maps.js) — בשלב זה רק לרכז */
+const MAPS_ON=()=>!!(ME&&ME.mode==='admin');
+const MAPS_BOX=k=>MAPS_ON()?`<div data-mapgrp="${String(k).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`:'';
 function grpOrder(items,subs,key,famG){
   const lbl=Object.fromEntries(items.map(x=>[x.k,x]));
   /* 📋 סיכומים ותיעוד — לשונית נפרדת אחרי שיחות אישיות (בקשת יובל 16.12.2026: ב-יב לא מצאו איפה מוסיפים שיחת משמעת ותיעוד אחר) */
@@ -3903,7 +3910,7 @@ window.privBackup=async function(){
   const st=document.getElementById('privBk'); if(!ME||ME.mode!=='admin') return; st.textContent='⏳ אוסף נתונים…';
   try{ const {dbm,rdb}=await secureDb(); const out={at:new Date().toISOString(),by:ME.id,data:{}}; let ok=0;
     /* החוקים לא פותחים את secure / bogeret_conf / bogeret_med בשלמותם — קוראים כל חלק בנפרד */
-    const SEC=['afterday','att_sc','attendance','blocks','cal_custom','cal_paz','cal_rakaz','chk','chkv','edu_ov','forum','goals','grad_docs','grads','gsync','hugim_paz','lc','libedit','library','library_rakaz','limudi','links','master','meet','megamot','mfa','msg','rakaz','redl','redl_st','rooms','st_codes','stu','stu_cls','stu_fix','tik','visits','wa','fam','par','push','settings'];
+    const SEC=['afterday','att_sc','attendance','blocks','cal_custom','cal_paz','cal_rakaz','chk','chkv','edu_ov','forum','goals','grad_docs','grads','gsync','hugim_paz','lc','libedit','library','library_rakaz','limudi','links','maps','master','meet','megamot','mfa','msg','rakaz','redl','redl_st','rooms','st_codes','stu','stu_cls','stu_fix','teudot','tik','visits','wa','fam','par','push','settings'];
     const paths=SEC.map(k=>'portal/bogeret/secure/'+k).concat(MED_GROUPS.flatMap(g=>['bogeret_conf/'+g,'bogeret_med/'+g]),['bogeret_med/_backup','bogeret_audit','bogeret_pii','bogeret_lyr','bogeret_tik']);
     for(const p of paths){
       try{ const v=(await dbm.get(dbm.ref(rdb,p))).val(); if(v!=null){ out.data[p]=v; ok++; } }catch(e){ out.data[p]={__error:String(e.code||e.message)}; } }
@@ -7059,7 +7066,7 @@ function reorganize(){
   const ovItems=[{k:'general',label:'📊 נתונים כלליים'},{k:'team',label:'🧑‍🤝‍🧑 צוות'},
     {k:'goals',label:'🎯 מטרות ויעדים'},{k:'ramzor',label:'🚦 רמזור נשירה'},
     {k:'med',label:'🏥 רפואי'},{k:'diet',label:'🥗 תזונה'},{k:'rooms',label:'🏠 שיבוץ חדרים'},
-    {k:'app',label:'📱 אפליקציית החניכים'}];   /* מ-14.12.2026: הפעלת הבדיקה מהטלפון וכל קודי הכניסה (רכז) — עברו מלשונית נוכחות */
+    {k:'app',label:'📱 אפליקציית החניכים'}].concat(MAPS_ON()?[{k:'maps',label:'🗺️ מיפויים'}]:[]);   /* מיפויים יא+יב יחד (maps.js) — רכז */   /* מ-14.12.2026: הפעלת הבדיקה מהטלפון וכל קודי הכניסה (רכז) — עברו מלשונית נוכחות */
   ov.appendChild(mkNav('ov',ovItems,pickIn(ov,'ov')));
   const sGen=mkSub('ov-general',true);
   while(old.overview.firstChild) sGen.appendChild(old.overview.firstChild);
@@ -7098,7 +7105,8 @@ function reorganize(){
   sGen.appendChild(wk); /* הנתונים הכלליים למעלה, התובנות אחריהם. ישיבת בוגרת נמצאת בחומרים מקצועיים */
   loadWeeklyInsights();
   const sApp=mkSub('ov-app'); sApp.innerHTML='<div id="chkadmin"></div>';
-  [sGen,sAlph,sGoals,sRam,sMed,sDiet,sRooms,sApp].forEach(x=>ov.appendChild(x));
+  const sMaps=mkSub('ov-maps'); if(MAPS_ON()) sMaps.innerHTML='<div data-mapall="1"></div>';
+  [sGen,sAlph,sGoals,sRam,sMed,sDiet,sRooms,sApp,sMaps].forEach(x=>ov.appendChild(x));
   setTimeout(()=>{ try{ alphonFamFill(); }catch(e){ console.warn('fam',e); } },0);
   main.appendChild(ov);
 
@@ -7210,7 +7218,7 @@ function reorganize(){
                  {k:'visits',label:'🏡 ביקורי בית'},{k:'pocket',label:'💰 דמי כיס'},
                  {k:'hug',label:'🎨 חוגים'},{k:'aft',label:'📖 לימודי אחה"צ'},
                  {k:'med',label:'🏥 רפואי'},{k:'diet',label:'🥗 תזונה'},
-                 {k:'kn',label:'📋 סיכומי פגישות'}].concat(limItem(g)).concat(GRP_LP[g]?[{k:'lp',label:'📚 הפורטל הלימודי',hl:true}]:[]);
+                 {k:'kn',label:'📋 סיכומי פגישות'}].concat(limItem(g)).concat(GRP_LP[g]?[{k:'lp',label:'📚 הפורטל הלימודי',hl:true}]:[]).concat(MAPS_ON()?[{k:'maps',label:'🗺️ מיפוי'}]:[]);
     sec.innerHTML = info('👥',`קבוצת ${g} — יא'`,
       `${names.length} חניכים. כאן המדריך מזין את הנתונים של הקבוצה, והם מתגלגלים אוטומטית לסקירה השכבתית.`);
     window.aggViews['gr'+g+'-ramzor']={names:names,title:g};
@@ -7218,7 +7226,7 @@ function reorganize(){
                 rooms:viewRoomsGroup(g),edu:viewEdu(eduItems(g).length? g : "יא'",g,g),visits:viewVisits(names,'vis-'+g,VIS_PHASES_YA),pocket:viewPocket(names,'pm-'+g),
                 hug:viewHugim(names,'hug-'+g),aft:viewAfter(names,'aft-'+g),
                 med:viewMed(names,'med-'+g),diet:viewDiet(names,'diet-'+g),
-                kn:viewKnowledge(g,g),lp:GRP_LP[g]?viewGrpLP(g):''};
+                kn:viewKnowledge(g,g),lp:GRP_LP[g]?viewGrpLP(g):'',maps:MAPS_BOX(g)};
     const {items:items2,subs}=grpOrder(items,subs0,g,g);
     const nav=mkNav('gr'+g,items2,pickIn(inner,'gr'+g),{grid:true}); sec.appendChild(nav);
     Object.entries(subs).forEach(([k,html],n)=>{ const d=mkSub('gr'+g+'-'+k,n===0); d.innerHTML=html; inner.appendChild(d); });
@@ -7234,7 +7242,7 @@ function reorganize(){
                  {k:'aft',label:'📖 לימודי אחה"צ'},{k:'med',label:'🏥 רפואי'},
                  {k:'diet',label:'🥗 תזונה'},{k:'kn',label:'📋 סיכומי פגישות'},
                  {k:'kb',label:'🗂️ שימור ידע'},
-                 {k:'siyum',label:'🎓 מכלול סיום',hl:true},{k:'after',label:'🎖️ היום שאחרי',hl:true}].concat(limItem('yb')).concat(masterCan('yb')?[{k:'master',label:'📈 מאסטר בגרויות',hl:true}]:[]);
+                 {k:'siyum',label:'🎓 מכלול סיום',hl:true},{k:'after',label:'🎖️ היום שאחרי',hl:true}].concat(limItem('yb')).concat(masterCan('yb')?[{k:'master',label:'📈 מאסטר בגרויות',hl:true}]:[]).concat(MAPS_ON()?[{k:'maps',label:'🗺️ מיפוי'}]:[]);
   secYB.innerHTML = info('🌊',"קהילת יב'",
     `${yb.length} חניכים. כאן מנוהלים הנתונים של הקהילה כולה, כולל מכלול הסיום.`);
   window.aggViews['gryb-ramzor']={names:yb,title:"קהילת יב'"};
@@ -7244,6 +7252,7 @@ function reorganize(){
                 med:viewMed(yb,'med-yb'),diet:viewDiet(yb,'diet-yb'),
                 kn:viewKnowledge('yb',"קהילת יב'"),kb:viewKB('yb',"קהילת יב'"),master:masterCan('yb')?masterFrame('&only=yb'):'',
                 after:info('🎖️','היום שאחרי — קהילת יב','לכל חניך/ה: צו ראשון, יום המאה, שאלון העדפות, מיונים, לאן רוצה להתגייס, מכינה או שנת שירות — והערות ובקשות עזרה. לחיצה על משבצת מסננת.')+'<div class="panel"><div class="panel-b" id="afBody">טוען…</div></div>'};
+  ybSubs0.maps=MAPS_BOX('yb');
   const {items:ybItems2,subs:ybSubs}=grpOrder(ybItems.filter(x=>x.k!=='siyum'),ybSubs0,'yb','קהילת יב');
   const siyumIt=Object.assign({},ybItems.find(x=>x.k==='siyum'),{hl:false});
   secYB.appendChild(mkNav('gryb',[ybItems2[0],siyumIt].concat(ybItems2.slice(1)),pickIn(innerYB,'gryb'),{grid:true}));
@@ -7917,6 +7926,7 @@ function initApp() {
   if (window.msgMount) msgMount();
   if (window.tikMount) tikMount();
   if (window.forumMount) forumMount();
+  if (window.mgmtMount) mgmtMount();
   if (window.pazCalLoad) pazCalLoad();
   if (window.hpLoad) hpLoad();
   if (window.rkLoad) rkLoad();
@@ -7961,7 +7971,7 @@ function lcMount(){
 /* ── סרגל לשוניות עם לשוניות אב ותפריט נפתח ── */
 /* סרגל לפי תפקיד: מה בשורה הראשית ומה תחת "עוד" */
 const NAV_LAYOUT={
-  admin:['home','overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','rakaz','nfl','tik','parents','graduates','evacplan','sums','wa','users','privacy'],
+  admin:['home','overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','rakaz','nfl','tik','parents','graduates','evacplan','sums','wa','teudot','fprot','maps','users','privacy'],
   staff:['mine','tik','groups','msg','sums','calendar','attendance','parents','privacy']
 };
 const navRole=()=>ME&&ME.mode==='admin'?'admin':'staff';
@@ -9878,6 +9888,8 @@ window.syncRamzorFromSheet = async function() {
 <script src="push.js?v=3"></script>
 <script src="where.js?v=1"></script>
 <script src="svy.js?v=1"></script>
+<script src="maps.js?v=1"></script>
+<script src="mgmt.js?v=1"></script>
 <script src="ai-chat.js?v=1"></script>
 </body>
 </html>
