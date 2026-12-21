@@ -682,7 +682,7 @@ window.grpRefresh=grpRefresh;
 document.addEventListener('click',e=>{ if(e.target.closest('.subnav,.nav-grid,[data-k]')) setTimeout(grpRefresh,30); });
 /* נורות אדומות של כל השכבה — למנהלת מרכז הלמידה (צפייה בלבד, 21.12.2026) */
 function rlAll(){ if(!RL.items) return '<div class="tk-empty">אין נורות אדומות להצגה (או שהן עוד נטענות)</div>'; return rlView({names:students(),title:'',lay:[],lim:''},'__rlall'); }
-function grpHtml2(kind,key){ return kind==='lcall'?lcAll():kind==='rlall'?rlAll():kind==='cal'?grpCal(key):kind==='school'?grpSchool(key):kind==='lc'?grpLc(key):''; }
+function grpHtml2(kind,key){ return kind==='lcall'?lcAll():kind==='rlall'?rlAll():kind==='mgya'?mgView({names:students().filter(s=>sGrade(s)==='יא'),title:"שכבת יא'"}):kind==='mgyb'?mgView(GK('yb')):kind==='elyb'?elView(GK('yb')):kind==='cal'?grpCal(key):kind==='school'?grpSchool(key):kind==='lc'?grpLc(key):''; }
 
 /* 📅 יומן קבוצה */
 /* האירועים שייחודיים לקבוצה (תגבורים, יציאות, אישי, יומני הגוגל של החניכים) — משותף ליומן הקבוצה וליומן הראשי של הרכז */
@@ -799,7 +799,7 @@ function mgView(G){
 const EL={v:null,map:null};
 function elListen(dbm,rdb){ try{ dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/megamot/yb_eran'),sn=>{ try{ const v=JSON.parse(sn.val()||'null'); EL.v=v&&Array.isArray(v.rows)?v:null; }catch(e){ EL.v=null; } EL.map=null; grpRefresh(); if(active()) render(); },()=>{}); }catch(e){} }
 function elOf(n){ if(!EL.v) return null; if(!EL.map){ EL.map={}; EL.v.rows.forEach(r=>{ const st=rlStu(r.n,''); if(st&&!EL.map[st.n]) EL.map[st.n]=r; }); } return EL.map[n]||null; }
-const elMay=()=>isAdmin()||(typeof limCan==='function'&&limCan('yb'));
+const elMay=()=>isAdmin()||(me()&&me().limAll)||(typeof limCan==='function'&&limCan('yb'));
 window.elImport=async function(obj){ if(!isAdmin()) throw new Error('admin only'); if(!obj||!Array.isArray(obj.rows)) throw new Error('bad');
   const {dbm,rdb}=await db(); await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/megamot/yb_eran'),JSON.stringify(obj)); return obj.rows.length; };
 const EL_G=[['m','מתמטיקה','mu'],['e','אנגלית','eu'],['tn','תנ״ך'],['hi','היסטוריה'],['ez','אזרחות'],['ls','לשון'],['as','סל א׳','a'],['bs','סל ב׳','b'],['yi','ימאות עיוני'],['ym','ימאות מעשי']];

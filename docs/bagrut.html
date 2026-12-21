@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מסלול הבגרות ברמות ים — מורה נבוכים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@500;700;800;900&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--or:#FC5028;--bd:#8E033C;--bg:#FFF1EB;--ln:#F3C2B0;--tx:#2b1f1c;--t2:#7A6A66;--gr:#1f8a4c;--bl:#1d5fa8;--pu:#6b3fa0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Assistant,Arial,sans-serif;color:var(--tx);background:#fff;line-height:1.6;font-size:17px}
+h1,h2,h3{font-family:Heebo,Arial,sans-serif;line-height:1.25;margin:0}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px 50px}
+header{background:linear-gradient(135deg,var(--or),var(--bd));color:#fff;padding:34px 18px 30px;text-align:center}
+header h1{font-size:clamp(28px,6vw,44px);font-weight:900}
+header p{margin:8px auto 0;max-width:640px;font-size:clamp(16px,3.6vw,19px);opacity:.95}
+.pill{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);border-radius:30px;padding:3px 14px;font-size:14px;margin-bottom:10px}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px 0 6px}
+nav.toc a{background:var(--bg);border:1px solid var(--ln);color:var(--bd);text-decoration:none;border-radius:30px;padding:6px 14px;font-weight:700;font-size:15px}
+nav.toc a:hover{background:var(--or);color:#fff;border-color:var(--or)}
+section{margin-top:38px}
+h2{font-size:clamp(22px,4.6vw,30px);color:var(--bd);display:flex;align-items:center;gap:10px;margin-bottom:14px}
+h2 .n{background:var(--or);color:#fff;border-radius:50%;width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.lead{font-size:18px;color:var(--t2);margin:-6px 0 16px}
+.formula{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.fbox{background:var(--bg);border:2px solid var(--ln);border-radius:18px;padding:18px 14px;text-align:center}
+.fbox .big{font-family:Heebo;font-weight:900;font-size:clamp(34px,7vw,46px);color:var(--or);line-height:1}
+.fbox b{display:block;font-family:Heebo;font-size:19px;margin:6px 0 4px;color:var(--bd)}
+.fbox span{color:var(--t2);font-size:15px}
+.plus{text-align:center;font-family:Heebo;font-weight:900;color:var(--bd);font-size:20px;margin:12px 0 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:12px}
+.card{min-width:0;border:1px solid var(--ln);border-radius:16px;padding:14px 15px;background:#fff;box-shadow:0 2px 0 var(--ln)}
+.card h3{font-size:18px;color:var(--bd);margin-bottom:4px}
+.card .u{display:inline-block;background:var(--or);color:#fff;border-radius:8px;padding:1px 9px;font-size:13px;font-weight:700;margin-bottom:6px}
+.card p{margin:0;font-size:15.5px}
+.bar{display:flex;height:26px;border-radius:8px;overflow:hidden;margin:8px 0 4px;font-size:12.5px;font-weight:700;color:#fff}
+.bar i{min-width:0;text-overflow:ellipsis;font-style:normal;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.c1{background:var(--or)}.c2{background:var(--bd)}.c3{background:var(--bl)}.c4{background:var(--gr)}
+.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.yr{border-radius:18px;padding:16px;color:#fff}
+.yr h3{font-size:24px;font-weight:900}
+.yr .s{opacity:.9;font-size:14.5px;margin-bottom:8px}
+.yr ul{margin:0;padding-inline-start:18px}
+.yr li{margin:3px 0}
+.y10{background:linear-gradient(160deg,#ff8a64,var(--or))}.y11{background:linear-gradient(160deg,var(--or),#c93a1f)}.y12{background:linear-gradient(160deg,#b3184f,var(--bd))}
+.season{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sea{border-radius:18px;padding:16px;border:2px solid}
+.sea.w{border-color:#9cc3ec;background:#f1f7fd}.sea.s{border-color:#f7c46a;background:#fff8ea}
+.sea h3{font-size:22px;margin-bottom:4px}
+.grade{background:var(--bg);border:2px solid var(--ln);border-radius:20px;padding:18px}
+.flow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.fl{background:#fff;border:2px solid var(--ln);border-radius:14px;padding:10px 14px;text-align:center;min-width:150px;flex:1}
+.fl b{display:block;font-family:Heebo;color:var(--bd);font-size:17px}
+.fl .p{font-family:Heebo;font-weight:900;font-size:28px;color:var(--or)}
+.arr{align-self:center;font-family:Heebo;font-weight:900;font-size:24px;color:var(--bd)}
+.note{background:#fff;border-right:5px solid var(--or);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:16px}
+.note.blue{border-color:var(--bl)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:10px}
+.gl{background:var(--bg);border-radius:14px;padding:11px 14px}
+.gl b{color:var(--bd);font-family:Heebo}
+.lvl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:12px}
+.lv{border-radius:16px;padding:14px;border:2px solid var(--ln);background:#fff}
+.lv h3{font-size:19px}
+.lv .t{font-size:13px;font-weight:700;border-radius:20px;padding:2px 10px;display:inline-block;margin:4px 0 6px;color:#fff}
+.chk{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.chk li{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:10px 14px 10px 14px;display:flex;gap:10px;align-items:flex-start}
+.chk li::before{content:"✓";background:var(--gr);color:#fff;border-radius:50%;width:24px;height:24px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-weight:900}
+.faq details{border:1px solid var(--ln);border-radius:12px;padding:10px 14px;margin-bottom:8px;background:#fff}
+.faq summary{cursor:pointer;font-weight:700;font-family:Heebo;color:var(--bd)}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tags span{background:#fff;border:1px solid var(--ln);border-radius:20px;padding:3px 12px;font-size:15px}
+footer{margin-top:40px;text-align:center;color:var(--t2);font-size:14px;border-top:1px solid var(--ln);padding-top:16px}
+@media (max-width:720px){
+  .formula,.tl,.season{grid-template-columns:1fr}
+  .arr{transform:rotate(90deg);width:100%;text-align:center}
+  body{font-size:16px}
+}
+@media print{nav.toc{display:none}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <div class="pill">רשת עתיד · מבואות ים · שכבה בוגרת</div>
+  <h1>מסלול הבגרות — מורה נבוכים 🧭</h1>
+  <p>כל מה שצריך לדעת כדי להבין איך מגיעים לתעודת בגרות מלאה: מה לומדים, באיזו כיתה נבחנים, איך מחושב הציון ומה המשמעות של חורף וקיץ.</p>
+</header>
+<div class="wrap">
+<nav class="toc">
+  <a href="#s1">הנוסחה</a><a href="#s2">מילון מושגים</a><a href="#s3">מקצועות החובה</a><a href="#s4">המגמה</a><a href="#s5">י׳ · י״א · י״ב</a><a href="#s6">חורף וקיץ</a><a href="#s7">איך מחושב ציון</a><a href="#s8">מעבר לבגרות רגילה</a><a href="#s9">מה עושים אם…</a>
+</nav>
+
+<section id="s1">
+  <h2><span class="n">1</span>הנוסחה של בגרות מלאה</h2>
+  <p class="lead">כדי לקבל תעודת בגרות צריך לעמוד בשלושה תנאים — כולם יחד:</p>
+  <div class="formula">
+    <div class="fbox"><div class="big">55+</div><b>לעבור את כל מקצועות החובה</b><span>ציון סופי של 55 לפחות בכל מקצוע חובה</span></div>
+    <div class="fbox"><div class="big">5</div><b>מקצוע מוגבר אחד לפחות</b><span>מגמה ברמה של 5 יחידות לימוד — ולעבור אותה</span></div>
+    <div class="fbox"><div class="big">21</div><b>יחידות לימוד לפחות</b><span>סך כל היחידות שעברתם, בכל המקצועות</span></div>
+  </div>
+  <div class="note">💡 <b>בקיצור:</b> עוברים את כל החובה + מגמה אחת של 5 יח"ל + מגיעים ל-21 יחידות = בגרות מלאה. בדרך כלל מי שעובר את כל החובה ואת המגמה כבר מגיע ליותר מ-21 יחידות.</div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>מילון מושגים קצר</h2>
+  <div class="gloss">
+    <div class="gl"><b>יח"ל (יחידת לימוד)</b> — "המשקל" של מקצוע. 2 יח"ל = רמה בסיסית, 3 = רגילה, 4 = גבוהה, 5 = מוגברת (הכי גבוהה).</div>
+    <div class="gl"><b>שאלון</b> — בחינה אחת מתוך המקצוע. למקצוע יכולים להיות כמה שאלונים, ולכל אחד מספר (למשל 035-471).</div>
+    <div class="gl"><b>בחינה חיצונית</b> — בחינה של משרד החינוך, באותו יום בכל הארץ, שנבדקת מחוץ לבית הספר.</div>
+    <div class="gl"><b>הערכה חלופית / ציון פנימי</b> — עבודה, פרויקט או מבחן שבית הספר בודק. בדרך כלל 30% מהציון במקצוע.</div>
+    <div class="gl"><b>ציון שנתי ("מגן")</b> — הציון שהמורה נותן/ת לפני הבחינה החיצונית, לפי העבודה בכיתה והמבחנים — והמתכונת היא חלק מרכזי בו.</div>
+    <div class="gl"><b>מתכונת</b> — מבחן "חזרה גנרלית" בבית הספר, באותו מבנה כמו הבגרות, כמה שבועות לפני הבחינה.</div>
+    <div class="gl"><b>מועד א' / מועד ב'</b> — מועד א' הוא המועד הרגיל. מועד ב' (או "מועד נוסף") הוא הזדמנות נוספת למי שנכשל, לא ניגש או רוצה לשפר.</div>
+    <div class="gl"><b>שיפור ציון</b> — ניגשים שוב לשאלון שכבר עברתם. נחשב הציון הגבוה מבין השניים.</div>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>מקצועות החובה</h2>
+  <p class="lead">את כל המקצועות האלה חייבים לעבור. ליד כל מקצוע — כמה יחידות, ואיך בנוי הציון בדרך כלל.</p>
+  <div class="cards">
+    <div class="card"><h3>📖 תנ"ך</h3><span class="u">2 יח"ל</span><p>הערכה חלופית בכיתה י' ובחינה חיצונית בי'–י"א.</p><div class="bar"><i class="c1" style="width:70%">בחינה 70%</i><i class="c2" style="width:30%">פנימי 30%</i></div></div>
+    <div class="card"><h3>✍️ עברית (לשון)</h3><span class="u">2 יח"ל</span><p>עבודה פנימית בי', בחינה חיצונית בי"א.</p><div class="bar"><i class="c1" style="width:70%">בחינה 70%</i><i class="c2" style="width:30%">פנימי 30%</i></div></div>
+    <div class="card"><h3>📚 ספרות</h3><span class="u">2 יח"ל</span><p>הערכה חלופית בי', בחינה חיצונית בי"א.</p><div class="bar"><i class="c1" style="width:70%">בחינה 70%</i><i class="c2" style="width:30%">פנימי 30%</i></div></div>
+    <div class="card"><h3>🏛️ היסטוריה</h3><span class="u">2 יח"ל</span><p>הערכה חלופית בי', בחינה חיצונית בי"א.</p><div class="bar"><i class="c1" style="width:70%">בחינה 70%</i><i class="c2" style="width:30%">פנימי 30%</i></div></div>
+    <div class="card"><h3>⚖️ אזרחות</h3><span class="u">2 יח"ל</span><p>מטלת ביצוע בבית הספר ובחינה חיצונית בי"א–י"ב.</p><div class="bar"><i class="c1" style="width:80%">בחינה 80%</i><i class="c2" style="width:20%">מטלה 20%</i></div></div>
+    <div class="card"><h3>➗ מתמטיקה</h3><span class="u">3 / 4 / 5 יח"ל</span><p>שני שאלונים חיצוניים, בדרך כלל בי"א–י"ב. ב-3 יח"ל יש גם ציון פנימי.</p><div class="bar"><i class="c1" style="width:60%">שאלון א'</i><i class="c3" style="width:40%">שאלון ב'</i></div></div>
+    <div class="card"><h3>🇬🇧 אנגלית</h3><span class="u">3 / 4 / 5 יח"ל</span><p>שני שאלונים כתובים בי"א, ובי"ב תלקיט (פורטפוליו) ובחינה בעל-פה.</p><div class="bar"><i class="c1" style="width:54%">כתובים 54%</i><i class="c2" style="width:26%">תלקיט</i><i class="c3" style="width:20%">בע"פ</i></div></div>
+  </div>
+  <div class="note blue">ℹ️ <b>ועוד בתעודה:</b> חינוך גופני, השכלה כללית ו<b>מעורבות חברתית</b> (בי"ב) — ציונים פנימיים של בית הספר, שגם הם חלק מהתעודה. לא מוותרים עליהם!</div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>המגמה — המקצוע המוגבר שלי</h2>
+  <p class="lead">בכיתה י' בוחרים מגמה (בבית הספר קוראים לזה "סל א'" ו"סל ב'"). מגמה היא מקצוע ברמה של 5 יח"ל — וזה התנאי השני לבגרות.</p>
+  <div class="cards" style="grid-template-columns:1fr">
+    <div class="card"><h3>איך בנוי ציון במגמה (ברוב המגמות)</h3>
+      <div class="bar" style="height:32px;font-size:14px"><i class="c1" style="width:70%">בחינה חיצונית 70%</i><i class="c2" style="width:30%">הערכה חלופית 30%</i></div>
+      <p>בחלק מהמגמות (תיאטרון, מוסיקה, תקשורת, ימאות) יש גם <b>פרויקט גמר</b> או <b>עבודת גמר</b> במקום חלק מהבחינה.</p></div>
+  </div>
+  <p style="margin:14px 0 8px;font-weight:700">מגמות שנלמדות ברמות ים (חלקן):</p>
+  <div class="tags"><span>🌊 מדעי הים</span><span>🧬 ביולוגיה</span><span>⚗️ כימיה</span><span>🔭 פיזיקה</span><span>💻 מדעי המחשב</span><span>🗺️ גאוגרפיה</span><span>🎬 תקשורת</span><span>🎭 תיאטרון</span><span>🎵 מוסיקה</span><span>🏃 חינוך גופני</span><span>🗣️ ערבית</span><span>🕌 עולם הערבים והאסלאם</span><span>🕯️ מחשבת ישראל</span><span>🧠 פסיכולוגיה</span><span>💼 מנהל וכלכלה</span><span>🎨 אמנות שימושית</span><span>🌐 דיפלומטיה באנגלית</span><span>🐄 חקלאות</span><span>⚓ ימאות וספינות</span><span>🖥️ תכנון ותכנות מערכות</span><span>📈 שיווק</span></div>
+  <div class="note">💡 אפשר ללמוד שתי מגמות (סל א' + סל ב'). אחת מספיקה לבגרות, והשנייה מוסיפה יחידות, משפרת ממוצע ופותחת דלתות.</div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>מה קורה בכל שנה</h2>
+  <div class="tl">
+    <div class="yr y10"><h3>כיתה י'</h3><div class="s">שנת הבסיס</div><ul><li>בוחרים מגמה</li><li>עבודות והערכות חלופיות (ה-30% הפנימיים) בתנ"ך, ספרות, היסטוריה, לשון ובמגמה</li><li>מטלת ביצוע באזרחות</li><li>בונים הרגלי למידה 💪</li></ul></div>
+    <div class="yr y11"><h3>כיתה י"א</h3><div class="s">השנה העמוסה</div><ul><li>רוב הבחינות החיצוניות במקצועות ההומניים: תנ"ך, ספרות, היסטוריה, לשון</li><li>אזרחות</li><li>אנגלית — השאלונים הכתובים</li><li>מתמטיקה — מתחילים לגשת</li><li>בחינות ראשונות במגמה</li></ul></div>
+    <div class="yr y12"><h3>כיתה י"ב</h3><div class="s">שנת הסיום</div><ul><li>מתמטיקה — השאלונים האחרונים</li><li>אנגלית — תלקיט ובעל-פה</li><li>הבחינות המרכזיות במגמה / עבודת גמר</li><li>מעורבות חברתית</li><li>מועדים נוספים ושיפורים — סוגרים את כל הפינות ✅</li></ul></div>
+  </div>
+  <div class="note blue">ℹ️ זה המבנה העקרוני. הלוח המדויק של כל כיתה (מה ומתי) נמצא אצל המחנך/ת ובלוח המבחנים של בית הספר — ובפורטל, בלשונית "מבחנים צפויים".</div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>בגרויות חורף ובגרויות קיץ</h2>
+  <p class="lead">יש שתי "עונות" עיקריות של בחינות בגרות בשנה:</p>
+  <div class="season">
+    <div class="sea w"><h3>❄️ מועד חורף</h3><p><b>מתי:</b> בערך ינואר–פברואר.</p><p><b>למה:</b> בחלק מהמקצועות נבחנים כבר בחורף (למשל מתמטיקה ואנגלית), כדי לפזר את העומס. זו גם הזדמנות לשפר ציון או להשלים שאלון שנכשלתם בו.</p></div>
+    <div class="sea s"><h3>☀️ מועד קיץ</h3><p><b>מתי:</b> בערך מאי–יולי.</p><p><b>למה:</b> המועד הגדול — רוב הבחינות של השנה. בסופו יש גם <b>מועד ב'</b> (בדרך כלל ביולי) למי שנכשל, לא ניגש או רוצה לשפר.</p></div>
+  </div>
+  <div class="note">💡 לפני כל בחינה חיצונית יש <b>מתכונת</b> בבית הספר, כמה שבועות לפני. המתכונת היא האות: איפה אני עומד/ת, ומה צריך לחזק — עכשיו זה הזמן לבקש תגבור במרכז הלמידה.</div>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>איך מחושב הציון בשאלון חיצוני</h2>
+  <div class="grade">
+    <div class="flow">
+      <div class="fl"><b>ציון שנתי ("מגן")</b><div class="p">50%</div><span>מבחנים, עבודה בכיתה — והמתכונת</span></div>
+      <div class="arr">+</div>
+      <div class="fl"><b>ציון הבחינה החיצונית</b><div class="p">50%</div><span>מה שכתבתם ביום הבגרות</span></div>
+      <div class="arr">=</div>
+      <div class="fl" style="border-color:var(--or)"><b>ציון השאלון</b><div class="p">✔</div><span>צריך 55 לפחות</span></div>
+    </div>
+    <p style="margin:12px 0 0"><b>ואז — הציון הסופי במקצוע:</b> ממוצע משוקלל של כל השאלונים וההערכה החלופית, לפי האחוזים של כל חלק (למשל 70% בחינה + 30% הערכה חלופית).</p>
+    <div class="note">⚠️ <b>למה המתכונת כל כך חשובה?</b> היא משפיעה ישירות על הציון השנתי, שהוא חצי מהציון בשאלון. ועוד: אם יש פער גדול מאוד בין הציון השנתי לציון הבחינה, משרד החינוך עשוי לתקן את הציון השנתי. לכן המתכונת צריכה לשקף רמה אמיתית — ולא רק "לעבור".</div>
+    <div class="note blue">🧮 <b>דוגמה:</b> ציון שנתי 80 וציון בחינה 64 → ציון השאלון 72. הציון השנתי "הרים" את הבחינה — וזה בדיוק הכוח של עבודה רצינית במהלך השנה.</div>
+  </div>
+  <p style="color:var(--t2);font-size:14.5px;margin-top:8px">* האחוזים המדויקים משתנים ממקצוע למקצוע ומשנה לשנה. לפרטים מדויקים — המורה המקצועי/ת או רכזת הבגרויות בבית הספר.</p>
+</section>
+
+<section id="s8">
+  <h2><span class="n">8</span>מעבר לבגרות "רגילה"</h2>
+  <div class="lvl">
+    <div class="lv"><h3>🎓 תעודה שפותחת את האקדמיה</h3><span class="t" style="background:var(--bl)">אנגלית 4+ יח"ל</span><p>רוב המוסדות האקדמיים דורשים בגרות עם אנגלית ברמה של 4 יח"ל לפחות.</p></div>
+    <div class="lv"><h3>⭐ בגרות מצטיינת</h3><span class="t" style="background:var(--or)">ממוצע 90+</span><p>אנגלית 5 יח"ל, מתמטיקה 4 יח"ל לפחות, וממוצע בגרות גבוה (בסביבות 90 ומעלה).</p></div>
+    <div class="lv"><h3>🚀 בגרות "הייטק"</h3><span class="t" style="background:var(--pu)">5+5+5</span><p>מתמטיקה 5 יח"ל + אנגלית 5 יח"ל + מקצוע מדעי ב-5 יח"ל (כמו פיזיקה, כימיה, ביולוגיה, מדעי המחשב).</p></div>
+    <div class="lv"><h3>📈 בונוסים</h3><span class="t" style="background:var(--gr)">מעלים ממוצע</span><p>מקצוע ברמת 4–5 יח"ל מקבל "בונוס" בחישוב הממוצע לקבלה לאוניברסיטה. ככל שהרמה גבוהה יותר — כך הבונוס גדול יותר.</p></div>
+  </div>
+</section>
+
+<section id="s9">
+  <h2><span class="n">9</span>מה עושים אם…</h2>
+  <div class="faq">
+    <details><summary>נכשלתי בשאלון (קיבלתי פחות מ-55)</summary><p>לא נורא — יש מועד נוסף (מועד ב' בקיץ או מועד בחורף). מדברים עם המורה ועם המדריך/ה, ונרשמים לתגבור במרכז הלמידה לקראת המועד הבא.</p></details>
+    <details><summary>לא ניגשתי לבחינה</summary><p>ניגשים במועד הבא. חשוב לעדכן את המחנך/ת ואת המדריך/ה מיד, כדי שירשמו אתכם בזמן.</p></details>
+    <details><summary>עברתי, אבל רוצה ציון גבוה יותר</summary><p>אפשר לגשת לשיפור ציון. נחשב הציון הגבוה מבין השניים — אין מה להפסיד.</p></details>
+    <details><summary>הרמה שלי קשה לי מדי (או קלה לי מדי)</summary><p>אפשר לשקול מעבר רמה (למשל ממתמטיקה 4 ל-3, או ההפך). זו החלטה שמקבלים יחד עם המורה, המחנך/ת והמדריך/ה — כדאי לא לחכות לרגע האחרון.</p></details>
+    <details><summary>אני לא יודע/ת איפה אני עומד/ת</summary><p>בקשו מהמדריך/ה לעבור איתכם על מצב הבגרויות שלכם. אצלנו בפנימייה יש מעקב מסודר לכל חניך/ה — ואפשר לבנות יחד תוכנית.</p></details>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">✓</span>הצ'קליסט שלי לבגרות מלאה</h2>
+  <ul class="chk">
+    <li>אני יודע/ת באיזו רמה אני לומד/ת מתמטיקה ואנגלית (3 / 4 / 5 יח"ל).</li>
+    <li>אני יודע/ת מה המגמה שלי, ושיש לה 5 יח"ל.</li>
+    <li>הגשתי את כל העבודות וההערכות החלופיות (ה-30%) בזמן.</li>
+    <li>אני מתכונן/ת למתכונת כמו לבגרות עצמה.</li>
+    <li>יש לי תמונה של כל השאלונים שעברתי ושנשארו לי.</li>
+    <li>אם קשה לי במקצוע — ביקשתי תגבור במרכז הלמידה, ולא חיכיתי לרגע האחרון.</li>
+    <li>השלמתי את שעות המעורבות החברתית.</li>
+  </ul>
+</section>
+
+<footer>מסמך עקרוני מאת צוות השכבה הבוגרת · מבואות ים, רשת עתיד · תשפ"ז<br>המידע כללי ומבוסס על מבנה הבגרות של משרד החינוך ושל בית הספר רמות ים. הפרטים המדויקים לכל חניך/ה — אצל המחנך/ת, המדריך/ה ומרכז הלמידה.</footer>
+</div>
+</body>
+</html>

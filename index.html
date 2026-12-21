@@ -7367,7 +7367,7 @@ function reorganize(){
   /* ---------- מעקב לימודי + תוכנית חינוכית ---------- */
   const pd=mkSec('pedagogy');
   pd.appendChild(mkNav('pd',[{k:'all',label:'📊 מעקב לימודי כללי'},{k:'ya',label:"📘 מעקב לימודי יא'"},{k:'yb',label:"📗 מעקב לימודי יב'"},
-    {k:'acad',label:'🏀 מעקב לימודי אקדמיה לכדורסל'},{k:'soc',label:'🤝 מעורבות חברתית'},{k:'exams',label:'📝 מבחנים צפויים'}].concat(ME&&(ME.mode==='admin'||limAll())?[{k:'master',label:'📈 מאסטר בגרויות'}]:[]), k=>{ pickIn(pd,'pd')(k); if(k==='exams') renderExams(); if(k==='soc') socRender(); }));
+    {k:'acad',label:'🏀 מעקב לימודי אקדמיה לכדורסל'},{k:'soc',label:'🤝 מעורבות חברתית'},{k:'exams',label:'📝 מבחנים צפויים'}].concat(ME&&(ME.mode==='admin'||limAll())?[{k:'master',label:'📈 מאסטר בגרויות'},{k:'mgya',label:"🎓 כיתות ומגמות יא'"},{k:'mgyb',label:'🚦 רמזור מפרש יב'},{k:'elyb',label:"📋 מעקב מצב לימודי יב'"}]:[]), k=>{ pickIn(pd,'pd')(k); if(k==='exams') renderExams(); if(k==='soc') socRender(); }));
   const pAll=mkSub('pd-all',true);
   pAll.innerHTML=viewLimudiLayer()||info('📚','מעקב לימודי כללי','התמונה הכוללת זמינה לרכז. הנתונים מתעדכנים מסמרט סקול פעם בשבוע.');
   const pYa=mkSub('pd-ya'); pYa.innerHTML=viewLimudiFor(GROUPS_YA.map(g=>[g,stuOf(g)]),"שכבת יא'");
@@ -7377,7 +7377,8 @@ function reorganize(){
     +`<div class="panel"><div class="panel-b" id="examsBody">טוען…</div></div>`;
   const pSoc=mkSub('pd-soc'); pSoc.innerHTML=info('🤝','מעורבות חברתית','שעות המעורבות החברתית של חניכי יב — מי רשום ואיפה, ומי עוד צריך להשלים.')+'<div class="panel"><div class="panel-b" id="socBody"></div></div>';
   const pMs=mkSub('pd-master'); if(ME&&(ME.mode==='admin'||limAll())) pMs.innerHTML=masterFrame('');
-  [pAll,pYa,pYb,pAc,pSoc,pEx,pMs].forEach(x=>pd.appendChild(x));
+  const pX=['mgya','mgyb','elyb'].map(k=>{ const x=mkSub('pd-'+k); if(ME&&(ME.mode==='admin'||limAll())) x.innerHTML=`<div class="panel"><div class="panel-b"><div data-grpx="${k}" data-key="all"><div style="color:var(--text3);padding:14px">טוען…</div></div></div></div>`; return x; });   /* גיליונות יא/יב לרכז ולמנהלת מרכז הלמידה (22.12.2026) */
+  [pAll,pYa,pYb,pAc,pSoc,pEx,pMs].concat(pX).forEach(x=>pd.appendChild(x));
   main.appendChild(pd);
   /* תוכנית מלווה — חוגי פנאי (עברו ממעקב לימודי) */
   const cp=mkSec('companion');
@@ -8064,7 +8065,7 @@ function navRender(){
   const lf=document.getElementById('lcFrame'); if(lf&&lf.getAttribute('src')&&lf.dataset.mode!==NAV_MODE){ lf.dataset.mode=NAV_MODE; lf.setAttribute('src',lcSrc()); }
   if(window.msgBadgeRefresh) msgBadgeRefresh();
 }
-const lcSrc=()=>'lc.html?v=23'+(NAV_MODE==='classic'?'':'&nav=new');
+const lcSrc=()=>'lc.html?v=24'+(NAV_MODE==='classic'?'':'&nav=new');
 /* המנהל מחליף סרגל — נשמר בענן לכל הצוות, ומקומית למעבר מהיר */
 window.navSetMode=async function(m){
   navClose();
@@ -8111,7 +8112,7 @@ function attExitsSync(){
   items.push({k:'sc',label:'📊 נוכחות סמרט קמפוס'});
   bar=mkNav('at',items,k=>{
     at.querySelectorAll(':scope > .subsec').forEach(s=>s.classList.toggle('active',s.id==='at-'+k));
-    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=23&only=exits'); }
+    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=24&only=exits'); }
     if((k==='mb'||k==='home')&&window.whereRender) whereRender();
   });
   bar.dataset.lc=String(lcOk);
