@@ -244,7 +244,7 @@ const LIVE=!!P;
 const QS=new URLSearchParams(location.search), ONLY=QS.get('only')||'', NAVNEW=QS.get('nav')==='new';
 const LC_PATH='portal/bogeret/secure/lc';
 const COLS=['settings','teachers','requests','sessions','activities','exits','notes','fixedGroups','log','sync','stu','marathons','courses','track'];
-let MREG={},LAST={},DB=null,ALLOWED=null,MY_GROUPS=null,ME_N='',ME_R='',ME_ID='';
+let TCS={},MREG={},LAST={},DB=null,ALLOWED=null,MY_GROUPS=null,ME_N='',ME_R='',ME_ID='';
 let UI={grp:'',calSid:null,gs:'מתמטיקה',role:'coord',tab:'dash',week:weekOf(),tid:null,sid:null,f:{t:'',s:''},rf:{st:'pending',s:'',q:''},sw:null,paint:{}};
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
 function save(){if(LIVE)return liveSave();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -256,6 +256,7 @@ function buildStudents(){
 function applyRemote(v){
   if(!S)S=blankState();let ch=false;const b=blankState();
   {const m=JSON.stringify(v.mreg||{});if(m!==LAST._mreg){LAST._mreg=m;MREG=v.mreg||{};ch=true}}
+  {const m=JSON.stringify(v.tcs||{});if(m!==LAST._tcs){LAST._tcs=m;TCS=v.tcs||{};ch=true}}
   for(const c of COLS){const str=v[c];if(str===LAST[c])continue;LAST[c]=str;try{S[c]=str?JSON.parse(str):b[c]}catch(e){S[c]=b[c]}ch=true}
   buildStudents();return ch;
 }
@@ -719,7 +720,7 @@ function vTeachers(){
   return `<div class="title"><h2>המורים של מרכז הלמידה</h2><span class="muted">${S.teachers.length} מורים</span><span class="sp"></span><button class="btn pri" onclick="editTeacher()">➕ מורה חדש/ה</button></div>
   <div class="grid tcards">${S.teachers.map(t=>{const av=t.avail.filter(a=>!blocked(+a.split('-')[1])).length,ld=teacherLoad(t.id,w),u=av?Math.round(ld/av*100):0;
    const days=[...new Set(t.avail.map(a=>+a.split('-')[0]))].sort().map(d=>DAYS[d]).join(', ');
-   return `<div class="tcard" style="--c:${t.color}"><div class="row"><span class="av" style="background:${t.color}">${initials(t.name)}</span><div><b class="hd">${esc(t.name)}</b><div class="muted">${esc(t.room)} · עד ${t.max} בקבוצה</div></div><span class="sp"></span><button class="btn sm" onclick="editTeacher('${t.id}')">✏️ עריכה</button></div>
+   return `<div class="tcard" style="--c:${t.color}"><div class="row"><span class="av" style="background:${t.color}">${initials(t.name)}</span><div><b class="hd">${esc(t.name)}</b><div class="muted">${esc(t.room)} · עד ${t.max} בקבוצה</div></div><span class="sp"></span><button class="btn sm" onclick="tchCode('${t.id}')" title="כניסת מורה מהטלפון">🔑${t.code?(TCS[t.id]&&TCS[t.id].ok?' ✓':' ⏳'):''}</button><button class="btn sm" onclick="editTeacher('${t.id}')">✏️ עריכה</button></div>
    <div class="chips" style="margin:10px 0">${Object.entries(t.subjects).map(([s,l])=>`<span class="tag">${esc(s)}${l.length?' · '+l.join('/')+' יח"ל':''}</span>`).join('')}</div>
    ${t.phone||t.email?`<div class="muted" style="margin-bottom:4px">${t.phone?`📞 <a href="tel:${esc(t.phone)}" dir="ltr">${esc(t.phone)}</a>`:''}${t.phone&&t.email?' · ':''}${t.email?`✉️ <a href="mailto:${esc(t.email)}" dir="ltr">${esc(t.email)}</a>`:''}</div>`:'<div class="muted" style="margin-bottom:4px">📞 חסרים טלפון ומייל — ✏️ עריכה</div>'}
    <div class="muted">🗓️ ${av} שעות בשבוע · ${days||'לא הוגדרה זמינות'}${t.note?' · '+esc(t.note):''}</div>
@@ -1574,6 +1575,28 @@ function trkAdd(){const n=_trn,w=$('#tk_w').value.trim();if(!w)return toast('כ�
 function trkAddSug(k){const x=_trs[k];trkPut(_trn,L=>L.push({id:uid(),sub:x.i.sub,what:x.what,due:'',st:'open',by:ME_N,at:Date.now(),auto:1}))}
 function trkDone(i,v){trkPut(_trn,L=>{L[i].st=v?'done':'open';L[i].doneAt=v?Date.now():null})}
 function trkDel(i){if(!confirm('להסיר את הצעד?'))return;trkPut(_trn,L=>L.splice(i,1))}
+
+/* ============ 🔑 כניסת מורים (בקשת יובל, 21.12.2026) ============
+   t.code = קוד אישי של 8 תווים (נשמר באזור המוגן, יחד עם שאר פרטי המורה). השרת (send.mjs) פותח ממנו חשבון tc_<t.id>
+   ומדווח ב-secure/lc/tcs/<t.id> = {ok,err}. המורה נכנס/ת ב-teach.html ורואה רק את הקורסים והשיעורים הפרטניים שלו/ה.
+   מחיקת הקוד = ביטול הכניסה (השרת משבית את החשבון). */
+const TC_ALPH='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+function tcGen(){const a=new Uint32Array(8);crypto.getRandomValues(a);return [...a].map(x=>TC_ALPH[x%TC_ALPH.length]).join('')}
+function tcUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'teach.html'}
+function tchCode(id){
+  const t=T(id);if(!t)return;const st=TCS[id]||{},c=t.code||'',show=c?c.slice(0,4)+'-'+c.slice(4):'';
+  const msg=`שלום ${t.fn||t.name}, זו הכניסה שלך למרכז הלמידה של בוגרת (קורסים, שיעורים פרטניים ונוכחות):\n${tcUrl()}\nהקוד האישי: ${show}\nהקוד אישי — לא להעביר לאחרים.`;
+  openModal(`<div class="mh"><h3>🔑 כניסת מורה — ${esc(t.name)}</h3><span class="sp"></span><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="mb">
+   <div class="muted">המורה נכנס/ת מהטלפון או מהמחשב ורואה רק את הקורסים והשיעורים הפרטניים שלו/ה: הסילבוס, המשתתפים, מאגר השאלות — ורושם/ת נוכחות, "התקיים" ומה בוצע בפועל. העדכונים מגיעים לכאן תוך כמה דקות.</div>
+   ${c?`<div style="margin:14px 0;text-align:center"><div class="muted">הקוד</div><div dir="ltr" style="font:800 28px monospace;letter-spacing:3px">${show}</div>
+     <div style="margin-top:6px">${st.ok?'<span class="tag ok">✓ החשבון פעיל</span>':st.err?`<span class="tag bad">⚠️ ${esc(st.err)}</span>`:'<span class="tag warn">⏳ החשבון ייפתח תוך כמה דקות</span>'}</div></div>
+     <div class="fld"><label>הודעה למורה (להעתקה לוואטסאפ)</label><textarea id="tc_m" rows="5" readonly style="width:100%">${esc(msg)}</textarea></div>`
+    :'<div class="empty">עוד אין קוד. לחצו "יצירת קוד".</div>'}
+  </div><div class="mf">${c?`<button class="btn pri" onclick="navigator.clipboard.writeText($('#tc_m').value).then(()=>toast('ההודעה הועתקה','ok'))">📋 העתקת ההודעה</button><button class="btn" onclick="tcSet('${id}',1)">קוד חדש</button><span class="sp"></span><button class="btn ghost danger" onclick="tcSet('${id}',0)">ביטול הכניסה</button>`
+    :`<button class="btn pri" onclick="tcSet('${id}',1)">יצירת קוד</button>`}<button class="btn" onclick="closeModal()">סגירה</button></div>`);
+}
+function tcSet(id,on){const t=T(id);if(on&&t.code&&!confirm('ליצור קוד חדש? הקוד הקודם יפסיק לעבוד.'))return;if(!on&&!confirm(`לבטל את הכניסה של ${t.name}?`))return;
+  t.code=on?tcGen():'';log(on?`נוצר קוד כניסה למורה: ${t.name}`:`בוטלה כניסת מורה: ${t.name}`);save();render();tchCode(id)}
 
 if(LIVE)liveInit();
 else{S=load()||seed();save();render();}

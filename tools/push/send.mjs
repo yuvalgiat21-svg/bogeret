@@ -363,6 +363,75 @@ for (const [k, u] of Object.entries(stu)) {
   if (Object.keys(upM).length) { if (DRY) console.log('DRY marathons', Object.keys(upM).length); else { await db.ref(ROOT).update(upM); console.log('marathons synced', Object.keys(upM).length); } }
 }
 
+/* ── 🔑 כניסת מורים של מרכז הלמידה (בקשת יובל, 21.12.2026) ──
+   secure/lc/teachers (JSON) → לכל מורה עם code: חשבון tc_<id> (הקוד הוא הסיסמה), מצב ב-secure/lc/tcs/<id> = {ok,err}.
+   קוד שנמחק → החשבון מושבת. המורה שולח/ת מ-teach.html עדכוני מפגש ל-secure/tch/<id>/in/<r> = {t:JSON{k:c|p,id,d,t,n,done,att},at};
+   כאן הם נכנסים לקורס (lc/courses) או לשיעור הפרטני (lc/fixedGroups, kind:'priv') — רק אם הם של אותו/ה מורה — ונמחקים.
+   בסוף: secure/tch/<id>/v = מה שהמורה רואה (הקורסים והפרטניים שלו/ה). */
+{
+  const lcT = await get('lc'), tcs = lcT.tcs || {}, upT = {};
+  let teachers = [], courses = [], groups = []; 
+  try { teachers = JSON.parse(lcT.teachers || '[]') || []; } catch (e) { } try { courses = JSON.parse(lcT.courses || '[]') || []; } catch (e) { } try { groups = JSON.parse(lcT.fixedGroups || '[]') || []; } catch (e) { }
+  const okId = id => /^[a-z0-9]{2,20}$/.test(String(id || ''));
+  for (const t of teachers) {
+    if (!t || !okId(t.id)) continue;
+    const uid = `tc_${t.id}`, st = tcs[t.id] || {};
+    if (t.code && /^[A-Z0-9]{8}$/.test(t.code)) {
+      const h = sha('ok:' + t.code).slice(0, 16); if (st.ok === h) continue;
+      const email = sha('tc:' + t.code).slice(0, 20) + '@tc.bogeret.app';
+      if (DRY) { console.log('DRY teacher account', uid); continue; }
+      try {
+        try { await admin.auth().updateUser(uid, { email, password: t.code, disabled: false }); }
+        catch (e) { if (e.code !== 'auth/user-not-found') throw e; await admin.auth().createUser({ uid, email, password: t.code }); }
+        upT[`lc/tcs/${t.id}`] = { ok: h }; console.log('teacher account ready', uid);
+      } catch (e) { console.warn('teacher account failed', uid, e.code || e.message); upT[`lc/tcs/${t.id}`] = { err: String(e.code || e.message).slice(0, 80) }; }
+    } else if (st.ok || st.err) {
+      if (!DRY) { try { await admin.auth().updateUser(uid, { disabled: true }); } catch (e) { } }
+      upT[`lc/tcs/${t.id}`] = null; upT[`tch/${t.id}`] = null; console.log('teacher account disabled', uid);
+    }
+  }
+  /* עדכוני מפגש מהמורים */
+  const tch = await get('tch'); let chC = false, chG = false;
+  for (const [tid, x] of Object.entries(tch)) {
+    if (!okId(tid)) continue;
+    const t = teachers.find(t => t && t.id === tid);
+    for (const [rid, r] of Object.entries((x && x.in) || {})) {
+      upT[`tch/${tid}/in/${rid}`] = null;
+      if (!t || !t.code) continue;
+      let b; try { b = JSON.parse(r && r.t || ''); } catch (e) { continue; }
+      if (!b || !/^\d{4}-\d{2}-\d{2}$/.test(b.d || '')) continue;
+      const it = b.k === 'c' ? courses.find(c => c && c.id === b.id && c.tid === tid) : groups.find(g => g && g.kind === 'priv' && g.id === b.id && g.tid === tid);
+      if (!it || !Array.isArray(it.syl)) continue;
+      const se = it.syl.find(s => s && s.d === b.d); if (!se) continue;
+      const sids = b.k === 'c' ? (it.sids || []) : (it.sids || []).slice(0, 1);
+      se.t = String(b.t || '').slice(0, 120);
+      if (b.d <= today) {
+        se.n = String(b.n || '').slice(0, 150); se.done = b.done ? 1 : 0;
+        const att = {}; for (const s of sids) if (b.att && (b.att[s] === 0 || b.att[s] === 1)) att[s] = b.att[s];
+        if (b.k === 'c') se.att = att; if (Object.keys(att).length) se.done = 1;
+      }
+      se.by = 'tc'; se.at = now; b.k === 'c' ? chC = true : chG = true;
+    }
+  }
+  if (chC) upT['lc/courses'] = JSON.stringify(courses);
+  if (chG) upT['lc/fixedGroups'] = JSON.stringify(groups);
+  /* מה שכל מורה רואה */
+  const old = d => { const x = new Date(today + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() - d); return x.toISOString().slice(0, 10); };
+  for (const t of teachers) {
+    if (!t || !okId(t.id) || !t.code) continue;
+    const v = { n: String(t.name || '').slice(0, 60), c: {}, p: {} };
+    for (const c of courses) if (c && c.tid === t.id && c.end >= old(30) && /^[a-z0-9]{4,40}$/.test(String(c.id)))
+      v.c[c.id] = { id: c.id, title: c.title || '', sub: c.sub || '', lvl: c.lvl || 0, room: c.room || '', dy: +c.d || 0, f: c.f || '', u: c.u || '', st: c.start, en: c.end, why: c.why || '', sids: c.sids || [],
+        bank: (c.bank || []).filter(b => b && /^https?:\/\//.test(String(b.u || ''))), syl: (c.syl || []).map(x => ({ d: x.d, t: x.t || '', done: x.done ? 1 : 0, n: x.n || '', att: x.att || {}, ev: x.ev || '' })) };
+    for (const g of groups) if (g && g.kind === 'priv' && g.tid === t.id && (g.end || '') >= old(30) && /^[a-z0-9]{4,40}$/.test(String(g.id)))
+      v.p[g.id] = { id: g.id, sub: g.subject || '', lvl: g.level || 0, room: g.room || '', dy: +g.d || 0, h: +g.h || 0, sid: (g.sids || [])[0] || '', topic: g.topic || '', goal: g.goal || '', cur: g.cur || '', st: (g.syl || [])[0] ? g.syl[0].d : '', en: g.end || '',
+        syl: (g.syl || []).map(x => ({ d: x.d, t: x.t || '', done: x.done ? 1 : 0, n: x.n || '', att: {} })) };
+    const was = ((tch[t.id] || {}).v) || {}; const cmp = o => JSON.stringify({ n: o.n, c: o.c || {}, p: o.p || {} });
+    if (cmp(was) !== cmp(v)) upT[`tch/${t.id}/v`] = Object.assign(v, { at: now });
+  }
+  if (Object.keys(upT).length) { if (DRY) console.log('DRY teachers', Object.keys(upT)); else { await db.ref(ROOT).update(upT); console.log('teachers synced', Object.keys(upT).length); } }
+}
+
 /* ── 🎓 קורסים לפני בגרות (בקשת יובל, 21.12.2026) ──
    מרכז הלמידה שומר ב-secure/lc/courses (JSON). כאן מעתיקים לכל משתתף/ת את מה שצריך לראות באפליקציה: stu/<k>/crs/<id> =
    {t,sub,lvl,tn,room,dy,f,u,st,en,de,bank:[{t,u}],nx:{d,t},up:[{d,t}],y,of,min}. המשתתפים מזוהים לפי השם (u.p.n). התראה כשמצטרפים לקורס. */
