@@ -369,7 +369,7 @@ function vMine(){
    <div class="hm-grid">${card('📌 לטיפול שלי',its.join(''))}${card('📅 היום והשבוע',evList(ev),`<button class="hm-lnk" onclick="show('calendar')">ליומן ←</button>`)}</div>
    ${card(`🧑‍🎓 החניכים שלי <small>(${S.length})</small>`,`<div class="hm-stus">${cards||'<div class="hm-empty">אין חניכים משויכים</div>'}</div>`)}`;
 }
-window.homeNewGroupEvent=function(){ show('calendar'); setTimeout(()=>{ if(typeof PC!=='undefined'){ PC.form={s:today(),grp:(homeCalGroups()[0]||'')}; if(window.pcalRender) pcalRender(); } },60); };
+window.homeNewGroupEvent=function(g,d){ const L=homeCalGroups(); g=(g&&L.find(x=>x.replace(/['׳]/g,'')===String(g).replace(/['׳]/g,'')))||L[0]||''; show('calendar'); setTimeout(()=>{ if(typeof PC!=='undefined'){ PC.form={s:d||today(),grp:g}; if(window.pcalRender) pcalRender(); } },60); };
 
 /* ---------- הרכבה ---------- */
 window.homeRender=async function(which){

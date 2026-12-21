@@ -271,7 +271,7 @@ const isoD=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const HEB_M=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
 const CK={gs:{c:'#64748b',l:'מיומן הגוגל של החניך/ה'},me:{c:'#8E033C',l:'אירוע אישי'},talk:{c:'#7c3aed',l:'שיחה / תיעוד'},task:{c:'#c2410c',l:'משימה'},lc:{c:'#0369a1',l:'תגבור'},exit:{c:'#047857',l:'יציאה'},visit:{c:'#b45309',l:'ביקור בית'}};
 function calItems(s,from,to){ const n=s.n, out=[], inR=d=>d&&d>=from&&d<=to;
-  Object.entries(T.cal||{}).forEach(([id,e])=>{ if(e&&e.stu===n&&inR(e.d)) out.push({d:e.d,tm:e.tm||'',t:e.t,k:'me',id,by:e.by}); });
+  Object.entries(T.cal||{}).forEach(([id,e])=>{ if(e&&e.stu===n&&inR(e.d)) out.push({d:e.d,tm:e.tm||'',t:e.t+(e.par?' 👪':''),k:'me',id,by:e.by}); });
   recs().filter(r=>r.stu===n&&inR(r.d)).forEach(r=>out.push({d:r.d,tm:'',t:TYPES[r.t].i+' '+TYPES[r.t].l+(r.cat?' · '+r.cat:''),k:'talk',rid:r.id}));
   const M=window.MSG||{};
   Object.values(M.logs||{}).forEach(l=>{ if(l&&l.stu===n){ const d=l.on||isoD(new Date(l.at)); if(inR(d)) out.push({d,tm:'',t:(MK[l.k]||'📝 תיעוד'),k:'talk'}); } });
@@ -290,7 +290,7 @@ window.tikCal=function(k,v){ if(k==='m'){ const d=new Date((CAL.m||todayIso().sl
   else if(k==='today'){ CAL.m=todayIso().slice(0,7); CAL.sel=todayIso(); } else if(k==='sel') CAL.sel=v; else if(k==='view') CAL.view=v; render(); };
 window.tikCalAdd=function(n){ if(!canEdit()) return; const d=prompt('תאריך (למשל 2026-12-03):',CAL.sel||todayIso()); if(!d) return; if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){ toast('התאריך צריך להיות בצורה 2026-12-03'); return; }
   const t=prompt('מה האירוע? (יופיע גם ביומן הגוגל של החניך/ה, אם חיבר/ה אותו — בלי פרטים רגישים)'); if(!t) return; const tm=prompt('שעה (לא חובה, למשל 16:30):','')||'';
-  put('cal/'+uid(),{stu:n,d,t:t.slice(0,140),tm:tm.slice(0,5),by:me().id,at:Date.now()}); CAL.sel=d; CAL.m=d.slice(0,7); toast('📅 נוסף ליומן'); };
+  const o={stu:n,d,t:t.slice(0,140),tm:tm.slice(0,5),by:me().id,at:Date.now()}; if(confirm('להציג את האירוע גם להורים, ביומן שבאזור ההורים?')) o.par=1; put('cal/'+uid(),o); CAL.sel=d; CAL.m=d.slice(0,7); toast('📅 נוסף ליומן'); };
 window.tikCalDel=function(id){ const e=(T.cal||{})[id]; if(!e||!(isAdmin()||e.by===me().id)) return; if(confirm('למחוק את האירוע מהיומן?')) put('cal/'+id,null); };
 function calHtml(s){
   const m=CAL.m||todayIso().slice(0,7), first=new Date(m+'-01T12:00:00'), y=first.getFullYear(), mo=first.getMonth();
@@ -691,7 +691,7 @@ function grpOwnItems(key,from,to,withStu){ const G=GK(key), inR=d=>d&&d>=from&&d
     if(inR(di)) items.push({d:di,tm:String(h).padStart(2,'0')+':00',t:'📖 תגבור '+(v.subject||'')+' · '+who.join(', '),k:'lc'}); });
   (LC.exits||[]).forEach(x=>{ if(!x||!NM.has(x.sid)||!x.date) return; const dt=new Date(x.date+'T12:00:00'), e=new Date((x.rdate||x.retDate||x.date)+'T12:00:00');
     while(dt<=e){ const di=isoD(dt); if(inR(di)) items.push({d:di,tm:di===x.date&&x.from!=null?String(x.from).padStart(2,'0')+':00':'',t:'🚪 '+x.sid+(di===x.date?' יוצא/ת':' מחוץ לכפר')+(x.status==='approved'?' ✓':' ⏳'),k:'exit'}); dt.setDate(dt.getDate()+1); } });
-  Object.values(T.cal||{}).forEach(x=>{ if(x&&NM.has(x.stu)&&inR(x.d)) items.push({d:x.d,tm:x.tm||'',t:'👤 '+x.stu+': '+x.t,k:'me'}); });
+  Object.values(T.cal||{}).forEach(x=>{ if(x&&NM.has(x.stu)&&inR(x.d)) items.push({d:x.d,tm:x.tm||'',t:'👤 '+x.stu+': '+x.t+(x.par?' 👪':''),k:'me'}); });
   /* 🧑‍🎓 יומני הגוגל של החניכים — רק כשמבקשים */
   let gvOn=0; if(withStu) G.names.forEach(s0=>{ const L=gvItems(s0.n,from,to,'📅 '+String(s0.n).split(' ')[0]+': '); if(((gvGet(s0.n).gc)||{}).ok) gvOn++; L.forEach(x=>{ x.L='stu'; items.push(x); }); });
   return {items,gvOn};
@@ -699,42 +699,72 @@ function grpOwnItems(key,from,to,withStu){ const G=GK(key), inR=d=>d&&d>=from&&d
 /* ליומן הראשי (רכז): יומני כל הקבוצות (בקשת יובל 9.12.2026) */
 window.grpCalFeed=function(from,to){ if(!isAdmin()) return [];
   return ['שלדג','שחף','שיר','yb','academy'].map(key=>({key,title:GK(key).title,items:grpOwnItems(key,from,to,true).items})); };
+/* 📅 יומן קבוצה (מבנה חדש, בקשת יובל 22.12.2026): אותם יומנים כמו בלשונית יומן —
+   🏠 יומן פנימייה (הלו"ז של פז, על יום שלם) · 👤 יומן רכז בוגרת (האאוטלוק של יובל) · 🎓 יומן שכבת יא / קהילת יב
+   (מה שהמדריכים של השכבה הזינו + לוח האירועים של רמות ים לשכבה) · 👥 יומן הקבוצה (אירועי הקבוצה, אישי, תגבורים, יציאות) · 🧑‍🎓 יומני הגוגל של החניכים */
+const GCL={pn:['#1d4ed8','פנימייה'],rk:['#475569','רכז בוגרת'],bg:['#7c3aed','מדריכי השכבה'],visit:['#b45309','רמות ים'],task:['#c2410c','מבחן'],grp:['#FC5028','אירוע קבוצה'],me:['#8E033C','אישי לחניך/ה'],lc:['#0369a1','תגבור'],exit:['#047857','יציאה'],gs:['#64748b','יומן גוגל של חניך/ה']};
+const grpGrade=key=>key==='academy'?'ac_grp':key==='yb'?'yb_grp':'ya_grp';
 function grpCal(key){
   const G=GK(key), g=gst(key), m=g.m||todayIso().slice(0,7), first=new Date(m+'-01T12:00:00'), y=first.getFullYear(), mo=first.getMonth();
   const start=new Date(first); start.setDate(1-first.getDay()); const last=new Date(y,mo+1,0,12), end=new Date(last); end.setDate(last.getDate()+(6-last.getDay()));
-  const from=isoD(start), to=isoD(end), inR=d=>d&&d>=from&&d<=to, items=[], NM=new Set(G.names.map(s=>s.n));
-  /* שכבות (בקשת יובל 29.11.2026): יומן פנימייה (הלו"ז של פז) · יומן בוגרת (בית הספר: מבחנים ואירועים) · יומן קבוצה · בהמשך: יומני חניכים */
-  /* יומן בוגרת = השכבה של הרכז (אירועי בוגרת מהלו"ז + מה שהרכז הוסיף בפורטל); בית הספר = שכבה נפרדת (בקשת יובל 9.12.2026) */
-  if(typeof EVENTS_5787!=='undefined'&&typeof pcParseD==='function') EVENTS_5787.forEach(x=>{ const r=pcParseD(x.d); if(!r) return; const dt=new Date(r[0]+'T12:00:00'), e=new Date((r[1]<r[0]?r[0]:r[1])+'T12:00:00'), bg=x.k==='bogeret';
-    while(dt<=e){ const d=isoD(dt); if(inR(d)) items.push(bg?{d,t:'🎓 '+x.t,k:'bog',L:'bog'}:{d,t:'🏠 '+x.t,k:'pn',L:'pnim'}); dt.setDate(dt.getDate()+1); } });
-  if(typeof PC!=='undefined'&&PC.custom) PC.custom.forEach(x=>{ if(!x||x.grp||!x.s) return; const dt=new Date(x.s+'T12:00:00'), e=new Date((x.e&&x.e>x.s?x.e:x.s)+'T12:00:00');
-    while(dt<=e){ const d=isoD(dt); if(inR(d)) items.push({d,tm:d===x.s?(x.tm||''):'',t:'🏠 '+(x.t||''),k:'pn',L:'pnim'}); dt.setDate(dt.getDate()+1); } }); /* מה שהרכז מוסיף בלי קבוצה = יומן הפנימייה (מ-14.12.2026) */
-  const sc=schCal(); (sc&&sc.ev||[]).forEach(x=>{ if(!(G.lay.includes(x.l)||x.l==='sch_all')) return; const dt=new Date(x.s+'T12:00:00'), e=new Date((x.e||x.s)+'T12:00:00');
-    while(dt<=e){ const d=isoD(dt); if(inR(d)) items.push({d,t:(EXRX.test(x.t)?'📝 ':'🏫 ')+x.t,k:EXRX.test(x.t)?'task':'visit',L:'sch'}); dt.setDate(dt.getDate()+1); } });
-  if(typeof PC!=='undefined'&&PC.custom) PC.custom.forEach(x=>{ if(x&&(x.grp===G.title||x.grp===key||(key==='yb'&&/יב/.test(x.grp||'')))&&inR(x.s)) items.push({d:x.s,tm:x.tm||'',t:'📌 '+(x.np?'🔒 ':'')+(x.t||''),k:'me',L:'grp'}); });   /* 🔒 = לא מוצג להורים (19.12.2026) */
+  const from=isoD(start), to=isoD(end), inR=d=>d&&d>=from&&d<=to, items=[];
+  const span=(s,e,f)=>{ const dt=new Date(s+'T12:00:00'), z=new Date(((e&&e>s)?e:s)+'T12:00:00'); while(dt<=z){ const d=isoD(dt); if(inR(d)) f(d,d===s); dt.setDate(dt.getDate()+1); } };
+  const gradeL=grpGrade(key), mineG=x=>x.grp===G.title||x.grp===key||(key==='yb'&&/יב|חוף|צוק/.test(x.grp||''))||(key==='academy'&&/אקדמיה/.test(x.grp||''));
+  /* 🏠 יומן פנימייה — הלו"ז של פז + מה שהרכז הוסיף בלי קבוצה. אירוע על יום שלם */
+  if(typeof EVENTS_5787!=='undefined'&&typeof pcParseD==='function') EVENTS_5787.forEach(x=>{ const r=pcParseD(x.d); if(!r) return; span(r[0],r[1],d=>items.push({d,t:x.t,k:'pn',L:'pnim'})); });
+  const CU=(window.pcCustomGet&&pcCustomGet(grpRefresh))||[];
+  CU.forEach(x=>{ if(!x||!x.s) return; if(!x.grp){ span(x.s,x.e,(d,f)=>items.push({d,tm:f?(x.tm||''):'',t:x.t||'',k:'pn',L:'pnim'})); return; }
+    /* 👥 אירועי הקבוצה הזו · 🎓 אירועים של קבוצות אחרות באותה שכבה */
+    if(mineG(x)) span(x.s,x.e,(d,f)=>items.push({d,tm:f?(x.tm||''):'',t:(x.np?'🔒 ':'')+(x.t||''),k:'grp',L:'grp'}));
+    else if(window.pcGrpL&&pcGrpL(x.grp)===gradeL) span(x.s,x.e,(d,f)=>items.push({d,tm:f?(x.tm||''):'',t:x.grp+': '+(x.t||''),k:'bg',L:'bog'})); });
+  /* 🎓 לוח האירועים של רמות ים לשכבה */
+  const sc=schCal(); (sc&&sc.ev||[]).forEach(x=>{ if(!G.lay.includes(x.l)) return; span(x.s,x.e,(d,f)=>items.push({d,tm:f&&x.tm||'',t:x.t,k:EXRX.test(x.t)?'task':'visit',L:'bog'})); });
+  /* 👤 יומן רכז בוגרת — האאוטלוק של יובל */
+  const RK=(window.pcRakazGet&&pcRakazGet(grpRefresh))||[];
+  RK.forEach(x=>span(x.s,x.e,(d,f)=>items.push({d,tm:f?(x.tm||''):'',t:x.t||'לא פנוי',k:'rk',L:'rk'})));
   const own=grpOwnItems(key,from,to,!(g.off||{}).stu), gvOn=own.gvOn; own.items.forEach(x=>items.push(x));
   items.forEach(x=>{ if(!x.L) x.L='grp'; });
-  const off=g.off||{}, LAYS=[['pnim','🏠 יומן פנימייה','הלו"ז של פז','#1d4ed8'],['bog','🎓 יומן בוגרת','אירועי השכבה מהרכז','#FC5028'],['sch','🏫 יומן בית ספר','מבחנים ואירועי בית הספר','#c2410c'],['grp','👥 יומן קבוצה','אירועי קבוצה, אישי, תגבורים ויציאות','#8E033C'],['stu','🧑‍🎓 יומני חניכים','מיומני הגוגל של החניכים','#64748b']];
+  /* ברירת מחדל: יומן הרכז כבוי בקבוצה (הרבה אירועים); נדלק בלחיצה */
+  const off=Object.assign({rk:true},g.off||{});
+  const gradeT=key==='yb'?'🎓 יומן קהילת יב':key==='academy'?'🏀 יומן האקדמיה':'🎓 יומן שכבת יא';
+  const LAYS=[['pnim','🏠 יומן פנימייה','הלו"ז של פז','#1d4ed8'],['rk','👤 יומן רכז בוגרת','היומן של יובל (אאוטלוק)','#475569'],['bog',gradeT,(key==='yb'?'':'המדריכים של השכבה + ')+'לוח האירועים של רמות ים','#7c3aed'],['grp','👥 יומן הקבוצה','אירועי קבוצה, אישי, תגבורים ויציאות','#FC5028'],['stu','🧑‍🎓 יומני חניכים','מיומני הגוגל של החניכים','#64748b']];
   const cnt={}; items.forEach(x=>cnt[x.L]=(cnt[x.L]||0)+1);
   const shown=items.filter(x=>!off[x.L]);
-  shown.sort((a,b)=>a.d.localeCompare(b.d)||String(a.tm||'').localeCompare(String(b.tm||'')));
+  shown.sort((a,b)=>a.d.localeCompare(b.d)||(a.tm?1:0)-(b.tm?1:0)||String(a.tm||'').localeCompare(String(b.tm||'')));
   const by={}; shown.forEach(x=>(by[x.d]=by[x.d]||[]).push(x));
-  const today=todayIso(), sel=g.sel, jk=jq(key);
-  const LG={bog:['#FC5028','יומן בוגרת'],gs:['#64748b','יומן גוגל של חניך/ה'],pn:['#1d4ed8','פנימייה'],visit:['#b45309','אירוע בית ספר'],task:['#c2410c','מבחן'],me:['#8E033C','אירוע קבוצה / אישי'],lc:['#0369a1','תגבור'],exit:['#047857','יציאה']};
-  const side=`<aside class="tk-lays"><div class="tk-lays-h">שכבות</div>${LAYS.map(([id,l,d,c])=>`<label class="tk-lay"><input type="checkbox" ${off[id]?'':'checked'} onchange="grpSet('${jk}','layer','${id}')"><span class="tk-lay-sw" style="background:${c}"></span><span><b>${l}</b><small>${d}</small></span><em>${cnt[id]||0}</em></label>`).join('')}
+  const today=todayIso(), sel=g.sel, jk=jq(key), C=k=>(GCL[k]||GCL.grp)[0];
+  const side=`<aside class="tk-lays"><div class="tk-lays-h">יומנים</div>${LAYS.map(([id,l,d,c])=>`<label class="tk-lay"><input type="checkbox" ${off[id]?'':'checked'} onchange="grpSet('${jk}','layer','${id}')"><span class="tk-lay-sw" style="background:${c}"></span><span><b>${l}</b><small>${d}</small></span><em>${cnt[id]||0}</em></label>`).join('')}
     <div class="tk-lays-n">${off.stu?'':`📅 ${gvOn} מתוך ${G.names.length} חיברו יומן גוגל`}</div></aside>`;
+  const lbl=x=>(x.tm?x.tm+' ':'')+x.t;
   let cells=''; const dt=new Date(start);
   while(dt<=end){ const d=isoD(dt), L=by[d]||[];
     cells+=`<div class="tk-cal-c${dt.getMonth()!==mo?' out':''}${d===today?' now':''}${d===sel?' sel':''}" onclick="grpSet('${jk}','sel','${d}')"><span class="tk-cal-n">${dt.getDate()}</span>
-      ${L.slice(0,3).map(x=>`<div class="tk-cal-e" style="--c:${LG[x.k][0]}">${E(x.t.replace(/^\S+\s/,''))}</div>`).join('')}${L.length>3?`<div class="tk-cal-more">+${L.length-3}</div>`:''}
-      <div class="tk-cal-dots">${L.slice(0,4).map(x=>`<i style="background:${LG[x.k][0]}"></i>`).join('')}</div></div>`; dt.setDate(dt.getDate()+1); }
-  const selL=sel?(by[sel]||[]):[];
+      ${L.slice(0,3).map(x=>`<div class="tk-cal-e${x.tm?'':' ad'}" style="--c:${C(x.k)}">${E(lbl(x))}</div>`).join('')}${L.length>3?`<div class="tk-cal-more">+${L.length-3}</div>`:''}
+      <div class="tk-cal-dots">${L.slice(0,4).map(x=>`<i style="background:${C(x.k)}"></i>`).join('')}</div></div>`; dt.setDate(dt.getDate()+1); }
+  const selL=sel?(by[sel]||[]):[], ce=canEdit(), sd=sel||todayIso();
+  const addBtns=ce?`<button class="tk-btn sm" onclick="homeNewGroupEvent('${jq(G.title)}','${sd}')">➕ אירוע לקבוצה</button><button class="tk-btn2 sm" onclick="grpStuEv('${jk}','${sd}')">➕ אירוע לחניך/ה</button>`:'';
   return `<div class="tk-cal-h"><button onclick="grpSet('${jk}','m',1)">‹</button><b>${HEB_M[mo]} ${y}</b><button onclick="grpSet('${jk}','m',-1)">›</button><button class="tk-btn2 sm" onclick="grpSet('${jk}','today')">היום</button>
-      <span style="flex:1"></span>${canEdit()?`<button class="tk-btn sm" onclick="show('calendar');setTimeout(()=>{ if(window.homeNewGroupEvent) homeNewGroupEvent(); },60)">➕ אירוע קבוצה</button>`:''}</div>
-    <div class="tk-calw">${side}<div class="tk-calm"><div class="tk-cal-lg">${Object.values(LG).map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>
+      <span style="flex:1"></span>${addBtns}</div>
+    <div class="tk-calw">${side}<div class="tk-calm"><div class="tk-cal-lg">${Object.values(GCL).map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>
     <div class="tk-cal"><div class="tk-cal-wd">${['א','ב','ג','ד','ה','ו','ש'].map(x=>`<span>${x}</span>`).join('')}</div><div class="tk-cal-g">${cells}</div></div>
-    ${sel?`<div class="tk-cal-day"><div class="tk-cal-dh">${LDAYS[new Date(sel+'T12:00:00').getDay()]||'שבת'} ${fmtD(sel)}</div>${selL.length?selL.map(x=>`<div class="tk-cal-it" style="--c:${LG[x.k][0]}">${x.tm?`<b>${E(x.tm)}</b> `:''}${E(x.t)}</div>`).join(''):'<div class="tk-empty">אין אירועים ביום הזה</div>'}</div>`:'<div class="tk-note">לחיצה על יום מציגה את כל מה שקורה בו בקבוצה.</div>'}</div></div>`;
+    ${sel?`<div class="tk-cal-day"><div class="tk-cal-dh">${LDAYS[new Date(sel+'T12:00:00').getDay()]||'שבת'} ${fmtD(sel)}</div>${selL.length?selL.map(x=>`<div class="tk-cal-it" style="--c:${C(x.k)}">${x.tm?`<b>${E(x.tm)}</b> `:''}${E(x.t)} <small style="color:#7A6A66">· ${E((GCL[x.k]||GCL.grp)[1])}</small></div>`).join(''):'<div class="tk-empty">אין אירועים ביום הזה</div>'}</div>`:'<div class="tk-note">לחיצה על יום מציגה את כל מה שקורה בו. "אירוע לקבוצה" מופיע לכל חניכי הקבוצה (ולהורים, אם מסמנים); "אירוע לחניך/ה" מופיע רק בתיק וביומן הגוגל של אותו חניך/ה, ואפשר לבחור שגם ההורים יראו.</div>'}</div></div>`;
 }
+/* ➕ אירוע לחניך/ה מתוך יומן הקבוצה — נשמר ב-tik/cal (כמו ביומן שבתיק). par=1 → מופיע גם ביומן שבאזור ההורים (gcal.mjs) */
+window.grpStuEv=function(key,d){ if(!canEdit()) return; const G=GK(key);
+  const ov=document.createElement('div'); ov.className='gse-ov'; if(!document.getElementById('gseCss')){ const st=document.createElement('style'); st.id='gseCss'; st.textContent='.gse-ov{position:fixed;inset:0;background:rgba(40,20,15,.45);z-index:9000;display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl}.gse-pop{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:440px;max-height:92vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.25);font-family:Assistant,sans-serif}.gse-f{display:block;font-weight:700;font-size:14px;margin:6px 0}.gse-f input,.gse-f select{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:9px 10px;border:1px solid #F3C2B0;border-radius:10px;font:inherit;font-weight:400}.tk-cal-e.ad{font-weight:700}'; document.head.appendChild(st); }
+  ov.innerHTML=`<form class="gse-pop"><h3 style="margin:0 0 8px">➕ אירוע לחניך/ה</h3>
+    <label class="gse-f">למי?<select name="stu" required><option value="">בחירה…</option>${G.names.map(s=>`<option>${E(s.n)}</option>`).join('')}</select></label>
+    <label class="gse-f">מה האירוע?<input name="t" required maxlength="140" placeholder="למשל: פגישה עם היועצת"></label>
+    <div style="display:flex;gap:8px"><label class="gse-f" style="flex:1">תאריך<input type="date" name="d" required value="${d||todayIso()}"></label><label class="gse-f" style="flex:1">שעה (לא חובה)<input type="time" name="tm"></label></div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin:8px 0"><input type="checkbox" name="par" value="1" style="width:auto">👪 להציג גם להורים (ביומן שבאזור ההורים)</label>
+    <div class="tk-note" style="margin:0 0 8px">האירוע יופיע בתיק החניך/ה וביומן הגוגל שלו/ה (אם חובר). בלי פרטים רגישים.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-start"><button class="tk-btn" type="submit">שמירה</button><button class="tk-btn2" type="button" data-x="1">ביטול</button></div></form>`;
+  document.body.appendChild(ov); const f=ov.querySelector('form');
+  ov.addEventListener('click',e=>{ if(e.target===ov||e.target.dataset.x) ov.remove(); });
+  f.onsubmit=e=>{ e.preventDefault(); const fd=new FormData(f), n=fd.get('stu'), t=String(fd.get('t')||'').trim(), dd=fd.get('d'); if(!n||!t||!dd) return;
+    const o={stu:n,d:dd,t:t.slice(0,140),tm:String(fd.get('tm')||'').slice(0,5),by:me().id,at:Date.now()}; if(fd.get('par')) o.par=1;
+    put('cal/'+uid(),o); ov.remove(); gst(key).sel=dd; gst(key).m=dd.slice(0,7); grpRefresh(); toast('📅 נוסף ליומן של '+n.split(' ')[0]+(o.par?' (גם להורים)':'')); };
+  setTimeout(()=>f.querySelector('select').focus(),30); };
 
 /* 🏫 בית ספר */
 /* ═══ 🎓 כיתות ומגמות תשפ"ז — מהגיליון של בית הספר "מעודכן ריף מגמות תשפז" (בקשת יובל 14.12.2026) ═══

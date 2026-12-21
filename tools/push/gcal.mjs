@@ -118,12 +118,12 @@ const h8 = s => crypto.createHash('sha1').update(String(s)).digest('hex').slice(
    • אירוע ביומן (cal_custom) שהצוות סימן "לא להציג להורים" (np) — לא עובר.
    • פעילות צוות בלו"ז של פז (ישיבות, השתלמויות, ימים פתוחים, מיונים) — לא עוברת. אירוע בלו"ז של פז אי אפשר לסמן ידנית, ולכן לפי מילים.
    • תגבורים וקבוצות קבועות של מרכז הלמידה — עוד לא, כי מרכז הלמידה עוד לא מסונכרן עם החניכים עצמם. כשיהיה: FAM_LC = true.
-   • אירועים אישיים שהצוות רשם בתיק — אף פעם לא. */
+   • אירועים אישיים שהצוות רשם בתיק — רק אם המדריך/ה סימן/ה "להציג גם להורים" (par, מ-22.12.2026). */
 const FAM_LC = false;
 export const STAFF_RE = /צוות|השתלמות|יום פתוח|ישיבת|מיונים|סיכומי שנה|ש"ש|קומונה (פולין|בהשתלמות)|^אין /;
-export function famShow(o, custom) {
+export function famShow(o, custom, tikCal) {
   const id = String(o.id || '');
-  if (id.startsWith('tk')) return false;
+  if (id.startsWith('tk')) { const x = (tikCal || {})[id.slice(2)]; return !!(x && x.par); }
   if (!FAM_LC && /^(ls|lf)/.test(id)) return false;
   if (id.startsWith('c')) { const x = (custom || {})[id.slice(1)]; return !(x && x.np); }
   if (id.startsWith('pz')) return !STAFF_RE.test(T(o.t).replace(/^\S+\s/, ''));
@@ -169,7 +169,7 @@ if (process.argv[1]?.endsWith('gcal.mjs')) {
     for (const [k, ix] of Object.entries(famIx)) {
       const u = stu[k]; if (!ix || !ix.t || !fam[ix.t] || !u || !u.p) continue;
       const ev = portalEvents(u.p, { ...base, me: { x: u.x, xs: u.xs } }, today)
-        .filter(o => famShow(o, base.custom))
+        .filter(o => famShow(o, base.custom, base.tikCal))
         .map(o => ({ t: o.t, s: o.s, ...(o.e ? { e: o.e } : {}), ...(o.tm ? { tm: o.tm } : {}), ...(o.et ? { et: o.et } : {}), ...(o.p ? { p: o.p } : {}), ...(o.rr ? { rr: 1 } : {}) }))
         .sort((a, b) => (a.s + (a.tm || '')).localeCompare(b.s + (b.tm || '')));
       const fp = h8(JSON.stringify(ev)), old = J(fam[ix.t].cal);
