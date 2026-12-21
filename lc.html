@@ -1511,13 +1511,22 @@ async function mtLoad(){
   setTimeout(render,0);
 }
 function subMatch(a,b){const n=x=>String(x||'').replace(/["'׳״]/g,'').replace(/\s+/g,' ').trim();a=n(a);b=n(b);if(!a||!b)return false;const f=x=>x.split(' ')[0];return a===b||a.includes(b)||b.includes(a)||f(a)===f(b)}
-function trkIssues(c){const out=[];
+/* ציונים וחיסורים מסמרט סקול (LIMUDI, דרך הפורטל: LC_BRIDGE.lim) — 'מקצועות' = [[מקצוע,יח"ל,ציון,שיעורים,חיסורים],...] */
+function trkLim(n){let r=null;try{r=P&&P.lim?P.lim(n):(window.LIM_DEMO||{})[n]||null}catch(e){}if(!r)return null;
+  const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isNaN(x)?null:x};
+  const subs=(r['מקצועות']||[]).map(x=>({s:String(x[0]||'').trim(),u:x[1],g:num(x[2]),ls:+x[3]||0,ab:+x[4]||0})).filter(x=>x.s).map(x=>Object.assign(x,{abp:x.ls?Math.round(x.ab/x.ls*100):0}));
+  return {avg:num(r['ממוצע']),abs:num(r['אחוז_חיסור']),subs,low:subs.filter(x=>x.g!=null&&x.g<55),absHi:subs.filter(x=>x.ls>=8&&x.abp>=20)};
+}
+function trkIssues(c,n){const out=[];
   for(const s of Object.values(c.subjects||{})){if(!s.participated)continue;
     if(s.status==='failed')out.push({sub:s.name,lvl:'bad',t:`נכשל/ה${s.req!=null?` — צריך ${s.req>100?'יותר מ-100':s.req} בשאר השאלונים`:''}`});
     else if(s.status==='pending'&&s.req!=null&&s.req>65)out.push({sub:s.name,lvl:s.req>100?'bad':'warn',t:`צריך ${s.req>100?'יותר מ-100':s.req} בשאלונים שנשארו`})}
   for(const sl of c.slots||[])if(sl.status==='notStarted'&&!out.some(o=>o.sub===sl.name))out.push({sub:sl.name,lvl:'info',t:'מקצוע חובה שעוד לא נבחן/ה בו'});
   if(c.potential!=null&&c.potential<21)out.push({sub:'כללי',lvl:'bad',t:`רק ${c.potential} יחידות אפשריות (צריך 21)`});
   if(!(c.electives||[]).length)out.push({sub:'כללי',lvl:'warn',t:'אין מקצוע מוגבר של 5 יח"ל'});
+  const L=n?trkLim(n):null;
+  if(L){for(const x of L.low)out.push({sub:x.s,lvl:'warn',t:x.g===0?'ציון 0 בסמרט סקול (בדרך כלל עבודה שלא הוגשה)':`ציון ${x.g} בסמרט סקול (מתחת ל-55)`,lim:1});
+    for(const x of L.absHi)if(!L.low.includes(x))out.push({sub:x.s,lvl:'warn',t:`חיסור ${x.abp}% מהשיעורים (${x.ab} מתוך ${x.ls})`,lim:1})}
   return out;
 }
 function trkLc(name){const L=[],today=todayIso();
@@ -1531,12 +1540,12 @@ function vTrk(){
   if(!MT.on)setTimeout(mtLoad,0);
   if(!MT.rows)return '<div class="empty">טוען את המאסטר בגרויות…</div>';
   const q=(UI.trq||'').trim(),only=UI.tro!==0,names=Object.keys(MT.rows||{});
-  const rows=names.map(n=>{const c=MT.rows[n];return {n,c,iss:trkIssues(c),lc:trkLc(n),open:trkSteps(n).filter(x=>x.st!=='done').length}})
+  const rows=names.map(n=>{const c=MT.rows[n];return {n,c,iss:trkIssues(c,n),lc:trkLc(n),open:trkSteps(n).filter(x=>x.st!=='done').length}})
     .filter(r=>(!q||r.n.includes(q))&&(!only||r.c.light!=='green'||r.open))
     .sort((a,b)=>({red:0,yellow:1,green:2}[a.c.light]-{red:0,yellow:1,green:2}[b.c.light])||a.n.localeCompare(b.n,'he'));
   const cnt=l=>names.filter(n=>MT.rows[n].light===l).length,dot=l=>`<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${{red:'#D9363E',yellow:'#F2A93B',green:'#2E9E5B'}[l]||'#ccc'}"></span>`;
   return `<div class="title"><h2>🧭 מסלול בגרות אישי</h2></div>
-  <div class="alert info"><span>💡</span><div>לכל חניך/ה: המצב מהמאסטר בגרויות (מה עבר, מה חסר, כמה צריך בשאלונים שנשארו), מה מרכז הלמידה כבר נותן, וצעדים במסלול עד תעודת בגרות מלאה. המאסטר מתעדכן כל בוקר. <b>החניך/ה רואה באפליקציה את המקצועות, כמה צריך בשאלונים שנשארו ואת הצעדים</b> (בלי התחזית והרמזור).</div></div>
+  <div class="alert info"><span>💡</span><div>לכל חניך/ה: המצב מהמאסטר בגרויות (מה עבר, מה חסר, כמה צריך בשאלונים שנשארו), ציונים מתחת ל-55 וחיסורים מסמרט סקול (📚), מה מרכז הלמידה כבר נותן, וצעדים במסלול עד תעודת בגרות מלאה. המאסטר מתעדכן כל בוקר. <b>החניך/ה רואה באפליקציה את המקצועות, כמה צריך בשאלונים שנשארו ואת הצעדים</b> (בלי התחזית והרמזור).</div></div>
   ${MT.err?`<div class="alert warn"><span>⚠️</span><div>${esc(MT.err)}</div></div>`:''}
   ${names.length?`<div class="row" style="gap:14px;margin-bottom:10px;flex-wrap:wrap"><span>${dot('red')} ${cnt('red')} בסיכון</span><span>${dot('yellow')} ${cnt('yellow')} לשים לב</span><span>${dot('green')} ${cnt('green')} במסלול</span><span class="sp"></span>
    <input placeholder="חיפוש שם" value="${esc(UI.trq||'')}" oninput="UI.trq=this.value;clearTimeout(window._trt);window._trt=setTimeout(render,250)" style="max-width:160px">
@@ -1544,20 +1553,22 @@ function vTrk(){
   <div style="overflow-x:auto"><table class="tb"><thead><tr><th></th><th>חניך/ה</th><th>תחזית</th><th>יחידות</th><th>מה חסר</th><th>במרכז הלמידה</th><th>צעדים פתוחים</th></tr></thead><tbody>
   ${rows.map(r=>{const ch=TRK_CH[r.c.chance]||['—',''];return `<tr style="cursor:pointer" onclick="trkOpen('${esc(r.n).replace(/'/g,"\\'")}')"><td>${dot(r.c.light)}</td><td style="white-space:nowrap"><b>${esc(r.n)}</b> <span class="muted">${esc(r.c.gk==='yb'?'יב':'יא')}${r.c.cls?' · '+esc(r.c.cls):''}</span></td>
    <td><span class="tag ${ch[1]}">${ch[0]}</span></td><td>${r.c.passedUnits}/${r.c.potential}</td>
-   <td class="muted" style="min-width:160px">${r.iss.filter(x=>x.lvl!=='info').slice(0,3).map(x=>esc(x.sub)).join(' · ')||'—'}</td>
+   <td class="muted" style="min-width:160px">${[...new Set(r.iss.filter(x=>x.lvl!=='info').map(x=>x.sub))].slice(0,3).map(esc).join(' · ')||'—'}${r.iss.some(x=>x.lim)?' <span title="יש ציון נמוך או חיסורים בסמרט סקול">📚</span>':''}</td>
    <td>${r.lc.length||'<span class="muted">—</span>'}</td><td>${r.open?`<b>${r.open}</b>`:r.c.light==='red'?'<span style="color:var(--err)">אין</span>':'—'}</td></tr>`}).join('')||'<tr><td colspan="7" class="muted">אין חניכים להצגה</td></tr>'}</tbody></table></div>`
   :`<div class="empty">${MT.err?'':'אין עדיין נתונים מהמאסטר בגרויות'}</div>`}`;
 }
 function trkOpen(n){
-  const c=MT.rows[n];if(!c)return;const iss=trkIssues(c),lc=trkLc(n),steps=trkSteps(n),ch=TRK_CH[c.chance]||['—',''],today=todayIso();
+  const c=MT.rows[n];if(!c)return;const iss=trkIssues(c,n),LM=trkLim(n),lc=trkLc(n),steps=trkSteps(n),ch=TRK_CH[c.chance]||['—',''],today=todayIso();
   const subs=[...new Set([...Object.values(c.subjects||{}).filter(s=>s.participated).map(s=>s.name),...(c.slots||[]).map(s=>s.name),'כללי'])];
-  const sugg=iss.filter(i=>!steps.some(x=>x.auto&&x.sub===i.sub)).map(i=>{const has=lc.filter(l=>subMatch(l.sub,i.sub));
+  const sugg=iss.filter((i,j)=>iss.findIndex(y=>subMatch(y.sub,i.sub))===j&&!steps.some(x=>x.auto&&subMatch(x.sub,i.sub))).map(i=>{const has=lc.filter(l=>subMatch(l.sub,i.sub));
     return {i,has,what:i.sub==='כללי'?'בניית תוכנית יחידות עם הרכז/ת הפדגוגי/ת':has.length?`להמשיך ב${has[0].t.replace(/^\S+\s/,'')} ולבדוק התקדמות`:`לשבץ תגבור / קורס / שיעור פרטני ב${i.sub}`}});
   window._trn=n;
   openModal(`<div class="mh"><h3>🧭 ${esc(n)}</h3><span class="sp"></span><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="mb">
    <div class="row" style="margin-bottom:8px;flex-wrap:wrap"><span class="tag ${ch[1]}">${ch[0]}</span><span class="tag gr">${c.passedUnits} יח"ל עברו מתוך ${c.potential} אפשריות</span>${c.total!=null?`<span class="tag gr">ממוצע ${Math.round(c.total*10)/10}</span>`:''}<span class="tag gr">${c.gk==='yb'?'יב':'יא'}${c.cls?' · כיתה '+esc(c.cls):''}</span></div>
    <h4 style="margin:10px 0 4px">📋 מקצועות החובה</h4><div style="overflow-x:auto"><table class="tb"><thead><tr><th>מקצוע</th><th>יח"ל</th><th>מצב</th><th>צריך בשאלונים שנשארו</th></tr></thead><tbody>
    ${(c.slots||[]).map(s=>`<tr><td>${esc(s.name)}</td><td>${s.units??'—'}</td><td><span class="tag ${s.status==='passed'?'ok':s.status==='failed'?'bad':'gr'}">${TRK_ST[s.status]||s.status}</span></td><td>${s.req!=null&&s.status!=='passed'?`<b style="color:${s.req>100?'var(--err)':s.req>65?'#B26A00':'inherit'}">${s.req>100?'יותר מ-100':s.req}</b>`:'—'}</td></tr>`).join('')}</tbody></table></div>
+   ${LM?`<h4 style="margin:12px 0 4px">📚 סמרט סקול</h4><div class="row" style="flex-wrap:wrap;margin-bottom:4px">${LM.avg!=null?`<span class="tag gr">ממוצע ${LM.avg}</span>`:''}${LM.abs!=null?`<span class="tag ${LM.abs>=15?'warn':'gr'}">חיסור ${LM.abs}%</span>`:''}</div>
+   <div style="overflow-x:auto"><table class="tb"><thead><tr><th>מקצוע</th><th>ציון</th><th>חיסורים</th></tr></thead><tbody>${LM.subs.map(x=>`<tr><td>${esc(x.s)}</td><td style="${x.g!=null&&x.g<55?'color:var(--err);font-weight:700':''}">${x.g??'—'}</td><td style="${x.ls>=8&&x.abp>=20?'color:#B26A00;font-weight:700':''}">${x.ls?x.abp+'% ('+x.ab+'/'+x.ls+')':'—'}</td></tr>`).join('')}</tbody></table></div>`:''}
    <h4 style="margin:12px 0 4px">⚠️ מה חסר ומה מוצע</h4>
    ${iss.length?iss.map(i=>`<div style="padding:3px 0"><span class="tag ${i.lvl==='bad'?'bad':i.lvl==='warn'?'warn':'gr'}">${esc(i.sub)}</span> ${esc(i.t)}</div>`).join(''):'<div class="muted">אין פערים לפי המאסטר 🎉</div>'}
    ${sugg.length?`<div class="muted" style="margin-top:6px">הצעות לצעדים:</div>${sugg.map((x,k)=>`<div class="row" style="padding:3px 0"><span>➡️ <b>${esc(x.i.sub)}:</b> ${esc(x.what)}</span><span class="sp"></span><button class="btn sm" onclick="trkAddSug(${k})">➕ למסלול</button></div>`).join('')}`:''}
