@@ -254,7 +254,7 @@ const LIVE=!!P;
 const QS=new URLSearchParams(location.search), ONLY=QS.get('only')||'', NAVNEW=QS.get('nav')==='new';
 const LC_PATH='portal/bogeret/secure/lc';
 const COLS=['settings','teachers','requests','sessions','activities','exits','notes','fixedGroups','log','sync','stu','marathons','courses','track'];
-let TCS={},MREG={},LAST={},DB=null,ALLOWED=null,MY_GROUPS=null,ME_N='',ME_R='',ME_ID='';
+let ADMIN_VIEW=false,TCS={},MREG={},LAST={},DB=null,ALLOWED=null,MY_GROUPS=null,ME_N='',ME_R='',ME_ID='';
 let UI={grp:'',calSid:null,gs:'מתמטיקה',role:'coord',tab:'dash',week:weekOf(),tid:null,sid:null,f:{t:'',s:''},rf:{st:'pending',s:'',q:''},sw:null,paint:{}};
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
 function save(){if(LIVE)return liveSave();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -347,7 +347,7 @@ function setupRole(){
   if(ONLY==='exits'){ALLOWED=['madrich'];UI.role='madrich';UI.tab='exits';
     MY_GROUPS=(me.mode==='admin'||me.lc||me.scope==='all')?null:madrichGroups(me);UI.grp=MY_GROUPS?(MY_GROUPS[0]||''):'';
     document.title='אישורי יציאה';document.body.classList.add('only-exits');const lg=document.querySelector('header .logo');if(lg)lg.innerHTML='<span style="font-size:26px">🚪</span><div>אישורי יציאה<small>מסונכרן עם מרכז הלמידה, החוגים והתוכניות</small></div>';return}
-  if(me.mode==='admin'){ALLOWED=['manager'];UI.role='manager'} /* בפורטל רק מנהלת המרכז מנהלת את הלשונית (בקשת יובל 22.12.2026) */
+  if(me.mode==='admin'){ALLOWED=['manager'];UI.role='manager';ADMIN_VIEW=true} /* בפורטל רק מנהלת המרכז מנהלת את הלשונית (בקשת יובל 22.12.2026) */
   else if(me.lc){ALLOWED=[me.lc];UI.role=me.lc}
   else{ALLOWED=['madrich'];UI.role='madrich';MY_GROUPS=madrichGroups(me);UI.grp=MY_GROUPS[0]||''}
 }
@@ -543,14 +543,14 @@ function openNotes(){
 }
 const VIEWS={contact:()=>vContact(),trk:()=>vTrk(),crs:()=>vCrs(),mar:()=>vMar(),priv:()=>vPriv(),dash:()=>vDash(),cal:()=>vCal(),req:()=>vReq(),groups:()=>vGroups(),teachers:()=>vTeachers(),students:()=>vStudents(),calendars:()=>vCalendars(),settings:()=>vSettings(),activities:()=>vActivities(),exits:()=>vExits(),exok:()=>vExitOk()};
 function render(){
-  $('#roleSw').innerHTML=ONLY==='exits'&&ME_N?`<button class="on" style="cursor:default">👤 ${esc(ME_N)}${ME_R?' · '+esc(ME_R):''}</button>`:ALLOWED&&ALLOWED.length===1?`<button class="on" style="cursor:default">${ROLES.find(r=>r[0]===UI.role).slice(1).join(' ')}${ME_N?' · '+esc(ME_N):''}</button>`:ROLES.filter(r=>!ALLOWED||ALLOWED.includes(r[0])).map(([k,i,l])=>`<button class="${UI.role===k?'on':''}" onclick="setRole('${k}')" title="${l}">${i} <span>${l}</span></button>`).join('');
+  $('#roleSw').innerHTML=(ONLY==='exits'||ADMIN_VIEW)&&ME_N?`<button class="on" style="cursor:default">👤 ${esc(ME_N)}${ME_R?' · '+esc(ME_R):''}</button>`:ALLOWED&&ALLOWED.length===1?`<button class="on" style="cursor:default">${ROLES.find(r=>r[0]===UI.role).slice(1).join(' ')}${ME_N?' · '+esc(ME_N):''}</button>`:ROLES.filter(r=>!ALLOWED||ALLOWED.includes(r[0])).map(([k,i,l])=>`<button class="${UI.role===k?'on':''}" onclick="setRole('${k}')" title="${l}">${i} <span>${l}</span></button>`).join('');
   const un=S.notes.filter(n=>n.to===UI.role&&!n.read).length;
   $('#bell').innerHTML='🔔'+(un?`<span class="n">${un}</span>`:'');
   const pend=S.requests.filter(r=>r.status==='pending').length,pex=S.exits.filter(e=>exitOpen(e)&&(!UI.xgrp||xgrp(ST(e.sid))===UI.xgrp)).length;
   let tabs=ROLE_TABS[UI.role];
   if(ONLY==='exits')tabs=['exits']; /* יומני החניכים לא שייכים לאישורי יציאה (בקשת יובל 14.12.2026) */
   else if(NAVNEW&&tabs)tabs=tabs.filter(k=>k!=='exits');
-  const nav=$('#nav'),bar=`<div class="rolebar">${ONLY==='exits'?EX_HOW:(NAVNEW&&UI.role==='madrich'?'<b>מדריך/ה</b> — יומני החניכים והתנגשויות. אישורי היציאה נמצאים בלשונית <b>נוכחות</b> בפורטל.':ROLE_DESC[UI.role])}</div>`;
+  const nav=$('#nav'),bar=ADMIN_VIEW?'':`<div class="rolebar">${ONLY==='exits'?EX_HOW:(NAVNEW&&UI.role==='madrich'?'<b>מדריך/ה</b> — יומני החניכים והתנגשויות. אישורי היציאה נמצאים בלשונית <b>נוכחות</b> בפורטל.':ROLE_DESC[UI.role])}</div>`;
   /* סרגל בפורטל (LC_BRIDGE.bar): הלשוניות מוצגות בפורטל בשתי שורות, יחד עם התובנות והנורות האדומות */
   const ext=!ONLY&&P&&typeof P.bar==='function'&&UI.role==='manager';
   if(tabs&&!ext)tabs=tabs.filter(k=>VIEWS[k]);
