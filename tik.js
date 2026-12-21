@@ -148,13 +148,16 @@ function start(){ if(T.started||!me()) return; T.started=true;
     const mergeR=()=>{ const o={}, rl={}; L.forEach(l=>Object.entries(RB[l]||{}).forEach(([id,r])=>{ if(r){ o[id]=r; rl[id]=l; } }));
       Object.entries(RB.old||{}).forEach(([id,r])=>{ if(r&&!o[id]){ o[id]=r; rl[id]='old'; } }); T.r=o; T.rl=rl; };
     const done=()=>{ if(!ready()) return; mergeR(); T.ok=true; mineFetch(dbm,rdb); migrate(dbm,rdb); refresh(); };
-    const fail=k=>e=>{ console.warn('tik listen',k,e&&e.code); if(k==='old'){ RB.old={}; done(); return; }
-      if(PARTS.includes(k)) got[k]=1; else RB[k]={}; done(); };
-    PARTS.forEach(k=>dbm.onValue(dbm.ref(rdb,ROOT+'/'+k),snap=>{ const v=snap.val(); if(k==='alfon') alParse(v); else T[k]=v||{}; got[k]=1; done(); },fail(k)));
-    L.forEach(l=>dbm.onValue(dbm.ref(rdb,TROOT+'/'+l+'/r'),snap=>{ RB[l]=snap.val()||{}; done(); },fail(l)));
+    /* האזנה שנקטעה (קורה רגע אחרי הכניסה) לא מוחקת את מה שכבר נטען, ומתחברת מחדש עד 8 פעמים */
+    const fail=k=>e=>{ console.warn('tik listen',k,e&&e.code); if(k==='old'){ if(!RB.old) RB.old={}; done(); return; }
+      if(PARTS.includes(k)) got[k]=1; else if(!RB[k]) RB[k]={}; done(); };
+    const listen=(k,path,onv,n=0)=>dbm.onValue(dbm.ref(rdb,path),onv,e=>{ fail(k)(e);
+      if(n<8&&!(k==='old'&&!isAdmin())) setTimeout(()=>listen(k,path,onv,n+1),3000*(n+1)); });
+    PARTS.forEach(k=>listen(k,ROOT+'/'+k,snap=>{ const v=snap.val(); if(k==='alfon') alParse(v); else T[k]=v||{}; got[k]=1; done(); }));
+    L.forEach(l=>listen(l,TROOT+'/'+l+'/r',snap=>{ RB[l]=snap.val()||{}; done(); }));
     /* המקום הישן: נקרא אם החוקים עוד מתירים (רשומות שנכתבו במכשיר עם גרסה ישנה); הרכז מעביר אותן לבד */
-    dbm.onValue(dbm.ref(rdb,ROOT+'/r'),snap=>{ RB.old=snap.val()||{}; done();
-      if(isAdmin()&&snap.exists()&&!T.swept){ T.swept=1; setTimeout(()=>tikMigrate().then(x=>console.log('tik sweep',x)).catch(e=>{ T.swept=0; console.warn('tik sweep',e); }),4000); } },fail('old'));
+    listen('old',ROOT+'/r',snap=>{ RB.old=snap.val()||{}; done();
+      if(isAdmin()&&snap.exists()&&!T.swept){ T.swept=1; setTimeout(()=>tikMigrate().then(x=>console.log('tik sweep',x)).catch(e=>{ T.swept=0; console.warn('tik sweep',e); }),4000); } });
   }).catch(()=>{ T.started=false; DB=null; setTimeout(start,3000); }); }
 function refresh(){ const ae=document.activeElement; if(T.ed||T.rec) return; if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.closest('#sec-tik,.tik-modal')) return;
   if(active()) render(); if(window.grpRefresh) grpRefresh();
