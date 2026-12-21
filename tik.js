@@ -1181,6 +1181,33 @@ const css=document.createElement('style'); css.textContent=`
 .tk-cal-dh{font:800 14px Heebo,sans-serif;color:#8E033C;margin-bottom:4px}
 .tk-cal-it{border-right:4px solid var(--c);padding:4px 8px;margin:3px 0;font-size:14px;background:color-mix(in srgb,var(--c) 6%,#fff);border-radius:6px}.tk-cal-it a{color:#0369a1;font-size:12.5px;text-decoration:none;margin-right:6px}
 @media (max-width:640px){.tk-cal-c{min-height:46px}.tk-cal-e,.tk-cal-more{display:none}.tk-cal-dots{display:flex}}
+/* יומן — עיצוב אוורירי כמו בלשונית יומן (בקשת יובל 22.12.2026) */
+.tk-cal-h{gap:8px;margin-bottom:12px}.tk-cal-h>b{font:800 22px Heebo,sans-serif;color:#2b2220;min-width:0;padding:0 6px}
+.tk-cal-h>button:not(.tk-btn2):not(.tk-btn){border:1px solid #F1E4DE;border-radius:10px;width:36px;height:36px;color:#2b2220}
+.tk-calw{grid-template-columns:230px minmax(0,1fr);gap:16px}
+.tk-lays{border:0;border-radius:20px;padding:14px 12px;background:linear-gradient(180deg,#fff,#FFF8F5);box-shadow:0 4px 24px rgba(80,30,20,.06)}
+.tk-lays-h{font:700 12px Heebo,sans-serif;color:#8a7b77;margin:0 4px 6px}
+.tk-lay{padding:8px;border-radius:12px;font:600 14px Heebo,sans-serif;align-items:center}
+.tk-lay input{position:absolute;opacity:0;pointer-events:none}
+.tk-lay-sw{width:15px;height:15px;border-radius:5px;margin:0;border:2px solid transparent;box-sizing:border-box}
+.tk-lay:has(input:not(:checked)){color:#b3a6a2}.tk-lay:has(input:not(:checked)) .tk-lay-sw{background:#fff!important;border-color:#d6cdca}
+.tk-lay b{font-weight:600}.tk-lay small{font:400 11.5px Assistant,sans-serif}
+.tk-cal-lg{gap:6px 14px;font-size:11.5px;margin:0 2px 10px}
+.tk-cal{border:0;border-radius:20px;box-shadow:0 4px 24px rgba(80,30,20,.06)}
+.tk-cal-wd span{background:#fff;font:600 12px Heebo,sans-serif;color:#8a7b77;padding:10px 0 6px}
+.tk-cal-c{min-height:112px;border-top:1px solid #F1E4DE;border-left:0;border-right:1px solid #F1E4DE;padding:6px 5px}
+.tk-cal-c:nth-child(7n+1){border-right:0}.tk-cal-c.out{background:#fff}.tk-cal-c.out .tk-cal-n{color:#cbbdb9}
+.tk-cal-c.now{background:#FFFBF9}.tk-cal-c.sel{box-shadow:inset 0 0 0 2px #FC5028;border-radius:10px}
+.tk-cal-n{width:26px;height:26px;font-size:13px;margin-bottom:2px}
+.tk-cal-e{font:600 11.5px Assistant,sans-serif;border:0;border-radius:7px;padding:2px 7px;margin-top:3px;background:color-mix(in srgb,var(--c) 13%,#fff);color:color-mix(in srgb,var(--c) 72%,#2b2220)}
+.tk-cal-e.ad{font-weight:700}
+.tk-cal-more{font:700 11px Heebo,sans-serif;color:#8a7b77;padding:2px 7px}
+.tk-cal-day{border:0;border-radius:18px;box-shadow:0 2px 14px rgba(80,30,20,.05);padding:12px 14px}
+.tk-cal-dh{font-size:15px;margin-bottom:8px}
+.tk-cal-it{border-right:4px solid var(--c);border-radius:12px;padding:8px 10px;margin:6px 0;background:color-mix(in srgb,var(--c) 9%,#fff)}
+@media (max-width:760px){.tk-lays{display:flex;gap:6px;overflow-x:auto;background:none;box-shadow:none;padding:0;scrollbar-width:none}.tk-lays-h,.tk-lays-n,.tk-lay small,.tk-lay em{display:none}
+  .tk-lay{flex:none;border-radius:999px;padding:6px 12px;font-size:13px;background:#fff;box-shadow:0 1px 6px rgba(80,30,20,.06)}.tk-lay-sw{width:9px;height:9px;border-radius:50%}}
+@media (max-width:640px){.tk-cal-c{min-height:52px;padding:4px 2px;text-align:center}.tk-cal-dots{justify-content:center}.tk-cal-lg{display:none}}
 .tk-lvl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.tk-lvl small{color:#8496ab}
 .tk-tt td,.tk-tt th{text-align:center;font-size:12.5px;min-width:86px;vertical-align:top;line-height:1.35}.tk-tt td b{font-weight:700}.tk-tt hr{border:0;border-top:1px dashed #F3C2B0;margin:4px 0}.tk-tt tr.tk-ttb td{background:#FFF1EB;color:#7A6A66;font-size:11.5px;font-weight:700;padding:3px;min-width:0}.tk-tt td small{color:#7A6A66}
 .tk-fmtd{background:#fff;border:1px solid #F3C2B0;border-radius:12px;padding:7px 12px;margin-bottom:10px}.tk-fmtd summary{cursor:pointer;font:700 14px Heebo,sans-serif;color:#8E033C}

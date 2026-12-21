@@ -827,6 +827,143 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 #pcal .pc-row label{flex:1;}
 @media (max-width:900px){#pcal .pc-wrap{flex-direction:column;}#pcal .pc-layers{position:static;width:100%;box-sizing:border-box;}
   #pcal .pc-num span{display:none;}#pcal .pc-bar{font-size:10.5px;padding:0 3px;}}
+/* ===== יומן — עיצוב חדש, אוורירי (בקשת יובל 22.12.2026, עדכון גרסה מס' 47) ===== */
+#pcal{--ln:#F1E4DE;--mut:#8a7b77;--ink:#2b2220;}
+#pcal .pc-bar0{gap:10px;margin-bottom:14px;padding:4px 2px;}
+#pcal .pc-title{font:800 24px Heebo,sans-serif;color:var(--ink);margin:0 4px;min-width:0;letter-spacing:-.3px;}
+#pcal .pc-title small{font:500 14px Heebo,sans-serif;color:var(--mut);margin-right:8px;}
+#pcal .pc-nav{display:inline-flex;gap:4px;}
+#pcal .pc-pill{border:1px solid var(--ln);border-radius:10px;height:36px;min-width:36px;padding:0 12px;font:600 14px Heebo,sans-serif;background:#fff;}
+#pcal .pc-pill:hover{background:#FFF1EB;}
+#pcal .pc-sp{flex:1;}
+#pcal .pc-search{border:1px solid var(--ln);border-radius:10px;height:36px;padding:0 12px;flex:0 1 200px;min-width:120px;background:#fff;}
+#pcal .pc-seg{background:#F7EFEC;border:0;border-radius:12px;padding:3px;gap:0;}
+#pcal .pc-seg button{background:none;border-radius:9px;padding:7px 15px;color:var(--mut);}
+#pcal .pc-seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08);}
+#pcal .pc-wrap{gap:18px;}
+/* סרגל צד */
+#pcal .pc-layers{width:240px;border:0;border-radius:20px;padding:16px 14px;background:linear-gradient(180deg,#fff,#FFF8F5);box-shadow:0 4px 24px rgba(80,30,20,.06);max-height:none;}
+#pcal .pc-newbig{width:100%;border:0;background:#FC5028;color:#fff;font:700 15px Heebo,sans-serif;border-radius:14px;padding:12px;cursor:pointer;box-shadow:0 6px 16px rgba(252,80,40,.28);margin-bottom:14px;}
+#pcal .pc-newbig:hover{background:#e0441f;}
+#pcal .pc-mini h5{margin:0 0 6px;font:700 14px Heebo,sans-serif;display:flex;justify-content:space-between;align-items:center;}
+#pcal .pc-mini h5 button{border:0;background:none;color:var(--mut);font-size:16px;cursor:pointer;padding:2px 8px;border-radius:8px;}
+#pcal .pc-mini h5 button:hover{background:#FFF1EB;}
+#pcal .pc-mg{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;text-align:center;font-size:12px;}
+#pcal .pc-mg b{font:600 11px Heebo,sans-serif;color:var(--mut);padding:2px 0;}
+#pcal .pc-mg a{display:block;padding:5px 0;border-radius:50%;color:var(--ink);text-decoration:none;}
+#pcal .pc-mg a:hover{background:#FFF1EB;}
+#pcal .pc-mg a.o{color:#cbbdb9;}
+#pcal .pc-mg a.w{background:#FFE9E1;border-radius:6px;}
+#pcal .pc-mg a.t{background:#FC5028;color:#fff;font-weight:700;border-radius:50%;}
+#pcal .pc-lh{font:700 12px Heebo,sans-serif;color:var(--mut);margin:18px 2px 6px;}
+#pcal .pc-cal{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:12px;cursor:pointer;font:600 14px Heebo,sans-serif;user-select:none;}
+#pcal .pc-cal:hover{background:#FFF1EB;}
+#pcal .pc-cal .d{width:15px;height:15px;border-radius:5px;flex:none;border:2px solid var(--c);background:var(--c);}
+#pcal .pc-cal.half .d{background:linear-gradient(135deg,var(--c) 50%,#fff 50%);}
+#pcal .pc-cal.off{color:#b3a6a2;}#pcal .pc-cal.off .d{background:#fff;}
+#pcal .pc-cal div{flex:1;min-width:0;line-height:1.25;}
+#pcal .pc-cal em{display:block;font:400 11.5px Assistant,sans-serif;color:var(--mut);font-style:normal;}
+#pcal .pc-cal .x{border:0;background:none;color:var(--mut);cursor:pointer;font-size:12px;padding:4px 6px;border-radius:8px;}
+#pcal .pc-cal .x:hover{background:#fff;}
+#pcal .pc-sub{padding:2px 30px 6px 0;}
+#pcal .pc-sub label{display:flex;align-items:center;gap:6px;font-size:13px;padding:2px 0;cursor:pointer;}
+#pcal .pc-sub label small{margin-right:auto;color:var(--mut);font-size:11px;}
+#pcal .pc-grp,#pcal .pc-gh{display:none;}
+#pcal .pc-note{margin-top:12px;}
+/* שבוע / יום */
+#pcal .pc-tg{border:0;border-radius:20px;box-shadow:0 4px 24px rgba(80,30,20,.06);}
+#pcal .pc-tghead>div{background:#fff;border:0;padding:10px 2px 6px;font-size:11px;color:#b3a6a2;}
+#pcal .pc-tghead>div a{font:600 12px Heebo,sans-serif;color:var(--mut);}
+#pcal .pc-tghead>div a b{display:block;font-weight:600;}
+#pcal .pc-tghead>div a i{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;font:700 18px Heebo,sans-serif;color:var(--ink);font-style:normal;margin:2px 0;}
+#pcal .pc-tghead>div a:hover i{background:#FFF1EB;}
+#pcal .pc-tghead>div.today{background:#fff;color:#b3a6a2;}
+#pcal .pc-tghead>div.today a{color:#FC5028;}
+#pcal .pc-tghead>div.today a i{background:#FC5028;color:#fff;}
+#pcal .pc-tghead>div span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#pcal .pc-tgall{border-top:0;border-bottom:1px solid var(--ln);padding-bottom:4px;}
+#pcal .pc-lbl{font:600 11px Heebo,sans-serif;}
+#pcal .pc-bar{border:0;border-radius:7px;background:color-mix(in srgb,var(--c) 14%,#fff);color:color-mix(in srgb,var(--c) 72%,#2b2220);font:600 12px Assistant,sans-serif;padding:0 7px;}
+#pcal .pc-bar:hover{background:color-mix(in srgb,var(--c) 26%,#fff);}
+#pcal .pc-bar b{font-weight:700;}
+#pcal .pc-col{border-left:0;border-right:1px solid var(--ln);}
+#pcal .pc-col.today{background:#FFFBF9;}
+#pcal .pc-hr{border-top-color:#f6ece8;}
+#pcal .pc-hours div{transform:translateY(-7px);font:500 11px Heebo,sans-serif;}
+#pcal .pc-tev{border-radius:10px;padding:5px 7px;background:color-mix(in srgb,var(--c) 14%,#fff);box-shadow:none;transition:box-shadow .12s,transform .12s;}
+#pcal .pc-tev:hover{background:color-mix(in srgb,var(--c) 20%,#fff);box-shadow:0 6px 18px rgba(0,0,0,.1);transform:translateY(-1px);z-index:5;}
+#pcal .pc-tev .pc-tt{font:700 12.5px Heebo,sans-serif;}
+#pcal .pc-tev.pv{background:#F4F1F0;border-right-color:#d9d0cd;}
+#pcal .pc-tev.pv .pc-th{color:#a99d99;}#pcal .pc-tev.pv .pc-tt{color:#9c8f8b;font-weight:500;}
+#pcal .pc-now{position:absolute;left:0;right:0;height:2px;background:#FC5028;z-index:6;pointer-events:none;}
+#pcal .pc-now:before{content:"";position:absolute;right:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:#FC5028;}
+#pcal .pc-legend{border:0;background:#fff;border-radius:14px;box-shadow:0 2px 12px rgba(80,30,20,.05);}
+/* חודש */
+#pcal .pc-month{border:0;border-radius:20px;box-shadow:0 4px 24px rgba(80,30,20,.06);}
+#pcal .pc-mhead{background:#fff;color:var(--mut);font:600 12px Heebo,sans-serif;}
+#pcal .pc-mhead div{padding:10px 0 6px;}
+#pcal .pc-week{border-top:1px solid var(--ln);}
+#pcal .pc-cell{border-left:0;border-right:1px solid var(--ln);}
+#pcal .pc-week .pc-cell:first-child{border-right:0;}
+#pcal .pc-cell.we{background:#FFFCFA;}
+#pcal .pc-cell.out{background:#fff;opacity:1;}#pcal .pc-cell.out .pc-num a{color:#cbbdb9;}
+#pcal .pc-cell.today{background:#FFFBF9;box-shadow:none;}
+#pcal .pc-num a{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;font:700 13px Heebo,sans-serif;}
+#pcal .pc-num a:hover{background:#FFF1EB;}
+#pcal .pc-cell.today .pc-num a{background:#FC5028;color:#fff;}
+#pcal .pc-num span{color:#b3a6a2;}
+#pcal .pc-more{color:var(--mut);}
+/* רשימה */
+#pcal .pc-agenda section{border:0;border-radius:18px;box-shadow:0 2px 14px rgba(80,30,20,.05);padding:12px 14px;}
+#pcal .pc-agenda section.today{box-shadow:0 0 0 2px #FC5028;}
+#pcal .pc-agenda h4{font-size:15px;margin-bottom:8px;}
+#pcal .pc-li{border:0;border-radius:12px;padding:8px 10px;margin-top:6px;background:color-mix(in srgb,var(--c) 9%,#fff);gap:10px;}
+#pcal .pc-li:hover{background:color-mix(in srgb,var(--c) 16%,#fff);}
+#pcal .pc-li .pc-sw{width:4px;height:auto;align-self:stretch;border-radius:4px;}
+#pcal .pc-li .pc-t{font:700 14.5px Heebo,sans-serif;}
+#pcal .pc-tm{font:700 12.5px Heebo,sans-serif;width:64px;}
+#pcal .pc-strip{display:none;}
+/* חלון פרטים */
+#pcal .pc-pop{border-top:0;border-radius:20px;padding:0;overflow:hidden;}
+#pcal .pc-pop>*:not(.pc-x):not(.pc-ph){margin-inline:20px;}
+#pcal .pc-pop>*:last-child{margin-bottom:18px;}
+#pcal .pc-ph{background:color-mix(in srgb,var(--c) 14%,#fff);border-right:6px solid var(--c);padding:16px 20px 12px;margin-bottom:8px;}
+#pcal .pc-ph .pc-pl{color:color-mix(in srgb,var(--c) 70%,#000);font-weight:700;}
+#pcal .pc-ph h3{margin:2px 0 0;}
+#pcal .pc-form{padding:18px 20px;}#pcal .pc-form>*{margin-inline:0!important;}
+#pcal details.pc-foot{font-size:12px;color:var(--mut);margin-top:10px;}
+#pcal details.pc-foot summary{cursor:pointer;width:max-content;}
+#pcal .pc-fab{display:none;}
+#pcal .pc-amore{position:absolute;font:700 11.5px Heebo,sans-serif;color:#8a7b77;text-decoration:none;padding:0 8px;line-height:17px;}
+#pcal .pc-amore:hover{color:#FC5028;}
+@media (max-width:900px){#pcal .pc-layers{width:100%;}}
+/* טלפון */
+@media (max-width:700px){
+  #pcal .pc-bar0{gap:8px;}
+  #pcal .pc-title{font-size:20px;flex:1 1 100%;order:-1;}
+  #pcal .pc-search{flex:1 1 120px;}
+  #pcal .pc-seg button{padding:6px 11px;}
+  #pcal .pc-bar0 .pc-add{display:none;}
+  #pcal .pc-layers{background:none;box-shadow:none;padding:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;}
+  #pcal .pc-layers::-webkit-scrollbar{display:none;}
+  #pcal .pc-newbig,#pcal .pc-mini,#pcal .pc-lh,#pcal .pc-note,#pcal .pc-sub,#pcal .pc-cal em,#pcal .pc-cal .x{display:none;}
+  #pcal .pc-cal{flex:none;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--c) 14%,#fff);color:color-mix(in srgb,var(--c) 70%,#000);font-size:13px;gap:6px;}
+  #pcal .pc-cal .d{width:9px;height:9px;border-radius:50%;}
+  #pcal .pc-cal.off{background:#f4efee;color:#b3a6a2;}
+  #pcal .pc-wrap{display:block;}
+  #pcal .pc-layers,#pcal .pc-main{width:100%;max-width:100%;min-width:0;}
+  #pcal .pc-layers{margin-bottom:10px;}
+  #pcal .pc-agenda,#pcal .pc-month,#pcal .pc-tg{max-width:100%;}
+  #pcal .pc-strip{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;}
+  #pcal .pc-strip a{flex:none;width:46px;text-align:center;padding:7px 0;border-radius:14px;font:600 11px Heebo,sans-serif;color:var(--mut);text-decoration:none;background:#fff;}
+  #pcal .pc-strip a b{display:block;font:800 17px Heebo,sans-serif;color:var(--ink);}
+  #pcal .pc-strip a.t{background:#FC5028;color:#fff;}#pcal .pc-strip a.t b{color:#fff;}
+  #pcal .pc-strip a.s{box-shadow:inset 0 0 0 2px #FC5028;}
+  #pcal .pc-agenda section{padding:10px;}
+  #pcal .pc-li{flex-wrap:wrap;}
+  #pcal .pc-li small{flex:1 1 100%;padding-right:78px;}
+  #pcal .pc-fab{display:grid;place-items:center;position:fixed;bottom:22px;left:18px;width:56px;height:56px;border-radius:18px;border:0;background:#FC5028;color:#fff;font-size:28px;box-shadow:0 8px 20px rgba(252,80,40,.35);z-index:50;cursor:pointer;}
+}
 /* ===== דשבורד נוכחות ===== */
 #attdash{font-family:Assistant,Heebo,sans-serif;}
 #attdash .info-box{align-items:center;}
@@ -5207,6 +5344,7 @@ window.pcGrpL=pcGrpL;
 const PC_GL=l=>/^(ya|yb|ac)_grp$/.test(l);
 const PCL=Object.fromEntries(PC_LAYERS.map(l=>[l.id,l]));
 const PC_DAYS=['א','ב','ג','ד','ה','ו','ש'];
+const PC_DNAME=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 const PC_MON=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
 const pcPad=n=>String(n).padStart(2,'0');
 const pcIso=x=>`${x.getFullYear()}-${pcPad(x.getMonth()+1)}-${pcPad(x.getDate())}`;
@@ -5372,7 +5510,7 @@ function pcMonth(list,anchor,today){
   /* גודל דף בלי גלילה (בקשת יובל 27.11.2026): גובה השבוע לפי גובה המסך */
   let rows=0; for(let w=0;w<6;w++){ const a=pcAdd(start,w*7); if(w>3&&pcDt(a).getMonth()!==mo) break; rows++; }
   const prev=document.querySelector('#pcal .pc-month'), top0=prev&&prev.offsetParent?prev.getBoundingClientRect().top+window.scrollY:240;
-  const WH=Math.max(64,Math.min(150,Math.floor((window.innerHeight-top0-105)/rows)));
+  const WH=Math.max(window.innerWidth<700?84:118,Math.min(170,Math.floor((window.innerHeight-top0-105)/rows)));
   const LH=19, TOP=26, MAXL=Math.max(1,Math.floor((WH-TOP-16)/LH));
   let h=`<div class="pc-mhead">${PC_DAYS.map((d,i)=>`<div class="${i>=5?'we':''}">${d}'</div>`).join('')}</div>`;
   for(let w=0; w<6; w++){
@@ -5394,8 +5532,12 @@ function pcTimeGrid(list,a,n,today){
   const timed=list.filter(e=>!pcAllDay(e)&&e.s>=a&&e.s<=b);
   const gcol=`grid-template-columns:50px repeat(${n},1fr)`;
   const head=`<div class="pc-tghead" style="${gcol}"><div></div>${cols.map(day=>{ const x=pcDt(day);
-    return `<div class="${day===today?'today':''}${x.getDay()>=5?' we':''}"><a href="#" data-goday="${day}"><b>${PC_DAYS[x.getDay()]}' ${x.getDate()}.${x.getMonth()+1}</b></a><span>${pcEsc(pcHeb(day))}${PC.par[day]?' · '+pcEsc(PC.par[day]):''}</span></div>`; }).join('')}</div>`;
-  const alld=`<div class="pc-tgall" style="${gcol}"><div class="pc-lbl">כל היום</div><div class="pc-allin" style="grid-column:2/-1;height:${Math.max(1,nl)*LH+6}px">${top.map(s=>pcBar(s,n,3+s.lane*LH,LH-3)).join('')}</div></div>`;
+    return `<div class="${day===today?'today':''}${x.getDay()>=5?' we':''}"><a href="#" data-goday="${day}"><b>${PC_DNAME[x.getDay()]}</b><i>${x.getDate()}</i></a><span>${pcEsc(pcHeb(day))}${PC.par[day]?' · '+pcEsc(PC.par[day]):''}</span></div>`; }).join('')}</div>`;
+  /* עיצוב 22.12.2026: עד 3 שורות של "כל היום" בשבוע; השאר — "+N עוד" שפותח את היום */
+  const MAXL=n>1?3:99, hid=Array(n).fill(0); top.filter(s=>s.lane>=MAXL).forEach(s=>{ for(let c=s.c0;c<=s.c1;c++) hid[c]++; });
+  const anyH=hid.some(Boolean), rows=Math.min(Math.max(1,nl),MAXL);
+  const more=hid.map((k,c)=>k?`<a href="#" class="pc-amore" data-goday="${cols[c]}" style="top:${3+rows*LH}px;right:${c*100/n}%;width:${100/n}%">+${k} עוד</a>`:'').join('');
+  const alld=`<div class="pc-tgall" style="${gcol}"><div class="pc-lbl">כל היום</div><div class="pc-allin" style="grid-column:2/-1;height:${rows*LH+(anyH?LH:0)+6}px">${top.filter(s=>s.lane<MAXL).map(s=>pcBar(s,n,3+s.lane*LH,LH-3)).join('')}${more}</div></div>`;
   const hours=Array.from({length:H1-H0},(_,i)=>H0+i);
   const body=cols.map(day=>{
     const evs=timed.filter(e=>e.s===day).sort((x,y)=>pcMins(x.tm)-pcMins(y.tm)); const ce=[];
@@ -5403,7 +5545,8 @@ function pcTimeGrid(list,a,n,today){
     let cl=[], cEnd=-1; const flush=()=>{ const n=cl.reduce((m,e)=>Math.max(m,e._c+1),1); cl.forEach(e=>e._n=n); cl=[]; ce.length=0; };
     evs.forEach(e=>{ const s=Math.max(pcMins(e.tm),H0*60), t=e.et?Math.max(pcMins(e.et),s+30):s+60; e._s=s; e._t=t; if(s>=cEnd) flush();
       let i=0; while(ce[i]!==undefined&&ce[i]>s) i++; ce[i]=t; e._c=i; cl.push(e); cEnd=Math.max(cEnd,t); }); flush();
-    return `<div class="pc-col${day===today?' today':''}" style="height:${(H1-H0)*HPX}px">${hours.map(h=>`<div class="pc-hr" style="top:${(h-H0)*HPX}px"></div>`).join('')}
+    const nw=new Date(), nm=nw.getHours()*60+nw.getMinutes(), now=day===today&&nm>=H0*60?`<div class="pc-now" style="top:${(nm-H0*60)/60*HPX}px"></div>`:'';
+    return `<div class="pc-col${day===today?' today':''}" style="height:${(H1-H0)*HPX}px">${hours.map(h=>`<div class="pc-hr" style="top:${(h-H0)*HPX}px"></div>`).join('')}${now}
       ${evs.map(e=>{ const hh=Math.max(18,(e._t-e._s)/60*HPX-2), cat=pcCat(e);
         return `<div class="pc-tev${hh<30?' sm':''}${cat&&cat.k==='pv'?' pv':''}" data-k="${pcEsc(e.k)}" title="${pcEsc(e.tm+(e.et?'–'+e.et:'')+' '+e.t)}" style="top:${(e._s-H0*60)/60*HPX}px;height:${hh}px;right:${e._c*100/e._n}%;width:calc(${100/e._n}% - 3px);--c:${pcClr(e)}"><span class="pc-th" dir="ltr">${e.tm}${e.et&&(e._n<2||n<2)?'–'+e.et:''}</span><span class="pc-tt">${e.cf?'⚠️ ':''}${pcEsc(e.t)}</span></div>`; }).join('')}</div>`;
   }).join('');
@@ -5412,10 +5555,12 @@ function pcTimeGrid(list,a,n,today){
 function pcList(list,a,today){
   const b=pcAdd(a,41), by={};
   list.filter(e=>pcOver(e,a,b)).forEach(e=>{ const d=e.s<a?a:e.s; (by[d]=by[d]||[]).push(e); });
-  const ks=Object.keys(by).sort(); if(!ks.length) return '<div class="pc-empty">אין אירועים ב-6 השבועות הקרובים בשכבות שנבחרו.</div>';
-  return `<div class="pc-agenda">${ks.map(d=>{ const x=pcDt(d);
+  const ks=Object.keys(by).sort(); if(!ks.length) return '<div class="pc-empty">אין אירועים ב-6 השבועות הקרובים ביומנים שנבחרו.</div>';
+  const st=pcAdd(a,-3), strip=`<div class="pc-strip">${Array.from({length:14},(_,i)=>{ const d=pcAdd(st,i), x=pcDt(d);
+    return `<a href="#" data-jump="${d}" class="${d===today?'t':''}${d===a&&d!==today?' s':''}">${PC_DAYS[x.getDay()]}<b>${x.getDate()}</b></a>`; }).join('')}</div>`;
+  return `${strip}<div class="pc-agenda">${ks.map(d=>{ const x=pcDt(d);
     return `<section class="${x.getDay()>=5?'we':''}${d===today?' today':''}"><h4>${d===today?'היום · ':''}יום ${PC_DAYS[x.getDay()]}' ${pcShort(d)} <small>${pcEsc(pcHeb(d))}${PC.par[d]?' · '+pcEsc(PC.par[d]):''}</small></h4>
-      ${by[d].sort((p,q)=>(p.tm||'').localeCompare(q.tm||'')).map(e=>`<div class="pc-li" data-k="${pcEsc(e.k)}"><span class="pc-sw" style="background:${pcClr(e)}"></span>
+      ${by[d].sort((p,q)=>(p.tm||'').localeCompare(q.tm||'')).map(e=>`<div class="pc-li" style="--c:${pcClr(e)}" data-k="${pcEsc(e.k)}"><span class="pc-sw" style="background:${pcClr(e)}"></span>
         <span class="pc-tm">${e.tm&&e.s===e.e?e.tm:(e.s!==e.e?pcShort(e.s)+'–'+pcShort(e.e):'כל היום')}</span><span class="pc-t">${e.cf?'⚠️ ':''}${pcEsc(e.t)}</span><small>${pcEsc(PC_GL(e.l)&&e.grp?'יומן '+e.grp:(PCL[e.l]||{}).n||'')}</small></div>`).join('')}</section>`; }).join('')}</div>`;
 }
 function pcTitle(mode,a){
@@ -5429,13 +5574,27 @@ function pcStep(mode,a,n){
   if(mode==='month'){ const x=pcDt(a); return pcIso(new Date(x.getFullYear(),x.getMonth()+n,1)); }
   return pcAdd(a,n*(mode==='day'?1:mode==='week'?7:42));
 }
+/* סרגל צד (עיצוב 22.12.2026): כפתור אירוע חדש, לוח חודש קטן, ורשימת היומנים — לחיצה מדליקה/מכבה יומן שלם, ⌄ פותח את חלקיו */
+const PC_GDESC=[[/פנימי/,'הלו"ז של פז'],[/רכז/,'האאוטלוק של יובל'],[/שכבת יא|קהילת יב/,'מדריכים + רמות ים'],[/אקדמי/,'מה שהמדריכים הזינו'],[/חניכים/,'יציאות, תגבורים, אישי'],[/כללי/,'רמות ים וחגים']];
+const pcGName=g=>g.replace(/^[^\u0590-\u05FFA-Za-z]+/,'').trim();
+function pcMini(A,today){
+  const x=pcDt(A), f=pcIso(new Date(x.getFullYear(),x.getMonth(),1)), st=pcAdd(f,-pcDt(f).getDay()), mo=x.getMonth();
+  const ws=pcAdd(A,-x.getDay()), we=pcAdd(ws,6), M=PC.mode;
+  let c=''; for(let i=0;i<42;i++){ const d=pcAdd(st,i), dx=pcDt(d); if(i>=35&&dx.getMonth()!==mo) break;
+    const inW=(M==='week'&&d>=ws&&d<=we)||(M==='day'&&d===A);
+    c+=`<a href="#" data-jump="${d}" class="${dx.getMonth()!==mo?'o':''}${inW?' w':''}${d===today?' t':''}">${dx.getDate()}</a>`; }
+  return `<div class="pc-mini"><h5><button data-nav="-1" title="הקודם">›</button>${PC_MON[mo]} ${x.getFullYear()}<button data-nav="1" title="הבא">‹</button></h5>
+    <div class="pc-mg">${PC_DAYS.map(d=>`<b>${d}</b>`).join('')}${c}</div></div>`;
+}
 function pcPanel(pf){
   const cnt={}; pcAll().forEach(e=>cnt[e.l]=(cnt[e.l]||0)+1);
-  const LAY=pcLayersFor(), groups=[...new Set(LAY.map(l=>l.g))];
-  return `<aside class="pc-layers"><div class="pc-lh">שכבות מידע</div>
-    ${groups.map(g=>`<div class="pc-grp"><div class="pc-gh">${g}<span><a href="#" data-grp="${g}" data-on="1">הכול</a> · <a href="#" data-grp="${g}" data-on="0">כלום</a></span></div>
-      ${LAY.filter(l=>l.g===g).map(l=>`<label><input type="checkbox" data-layer="${l.id}" ${pcLayerOn(pf,l.id)?'checked':''}><span class="pc-sw" style="background:${l.c}"></span>${l.n}<small>${cnt[l.id]||0}</small></label>`).join('')}</div>`).join('')}
-    <div class="pc-note">הבחירה נשמרת במכשיר הזה. כדי למנוע הצפה כדאי להשאיר דלוקות רק את השכבות שרלוונטיות עכשיו.</div></aside>`;
+  const LAY=pcLayersFor(), groups=[...new Set(LAY.map(l=>l.g))], today=pcIso(new Date()); PC.exp=PC.exp||{};
+  return `<aside class="pc-layers">${pcCanEdit()?'<button class="pc-newbig" data-new="1">＋ אירוע חדש</button>':''}${pcMini(PC.anchor,today)}
+    <div class="pc-lh">היומנים</div>
+    ${groups.map((g,gi)=>{ const ls=LAY.filter(l=>l.g===g), on=ls.filter(l=>pcLayerOn(pf,l.id)).length, d=(PC_GDESC.find(([r])=>r.test(g))||[0,''])[1];
+      return `<div class="pc-cal${on===0?' off':on<ls.length?' half':''}" style="--c:${ls[0].c}" data-gtog="${gi}" title="לחיצה מדליקה או מכבה את היומן"><span class="d"></span><div>${pcEsc(pcGName(g))}${d?`<em>${d}</em>`:''}</div>${ls.length>1?`<button class="x" data-gexp="${gi}" title="חלקי היומן">${PC.exp[gi]?'⌃':'⌄'}</button>`:''}</div>
+      ${PC.exp[gi]?`<div class="pc-sub">${ls.map(l=>`<label><input type="checkbox" data-layer="${l.id}" ${pcLayerOn(pf,l.id)?'checked':''}><span class="pc-sw" style="background:${l.c}"></span>${l.n}<small>${cnt[l.id]||0}</small></label>`).join('')}</div>`:''}`; }).join('')}
+    <div class="pc-note">הבחירה נשמרת במכשיר הזה. ⌄ ליד יומן פותח את החלקים שלו.</div></aside>`;
 }
 function pcDetails(k){
   const e=pcAll().find(x=>x.k===k); if(!e) return '';
@@ -5443,8 +5602,8 @@ function pcDetails(k){
   const when=e.s===e.e?`יום ${PC_DAYS[pcDt(e.s).getDay()]}' ${pcShort(e.s)}.${pcDt(e.s).getFullYear()}`:`${pcShort(e.s)} – ${pcShort(e.e)}.${pcDt(e.e).getFullYear()} (${pcDays(e.s,e.e)+1} ימים)`;
   return `<div class="pc-ov" data-close="1"><div class="pc-pop" style="--c:${pcClr(e)}">
     <button class="pc-x" data-close="1">✕</button>
-    <div class="pc-pl"><span class="pc-sw" style="background:${pcClr(e)}"></span>${L.n}${pcCat(e)?' · '+pcCat(e).n:''}</div>
-    <h3>${pcEsc(e.t)}</h3>
+    <div class="pc-ph"><div class="pc-pl"><span class="pc-sw" style="background:${pcClr(e)}"></span>${L.n}${pcCat(e)?' · '+pcCat(e).n:''}</div>
+    <h3>${pcEsc(e.t)}</h3></div>
     <div>🗓️ ${when}${e.tm?` · 🕘 <span dir="ltr">${e.tm}${e.et?'–'+e.et:''}</span>`:''}</div>
     <div class="pc-heb">${pcEsc(pcHeb(e.s))}</div>
     ${e.p?`<div>📍 ${pcEsc(e.p)}</div>`:''}${e.note?`<div>📝 ${pcEsc(e.note)}</div>`:''}
@@ -5501,7 +5660,7 @@ window.pcalRender=async function(){
   if(!PC.ev){ el.innerHTML='<div class="pc-empty">טוען את לוח השנה…</div>'; await pcLoad(); }
   if(PC.custom===null && typeof ME!=='undefined' && ME){ PC.custom=undefined; pcLoadCustom().then(()=>pcalRender()); }
   if(PC.rakaz===null && typeof ME!=='undefined' && ME){ PC.rakaz=undefined; pcLoadRakaz().then(()=>pcalRender()); }
-  const pf=pcPrefs(); if(pf.mode&&!PC._m){ PC.mode=pf.mode; PC._m=1; }
+  const pf=pcPrefs(); if(!PC._m){ PC._m=1; if(pf.mode) PC.mode=pf.mode; else if(window.innerWidth<700) PC.mode='list'; }
   const today=pcIso(new Date()), list=pcVisible(pf), M=PC.mode, A=PC.anchor;
   const modes=[['day','יום'],['week','שבוע'],['month','חודש'],['list','רשימה']];
   let view;
@@ -5509,18 +5668,21 @@ window.pcalRender=async function(){
   if(M==='month') view=pcMonth(list.filter(e=>!(e.l==='rakaz'&&e.tm)),A,today);
   else if(M==='week') view=pcTimeGrid(list,pcAdd(A,-pcDt(A).getDay()),7,today);
   else if(M==='day') view=pcTimeGrid(list,A,1,today);
-  if(M!=='month'&&pcLayerOn(pf,'rakaz')&&(PC.rakaz||[]).length) view=pcLegend()+view;
   else view=pcList(list,A,today);
+  /* תיקון 22.12.2026: ה-else היה שייך לשורת המקרא, ולכן חודש (וגם שבוע בלי היומן של יובל) הוצגו כרשימה */
+  if((M==='week'||M==='day')&&pcLayerOn(pf,'rakaz')&&(PC.rakaz||[]).length) view=pcLegend()+view;
+  const ax=pcDt(A), big=`${PC_MON[ax.getMonth()]} ${ax.getFullYear()}`, sub=M==='month'?'':pcTitle(M,A).replace(/ \d{4}$/,'').replace(' ב'+PC_MON[ax.getMonth()],'');
   el.innerHTML=`<div class="pc-bar0">
+      <h3 class="pc-title">${big}${sub?`<small>${sub}</small>`:''}</h3>
+      <span class="pc-nav"><button class="pc-pill" data-nav="-1" title="הקודם">›</button><button class="pc-pill" data-nav="1" title="הבא">‹</button></span>
       <button class="pc-pill" data-nav="0">היום</button>
-      <button class="pc-pill" data-nav="-1" title="הקודם">›</button><button class="pc-pill" data-nav="1" title="הבא">‹</button>
-      <h3 class="pc-title">${pcTitle(M,A)}</h3>
-      <input class="pc-search" placeholder="🔍 חיפוש אירוע" value="${pcEsc(PC.q)}">
+      <span class="pc-sp"></span>
+      <input class="pc-search" placeholder="🔍 חיפוש" value="${pcEsc(PC.q)}">
       <span class="pc-seg">${modes.map(([k,l])=>`<button class="${M===k?'on':''}" data-mode="${k}">${l}</button>`).join('')}</span>
-      ${pcCanEdit()?'<button class="pc-pill pc-add" data-new="1">➕ אירוע חדש</button>':''}
     </div>
     <div class="pc-wrap">${pcPanel(pf)}<div class="pc-main">${view}
-      <p class="pc-foot">מקורות: 🏠 הלו"ז של פז + אירועים שנוספו בפורטל · 👤 היומן של יובל באאוטלוק${PC.rkAt?` (עודכן ${new Date(PC.rkAt).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})})`:''} · 🎓 יומני הקבוצות · 🏫 יומני בית הספר רמות ים${PC.upd?` (עודכנו ${new Date(PC.upd).toLocaleDateString('he-IL')})`:''} · לוח עברי. ⚠️ = פעילות של קבוצה שמתנגשת ביומן של יובל או בפעילות של קבוצה אחרת. בתצוגת חודש לא מוצגות הפגישות לפי שעות מהיומן של יובל — הן ביום, בשבוע וברשימה. לחיצה על אירוע פותחת פרטים; לחיצה על מספר היום פותחת את היום.</p></div></div>
+      <details class="pc-foot"><summary>ℹ️ מאיפה מגיעים האירועים</summary>מקורות: 🏠 הלו"ז של פז + אירועים שנוספו בפורטל · 👤 היומן של יובל באאוטלוק${PC.rkAt?` (עודכן ${new Date(PC.rkAt).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})})`:''} · 🎓 יומני הקבוצות · 🏫 יומני בית הספר רמות ים${PC.upd?` (עודכנו ${new Date(PC.upd).toLocaleDateString('he-IL')})`:''} · לוח עברי. ⚠️ = פעילות של קבוצה שמתנגשת ביומן של יובל או בפעילות של קבוצה אחרת. בתצוגת חודש לא מוצגות הפגישות לפי שעות מהיומן של יובל — הן ביום, בשבוע וברשימה. לחיצה על אירוע פותחת פרטים; לחיצה על מספר היום פותחת את היום.</details></div></div>
+    ${pcCanEdit()?'<button class="pc-fab" data-new="1" title="אירוע חדש">＋</button>':''}
     ${PC.form?pcForm():PC.pop?pcDetails(PC.pop):''}`;
   const rr=()=>pcalRender();
   el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{ PC.mode=b.dataset.mode; pcSavePrefs({mode:PC.mode}); rr(); });
@@ -5531,7 +5693,11 @@ window.pcalRender=async function(){
   el.querySelectorAll('input[data-layer]').forEach(b=>b.onchange=()=>{ const p=pcPrefs(); p.layers[b.dataset.layer]=b.checked; pcSavePrefs({layers:p.layers}); rr(); });
   el.querySelectorAll('[data-grp]').forEach(a=>a.onclick=e=>{ e.preventDefault(); const p=pcPrefs(), on=a.dataset.on==='1';
     pcLayersFor().filter(l=>l.g===a.dataset.grp).forEach(l=>p.layers[l.id]=on); pcSavePrefs({layers:p.layers}); rr(); });
-  const nb=el.querySelector('[data-new]'); if(nb) nb.onclick=()=>{ PC.form={s:PC.mode==='day'?PC.anchor:pcIso(new Date())}; PC.pop=null; rr(); };
+  el.querySelectorAll('[data-jump]').forEach(a=>a.onclick=e=>{ e.preventDefault(); PC.anchor=a.dataset.jump; rr(); });
+  el.querySelectorAll('[data-gexp]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); PC.exp=PC.exp||{}; PC.exp[b.dataset.gexp]=!PC.exp[b.dataset.gexp]; rr(); });
+  el.querySelectorAll('[data-gtog]').forEach(c=>c.onclick=()=>{ const LAY=pcLayersFor(), g=[...new Set(LAY.map(l=>l.g))][+c.dataset.gtog], p=pcPrefs();
+    const ls=LAY.filter(l=>l.g===g), on=!ls.some(l=>pcLayerOn(p,l.id)); ls.forEach(l=>p.layers[l.id]=on); pcSavePrefs({layers:p.layers}); rr(); });
+  el.querySelectorAll('[data-new]').forEach(nb=>nb.onclick=()=>{ PC.form={s:PC.mode==='day'?PC.anchor:pcIso(new Date())}; PC.pop=null; rr(); });
   el.querySelectorAll('.pc-cell[data-day]').forEach(c=>c.ondblclick=()=>{ if(!pcCanEdit()) return; PC.form={s:c.dataset.day}; rr(); });
   el.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{ const x=(PC.custom||[]).find(y=>y.id===b.dataset.edit); if(x){ PC.form={...x}; PC.pop=null; rr(); } });
   el.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{ try{ await pcDel(b.dataset.del); }catch(err){ alert('המחיקה נכשלה: '+err.message); } rr(); });
@@ -9924,7 +10090,7 @@ window.syncRamzorFromSheet = async function() {
 </script>
 <script src="school.js?v=1"></script>
 <script src="msg.js?v=17"></script>
-<script src="tik.js?v=36"></script>
+<script src="tik.js?v=37"></script>
 <script src="forum.js?v=5"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=11"></script>
