@@ -283,6 +283,40 @@ for (const [k, u] of Object.entries(stu)) {
   }
 }
 
+/* ── 📚 בקשות לשיעור במרכז הלמידה (בקשת יובל, 21.12.2026) ──
+   החניך/ה שולח/ת ב-me.html: stu/<k>/rep/_lc/<id> = {t: JSON {sub,nd,tx,ex,dy,hr,ln,cx}, at}.
+   1. מעתיקים ל-secure/lc/sreq/<k>_<id> (מנהלת מרכז הלמידה לא קוראת את stu — שם יש גם נתונים אחרים של החניכים).
+   2. מרכז הלמידה (lc.html) שומר את המצב בבקשה עצמה (r.pub); מעתיקים אותו חזרה ל-stu/<k>/lcs/<id> ושולחים התראה לחניך/ה.
+   3. התראה למנהלת מרכז הלמידה על בקשה חדשה. */
+{
+  const lcRoot = await get('lc'), sreq = lcRoot.sreq || {}, up = {};
+  const lcMgr = staffIds.filter(u => /מרכז הלמידה/.test(String(info(u).r || '')));
+  for (const [k, u] of Object.entries(stu)) {
+    if (!u || !u.p || !/^[0-9a-f]{12}$/.test(k)) continue;
+    for (const [id, r] of Object.entries(((u.rep || {})._lc) || {})) {
+      if (!r || !r.at || !/^[a-z0-9]{4,40}$/.test(id) || now - r.at > 60 * 864e5) continue;
+      let x; try { x = JSON.parse(String(r.t || '')); } catch (e) { continue; }
+      if (!x || !x.sub) continue;
+      const key = `${k}_${id}`, o = { k, id, n: u.p.n || '', g: u.p.g || '', sub: String(x.sub).slice(0, 30), nd: ['w', 'e', 'f'].includes(x.nd) ? x.nd : '',
+        tx: String(x.tx || '').slice(0, 300), ex: /^\d{4}-\d{2}-\d{2}$/.test(String(x.ex || '')) ? x.ex : '', dy: Array.isArray(x.dy) ? x.dy.filter(d => Number.isInteger(d) && d >= 0 && d < 5) : [],
+        hr: String(x.hr || '').slice(0, 40), ln: /^https?:\/\//.test(String(x.ln || '')) ? String(x.ln).slice(0, 400) : '', at: r.at, cx: x.cx ? 1 : 0 };
+      if (JSON.stringify(sreq[key]) !== JSON.stringify(o)) up[`lc/sreq/${key}`] = o;
+      if (!x.cx && r.at >= START) for (const m of lcMgr) add(m, `lcq_${key}_${m}`, `📚 ${u.p.n} מבקש/ת שיעור ב${o.sub}`, `${({ w: 'עזרה בעבודה', e: 'מבחן מועד מיוחד', f: 'השלמת חומר' })[o.nd] || ''}${o.tx ? ' — ' + o.tx.slice(0, 80) : ''}`, BASE);
+    }
+  }
+  let reqs = []; try { reqs = JSON.parse(lcRoot.requests || '[]') || []; } catch (e) { }
+  for (const q of reqs) {
+    if (!q || !q.sk || !q.srid || !q.pub || !/^[0-9a-f]{12}$/.test(q.sk) || !/^[a-z0-9]{4,40}$/.test(q.srid)) continue;
+    const u = stu[q.sk]; if (!u) continue;
+    const pub = { st: String(q.pub.st || 'wait').slice(0, 6), tx: String(q.pub.tx || '').slice(0, 200) };
+    const cur = (u.lcs || {})[q.srid] || {};
+    if (cur.st !== pub.st || (cur.tx || '') !== pub.tx) up[`stu/${q.sk}/lcs/${q.srid}`] = pub;
+    if (pub.st === 'ok') add(`st_${q.sk}`, `lcok_${q.srid}_${sha(pub.tx).slice(0, 8)}`, `📚 ${first(u.p && u.p.n)}, שובצת לשיעור ב${q.subject || ''}`, pub.tx, ME_URL);
+    if (pub.st === 'no') add(`st_${q.sk}`, `lcno_${q.srid}`, '📚 הבקשה לשיעור לא אושרה', pub.tx || 'אפשר לפנות למרכז הלמידה לפרטים', ME_URL);
+  }
+  if (Object.keys(up).length) { if (DRY) console.log('DRY lc requests', Object.keys(up)); else { await db.ref(ROOT).update(up); console.log('lc requests synced', Object.keys(up).length); } }
+}
+
 /* ── הודעות מהצוות לחניכים (stu/<k>/in) ── */
 for (const [k, u] of Object.entries(stu)) {
   if (!u || !u.in) continue;

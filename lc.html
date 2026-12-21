@@ -185,7 +185,36 @@ body.only-exits .tb td:nth-child(3){min-width:170px}body.only-exits .tb td:nth-c
 const DAYS=['ראשון','שני','שלישי','רביעי','חמישי'];
 const SUBJECTS=['מתמטיקה','אנגלית','לשון','היסטוריה','תנ"ך','ספרות','אזרחות','פיזיקה','ביולוגיה','כימיה','מחשבים'];
 const LEVELED=['מתמטיקה','אנגלית'];
-const REASONS={'בגרות':25,'מבחן קרוב':20,'ציון נמוך':15,'השלמת חומר':10,'חיזוק כללי':5};
+const REASONS={'בגרות':25,'מבחן מועד מיוחד':22,'מבחן קרוב':20,'ציון נמוך':15,'עזרה בעבודה':12,'השלמת חומר':10,'חיזוק כללי':5};
+/* ── 📲 בקשות שחניכים שולחים מהאפליקציה (me.html, מ-21.12.2026) ──
+   החניך/ה: stu/<k>/rep/_lc/<id> = {t: JSON {sub,nd,tx,ex,dy,hr,ln,cx}}. השרת (send.mjs) מעתיק ל-secure/lc/sreq/<k>_<id> (כאן אפשר לקרוא גם בלי גישה ל-stu),
+   ומחזיר לחניך/ה את המצב (r.pub) ל-stu/<k>/lcs/<id>. nd: w = עזרה בעבודה, e = מבחן מועד מיוחד, f = השלמת חומר. */
+const NEED={w:'עזרה בעבודה',e:'מבחן מועד מיוחד',f:'השלמת חומר'};
+const DAYSF=['ראשון','שני','שלישי','רביעי','חמישי'];
+function sreqMerge(sq){
+  if(!S||!sq||!(ALLOWED===null||(ALLOWED||[]).some(r=>r==='manager'||r==='coord')))return false;let ch=false;
+  for(const [key,x] of Object.entries(sq)){
+    if(!x||!/^[0-9a-f]{12}_[a-z0-9]{4,40}$/.test(key))continue;const id='sq_'+key;let r=R(id);
+    if(r){if(x.cx&&r.status!=='closed'){unassign(id,true);r.status='closed';r.cx=1;ch=true;log(`${ST(r.sid)?ST(r.sid).name:''} ביטל/ה בקשה מהטלפון`)}continue}
+    if(x.cx)continue;
+    const st=S.students.find(z=>z.name===x.n);if(!st)continue;
+    const sub=SUBJECTS.includes(x.sub)?x.sub:SUBJECTS[0];
+    r={id,sid:st.id,subject:sub,reason:NEED[x.nd]||'חיזוק כללי',need:x.nd||'',exam:/^\d{4}-\d{2}-\d{2}$/.test(x.ex||'')?x.ex:'',pref:Array.isArray(x.dy)?x.dy.filter(d=>d>=0&&d<5):[],note:String(x.tx||'').slice(0,400),
+       days:Array.isArray(x.dy)?x.dy.filter(d=>d>=0&&d<5):[],hrs:String(x.hr||'').slice(0,40),link:/^https?:\/\//.test(x.ln||'')?String(x.ln).slice(0,400):'',
+       status:'pending',key:null,created:+x.at||Date.now(),by:'חניך/ה (מהאפליקציה)',sk:x.k,srid:x.id};
+    S.requests.push(r);ch=true;log(`${st.name} ביקש/ה שיעור מהאפליקציה: ${sub} · ${r.reason}`);notify('manager',`📲 ${st.name} ביקש/ה שיעור ב${sub} (${r.reason})`);
+  }
+  return ch;
+}
+/* המצב שנשלח חזרה לאפליקציה של החניך/ה */
+function sreqPub(){
+  for(const r of S.requests||[]){if(!r.sk)continue;let p;
+    if(r.status==='assigned'&&r.key){const q=pk(r.key),t=T(q.t);p={st:'ok',tx:`יום ${DAYS[q.d]} ${fmt(dateOf(q.w,q.d))} בשעה ${hh(q.h)}${t?' עם '+t.name:''}`}}
+    else if(r.status==='closed')p={st:r.cx?'cx':'no',tx:r.ans||''};
+    else p={st:'wait',tx:r.ans||''};
+    r.pub=p}
+}
+const reqExtra=r=>[r.days&&r.days.length?'🗓️ נוח: '+r.days.map(d=>DAYSF[d]).join(', ')+(r.hrs?' · '+esc(r.hrs):''):'',r.hrs&&!(r.days&&r.days.length)?'🕒 '+esc(r.hrs):'',r.link?`<a href="${esc(r.link)}" target="_blank" rel="noopener">📎 החומר שצירף/ה</a>`:r.need==='w'||r.need==='f'?'<span style="color:var(--err)">📎 עוד לא צורף חומר</span>':''].filter(Boolean).join(' · ');
 const COLORS=['#FC5028','#8E033C','#1E9E6A','#2C6FD1','#8A4FD6','#D98E04','#0E9AA7','#D6457A','#5A6B7B','#7B9A1E'];
 const KEY='bogeret_tigburim_demo_v2';
 const $=s=>document.querySelector(s);
@@ -229,7 +258,7 @@ function applyRemote(v){
   buildStudents();return ch;
 }
 function liveSave(){
-  if(!DB)return;const up={};
+  if(!DB)return;const up={};sreqPub();
   for(const c of COLS){const str=JSON.stringify(S[c]);if(str!==LAST[c]){LAST[c]=str;up[c]=str}}
   if(Object.keys(up).length)DB.dbm.update(DB.dbm.ref(DB.rdb,LC_PATH),up).catch(e=>toast('השמירה נכשלה — בדקו חיבור לאינטרנט','err'));
   stuPublish();
@@ -315,9 +344,9 @@ async function liveInit(){
   try{
     DB=await P.db();
     const ref=DB.dbm.ref(DB.rdb,LC_PATH);
-    applyRemote((await DB.dbm.get(ref)).val()||{});
-    setupRole();render();
-    DB.dbm.onValue(ref,sn=>{if(applyRemote(sn.val()||{})&&!$('#modal').classList.contains('open'))render()});
+    const v0=(await DB.dbm.get(ref)).val()||{};applyRemote(v0);
+    setupRole();if(sreqMerge(v0.sreq))save();render();
+    DB.dbm.onValue(ref,sn=>{const v=sn.val()||{};const a=applyRemote(v),b=sreqMerge(v.sreq);if(b)save();if((a||b)&&!$('#modal').classList.contains('open'))render()});
     stuInit();
   }catch(e){console.warn(e);$('#app').innerHTML='<div class="empty">⚠️ לא הצלחנו לטעון את נתוני מרכז הלמידה. רעננו את הפורטל ונסו שוב.</div>'}
 }
@@ -371,6 +400,7 @@ function candidates(r,weeks,o={}){
       const off=Math.max(0,diff(now,date));sc-=off*1.2;
       if(off<=2)why.push(['ok','בקרוב']);
       if(r.pref&&r.pref.length&&r.pref.includes(d)){sc+=10;why.push(['ok','יום מועדף'])}
+      if(r.hrs){const m=String(r.hrs).match(/(\d{1,2}):00\D+(\d{1,2}):00/),lo=m?+m[1]:/אחרי\s*(\d{1,2})/.test(r.hrs)?+RegExp.$1:null,hi=m?+m[2]:99;if(lo!=null&&h>=lo&&h<hi){sc+=6;why.push(['ok','שעה מועדפת'])}}
       if(sessionsOfStudent(r.sid).some(x=>x.key!==o.ignoreKey&&x.w===w&&x.d===d)){sc-=12;why.push(['warn','עוד תגבור באותו יום'])}
       sc-=teacherLoad(t.id,w)*0.8;
       if(lvl&&t.subjects[r.subject].includes(lvl))sc+=3;
@@ -480,7 +510,7 @@ function commit(msg,type='ok'){save();render();if(msg)toast(msg,type)}
 
 /* ============ תפקידים והרשאות ============ */
 const ROLES=[['manager','👩‍💼','מנהלת המרכז'],['coord','🗂️','רכזת המרכז'],['mahat','🎭','פז · רכזת מח"מ'],['madrich','🧭','מדריך/ה'],['teacher','🧑‍🏫','מורה'],['student','🎓','חניך/ה']];
-const ROLE_TABS={manager:['dash','exok','groups','teachers','students','cal','calendars','settings'],coord:['dash','cal','req','calendars','teachers'],mahat:['activities','exok','calendars'],madrich:['exits','calendars']};
+const ROLE_TABS={manager:['dash','req','exok','groups','teachers','students','cal','calendars','settings'],coord:['dash','cal','req','calendars','teachers'],mahat:['activities','exok','calendars'],madrich:['exits','calendars']};
 const TAB_L={exok:'🚪 יציאות לאישורי',dash:'📊 לוח בקרה',cal:'🗓️ לוח שבועי',req:'📥 פניות',groups:'🧩 קבוצות לפי רמות',teachers:'🧑‍🏫 מורים',students:'🎓 חניכים ומערכות שעות',calendars:'📅 יומני חניכים',settings:'⚙️ הגדרות',activities:'🎭 חוגים ומשתתפים',exits:'🚪 אישורי יציאה'};
 const ROLE_DESC={manager:'<b>מנהלת מרכז הלמידה</b> — סנכרון מול מערכת הלמידה של בית הספר, בניית קבוצות לפי רמות, גיוס מורים ותמונת מצב.',
  coord:'<b>רכזת מרכז הלמידה</b> — המתפעלת הראשית: פניות, שיבוצים, לוח שבועי ונוכחות.',
@@ -651,16 +681,17 @@ function vReq(){
    <input placeholder="🔎 חיפוש חניך/ה" value="${esc(f.q)}" oninput="UI.rf.q=this.value;clearTimeout(window._q);window._q=setTimeout(()=>{render();const i=document.querySelector('input[placeholder^=\\'🔎\\']');i.focus();i.setSelectionRange(99,99)},250)">
   </div>
   <div style="overflow-x:auto"><table class="tb"><thead><tr><th>חניך/ה</th><th>מקצוע</th><th>סיבה</th><th>מבחן</th><th>עדיפות</th><th>סטטוס</th><th></th></tr></thead><tbody>
-  ${list.map(r=>{const st=ST(r.sid),p=r.key?pk(r.key):null;return `<tr><td><b>${esc(st.name)}</b><div class="muted">${esc(st.grade)}' · ${esc(st.group)}</div></td><td>${esc(subjLabel(r.subject,reqLevel(r)))}</td><td>${esc(r.reason)}${r.note?`<div class="muted">${esc(r.note)}</div>`:''}</td><td>${r.exam?fmt(r.exam):'—'}</td><td>${r.status==='pending'?prioTag(r):''}</td>
+  ${list.map(r=>{const st=ST(r.sid),p=r.key?pk(r.key):null;return `<tr><td><b>${esc(st.name)}</b><div class="muted">${esc(st.grade)}' · ${esc(st.group)}</div></td><td>${esc(subjLabel(r.subject,reqLevel(r)))}</td><td>${esc(r.reason)}${r.sk?' <span class="tag" title="נשלח מהאפליקציה">📲</span>':''}${r.note?`<div class="muted">${esc(r.note)}</div>`:''}${reqExtra(r)?`<div class="muted" style="font-size:12.5px">${reqExtra(r)}</div>`:''}</td><td>${r.exam?fmt(r.exam):'—'}</td><td>${r.status==='pending'?prioTag(r):''}</td>
    <td>${r.status==='pending'?`<span class="tag warn">ממתין/ה · ${Math.floor((Date.now()-r.created)/864e5)} ימים</span>`:r.status==='assigned'?`<span class="tag ok">יום ${DAYS[p.d]} ${fmt(dateOf(p.w,p.d))} ${hh(p.h)} · ${esc(T(p.t).name)}</span>`:'<span class="tag gr">נסגר</span>'}</td>
    <td style="white-space:nowrap">${r.status==='pending'?`<button class="btn sm pri" onclick="suggest('${r.id}')">💡 הצעות שיבוץ</button> <button class="btn sm ghost" onclick="closeReq('${r.id}')">סגירה</button>`:r.status==='assigned'?`<button class="btn sm" onclick="suggest('${r.id}')">החלפת זמן</button> <button class="btn sm ghost danger" onclick="unassign('${r.id}');commit('הפנייה חזרה לממתינות')">ביטול</button>`:`<button class="btn sm ghost" onclick="R('${r.id}').status='pending';commit('נפתח מחדש')">פתיחה מחדש</button>`}</td></tr>`}).join('')||'<tr><td colspan="7"><div class="empty">אין פניות להצגה</div></td></tr>'}
   </tbody></table></div></div>`;
 }
-function closeReq(id){unassign(id,true);commit('הפנייה נסגרה')}
+function closeReq(id){const r=R(id);if(r&&r.sk){const a=prompt('סגירת הבקשה. הסבר קצר לחניך/ה (יופיע באפליקציה, לא חובה):','');if(a===null)return;r.ans=a.trim().slice(0,200)}unassign(id,true);commit('הפנייה נסגרה')}
 function suggest(id){
   const r=R(id),st=ST(r.sid),c=candidates(r,nextWeeks(3),{ignoreKey:r.key}).slice(0,6);
   openModal(`<div class="mh"><h3>💡 הצעות שיבוץ · ${esc(st.name)}</h3><span class="sp"></span><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="mb">
   <div class="row" style="margin-bottom:12px"><span class="tag">${esc(subjLabel(r.subject,reqLevel(r)))}</span><span class="tag gr">${esc(r.reason)}</span>${r.exam?`<span class="tag warn">📝 מבחן ${fmt(r.exam)}</span>`:''}${prioTag(r)}</div>
+  ${r.note||reqExtra(r)?`<div class="panel" style="margin:0 0 12px;padding:10px 12px;background:#FFF8F5">${r.note?`<div>💬 ${esc(r.note)}</div>`:''}${reqExtra(r)?`<div class="muted" style="margin-top:4px">${reqExtra(r)}</div>`:''}</div>`:''}
   <div class="muted" style="margin-bottom:10px">המערכת בדקה את המערכת השבועית של החניך/ה, הזמינות של המורים, הרמה (יח"ל), מקום פנוי בקבוצות ומועד המבחן — ומדרגת את האפשרויות:</div>
   ${c.map((o,i)=>`<div class="opt" style="${i===0?'border-color:var(--o);background:#FFF8F5':''}"><div class="dt">${DAYS[o.d]}<small>${fmt(o.date)} · ${hh(o.h)}</small></div><div class="sp"><b>${esc(o.t.name)}</b> <span class="muted">· ${esc(o.t.room)} · ${o.n}/${o.t.max} בקבוצה</span>${i===0?' <span class="tag" style="background:var(--o);color:#fff;border-color:var(--o)">⭐ מומלץ</span>':''}<div class="why">${o.why.map(w=>`<span class="tag ${w[0]}">${esc(w[1])}</span>`).join('')}</div></div><button class="btn ${i===0?'pri':''}" onclick="if(assign('${id}','${o.key}',{force:true})){closeModal();commit('שובץ ✓')}">שיבוץ</button></div>`).join('')||`<div class="alert err"><span>⛔</span><div><b>אין התאמה בשלושת השבועות הקרובים.</b><br>${esc(noMatchReason(r))}. אפשר להוסיף זמינות למורה או לבדוק את המערכת של החניך/ה.</div></div>`}
   </div>`);
@@ -688,7 +719,8 @@ function vTeachers(){
    const days=[...new Set(t.avail.map(a=>+a.split('-')[0]))].sort().map(d=>DAYS[d]).join(', ');
    return `<div class="tcard" style="--c:${t.color}"><div class="row"><span class="av" style="background:${t.color}">${initials(t.name)}</span><div><b class="hd">${esc(t.name)}</b><div class="muted">${esc(t.room)} · עד ${t.max} בקבוצה</div></div><span class="sp"></span><button class="btn sm" onclick="editTeacher('${t.id}')">✏️ עריכה</button></div>
    <div class="chips" style="margin:10px 0">${Object.entries(t.subjects).map(([s,l])=>`<span class="tag">${esc(s)}${l.length?' · '+l.join('/')+' יח"ל':''}</span>`).join('')}</div>
-   <div class="muted">🗓️ ${av} שעות בשבוע · ${days||'לא הוגדרה זמינות'}</div>
+   ${t.phone||t.email?`<div class="muted" style="margin-bottom:4px">${t.phone?`📞 <a href="tel:${esc(t.phone)}" dir="ltr">${esc(t.phone)}</a>`:''}${t.phone&&t.email?' · ':''}${t.email?`✉️ <a href="mailto:${esc(t.email)}" dir="ltr">${esc(t.email)}</a>`:''}</div>`:'<div class="muted" style="margin-bottom:4px">📞 חסרים טלפון ומייל — ✏️ עריכה</div>'}
+   <div class="muted">🗓️ ${av} שעות בשבוע · ${days||'לא הוגדרה זמינות'}${t.note?' · '+esc(t.note):''}</div>
    <div class="row" style="margin-top:8px"><span class="muted">השבוע: ${ld}/${av} שעות מנוצלות</span><span class="sp"></span><b>${u}%</b></div><div class="bar"><i style="width:${u}%;background:${t.color}"></i></div></div>`}).join('')}</div>`;
 }
 function painter(id,set,o={}){
@@ -709,7 +741,9 @@ function editTeacher(id){
   const subRows=()=>SUBJECTS.map(s=>{const on=t.subjects[s]!==undefined;return `<div class="subrow"><div class="pick"><button class="${on?'on':''}" onclick="tgSub('${s}')">${on?'✓ ':''}${s}</button></div>${on&&LEVELED.includes(s)?`<span class="muted">רמות:</span><div class="pick">${[3,4,5].map(l=>`<button class="lv ${t.subjects[s].includes(l)?'on':''}" onclick="tgLv('${s}',${l})">${l} יח"ל</button>`).join('')}</div><span class="muted">(בלי סימון = כל הרמות)</span>`:''}</div>`}).join('');
   window._subRows=subRows;
   openModal(`<div class="mh"><h3>${id?'עריכת מורה':'מורה חדש/ה'}</h3><span class="sp"></span><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="mb">
-   <div class="f2"><div class="fld"><label>שם מלא</label><input id="et_n" value="${esc(t.name)}" placeholder="שם המורה"></div><div class="fld"><label>חדר / כיתה</label><input id="et_r" value="${esc(t.room)}" placeholder="למשל: חדר 2"></div></div>
+   <div class="f2"><div class="fld"><label>שם פרטי</label><input id="et_fn" value="${esc(t.fn!=null?t.fn:String(t.name||'').split(' ')[0])}" placeholder="שם פרטי"></div><div class="fld"><label>שם משפחה</label><input id="et_ln" value="${esc(t.ln!=null?t.ln:String(t.name||'').split(' ').slice(1).join(' '))}" placeholder="שם משפחה"></div></div>
+   <div class="f2"><div class="fld"><label>טלפון</label><input id="et_ph" type="tel" dir="ltr" value="${esc(t.phone||'')}" placeholder="05X-XXXXXXX"></div><div class="fld"><label>מייל</label><input id="et_em" type="email" dir="ltr" value="${esc(t.email||'')}" placeholder="name@example.com"></div></div>
+   <div class="f2"><div class="fld"><label>חדר / כיתה</label><input id="et_r" value="${esc(t.room)}" placeholder="למשל: חדר 2"></div><div class="fld"><label>הערות לזמינות</label><input id="et_nt" value="${esc(t.note||'')}" placeholder="למשל: רק בשבועות א'"></div></div>
    <div class="f2"><div class="fld"><label>מקסימום חניכים בקבוצה</label><input type="number" id="et_m" min="1" max="12" value="${t.max}"></div>
    <div class="fld"><label>צבע בלוח</label><div class="pick">${COLORS.map(c=>`<button onclick="_et.color='${c}';document.querySelectorAll('.cpk').forEach(b=>b.style.outline='');this.style.outline='3px solid #2B1D1A'" class="cpk" style="width:28px;height:28px;padding:0;background:${c};border-color:${c};${t.color===c?'outline:3px solid #2B1D1A':''}"></button>`).join('')}</div></div></div>
    <div class="fld"><label>מקצועות שהמורה מלמד/ת</label><div id="subRows">${subRows()}</div></div>
@@ -719,8 +753,9 @@ function editTeacher(id){
 function tgSub(s){const t=_et;if(t.subjects[s]!==undefined)delete t.subjects[s];else t.subjects[s]=[];$('#subRows').innerHTML=_subRows()}
 function tgLv(s,l){const a=_et.subjects[s];const i=a.indexOf(l);i<0?a.push(l):a.splice(i,1);a.sort();$('#subRows').innerHTML=_subRows()}
 function saveTeacher(ex){
-  const t=_et;t.name=$('#et_n').value.trim();t.room=$('#et_r').value.trim()||'—';t.max=Math.max(1,+$('#et_m').value||4);t.avail=[...UI.paint.t];
-  if(!t.name)return toast('חסר שם','err');if(!Object.keys(t.subjects).length)return toast('בחרו לפחות מקצוע אחד','err');
+  const t=_et;t.fn=$('#et_fn').value.trim();t.ln=$('#et_ln').value.trim();t.name=(t.fn+' '+t.ln).trim();t.phone=$('#et_ph').value.trim();t.email=$('#et_em').value.trim().toLowerCase();t.note=$('#et_nt').value.trim();
+  if(t.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t.email))return toast('כתובת המייל לא תקינה','err');t.room=$('#et_r').value.trim()||'—';t.max=Math.max(1,+$('#et_m').value||4);t.avail=[...UI.paint.t];
+  if(!t.fn||!t.ln)return toast('חסר שם פרטי או שם משפחה','err');if(!Object.keys(t.subjects).length)return toast('בחרו לפחות מקצוע אחד','err');
   const i=S.teachers.findIndex(x=>x.id===t.id);i<0?S.teachers.push(t):S.teachers[i]=t;
   log(`${ex?'עודכנו פרטי':'נוסף/ה'} המורה ${t.name}`);closeModal();commit('המורה נשמר/ה ✓');
 }

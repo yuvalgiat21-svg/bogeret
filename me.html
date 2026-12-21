@@ -89,7 +89,7 @@ const norm=c=>String(c||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
 /* חלון הבדיקה: בוקר 05:00–13:59 · ערב 17:00–23:59 */
 function curSlot(){const d=new Date(),h=d.getHours();if(h>=5&&h<14)return {c:iso(d)+'_m',l:'בוקר',t:'08:00'};if(h>=17)return {c:iso(d)+'_e',l:'ערב',t:'20:00'};return null}
 
-let MBS={}, SVD={}, SVEDIT={}, NIGHTS=null, FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
+let LCS={}, LCNEW=null, MBS={}, SVD={}, SVEDIT={}, NIGHTS=null, FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
 
 /* ── כניסה ── */
 function loginView(msg){
@@ -151,6 +151,7 @@ authM.onAuthStateChanged(auth,async u=>{
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/rep`),s=>{REP=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/gc`),s=>{GC=s.val();render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/mbs`),s=>{MBS=s.val()||{};render()},()=>{}));
+  unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/lcs`),s=>{LCS=s.val()||{};render()},()=>{}));
   if(!NIGHTS) fetch('tools/push/nights.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{NIGHTS=j;render()}).catch(()=>{});
   watchChk();
   render(); pushRefresh(); markSeen();
@@ -167,6 +168,7 @@ function render(){
   if(!K) return;
   if(VIEW==='exit'){ if(!$('#sx')) exitForm(); return; }   /* לא מוחקים טופס באמצע מילוי */
   if(VIEW==='mb'){ if(!$('#mbGo')) mbForm(); return; }
+  if(VIEW==='lc'){ if(!$('#lcGo')) lcForm(); return; }
   const fo=document.activeElement, keepF=fo&&fo.dataset&&(fo.dataset.svq||fo.dataset.rtx)?{a:fo.dataset.svq?'svq':'rtx',v:fo.dataset.svq||fo.dataset.rtx}:null;
   const keep=AWAY&&$('#dt')?{r:$('#rs').value,d:$('#dt').value}:null;
   const first=String(P.n||'').split(' ')[0];
@@ -176,6 +178,7 @@ function render(){
    ${msgCard()}
    <div class="card"><h2>🚪 יציאה מהכפר</h2><div class="mut">ממלאים בקשה → שולחים להורה בוואטסאפ → ההורה מאשר/ת → המדריך/ה מאשר/ת → מקבלים כאן אישור לשער.</div>
     <button class="btn pri" id="nx">בקשת יציאה חדשה</button>${exitsList()}</div>
+   ${lcCard()}
    ${mbCard()}
    ${armyCard()}
    ${calCard()}
@@ -245,6 +248,8 @@ function bindHome(){
   document.querySelectorAll('[data-svsend]').forEach(b=>b.onclick=()=>svSend(b.dataset.svsend));
   document.querySelectorAll('[data-svedit]').forEach(b=>b.onclick=()=>{ const id=b.dataset.svedit; SVEDIT[id]=1; SVD[id]=(svAns(id)||[]).slice(); render(); });
   on('mbNew',()=>{VIEW='mb';render()});
+  on('lcNew',()=>{VIEW='lc';render()});
+  document.querySelectorAll('[data-lccx]').forEach(b=>b.onclick=()=>lcCancel(b.dataset.lccx));
   document.querySelectorAll('[data-mbcx]').forEach(b=>b.onclick=()=>mbCancel(b.dataset.mbcx));
   on('homeGo',homeMark);
 }
@@ -405,6 +410,62 @@ async function mbCancel(id){
   const r=((REP||{})._mb||{})[id]; if(!r||!confirm('לבטל את הבקשה לחזור למבנה?')) return;
   let x={}; try{ x=JSON.parse(r.t); }catch(e){}
   try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_mb/${id}`),{t:JSON.stringify(Object.assign(x,{cx:1})),at:r.at}); toast('הבקשה בוטלה'); }
+  catch(e){ alert('לא הצלחתי לבטל — בדקו אינטרנט'); }
+}
+
+/* ── 📚 בקשת שיעור במרכז הלמידה (בקשת יובל, 21.12.2026) ──
+   הבקשה: stu/<k>/rep/_lc/<מזהה> = {t: JSON {sub:מקצוע, nd:w|e|f, tx:הסבר, ex:תאריך מבחן/הגשה, dy:[ימים 0-4], hr:שעות, ln:קישור לחומר, cx:1 אם בוטלה}, at}.
+   השרת מעביר למנהלת מרכז הלמידה, והתשובה חוזרת ל-stu/<k>/lcs/<מזהה> = {st:'wait'|'ok'|'no'|'cx', tx}. */
+const LC_SUB=['מתמטיקה','אנגלית','לשון','היסטוריה','תנ"ך','ספרות','אזרחות','פיזיקה','ביולוגיה','כימיה','מחשבים'];
+const LC_ND={w:['📝','עזרה בעבודה','למשל: עבודת חקר, עבודה מסכמת, הגשה'],e:['🎯','הכנה למבחן מועד מיוחד','מבחן שהחמצת או מועד ב׳'],f:['📖','השלמת חומר','נושא שפספסת או שלא הבנת']};
+const LC_D=['א׳','ב׳','ג׳','ד׳','ה׳'];
+function lcAll(){ return Object.entries(((REP||{})._lc)||{}).map(([id,r])=>{ let x=null; try{ x=JSON.parse(String(r&&r.t||'')); }catch(e){} return x&&x.sub?Object.assign(x,{id,at:r.at}):null; }).filter(Boolean).sort((a,b)=>b.at-a.at); }
+function lcCard(){
+  const L=lcAll().filter(x=>Date.now()-x.at<45*864e5).slice(0,5);
+  return `<div class="card"><h2>📚 שיעור במרכז הלמידה</h2><div class="mut">צריך עזרה בעבודה, הכנה למבחן במועד מיוחד או השלמת חומר? שולחים בקשה, והמרכז מתאם לך שיעור.</div>
+   <button class="btn sec" id="lcNew">בקשת שיעור</button>
+   ${L.length?'<div style="margin-top:12px">'+L.map(x=>{ const s=LCS[x.id]||{}, nd=LC_ND[x.nd]||['📚',''];
+     const tag=x.cx||s.st==='cx'?'<span class="tag">בוטל</span>':s.st==='ok'?'<span class="tag ok">✓ שובץ/ה</span>':s.st==='no'?'<span class="tag e">✕ לא אושר</span>':'<span class="tag w">⏳ בבדיקה במרכז הלמידה</span>';
+     return `<div class="ex"><b>${nd[0]} ${esc(x.sub)} · ${esc(nd[1])}</b>${x.ex?`<div class="mut">${x.nd==='w'?'הגשה':'מבחן'} ב-${fmt(x.ex)}</div>`:''}<div>${tag}</div>
+       ${s.tx?`<div class="mut" style="font-size:14px">${s.st==='ok'?'🗓️ ':''}${esc(s.tx)}</div>`:''}
+       ${!x.cx&&s.st!=='no'&&s.st!=='cx'&&s.st!=='ok'?`<button class="btn sec" data-lccx="${x.id}" style="padding:9px;font-size:15px">ביטול הבקשה</button>`:''}</div>`; }).join('')+'</div>':''}</div>`;
+}
+function lcForm(){
+  const td=iso(new Date()), f=LCNEW||(LCNEW={sub:'',nd:'',dy:[]});
+  $('#app').innerHTML=`<div class="top"><h1>📚 בקשת שיעור</h1><small>${esc(P.n||'')} · מרכז הלמידה</small></div>
+  <div class="card"><div class="mut">הבקשה מגיעה למנהלת מרכז הלמידה. היא בודקת, מתאמת מורה ושעה, והתשובה תופיע כאן באפליקציה.</div>
+   <label>במה צריך עזרה?</label>${Object.entries(LC_ND).map(([k,[i,t,d]])=>`<button class="btn ${f.nd===k?'pri':'sec'}" data-lcnd="${k}" style="text-align:right;margin-top:6px">${i} ${t}<div style="font-size:13px;font-weight:400;opacity:.85">${d}</div></button>`).join('')}
+   <label>מקצוע</label><select id="lcSub"><option value="">בחירת מקצוע</option>${LC_SUB.map(x=>`<option ${f.sub===x?'selected':''}>${x}</option>`).join('')}</select>
+   <label>${f.nd==='w'?'מועד ההגשה':'מועד המבחן'}${f.nd==='f'?' (אם יש)':''}</label><input type="date" id="lcEx" min="${td}" value="${esc(f.ex||'')}">
+   <label>מה בדיוק צריך? (חובה)</label><textarea id="lcTx" maxlength="300" placeholder="${f.nd==='w'?'למשל: עבודת חקר בהיסטוריה, צריך עזרה במבנה ובמקורות':f.nd==='e'?'למשל: מבחן מועד ב׳ בפרקים 3–5':'למשל: לא הבנתי את הנושא של משוואות ריבועיות'}">${esc(f.tx||'')}</textarea>
+   <label>באילו ימים נוח לך?</label><div class="row2" style="flex-wrap:wrap">${LC_D.map((d,i)=>`<button class="btn ${f.dy.includes(i)?'pri':'sec'}" data-lcdy="${i}" style="padding:9px;flex:1 0 17%;min-width:52px">${d}</button>`).join('')}</div>
+   <label>באילו שעות?</label><select id="lcHr">${['כל שעה','14:00–16:00','16:00–18:00','18:00–20:00','אחרי 20:00'].map(x=>`<option ${f.hr===x?'selected':''}>${x}</option>`).join('')}</select>
+   <label>קישור לחומר ${f.nd==='e'?'(לא חובה)':'(חובה)'}</label><input id="lcLn" type="url" dir="ltr" placeholder="https://drive.google.com/…" value="${esc(f.ln||'')}">
+   <div class="mut" style="font-size:13px;margin-top:4px">מעלים את החומר (העבודה, דף המבחן, צילום מהמחברת) לדרייב או לגוגל דוקס, לוחצים "שיתוף" ← "כל מי שיש לו את הקישור", ומדביקים כאן.</div>
+   <button class="btn pri" id="lcGo">שליחה למרכז הלמידה</button><button class="btn sec" id="lcBack">ביטול</button><div class="err" id="er"></div></div>`;
+  const keep=()=>{ f.sub=$('#lcSub').value; f.ex=$('#lcEx').value; f.tx=$('#lcTx').value; f.hr=$('#lcHr').value; f.ln=$('#lcLn').value; };
+  document.querySelectorAll('[data-lcnd]').forEach(b=>b.onclick=()=>{ keep(); f.nd=b.dataset.lcnd; lcForm(); });
+  document.querySelectorAll('[data-lcdy]').forEach(b=>b.onclick=()=>{ keep(); const i=+b.dataset.lcdy; f.dy=f.dy.includes(i)?f.dy.filter(z=>z!==i):[...f.dy,i].sort(); lcForm(); });
+  $('#lcBack').onclick=()=>{ LCNEW=null; VIEW='home'; render(); };
+  $('#lcGo').onclick=async()=>{
+    keep(); const er=m=>$('#er').textContent=m, tx=f.tx.trim().slice(0,300), ln=f.ln.trim().slice(0,400);
+    if(!f.nd) return er('בחרו במה צריך עזרה');
+    if(!f.sub) return er('בחרו מקצוע');
+    if(f.nd==='e'&&!f.ex) return er('כתבו מתי המבחן');
+    if(f.ex&&f.ex<td) return er('התאריך כבר עבר');
+    if(tx.length<5) return er('כתבו בכמה מילים מה בדיוק צריך');
+    if(f.nd!=='e'&&!ln) return er('צרפו קישור לחומר — כך המורה יוכל/תוכל להתכונן');
+    if(ln&&!/^https?:\/\/\S+$/.test(ln)) return er('הקישור לא תקין. מעתיקים אותו מהדרייב (מתחיל ב-https)');
+    $('#lcGo').disabled=true;
+    const id=Date.now().toString(36)+rnd(4), o={sub:f.sub,nd:f.nd,tx,ex:f.ex||'',dy:f.dy,hr:f.hr==='כל שעה'?'':f.hr,ln};
+    try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_lc/${id}`),{t:JSON.stringify(o).slice(0,1000),at:Date.now()}); LCNEW=null; VIEW='home'; render(); toast('📤 הבקשה נשלחה למרכז הלמידה'); }
+    catch(e){ $('#lcGo').disabled=false; er('השליחה נכשלה — בדקו אינטרנט ונסו שוב'); }
+  };
+}
+async function lcCancel(id){
+  const r=((REP||{})._lc||{})[id]; if(!r||!confirm('לבטל את הבקשה לשיעור?')) return;
+  let x={}; try{ x=JSON.parse(r.t); }catch(e){}
+  try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_lc/${id}`),{t:JSON.stringify(Object.assign(x,{cx:1})).slice(0,1000),at:r.at}); toast('הבקשה בוטלה'); }
   catch(e){ alert('לא הצלחתי לבטל — בדקו אינטרנט'); }
 }
 
