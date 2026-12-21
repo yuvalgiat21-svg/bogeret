@@ -9,7 +9,7 @@
 <link rel="icon" href="favicon.ico">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800;900&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <!--
-  כניסת מורים של מרכז הלמידה (בקשת יובל, 21.12.2026).
+  כניסת מורים של מרכז הלמידה (בקשת יובל, 21.12.2026). גרסה 35: גם נוכחות בתגבורים השבועיים (VW.w, עדכון {k:'w',id:שבוע|יום|שעה|מורה,att}).
   • כניסה בקוד אישי שמנהלת מרכז הלמידה מפיקה (lc.html ← מורים ← 🔑). השרת (tools/push/send.mjs) פותח חשבון tc_<מזהה המורה>.
   • המורה רואה רק את הקורסים והשיעורים הפרטניים שלו/ה: secure/tch/<מזהה>/v (השרת כותב).
   • נוכחות, "התקיים", "מה בוצע" ונושא מתוכנן נשלחים ל-secure/tch/<מזהה>/in/<id> = {t:JSON,at}; השרת מעדכן את מרכז הלמידה ומוחק.
@@ -112,13 +112,20 @@ function render(){
   if(OPEN&&!L.find(x=>x.k+x.id===OPEN))OPEN=null;
   let h=`<div class="top"><h1>שלום${VW.n?' '+esc(String(VW.n).split(' ')[0]):''} 👋</h1><small>מרכז הלמידה · שכבה בוגרת · מבואות ים</small></div>`;
   if(!OPEN){
+    const W=Object.values(VW.w||{}).sort((a,b)=>(a.d+String(a.h).padStart(2,'0')).localeCompare(b.d+String(b.h).padStart(2,'0')));
+    if(W.length)h+=`<div class="card"><h2>🗓️ התגבורים השבועיים שלי</h2><div class="mut">שבועיים אחורה ושבוע קדימה. אחרי כל תגבור מסמנים מי הגיע/ה ושומרים.</div>
+     ${W.map(w=>{const key='w|'+w.id+'|'+w.d,p=PD[key],att=Object.assign({},w.att||{},p?p.v.att:{}),d=DR[key]||(DR[key]={att}),past=w.d<=td;
+       return `<div class="ses ${w.d===td?'today':''}"><b>${dayN(w.d)} ${fmt(w.d)} · ${pad(w.h)}:00</b> · ${esc(w.sub)}${w.lvl?' '+w.lvl+' יח"ל':''}${w.pv?' · 🎯 פרטני':''}${p?' <span class="tag">⏳ נשלח</span>':''}
+        ${w.note?`<div class="mut">📝 ${esc(w.note)}</div>`:''}
+        ${past?`<div class="att">${w.sids.map(s=>`<button class="${d.att[s]===true?'y':d.att[s]===false?'n':''}" data-wk="${esc(key)}" data-s="${esc(s)}">${d.att[s]===true?'✓':d.att[s]===false?'✗':'·'} ${esc(s)}</button>`).join('')}</div>
+        <button class="btn pri" data-wsv="${esc(key)}" style="padding:9px;font-size:15px">שמירת נוכחות</button>`:`<div class="mut">${w.sids.map(esc).join(' · ')}</div>`}</div>`}).join('')}</div>`;
     h+=L.length?L.map(it=>{const nx=it.syl.find(x=>x.d>=td),open=it.syl.filter((x,i)=>x.d<=td&&!eff(it,i).done).length;
       return `<div class="card"><h2>${it.k==='c'?'🎓':'🎯'} ${esc(it.k==='c'?it.title:'שיעור פרטני — '+(it.sid||''))}</h2>
        <div class="mut">${esc(it.sub||'')}${it.lvl?' · '+it.lvl+' יח"ל':''} · ${it.k==='c'?`כל יום ${DAYS[it.dy]||''} ${esc(it.f)}–${esc(it.u)}`:`יום ${DAYS[it.dy]||''} ${pad(it.h)}:00`}${it.room?' · 📍 '+esc(it.room):''}</div>
        ${nx?`<div style="margin-top:6px">📅 הבא: <b>${dayN(nx.d)} ${fmt(nx.d)}</b>${nx.t?' — '+esc(nx.t):''}</div>`:''}
        ${open?`<div style="margin-top:4px;color:#A02128">✏️ ${open} מפגשים שעבר זמנם ועוד לא סומנו</div>`:''}
        <button class="btn pri" data-op="${it.k+it.id}">פתיחה</button></div>`}).join('')
-     :'<div class="card mut">עוד אין לך קורסים או שיעורים פרטניים במרכז הלמידה.</div>';
+     :W.length?'':'<div class="card mut">עוד אין לך תגבורים, קורסים או שיעורים פרטניים במרכז הלמידה.</div>';
     h+=`<div style="text-align:center;margin:14px 0"><button class="btn sec" id="out" style="width:auto;padding:8px 16px">יציאה</button></div>`;
   }else{
     const it=L.find(x=>x.k+x.id===OPEN),sids=it.k==='c'?(it.sids||[]):[it.sid].filter(Boolean);
@@ -147,6 +154,14 @@ function render(){
   document.querySelectorAll('input[data-f]').forEach(e=>e.oninput=e.onchange=()=>{const d=DR[e.dataset.k];if(e.dataset.f==='done')d.done=e.checked?1:0;else d[e.dataset.f]=e.value});
   document.querySelectorAll('.att button').forEach(b=>b.onclick=()=>{const d=DR[b.dataset.k],s=b.dataset.s,a=d.att[s];if(a===undefined)d.att[s]=1;else if(a===1)d.att[s]=0;else delete d.att[s];if(Object.keys(d.att).length)d.done=1;render()});
   document.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>saveSes(b.dataset.sv,b));
+  document.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>{const d=DR[b.dataset.wk],s=b.dataset.s,a=d.att[s];if(a===undefined)d.att[s]=true;else if(a===true)d.att[s]=false;else delete d.att[s];render()});
+  document.querySelectorAll('[data-wsv]').forEach(b=>b.onclick=()=>saveW(b.dataset.wsv,b));
+}
+async function saveW(key,b){
+  const id=key.split('|').slice(1,5).join('|'),v=DR[key];b.disabled=true;
+  try{await set(ref(rdb,`${ROOT}/tch/${TID}/in/${Date.now().toString(36)}${rnd(4)}`),{t:JSON.stringify({k:'w',id,att:v.att}),at:Date.now()});
+    PD[key]={at:Date.now(),v:{att:v.att}};savePD();delete DR[key];toast('✓ הנוכחות נשמרה — תעודכן במרכז הלמידה תוך כמה דקות');render()}
+  catch(e){b.disabled=false;toast('השמירה נכשלה — בדקו חיבור לאינטרנט')}
 }
 function addD(s,n){const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)}
 async function saveSes(key,b){

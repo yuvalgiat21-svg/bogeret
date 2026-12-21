@@ -370,9 +370,10 @@ for (const [k, u] of Object.entries(stu)) {
    בסוף: secure/tch/<id>/v = מה שהמורה רואה (הקורסים והפרטניים שלו/ה). */
 {
   const lcT = await get('lc'), tcs = lcT.tcs || {}, upT = {};
-  let teachers = [], courses = [], groups = []; 
+  let teachers = [], courses = [], groups = [], sess = {}; try { sess = JSON.parse(lcT.sessions || '{}') || {}; } catch (e) { } 
   try { teachers = JSON.parse(lcT.teachers || '[]') || []; } catch (e) { } try { courses = JSON.parse(lcT.courses || '[]') || []; } catch (e) { } try { groups = JSON.parse(lcT.fixedGroups || '[]') || []; } catch (e) { }
   const okId = id => /^[a-z0-9]{2,20}$/.test(String(id || ''));
+  const addD = (s, n) => { const x = new Date(s + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
   for (const t of teachers) {
     if (!t || !okId(t.id)) continue;
     const uid = `tc_${t.id}`, st = tcs[t.id] || {};
@@ -391,7 +392,7 @@ for (const [k, u] of Object.entries(stu)) {
     }
   }
   /* עדכוני מפגש מהמורים */
-  const tch = await get('tch'); let chC = false, chG = false;
+  const tch = await get('tch'); let chC = false, chG = false, chS = false;
   for (const [tid, x] of Object.entries(tch)) {
     if (!okId(tid)) continue;
     const t = teachers.find(t => t && t.id === tid);
@@ -399,6 +400,12 @@ for (const [k, u] of Object.entries(stu)) {
       upT[`tch/${tid}/in/${rid}`] = null;
       if (!t || !t.code) continue;
       let b; try { b = JSON.parse(r && r.t || ''); } catch (e) { continue; }
+      if (b && b.k === 'w') { /* תגבור שבועי: מפתח = שבוע|יום|שעה|מורה */
+        const s0 = sess[b.id], p = String(b.id || '').split('|');
+        if (!s0 || p[3] !== tid || !Array.isArray(s0.students) || addD(p[0], +p[1]) > today) continue;
+        s0.att = s0.att || {}; for (const sid of s0.students) if (b.att && (b.att[sid] === true || b.att[sid] === false)) s0.att[sid] = b.att[sid];
+        s0.tby = now; chS = true; continue;
+      }
       if (!b || !/^\d{4}-\d{2}-\d{2}$/.test(b.d || '')) continue;
       const it = b.k === 'c' ? courses.find(c => c && c.id === b.id && c.tid === tid) : groups.find(g => g && g.kind === 'priv' && g.id === b.id && g.tid === tid);
       if (!it || !Array.isArray(it.syl)) continue;
@@ -415,18 +422,22 @@ for (const [k, u] of Object.entries(stu)) {
   }
   if (chC) upT['lc/courses'] = JSON.stringify(courses);
   if (chG) upT['lc/fixedGroups'] = JSON.stringify(groups);
+  if (chS) upT['lc/sessions'] = JSON.stringify(sess);
   /* מה שכל מורה רואה */
   const old = d => { const x = new Date(today + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() - d); return x.toISOString().slice(0, 10); };
   for (const t of teachers) {
     if (!t || !okId(t.id) || !t.code) continue;
-    const v = { n: String(t.name || '').slice(0, 60), c: {}, p: {} };
+    const v = { n: String(t.name || '').slice(0, 60), c: {}, p: {}, w: {} };
+    let wi = 0;
+    for (const [key, s0] of Object.entries(sess)) { const p = key.split('|'); if (p[3] !== t.id || !s0 || !(s0.students || []).length) continue; const d = addD(p[0], +p[1]); if (d < old(14) || d > addD(today, 7)) continue;
+      v.w['w' + (wi++)] = { id: key, d, h: +p[2], sub: s0.subject || '', lvl: s0.level || 0, sids: s0.students, att: s0.att || {}, note: String(s0.note || '').slice(0, 200), pv: s0.priv ? 1 : 0 }; }
     for (const c of courses) if (c && c.tid === t.id && c.end >= old(30) && /^[a-z0-9]{4,40}$/.test(String(c.id)))
       v.c[c.id] = { id: c.id, title: c.title || '', sub: c.sub || '', lvl: c.lvl || 0, room: c.room || '', dy: +c.d || 0, f: c.f || '', u: c.u || '', st: c.start, en: c.end, why: c.why || '', sids: c.sids || [],
         bank: (c.bank || []).filter(b => b && /^https?:\/\//.test(String(b.u || ''))), syl: (c.syl || []).map(x => ({ d: x.d, t: x.t || '', done: x.done ? 1 : 0, n: x.n || '', att: x.att || {}, ev: x.ev || '' })) };
     for (const g of groups) if (g && g.kind === 'priv' && g.tid === t.id && (g.end || '') >= old(30) && /^[a-z0-9]{4,40}$/.test(String(g.id)))
       v.p[g.id] = { id: g.id, sub: g.subject || '', lvl: g.level || 0, room: g.room || '', dy: +g.d || 0, h: +g.h || 0, sid: (g.sids || [])[0] || '', topic: g.topic || '', goal: g.goal || '', cur: g.cur || '', st: (g.syl || [])[0] ? g.syl[0].d : '', en: g.end || '',
         syl: (g.syl || []).map(x => ({ d: x.d, t: x.t || '', done: x.done ? 1 : 0, n: x.n || '', att: {} })) };
-    const was = ((tch[t.id] || {}).v) || {}; const cmp = o => JSON.stringify({ n: o.n, c: o.c || {}, p: o.p || {} });
+    const was = ((tch[t.id] || {}).v) || {}; const cmp = o => JSON.stringify({ n: o.n, c: o.c || {}, p: o.p || {}, w: o.w || {} });
     if (cmp(was) !== cmp(v)) upT[`tch/${t.id}/v`] = Object.assign(v, { at: now });
   }
   if (Object.keys(upT).length) { if (DRY) console.log('DRY teachers', Object.keys(upT)); else { await db.ref(ROOT).update(upT); console.log('teachers synced', Object.keys(upT).length); } }
