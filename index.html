@@ -7955,7 +7955,14 @@ window.LC_BRIDGE = { lim:n=>{ try{ return typeof limFind==='function'&&window.LI
   bar:(items,cur)=>{ LCB.items=items||[]; LCB.cur=cur; lcBarPaint(); } };
 /* הסרגל של מרכז הלמידה בפורטל: lc.html שולח את הלשוניות (k,l,n) ואת הלשונית הפעילה */
 const LCB={items:[],cur:'',pane:'center'};
-const LC_OUT={ins:1,rl:1};
+const LC_OUT={ins:1,rl:1,msg:1};
+/* קשר ומעקב בתוך מרכז הלמידה (בקשת יובל 22.12.2026): אותה לשונית של הפורטל (#sec-msg) עוברת לתוך הסרגל וחוזרת כשיוצאים */
+function lcMsgPark(into){
+  const m=document.getElementById('sec-msg'), p=document.getElementById('lcPane-msg'), mc=document.getElementById('mainContent'); if(!p||!mc) return;
+  if(!m){ if(into) p.innerHTML='<div style="color:var(--text3);padding:14px">קשר ומעקב לא פתוח למשתמש הזה.</div>'; return; }
+  if(into){ if(m.parentElement!==p) p.appendChild(m); m.classList.add('active'); if(window.msgRender) try{ msgRender(); }catch(e){} }
+  else if(m.parentElement===p){ m.classList.remove('active'); mc.appendChild(m); }
+}
 function lcBarPaint(){
   const b=document.getElementById('lcBar'); if(!b||!LCB.items.length) return;
   const act=LCB.pane==='center'?LCB.cur:LCB.pane;
@@ -7965,7 +7972,8 @@ function lcBarPaint(){
 }
 function lcBarGo(k){
   LCB.pane=LC_OUT[k]?k:'center';
-  ['center','ins','rl'].forEach(p=>{ const e=document.getElementById('lcPane-'+p); if(e) e.style.display=p===LCB.pane?'':'none'; });
+  ['center','ins','rl','msg'].forEach(p=>{ const e=document.getElementById('lcPane-'+p); if(e) e.style.display=p===LCB.pane?'':'none'; });
+  lcMsgPark(LCB.pane==='msg');
   if(!LC_OUT[k]){ LCB.cur=k; try{ const w=document.getElementById('lcFrame').contentWindow; if(w&&w.go) w.go(k); }catch(e){} }
   lcBarPaint();
 }
@@ -7981,6 +7989,7 @@ function lcMount(){
     s.innerHTML='<div class="subnav subnav-grid lcbar" id="lcBar"><div style="color:var(--text3);padding:6px">טוען…</div></div>'
       +'<div id="lcPane-center">'+fr+'</div>'
       +'<div id="lcPane-ins" style="display:none"><div data-grpx="lcall" data-key="all"><div style="color:var(--text3);padding:14px">טוען…</div></div></div>'
+      +'<div id="lcPane-msg" style="display:none"></div>'
       +'<div id="lcPane-rl" style="display:none"><div data-grpx="rlall" data-key="all"><div style="color:var(--text3);padding:14px">טוען…</div></div></div>';
   } else s.innerHTML=fr;
   document.getElementById('mainContent').appendChild(s);
@@ -8043,7 +8052,7 @@ function navRender(){
   const lf=document.getElementById('lcFrame'); if(lf&&lf.getAttribute('src')&&lf.dataset.mode!==NAV_MODE){ lf.dataset.mode=NAV_MODE; lf.setAttribute('src',lcSrc()); }
   if(window.msgBadgeRefresh) msgBadgeRefresh();
 }
-const lcSrc=()=>'lc.html?v=21'+(NAV_MODE==='classic'?'':'&nav=new');
+const lcSrc=()=>'lc.html?v=22'+(NAV_MODE==='classic'?'':'&nav=new');
 /* המנהל מחליף סרגל — נשמר בענן לכל הצוות, ומקומית למעבר מהיר */
 window.navSetMode=async function(m){
   navClose();
@@ -8090,7 +8099,7 @@ function attExitsSync(){
   items.push({k:'sc',label:'📊 נוכחות סמרט קמפוס'});
   bar=mkNav('at',items,k=>{
     at.querySelectorAll(':scope > .subsec').forEach(s=>s.classList.toggle('active',s.id==='at-'+k));
-    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=21&only=exits'); }
+    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=22&only=exits'); }
     if((k==='mb'||k==='home')&&window.whereRender) whereRender();
   });
   bar.dataset.lc=String(lcOk);
@@ -8124,12 +8133,14 @@ function show(id) {
   if (id==='sums' && window.renderSumLib) setTimeout(renderSumLib,0);
   if (id==='privacy' && window.privRender) setTimeout(privRender,0);
   if (id==='lc'){ const f=document.getElementById('lcFrame'); if(f && !f.getAttribute('src')){ f.dataset.mode=NAV_MODE; f.setAttribute('src',lcSrc()); } }
+  if (id!=='lc' && typeof lcMsgPark==='function') lcMsgPark(false);
   document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
   const sec = document.getElementById('sec-'+id);
   const btn = document.getElementById('tab-'+id);
   if (sec) sec.classList.add('active');
   if (btn) btn.classList.add('active');
+  if (id==='lc' && typeof LCB!=='undefined' && LCB.pane==='msg') lcMsgPark(true);
   navSync();
   window.scrollTo({top:0,behavior:'smooth'});
   setTimeout(()=>{ if(window.lnkFit) lnkFit(); },120); setTimeout(()=>{ if(window.lnkFit) lnkFit(); },900);
