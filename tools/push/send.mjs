@@ -12,6 +12,7 @@
 import admin from 'firebase-admin';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 
 const BASE = 'https://yuvalgiat21-svg.github.io/bogeret/';
 const ROOT = 'portal/bogeret/secure';
@@ -28,6 +29,10 @@ const get = async p => (await db.ref(`${ROOT}/${p}`).get()).val() || {};
 
 const now = Date.now();
 const sha = x => createHash('sha256').update(x).digest('hex');
+/* השוואה כמו שהמסד שומר: מפתחות לפי סדר האלף-בית, בלי ערכים ריקים (null, מערך או אובייקט ריק) — אחרת כל ריצה "רואה שינוי" וכותבת שוב */
+const canon = x => { if (x === null || x === undefined) return undefined; if (Array.isArray(x)) { const a = x.map(canon); return a.length ? a : undefined; }
+  if (typeof x === 'object') { const o = {}; for (const k of Object.keys(x).sort()) { const v = canon(x[k]); if (v !== undefined) o[k] = v; } return Object.keys(o).length ? o : undefined; } return x; };
+const same = (a, b) => JSON.stringify(canon(a) ?? null) === JSON.stringify(canon(b) ?? null);
 
 /* ── קודי כניסה של חניכים → חשבונות (מזהה קבוע st_<k>, הקוד הוא הסיסמה) ── */
 const codes = await get('st_codes');
@@ -300,7 +305,7 @@ for (const [k, u] of Object.entries(stu)) {
       const key = `${k}_${id}`, o = { k, id, n: u.p.n || '', g: u.p.g || '', sub: String(x.sub).slice(0, 30), nd: ['w', 'e', 'f'].includes(x.nd) ? x.nd : '',
         tx: String(x.tx || '').slice(0, 300), ex: /^\d{4}-\d{2}-\d{2}$/.test(String(x.ex || '')) ? x.ex : '', dy: Array.isArray(x.dy) ? x.dy.filter(d => Number.isInteger(d) && d >= 0 && d < 5) : [],
         hr: String(x.hr || '').slice(0, 40), ln: /^https?:\/\//.test(String(x.ln || '')) ? String(x.ln).slice(0, 400) : '', at: r.at, cx: x.cx ? 1 : 0 };
-      if (JSON.stringify(sreq[key]) !== JSON.stringify(o)) up[`lc/sreq/${key}`] = o;
+      if (!same(sreq[key], o)) up[`lc/sreq/${key}`] = o;
       if (!x.cx && r.at >= START) for (const m of lcMgr) add(m, `lcq_${key}_${m}`, `📚 ${u.p.n} מבקש/ת שיעור ב${o.sub}`, `${({ w: 'עזרה בעבודה', e: 'מבחן מועד מיוחד', f: 'השלמת חומר' })[o.nd] || ''}${o.tx ? ' — ' + o.tx.slice(0, 80) : ''}`, BASE);
     }
   }
@@ -358,7 +363,7 @@ for (const [k, u] of Object.entries(stu)) {
       if (st === 'in' && prev.st === 'wait') add(`st_${k}`, `mrin_${m.id}_${k}`, `🎉 ${first(u.p.n)}, התפנה לך מקום!`, `נכנסת למרתון "${mine[m.id].t}" — ${dd} ${m.f}`, ME_URL);
       if (!prev.d && !st && m.open) add(`st_${k}`, `mrnew_${m.id}_${k}`, `🏃 מרתון חדש: ${mine[m.id].t}`, `${dd} ${m.f}–${m.u} · ${cap} מקומות. נרשמים באפליקציה`, ME_URL);
     }
-    if (JSON.stringify(u.mar || {}) !== JSON.stringify(mine)) upM[`stu/${k}/mar`] = Object.keys(mine).length ? mine : null;
+    if (!same(u.mar, mine)) upM[`stu/${k}/mar`] = Object.keys(mine).length ? mine : null;
   }
   if (Object.keys(upM).length) { if (DRY) console.log('DRY marathons', Object.keys(upM).length); else { await db.ref(ROOT).update(upM); console.log('marathons synced', Object.keys(upM).length); } }
 }
@@ -437,10 +442,43 @@ for (const [k, u] of Object.entries(stu)) {
     for (const g of groups) if (g && g.kind === 'priv' && g.tid === t.id && (g.end || '') >= old(30) && /^[a-z0-9]{4,40}$/.test(String(g.id)))
       v.p[g.id] = { id: g.id, sub: g.subject || '', lvl: g.level || 0, room: g.room || '', dy: +g.d || 0, h: +g.h || 0, sid: (g.sids || [])[0] || '', topic: g.topic || '', goal: g.goal || '', cur: g.cur || '', st: (g.syl || [])[0] ? g.syl[0].d : '', en: g.end || '',
         syl: (g.syl || []).map(x => ({ d: x.d, t: x.t || '', done: x.done ? 1 : 0, n: x.n || '', att: {} })) };
-    const was = ((tch[t.id] || {}).v) || {}; const cmp = o => JSON.stringify({ n: o.n, c: o.c || {}, p: o.p || {}, w: o.w || {} });
-    if (cmp(was) !== cmp(v)) upT[`tch/${t.id}/v`] = Object.assign(v, { at: now });
+    const was = ((tch[t.id] || {}).v) || {}; const cmp = o => ({ n: o.n, c: o.c, p: o.p, w: o.w });
+    if (!same(cmp(was), cmp(v))) upT[`tch/${t.id}/v`] = Object.assign(v, { at: now });
   }
   if (Object.keys(upT).length) { if (DRY) console.log('DRY teachers', Object.keys(upT)); else { await db.ref(ROOT).update(upT); console.log('teachers synced', Object.keys(upT).length); } }
+}
+
+/* ── 🧭 מסלול הבגרות של החניך/ה (בקשת יובל, 21.12.2026) ──
+   מהמאסטר בגרויות (secure/master/<yb|ya>, מחושב ב-master/engine.js — אותו מנוע של מערכת המעקב ושל מרכז הלמידה)
+   ומהצעדים שמרכז הלמידה קבע (secure/lc/track[שם]) → stu/<k>/trk, לקריאה בלבד באפליקציה.
+   בכוונה בלי "תחזית" ובלי רמזור — רק מה עבר, מה נשאר, כמה צריך בשאלונים שנשארו, והצעדים. */
+{
+  let E = null;
+  try { const ctx = {}; vm.runInNewContext(readFileSync(new URL('../../master/engine.js', import.meta.url), 'utf8'), ctx); E = ctx.Engine; } catch (e) { console.warn('engine not loaded', e.message); }
+  const stuT = await get('stu'), lcR = await get('lc'); let track = {}; try { track = JSON.parse(lcR.track || '{}') || {}; } catch (e) { }
+  const upR = {}, mine = {};
+  if (E) for (const g of ['yb', 'ya']) {
+    let d = null; try { const raw = (await db.ref(`${ROOT}/master/${g}`).once('value')).val(); d = raw ? JSON.parse(raw) : null; } catch (e) { }
+    if (!d || !d.students) continue;
+    for (const r of d.roster || []) {
+      const st = r.master_id && d.students[r.master_id]; if (!st || !r.roster_name) continue;
+      const k = sha('stu:' + r.roster_name).slice(0, 12); if (!stuT[k] || !stuT[k].p) continue;
+      let c; try { c = E.computeStudent(d, st, null); } catch (e) { continue; }
+      const sl = (c.slots || []).map(x => ({ n: x.name, u: x.units ?? null, st: x.status, rq: x.status !== 'passed' && x.req != null ? x.req : null }));
+      const el = (c.electives || []).map(x => ({ n: x.name, u: x.units ?? null, st: x.status, rq: x.status !== 'passed' && x.req != null ? x.req : null }));
+      mine[k] = { g, pu: c.passedUnits || 0, pot: c.potential || 0, sl, el };
+    }
+  }
+  for (const [n, L] of Object.entries(track)) {
+    const k = sha('stu:' + n).slice(0, 12); if (!stuT[k] || !stuT[k].p || !Array.isArray(L)) continue;
+    (mine[k] = mine[k] || {}).steps = L.map(x => ({ s: String(x.sub || '').slice(0, 40), w: String(x.what || '').slice(0, 150), due: x.due || '', st: x.st === 'done' ? 'done' : 'open' }));
+  }
+  for (const [k, u] of Object.entries(stuT)) {
+    if (!u || !u.p || !/^[0-9a-f]{12}$/.test(k)) continue;
+    const v = mine[k] || null, was = u.trk ? Object.assign({}, u.trk) : null; if (was) delete was.at;
+    if (!same(was, v)) upR[`stu/${k}/trk`] = v ? Object.assign({}, v, { at: now }) : null;
+  }
+  if (Object.keys(upR).length) { if (DRY) console.log('DRY track', Object.keys(upR).length); else { await db.ref(ROOT).update(upR); console.log('track synced', Object.keys(upR).length); } }
 }
 
 /* ── 🎓 קורסים לפני בגרות (בקשת יובל, 21.12.2026) ──
@@ -468,7 +506,7 @@ for (const [k, u] of Object.entries(stu)) {
     if (!u || !u.p || !/^[0-9a-f]{12}$/.test(k)) continue;
     const mine = mineC[k] || {};
     for (const [id, c] of Object.entries(mine)) if (!(u.crs || {})[id]) add(`st_${k}`, `crs_${id}_${k}`, `🎓 ${first(u.p.n)}, צורפת לקורס ${c.t}`, `כל יום ${['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי'][c.dy] || ''} ${c.f}–${c.u}. המחויבות: 80% נוכחות. הפרטים ומאגר השאלות באפליקציה`, ME_URL);
-    if (JSON.stringify(u.crs || {}) !== JSON.stringify(mine)) upC[`stu/${k}/crs`] = Object.keys(mine).length ? mine : null;
+    if (!same(u.crs, mine)) upC[`stu/${k}/crs`] = Object.keys(mine).length ? mine : null;
   }
   if (Object.keys(upC).length) { if (DRY) console.log('DRY courses', Object.keys(upC).length); else { await db.ref(ROOT).update(upC); console.log('courses synced', Object.keys(upC).length); } }
 }

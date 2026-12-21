@@ -89,7 +89,7 @@ const norm=c=>String(c||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
 /* חלון הבדיקה: בוקר 05:00–13:59 · ערב 17:00–23:59 */
 function curSlot(){const d=new Date(),h=d.getHours();if(h>=5&&h<14)return {c:iso(d)+'_m',l:'בוקר',t:'08:00'};if(h>=17)return {c:iso(d)+'_e',l:'ערב',t:'20:00'};return null}
 
-let CRS={}, CRSOPEN=null, MAR={}, LCS={}, LCNEW=null, MBS={}, SVD={}, SVEDIT={}, NIGHTS=null, FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
+let TRK=null, TRKOPEN=false, CRS={}, CRSOPEN=null, MAR={}, LCS={}, LCNEW=null, MBS={}, SVD={}, SVEDIT={}, NIGHTS=null, FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
 
 /* ── כניסה ── */
 function loginView(msg){
@@ -154,6 +154,7 @@ authM.onAuthStateChanged(auth,async u=>{
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/lcs`),s=>{LCS=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/mar`),s=>{MAR=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/crs`),s=>{CRS=s.val()||{};render()},()=>{}));
+  unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/trk`),s=>{TRK=s.val();render()},()=>{}));
   if(!NIGHTS) fetch('tools/push/nights.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{NIGHTS=j;render()}).catch(()=>{});
   watchChk();
   render(); pushRefresh(); markSeen();
@@ -180,6 +181,7 @@ function render(){
    ${msgCard()}
    <div class="card"><h2>🚪 יציאה מהכפר</h2><div class="mut">ממלאים בקשה → שולחים להורה בוואטסאפ → ההורה מאשר/ת → המדריך/ה מאשר/ת → מקבלים כאן אישור לשער.</div>
     <button class="btn pri" id="nx">בקשת יציאה חדשה</button>${exitsList()}</div>
+   ${trkCard()}
    ${crsCard()}
    ${marCard()}
    ${lcCard()}
@@ -253,6 +255,7 @@ function bindHome(){
   document.querySelectorAll('[data-svedit]').forEach(b=>b.onclick=()=>{ const id=b.dataset.svedit; SVEDIT[id]=1; SVD[id]=(svAns(id)||[]).slice(); render(); });
   on('mbNew',()=>{VIEW='mb';render()});
   on('lcNew',()=>{VIEW='lc';render()});
+  { const b=document.querySelector('[data-trko]'); if(b) b.onclick=()=>{ TRKOPEN=!TRKOPEN; render(); }; }
   document.querySelectorAll('[data-crso]').forEach(b=>b.onclick=()=>{ CRSOPEN=CRSOPEN===b.dataset.crso?null:b.dataset.crso; render(); });
   document.querySelectorAll('[data-marj]').forEach(b=>b.onclick=()=>marJoin(b.dataset.marj,+b.dataset.j));
   document.querySelectorAll('[data-lccx]').forEach(b=>b.onclick=()=>lcCancel(b.dataset.lccx));
@@ -417,6 +420,24 @@ async function mbCancel(id){
   let x={}; try{ x=JSON.parse(r.t); }catch(e){}
   try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_mb/${id}`),{t:JSON.stringify(Object.assign(x,{cx:1})),at:r.at}); toast('הבקשה בוטלה'); }
   catch(e){ alert('לא הצלחתי לבטל — בדקו אינטרנט'); }
+}
+
+/* ── 🧭 המסלול שלי לבגרות (בקשת יובל, 21.12.2026) ──
+   השרת כותב ל-stu/<k>/trk = {pu,pot,sl:[{n,u,st,rq}],el:[...],steps:[{s,w,due,st}]} מהמאסטר בגרויות ומהצעדים של מרכז הלמידה. קריאה בלבד.
+   בכוונה בלי תחזית ובלי רמזור — מה עבר, מה נשאר, כמה צריך, והצעדים. */
+function trkCard(){
+  const t=TRK; if(!t||(!(t.sl||[]).length&&!(t.steps||[]).length)) return '';
+  const ST={passed:['✓ עבר','ok'],failed:['צריך לתקן','e'],pending:['בתהליך',''],notStarted:['עוד לא נבחנת',''],removed:['',' ']};
+  const row=x=>{const st=ST[x.st]||['',''];return `<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #f6e3dc"><span style="flex:1">${esc(x.n)}${x.u?` <span class="mut">${x.u} יח"ל</span>`:''}</span>${x.rq!=null&&x.st!=='passed'?`<span class="mut" style="font-size:13px">צריך ${x.rq>100?'יותר מ-100':x.rq} בשאלונים שנשארו</span>`:''}${st[0]?`<span class="tag ${st[1]}">${st[0]}</span>`:''}</div>`};
+  const td=iso(new Date()), open=(t.steps||[]).filter(x=>x.st!=='done'), pct=t.pot?Math.min(100,Math.round((t.pu||0)/Math.max(21,t.pot)*100)):0;
+  return `<div class="card"><h2>🧭 המסלול שלי לבגרות</h2>
+   <div class="mut">${t.pu||0} יחידות כבר עברת. המטרה: תעודת בגרות מלאה (לפחות 21 יחידות).</div>
+   <div style="height:10px;background:#F3E4DE;border-radius:9px;margin:8px 0;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:#FC5028"></i></div>
+   ${open.length?`<div style="margin-top:6px"><b>הצעדים הבאים שלי</b>${open.map(x=>`<div style="padding:3px 0">➡️ ${x.s?`<b>${esc(x.s)}:</b> `:''}${esc(x.w)}${x.due?` <span class="mut" style="${x.due<td?'color:#A02128':''}">עד ${fmt(x.due)}</span>`:''}</div>`).join('')}</div>`:''}
+   <button class="btn sec" data-trko style="padding:9px;font-size:15px">${TRKOPEN?'סגירה':'📋 כל המקצועות'}</button>
+   ${TRKOPEN?`<div style="margin-top:8px"><b>מקצועות החובה</b>${(t.sl||[]).map(row).join('')}${(t.el||[]).length?`<div style="margin-top:8px"><b>מקצוע מוגבר</b></div>${t.el.map(row).join('')}`:''}
+     ${(t.steps||[]).some(x=>x.st==='done')?`<div style="margin-top:8px"><b>✓ צעדים שכבר עשית</b>${t.steps.filter(x=>x.st==='done').map(x=>`<div class="mut">✓ ${esc(x.s?x.s+': ':'')}${esc(x.w)}</div>`).join('')}</div>`:''}
+     <div class="mut" style="font-size:13px;margin-top:8px">הנתונים מהמאסטר בגרויות של בית הספר, מתעדכנים כל בוקר. שאלה? מרכז הלמידה או המדריך/ה.</div></div>`:''}</div>`;
 }
 
 /* ── 🎓 הקורסים שלי (בקשת יובל, 21.12.2026) ──
