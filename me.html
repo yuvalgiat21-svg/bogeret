@@ -89,7 +89,7 @@ const norm=c=>String(c||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
 /* חלון הבדיקה: בוקר 05:00–13:59 · ערב 17:00–23:59 */
 function curSlot(){const d=new Date(),h=d.getHours();if(h>=5&&h<14)return {c:iso(d)+'_m',l:'בוקר',t:'08:00'};if(h>=17)return {c:iso(d)+'_e',l:'ערב',t:'20:00'};return null}
 
-let MAR={}, LCS={}, LCNEW=null, MBS={}, SVD={}, SVEDIT={}, NIGHTS=null, FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
+let CRS={}, CRSOPEN=null, MAR={}, LCS={}, LCNEW=null, MBS={}, SVD={}, SVEDIT={}, NIGHTS=null, FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
 
 /* ── כניסה ── */
 function loginView(msg){
@@ -153,6 +153,7 @@ authM.onAuthStateChanged(auth,async u=>{
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/mbs`),s=>{MBS=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/lcs`),s=>{LCS=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/mar`),s=>{MAR=s.val()||{};render()},()=>{}));
+  unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/crs`),s=>{CRS=s.val()||{};render()},()=>{}));
   if(!NIGHTS) fetch('tools/push/nights.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{NIGHTS=j;render()}).catch(()=>{});
   watchChk();
   render(); pushRefresh(); markSeen();
@@ -179,6 +180,7 @@ function render(){
    ${msgCard()}
    <div class="card"><h2>🚪 יציאה מהכפר</h2><div class="mut">ממלאים בקשה → שולחים להורה בוואטסאפ → ההורה מאשר/ת → המדריך/ה מאשר/ת → מקבלים כאן אישור לשער.</div>
     <button class="btn pri" id="nx">בקשת יציאה חדשה</button>${exitsList()}</div>
+   ${crsCard()}
    ${marCard()}
    ${lcCard()}
    ${mbCard()}
@@ -251,6 +253,7 @@ function bindHome(){
   document.querySelectorAll('[data-svedit]').forEach(b=>b.onclick=()=>{ const id=b.dataset.svedit; SVEDIT[id]=1; SVD[id]=(svAns(id)||[]).slice(); render(); });
   on('mbNew',()=>{VIEW='mb';render()});
   on('lcNew',()=>{VIEW='lc';render()});
+  document.querySelectorAll('[data-crso]').forEach(b=>b.onclick=()=>{ CRSOPEN=CRSOPEN===b.dataset.crso?null:b.dataset.crso; render(); });
   document.querySelectorAll('[data-marj]').forEach(b=>b.onclick=()=>marJoin(b.dataset.marj,+b.dataset.j));
   document.querySelectorAll('[data-lccx]').forEach(b=>b.onclick=()=>lcCancel(b.dataset.lccx));
   document.querySelectorAll('[data-mbcx]').forEach(b=>b.onclick=()=>mbCancel(b.dataset.mbcx));
@@ -414,6 +417,23 @@ async function mbCancel(id){
   let x={}; try{ x=JSON.parse(r.t); }catch(e){}
   try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_mb/${id}`),{t:JSON.stringify(Object.assign(x,{cx:1})),at:r.at}); toast('הבקשה בוטלה'); }
   catch(e){ alert('לא הצלחתי לבטל — בדקו אינטרנט'); }
+}
+
+/* ── 🎓 הקורסים שלי (בקשת יובל, 21.12.2026) ──
+   השרת כותב ל-stu/<k>/crs/<id> = {t,sub,lvl,tn,room,dy,f,u,st,en,de,bank:[{t,u}],nx:{d,t},up:[{d,t}],y,of,min}. קריאה בלבד. */
+function crsCard(){
+  const td=iso(new Date()), L=Object.entries(CRS||{}).filter(([id,c])=>c&&c.en>=td);
+  if(!L.length) return '';
+  const DN=['ראשון','שני','שלישי','רביעי','חמישי'];
+  return `<div class="card"><h2>🎓 הקורסים שלי</h2><div class="mut">קורס ממוקד לקראת הבגרות. המחויבות: לפחות 80% נוכחות, כמו באוניברסיטה.</div>
+   ${L.map(([id,c])=>{ const pct=c.of?Math.round(c.y/c.of*100):null, ok=pct===null||pct>=c.min, op=CRSOPEN===id;
+     return `<div class="ex"><b>${esc(c.t)}</b><div class="mut">${esc(c.sub)}${c.lvl?' · '+c.lvl+' יח"ל':''} · כל יום ${DN[c.dy]||''} ${esc(c.f)}–${esc(c.u)}${c.room?' · 📍 '+esc(c.room):''}${c.tn?' · '+esc(c.tn):''} · עד ${fmt(c.en)}</div>
+       ${c.nx?`<div style="margin-top:4px">📅 המפגש הבא: <b>${dayN(c.nx.d)} ${fmt(c.nx.d)}</b>${c.nx.t?' — '+esc(c.nx.t):''}</div>`:''}
+       <div style="margin-top:4px">${pct===null?'<span class="tag">עוד לא נרשמה נוכחות</span>':`<span class="tag ${ok?'ok':'e'}">נוכחות ${pct}% (${c.y} מתוך ${c.of})</span>${ok?'':' <span class="mut" style="font-size:13px">מתחת ל-80% — כדאי לדבר עם מרכז הלמידה</span>'}`}</div>
+       ${c.de?`<div class="mut" style="font-size:14px">${esc(c.de)}</div>`:''}
+       <button class="btn sec" data-crso="${id}" style="padding:9px;font-size:15px">${op?'סגירה':'📚 מאגר שאלות והמפגשים הבאים'}</button>
+       ${op?`<div style="margin-top:8px">${(c.bank||[]).length?'<b>📚 מאגר שאלות וחומרים</b>'+c.bank.map(b=>`<div><a href="${esc(b.u)}" target="_blank" rel="noopener">📄 ${esc(b.t)}</a></div>`).join(''):'<div class="mut">עוד לא הועלו חומרים</div>'}
+         ${(c.up||[]).length?'<div style="margin-top:8px"><b>🗓️ המפגשים הבאים</b></div>'+c.up.map(x=>`<div class="mut">${dayN(x.d)} ${fmt(x.d)}${x.t?' — '+esc(x.t):''}</div>`).join(''):''}</div>`:''}</div>`; }).join('')}</div>`;
 }
 
 /* ── 🏃 מרתונים (בקשת יובל, 21.12.2026) ──

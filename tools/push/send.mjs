@@ -363,6 +363,36 @@ for (const [k, u] of Object.entries(stu)) {
   if (Object.keys(upM).length) { if (DRY) console.log('DRY marathons', Object.keys(upM).length); else { await db.ref(ROOT).update(upM); console.log('marathons synced', Object.keys(upM).length); } }
 }
 
+/* ── 🎓 קורסים לפני בגרות (בקשת יובל, 21.12.2026) ──
+   מרכז הלמידה שומר ב-secure/lc/courses (JSON). כאן מעתיקים לכל משתתף/ת את מה שצריך לראות באפליקציה: stu/<k>/crs/<id> =
+   {t,sub,lvl,tn,room,dy,f,u,st,en,de,bank:[{t,u}],nx:{d,t},up:[{d,t}],y,of,min}. המשתתפים מזוהים לפי השם (u.p.n). התראה כשמצטרפים לקורס. */
+{
+  const lc3 = await get('lc'), upC = {};
+  let crs = [], tch = []; try { crs = JSON.parse(lc3.courses || '[]') || []; } catch (e) { } try { tch = JSON.parse(lc3.teachers || '[]') || []; } catch (e) { }
+  const byName = {}; for (const [k, u] of Object.entries(stu)) if (u && u.p && u.p.n && /^[0-9a-f]{12}$/.test(k)) byName[u.p.n] = k;
+  const mineC = {};
+  for (const c of crs) {
+    if (!c || !/^[a-z0-9]{4,40}$/.test(String(c.id)) || !c.end || c.end < today) continue;
+    const syl = Array.isArray(c.syl) ? c.syl : [], tn = ((tch.find(t => t && t.id === c.tid) || {}).name || '');
+    const nx = syl.find(x => x && x.d >= today), up = syl.filter(x => x && x.d >= today).slice(0, 6).map(x => ({ d: x.d, t: String(x.t || '').slice(0, 120) }));
+    for (const sid of c.sids || []) {
+      const k = byName[sid]; if (!k) continue;
+      const m = syl.filter(x => x && x.d <= today && x.done && x.att && x.att[sid] !== undefined), y = m.filter(x => x.att[sid]).length;
+      (mineC[k] = mineC[k] || {})[c.id] = { t: String(c.title || '').slice(0, 80), sub: String(c.sub || ''), lvl: c.lvl || 0, tn, room: String(c.room || '').slice(0, 40), dy: +c.d || 0,
+        f: String(c.f || ''), u: String(c.u || ''), st: c.start, en: c.end, de: String(c.desc || '').slice(0, 200),
+        bank: (Array.isArray(c.bank) ? c.bank : []).filter(b => b && /^https?:\/\//.test(String(b.u || ''))).slice(0, 30).map(b => ({ t: String(b.t || '').slice(0, 80), u: String(b.u).slice(0, 400) })),
+        nx: nx ? { d: nx.d, t: String(nx.t || '').slice(0, 120) } : null, up, y, of: m.length, min: 80 };
+    }
+  }
+  for (const [k, u] of Object.entries(stu)) {
+    if (!u || !u.p || !/^[0-9a-f]{12}$/.test(k)) continue;
+    const mine = mineC[k] || {};
+    for (const [id, c] of Object.entries(mine)) if (!(u.crs || {})[id]) add(`st_${k}`, `crs_${id}_${k}`, `🎓 ${first(u.p.n)}, צורפת לקורס ${c.t}`, `כל יום ${['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי'][c.dy] || ''} ${c.f}–${c.u}. המחויבות: 80% נוכחות. הפרטים ומאגר השאלות באפליקציה`, ME_URL);
+    if (JSON.stringify(u.crs || {}) !== JSON.stringify(mine)) upC[`stu/${k}/crs`] = Object.keys(mine).length ? mine : null;
+  }
+  if (Object.keys(upC).length) { if (DRY) console.log('DRY courses', Object.keys(upC).length); else { await db.ref(ROOT).update(upC); console.log('courses synced', Object.keys(upC).length); } }
+}
+
 /* ── הודעות מהצוות לחניכים (stu/<k>/in) ── */
 for (const [k, u] of Object.entries(stu)) {
   if (!u || !u.in) continue;
