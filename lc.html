@@ -180,6 +180,7 @@ body.only-exits .tb td:nth-child(3){min-width:170px}body.only-exits .tb td:nth-c
 <main id="app"></main>
 <div id="modal" onclick="if(event.target===this)closeModal()"><div class="mbox" id="mbox"></div></div>
 <div id="toasts"></div>
+<script src="master/engine.js?v=1"></script>
 <script>
 /* ============ קבועים ============ */
 const DAYS=['ראשון','שני','שלישי','רביעי','חמישי'];
@@ -242,13 +243,13 @@ const LIVE=!!P;
 /* ?only=exits — מצב "אישורי יציאה" בתוך לשונית הנוכחות בפורטל · ?nav=new — בסרגל החדש היציאות לא מופיעות כאן */
 const QS=new URLSearchParams(location.search), ONLY=QS.get('only')||'', NAVNEW=QS.get('nav')==='new';
 const LC_PATH='portal/bogeret/secure/lc';
-const COLS=['settings','teachers','requests','sessions','activities','exits','notes','fixedGroups','log','sync','stu','marathons','courses'];
+const COLS=['settings','teachers','requests','sessions','activities','exits','notes','fixedGroups','log','sync','stu','marathons','courses','track'];
 let MREG={},LAST={},DB=null,ALLOWED=null,MY_GROUPS=null,ME_N='',ME_R='',ME_ID='';
 let UI={grp:'',calSid:null,gs:'מתמטיקה',role:'coord',tab:'dash',week:weekOf(),tid:null,sid:null,f:{t:'',s:''},rf:{st:'pending',s:'',q:''},sw:null,paint:{}};
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
 function save(){if(LIVE)return liveSave();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function log(msg){S.log.unshift({ts:Date.now(),msg:LIVE&&ME_N?`${msg} (${ME_N})`:msg});S.log=S.log.slice(0,100)}
-function blankState(){return {courses:[],marathons:[],settings:{hours:[14,15,16,17,18,19,20],blocked:[19],max:4},teachers:[],requests:[],sessions:{},activities:[],exits:[],notes:[],fixedGroups:[],log:[],sync:{date:'',src:'סמרט סקול'},stu:{},students:[]}}
+function blankState(){return {track:{},courses:[],marathons:[],settings:{hours:[14,15,16,17,18,19,20],blocked:[19],max:4},teachers:[],requests:[],sessions:{},activities:[],exits:[],notes:[],fixedGroups:[],log:[],sync:{date:'',src:'סמרט סקול'},stu:{},students:[]}}
 function buildStudents(){
   S.students=(P.students()||[]).filter(s=>s&&s.n).map(s=>{const x=S.stu[s.n]||{};return {id:s.n,name:s.n,grade:String(s.l||'').replace(/['׳"]/g,''),group:s.g||'',busy:x.busy||[],levels:x.levels||{},code:''}});
 }
@@ -455,7 +456,7 @@ function autoAssign(o={}){
 /* ============ נתוני דמו ============ */
 function seed(){
   let x=7;const rnd=()=>(x=(x*9301+49297)%233280)/233280;const pick=a=>a[Math.floor(rnd()*a.length)];
-  const D={courses:[],marathons:[],settings:{hours:[14,15,16,17,18,19,20],blocked:[19],max:4},teachers:[],students:[],requests:[],sessions:{},log:[],activities:[],exits:[],notes:[],fixedGroups:[],sync:{date:'2026-09-03',src:'סמרט סקול'}};
+  const D={track:{},courses:[],marathons:[],settings:{hours:[14,15,16,17,18,19,20],blocked:[19],max:4},teachers:[],students:[],requests:[],sessions:{},log:[],activities:[],exits:[],notes:[],fixedGroups:[],sync:{date:'2026-09-03',src:'סמרט סקול'}};
   const ACT=[['אקדמיה לכדורסל','0-17 0-18 2-17 2-18 4-17','#2C6FD1','צוות האקדמיה'],['מוזיקה','1-16 1-17','#8A4FD6','מדריך מוזיקה'],['תיאטרון','3-17 3-18','#D6457A','מדריכת תיאטרון'],['רובוטיקה','2-14 2-15','#0E9AA7','מדריך רובוטיקה']];
   D.activities=ACT.map((a,i)=>({id:'a'+i,name:a[0],slots:a[1].split(' '),color:a[2],instructor:a[3],participants:[]}));
   const TT=[
@@ -511,8 +512,8 @@ function commit(msg,type='ok'){save();render();if(msg)toast(msg,type)}
 
 /* ============ תפקידים והרשאות ============ */
 const ROLES=[['manager','👩‍💼','מנהלת המרכז'],['coord','🗂️','רכזת המרכז'],['mahat','🎭','פז · רכזת מח"מ'],['madrich','🧭','מדריך/ה'],['teacher','🧑‍🏫','מורה'],['student','🎓','חניך/ה']];
-const ROLE_TABS={manager:['dash','req','crs','priv','mar','exok','groups','teachers','students','cal','calendars','settings'],coord:['dash','cal','req','crs','priv','mar','calendars','teachers'],mahat:['activities','exok','calendars'],madrich:['exits','calendars']};
-const TAB_L={crs:'🎓 קורסים לבגרות',priv:'🎯 שיעורים פרטניים',mar:'🏃 מרתונים',exok:'🚪 יציאות לאישורי',dash:'📊 לוח בקרה',cal:'🗓️ לוח שבועי',req:'📥 פניות',groups:'🧩 קבוצות לפי רמות',teachers:'🧑‍🏫 מורים',students:'🎓 חניכים ומערכות שעות',calendars:'📅 יומני חניכים',settings:'⚙️ הגדרות',activities:'🎭 חוגים ומשתתפים',exits:'🚪 אישורי יציאה'};
+const ROLE_TABS={manager:['dash','req','trk','crs','priv','mar','exok','groups','teachers','students','cal','calendars','settings'],coord:['dash','cal','req','trk','crs','priv','mar','calendars','teachers'],mahat:['activities','exok','calendars'],madrich:['exits','calendars']};
+const TAB_L={trk:'🧭 מסלול בגרות',crs:'🎓 קורסים לבגרות',priv:'🎯 שיעורים פרטניים',mar:'🏃 מרתונים',exok:'🚪 יציאות לאישורי',dash:'📊 לוח בקרה',cal:'🗓️ לוח שבועי',req:'📥 פניות',groups:'🧩 קבוצות לפי רמות',teachers:'🧑‍🏫 מורים',students:'🎓 חניכים ומערכות שעות',calendars:'📅 יומני חניכים',settings:'⚙️ הגדרות',activities:'🎭 חוגים ומשתתפים',exits:'🚪 אישורי יציאה'};
 const ROLE_DESC={manager:'<b>מנהלת מרכז הלמידה</b> — סנכרון מול מערכת הלמידה של בית הספר, בניית קבוצות לפי רמות, גיוס מורים ותמונת מצב.',
  coord:'<b>רכזת מרכז הלמידה</b> — המתפעלת הראשית: פניות, שיבוצים, לוח שבועי ונוכחות.',
  mahat:'<b>פז, רכזת המח"מ</b> — הזנת חוגים ומשתתפים, וזיהוי התנגשויות ביומני החניכים.',
@@ -526,7 +527,7 @@ function openNotes(){
   openModal(`<div class="mh"><h3>🔔 התראות · ${ROLES.find(r=>r[0]===UI.role)[2]}</h3><span class="sp"></span><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="mb feed">${my.map(n=>`<div style="${n.read?'':'font-weight:700'}"><small>${new Date(n.ts).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}</small>${esc(n.msg)}</div>`).join('')||'<div class="empty">אין התראות</div>'}</div>`);
   my.forEach(n=>n.read=true);save();render();
 }
-const VIEWS={crs:()=>vCrs(),mar:()=>vMar(),priv:()=>vPriv(),dash:()=>vDash(),cal:()=>vCal(),req:()=>vReq(),groups:()=>vGroups(),teachers:()=>vTeachers(),students:()=>vStudents(),calendars:()=>vCalendars(),settings:()=>vSettings(),activities:()=>vActivities(),exits:()=>vExits(),exok:()=>vExitOk()};
+const VIEWS={trk:()=>vTrk(),crs:()=>vCrs(),mar:()=>vMar(),priv:()=>vPriv(),dash:()=>vDash(),cal:()=>vCal(),req:()=>vReq(),groups:()=>vGroups(),teachers:()=>vTeachers(),students:()=>vStudents(),calendars:()=>vCalendars(),settings:()=>vSettings(),activities:()=>vActivities(),exits:()=>vExits(),exok:()=>vExitOk()};
 function render(){
   $('#roleSw').innerHTML=ONLY==='exits'&&ME_N?`<button class="on" style="cursor:default">👤 ${esc(ME_N)}${ME_R?' · '+esc(ME_R):''}</button>`:ALLOWED&&ALLOWED.length===1?`<button class="on" style="cursor:default">${ROLES.find(r=>r[0]===UI.role).slice(1).join(' ')}${ME_N?' · '+esc(ME_N):''}</button>`:ROLES.filter(r=>!ALLOWED||ALLOWED.includes(r[0])).map(([k,i,l])=>`<button class="${UI.role===k?'on':''}" onclick="setRole('${k}')" title="${l}">${i} <span>${l}</span></button>`).join('');
   const un=S.notes.filter(n=>n.to===UI.role&&!n.read).length;
@@ -1484,6 +1485,95 @@ function crsKeep(id){const c=S.courses.find(x=>x.id===id);if(!c||!document.query
 function crsAtt(id,i,sid){const c=S.courses.find(x=>x.id===id),x=c.syl[i];x.att=x.att||{};const a=x.att[sid];if(a===undefined)x.att[sid]=1;else if(a===1)x.att[sid]=0;else delete x.att[sid];if(Object.keys(x.att).length)x.done=1;save();crsOpen(id,'att')}
 function crsBankAdd(id){const c=S.courses.find(x=>x.id===id),t=$('#cb_t').value.trim(),u=$('#cb_u').value.trim();if(!t||!/^https?:\/\/\S+$/.test(u))return toast('כתבו שם וקישור תקין (https://…)','err');(c.bank=c.bank||[]).push({t,u});save();crsOpen(id,'bank')}
 function crsBankDel(id,i){const c=S.courses.find(x=>x.id===id);c.bank.splice(i,1);save();crsOpen(id,'bank')}
+
+/* ============ 🧭 מסלול בגרות אישי (בקשת יובל, 21.12.2026) ============
+   לכל חניך/ה: המצב מהמאסטר בגרויות (secure/master/<yb|ya>, מחושב ב-master/engine.js — אותו מנוע של מערכת המעקב) +
+   מה שמרכז הלמידה כבר נותן (קבוצות, פרטני, קורסים, פניות) + צעדים במסלול, שנשמרים כאן ב-S.track[שם] = [{id,sub,what,due,st:open|done,by,at,auto}].
+   תוכניות ההתערבות של המאסטר (store/<שכבה>.notes[id].plan) מוצגות לקריאה בלבד — הכתיבה שם רק לרכז.
+   המאסטר נקרא פעם אחת בפתיחת הלשונית. במצב הדגמה אפשר להזין window.MT_DEMO = {yb:{data,store}}. */
+const MT={on:0,err:'',g:{}};
+const TRK_CH={eligible:['זכאי/ת','ok'],good_chance:['סיכוי טוב','ok'],moderate_chance:['סיכוי בינוני','warn'],slight_chance:['סיכוי נמוך','bad'],has_chance:['יש סיכוי','warn'],no_chance:['אין סיכוי כרגע','bad']};
+const TRK_ST={passed:'עבר/ה',failed:'נכשל/ה',pending:'בתהליך',notStarted:'טרם נבחן/ה',removed:'הוסר'};
+async function mtLoad(){
+  if(MT.on)return;MT.on=1;
+  try{
+    if(window.MT_DEMO){MT.g=window.MT_DEMO}
+    else if(LIVE&&DB){for(const k of ['yb','ya']){const r=a=>DB.dbm.get(DB.dbm.ref(DB.rdb,'portal/bogeret/secure/master/'+a));
+      const [d,st]=await Promise.all([r(k),r('store/'+k).catch(()=>null)]);if(d&&d.exists())MT.g[k]={data:JSON.parse(d.val()),store:st&&st.exists()?JSON.parse(st.val()||'null'):null}}}
+    if(!window.Engine)MT.err='מנוע החישוב לא נטען';
+  }catch(e){MT.err='לא הצלחנו לקרוא את המאסטר בגרויות ('+(e.code||e.message||'')+')'}
+  const R={};MT.rows=null;
+  for(const [k,x] of Object.entries(MT.g)){const d=x.data;if(!d||!d.students||!window.Engine)continue;
+    for(const r of d.roster||[]){const st=r.master_id&&d.students[r.master_id];if(!st)continue;
+      try{const c=Engine.computeStudent(d,st,null);c.gk=k;c.mid=st.id;c.plan=((x.store&&x.store.notes&&x.store.notes[st.id]||{}).plan||[]);R[r.roster_name]=c}catch(e){}}}
+  MT.rows=R;
+  setTimeout(render,0);
+}
+function subMatch(a,b){const n=x=>String(x||'').replace(/["'׳״]/g,'').replace(/\s+/g,' ').trim();a=n(a);b=n(b);if(!a||!b)return false;const f=x=>x.split(' ')[0];return a===b||a.includes(b)||b.includes(a)||f(a)===f(b)}
+function trkIssues(c){const out=[];
+  for(const s of Object.values(c.subjects||{})){if(!s.participated)continue;
+    if(s.status==='failed')out.push({sub:s.name,lvl:'bad',t:`נכשל/ה${s.req!=null?` — צריך ${s.req>100?'יותר מ-100':s.req} בשאר השאלונים`:''}`});
+    else if(s.status==='pending'&&s.req!=null&&s.req>65)out.push({sub:s.name,lvl:s.req>100?'bad':'warn',t:`צריך ${s.req>100?'יותר מ-100':s.req} בשאלונים שנשארו`})}
+  for(const sl of c.slots||[])if(sl.status==='notStarted'&&!out.some(o=>o.sub===sl.name))out.push({sub:sl.name,lvl:'info',t:'מקצוע חובה שעוד לא נבחן/ה בו'});
+  if(c.potential!=null&&c.potential<21)out.push({sub:'כללי',lvl:'bad',t:`רק ${c.potential} יחידות אפשריות (צריך 21)`});
+  if(!(c.electives||[]).length)out.push({sub:'כללי',lvl:'warn',t:'אין מקצוע מוגבר של 5 יח"ל'});
+  return out;
+}
+function trkLc(name){const L=[],today=todayIso();
+  for(const g of S.fixedGroups||[])if((g.sids||[]).includes(name))L.push({sub:g.subject,t:g.kind==='priv'?`🎯 שיעור פרטני — ${DAYS[g.d]} ${g.h}:00${g.topic?' · '+g.topic:''}`:`👥 קבוצת תגבור קבועה — ${DAYS[g.d]} ${g.h}:00`});
+  for(const c of S.courses||[])if((c.sids||[]).includes(name)&&c.end>=today){const p=crsStat(c).per[name];L.push({sub:c.sub,t:`🎓 קורס "${c.title}"${p&&p.pct!==null?` · נוכחות ${p.pct}%`:''}`,bad:p&&p.pct!==null&&p.pct<CRS_MIN})}
+  for(const r of S.requests||[])if(r.sid===name&&r.status!=='closed')L.push({sub:r.subject,t:`📥 פנייה פתוחה (${r.reason||''})`});
+  return L;
+}
+function trkSteps(n){return (S.track||{})[n]||[]}
+function vTrk(){
+  if(!MT.on)setTimeout(mtLoad,0);
+  if(!MT.rows)return '<div class="empty">טוען את המאסטר בגרויות…</div>';
+  const q=(UI.trq||'').trim(),only=UI.tro!==0,names=Object.keys(MT.rows||{});
+  const rows=names.map(n=>{const c=MT.rows[n];return {n,c,iss:trkIssues(c),lc:trkLc(n),open:trkSteps(n).filter(x=>x.st!=='done').length}})
+    .filter(r=>(!q||r.n.includes(q))&&(!only||r.c.light!=='green'||r.open))
+    .sort((a,b)=>({red:0,yellow:1,green:2}[a.c.light]-{red:0,yellow:1,green:2}[b.c.light])||a.n.localeCompare(b.n,'he'));
+  const cnt=l=>names.filter(n=>MT.rows[n].light===l).length,dot=l=>`<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${{red:'#D9363E',yellow:'#F2A93B',green:'#2E9E5B'}[l]||'#ccc'}"></span>`;
+  return `<div class="title"><h2>🧭 מסלול בגרות אישי</h2></div>
+  <div class="alert info"><span>💡</span><div>לכל חניך/ה: המצב מהמאסטר בגרויות (מה עבר, מה חסר, כמה צריך בשאלונים שנשארו), מה מרכז הלמידה כבר נותן, וצעדים במסלול עד תעודת בגרות מלאה. המאסטר מתעדכן כל בוקר.</div></div>
+  ${MT.err?`<div class="alert warn"><span>⚠️</span><div>${esc(MT.err)}</div></div>`:''}
+  ${names.length?`<div class="row" style="gap:14px;margin-bottom:10px;flex-wrap:wrap"><span>${dot('red')} ${cnt('red')} בסיכון</span><span>${dot('yellow')} ${cnt('yellow')} לשים לב</span><span>${dot('green')} ${cnt('green')} במסלול</span><span class="sp"></span>
+   <input placeholder="חיפוש שם" value="${esc(UI.trq||'')}" oninput="UI.trq=this.value;clearTimeout(window._trt);window._trt=setTimeout(render,250)" style="max-width:160px">
+   <label class="muted"><input type="checkbox" ${only?'checked':''} onchange="UI.tro=this.checked?1:0;render()"> רק מי שצריך/ה עזרה</label></div>
+  <div style="overflow-x:auto"><table class="tb"><thead><tr><th></th><th>חניך/ה</th><th>תחזית</th><th>יחידות</th><th>מה חסר</th><th>במרכז הלמידה</th><th>צעדים פתוחים</th></tr></thead><tbody>
+  ${rows.map(r=>{const ch=TRK_CH[r.c.chance]||['—',''];return `<tr style="cursor:pointer" onclick="trkOpen('${esc(r.n).replace(/'/g,"\\'")}')"><td>${dot(r.c.light)}</td><td style="white-space:nowrap"><b>${esc(r.n)}</b> <span class="muted">${esc(r.c.gk==='yb'?'יב':'יא')}${r.c.cls?' · '+esc(r.c.cls):''}</span></td>
+   <td><span class="tag ${ch[1]}">${ch[0]}</span></td><td>${r.c.passedUnits}/${r.c.potential}</td>
+   <td class="muted" style="min-width:160px">${r.iss.filter(x=>x.lvl!=='info').slice(0,3).map(x=>esc(x.sub)).join(' · ')||'—'}</td>
+   <td>${r.lc.length||'<span class="muted">—</span>'}</td><td>${r.open?`<b>${r.open}</b>`:r.c.light==='red'?'<span style="color:var(--err)">אין</span>':'—'}</td></tr>`}).join('')||'<tr><td colspan="7" class="muted">אין חניכים להצגה</td></tr>'}</tbody></table></div>`
+  :`<div class="empty">${MT.err?'':'אין עדיין נתונים מהמאסטר בגרויות'}</div>`}`;
+}
+function trkOpen(n){
+  const c=MT.rows[n];if(!c)return;const iss=trkIssues(c),lc=trkLc(n),steps=trkSteps(n),ch=TRK_CH[c.chance]||['—',''],today=todayIso();
+  const subs=[...new Set([...Object.values(c.subjects||{}).filter(s=>s.participated).map(s=>s.name),...(c.slots||[]).map(s=>s.name),'כללי'])];
+  const sugg=iss.filter(i=>!steps.some(x=>x.auto&&x.sub===i.sub)).map(i=>{const has=lc.filter(l=>subMatch(l.sub,i.sub));
+    return {i,has,what:i.sub==='כללי'?'בניית תוכנית יחידות עם הרכז/ת הפדגוגי/ת':has.length?`להמשיך ב${has[0].t.replace(/^\S+\s/,'')} ולבדוק התקדמות`:`לשבץ תגבור / קורס / שיעור פרטני ב${i.sub}`}});
+  window._trn=n;
+  openModal(`<div class="mh"><h3>🧭 ${esc(n)}</h3><span class="sp"></span><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="mb">
+   <div class="row" style="margin-bottom:8px;flex-wrap:wrap"><span class="tag ${ch[1]}">${ch[0]}</span><span class="tag gr">${c.passedUnits} יח"ל עברו מתוך ${c.potential} אפשריות</span>${c.total!=null?`<span class="tag gr">ממוצע ${Math.round(c.total*10)/10}</span>`:''}<span class="tag gr">${c.gk==='yb'?'יב':'יא'}${c.cls?' · כיתה '+esc(c.cls):''}</span></div>
+   <h4 style="margin:10px 0 4px">📋 מקצועות החובה</h4><div style="overflow-x:auto"><table class="tb"><thead><tr><th>מקצוע</th><th>יח"ל</th><th>מצב</th><th>צריך בשאלונים שנשארו</th></tr></thead><tbody>
+   ${(c.slots||[]).map(s=>`<tr><td>${esc(s.name)}</td><td>${s.units??'—'}</td><td><span class="tag ${s.status==='passed'?'ok':s.status==='failed'?'bad':'gr'}">${TRK_ST[s.status]||s.status}</span></td><td>${s.req!=null&&s.status!=='passed'?`<b style="color:${s.req>100?'var(--err)':s.req>65?'#B26A00':'inherit'}">${s.req>100?'יותר מ-100':s.req}</b>`:'—'}</td></tr>`).join('')}</tbody></table></div>
+   <h4 style="margin:12px 0 4px">⚠️ מה חסר ומה מוצע</h4>
+   ${iss.length?iss.map(i=>`<div style="padding:3px 0"><span class="tag ${i.lvl==='bad'?'bad':i.lvl==='warn'?'warn':'gr'}">${esc(i.sub)}</span> ${esc(i.t)}</div>`).join(''):'<div class="muted">אין פערים לפי המאסטר 🎉</div>'}
+   ${sugg.length?`<div class="muted" style="margin-top:6px">הצעות לצעדים:</div>${sugg.map((x,k)=>`<div class="row" style="padding:3px 0"><span>➡️ <b>${esc(x.i.sub)}:</b> ${esc(x.what)}</span><span class="sp"></span><button class="btn sm" onclick="trkAddSug(${k})">➕ למסלול</button></div>`).join('')}`:''}
+   <h4 style="margin:12px 0 4px">🏫 במרכז הלמידה כבר</h4>${lc.length?lc.map(l=>`<div style="padding:2px 0;${l.bad?'color:var(--err)':''}"><span class="tag gr">${esc(l.sub)}</span> ${esc(l.t)}</div>`).join(''):'<div class="muted">עוד אין</div>'}
+   <h4 style="margin:12px 0 4px">🧭 צעדים במסלול</h4>
+   ${steps.length?steps.map((x,i)=>`<div class="row" style="padding:4px 0;border-bottom:1px solid #f3e6e0;${x.st==='done'?'opacity:.55':''}"><input type="checkbox" ${x.st==='done'?'checked':''} onchange="trkDone(${i},this.checked)"><span><span class="tag gr">${esc(x.sub)}</span> ${esc(x.what)}${x.due?` <span class="muted" style="${x.st!=='done'&&x.due<today?'color:var(--err)':''}">עד ${fmt(x.due)}</span>`:''}</span><span class="sp"></span><button class="btn sm ghost danger" onclick="trkDel(${i})">הסרה</button></div>`).join(''):'<div class="muted">עוד אין צעדים</div>'}
+   <div class="f2" style="margin-top:8px"><div class="fld"><label>מקצוע</label><select id="tk_s">${subs.map(x=>`<option>${esc(x)}</option>`).join('')}</select></div><div class="fld"><label>עד תאריך</label><input type="date" id="tk_d"></div></div>
+   <div class="fld"><label>הצעד</label><input id="tk_w" maxlength="150" placeholder="למשל: 6 מפגשי פרטני לקראת שאלון 182 + מבחן מתכונת"></div><button class="btn" onclick="trkAdd()">➕ הוספת צעד</button>
+   ${c.plan.length?`<h4 style="margin:12px 0 4px">📈 תוכנית ההתערבות במאסטר <span class="muted">(לקריאה, מעדכן הרכז)</span></h4>${c.plan.map(p=>`<div class="muted" style="padding:2px 0;${p.status==='done'?'text-decoration:line-through':''}">• ${p.subject?esc(p.subject)+': ':''}${esc(p.what||'')}${p.who?' · '+esc(p.who):''}${p.until?' · עד '+fmt(p.until):''}</div>`).join('')}`:''}
+  </div><div class="mf"><button class="btn" onclick="closeModal()">סגירה</button></div>`);
+  window._trs=sugg;
+}
+function trkPut(n,f){S.track=S.track||{};const L=(S.track[n]=S.track[n]||[]);f(L);if(!L.length)delete S.track[n];save();trkOpen(n);render()}
+function trkAdd(){const n=_trn,w=$('#tk_w').value.trim();if(!w)return toast('כתבו את הצעד','err');trkPut(n,L=>L.push({id:uid(),sub:$('#tk_s').value,what:w,due:$('#tk_d').value,st:'open',by:ME_N,at:Date.now()}));log(`מסלול בגרות — ${n}: נוסף צעד`)}
+function trkAddSug(k){const x=_trs[k];trkPut(_trn,L=>L.push({id:uid(),sub:x.i.sub,what:x.what,due:'',st:'open',by:ME_N,at:Date.now(),auto:1}))}
+function trkDone(i,v){trkPut(_trn,L=>{L[i].st=v?'done':'open';L[i].doneAt=v?Date.now():null})}
+function trkDel(i){if(!confirm('להסיר את הצעד?'))return;trkPut(_trn,L=>L.splice(i,1))}
 
 if(LIVE)liveInit();
 else{S=load()||seed();save();render();}
