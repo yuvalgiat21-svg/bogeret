@@ -1302,7 +1302,7 @@ const USERS = [
   {id:'ido', eh:'166a5fee68c21c3a87e35091a2e19fafbdddeb2ea223de8c8897c91c1544d1f4', em:'id***@gmail.com',     n:'עידו ניסן',    r:'שינשין שחף',           mode:'view',  scope:'ya'},
   {id:'ami', eh:'54d4ed0cdec59959340a6fba5e5578059c8844db7d6db8559aa31450d7bfa67d', em:'am***@gmail.com',     n:'עמי גרינגרס',  r:'מדריך אקדמיה לכדורסל', mode:'edit',  scope:'academy'},
   /* חני מירו — מנהלת מרכז הלמידה (נוספה 9.12.2026 בבקשת יובל). תצוגה מוגבלת: מרכז למידה, נוכחות, הודעות ויומן — בלי המידע הרגיש. המייל כבר בכללי האבטחה מ-27.11 */
-  {id:'hani', eh:'a44da6edfdb2dba3041376bf307ff0dfe537c7c21ac25394462faed6690ffa13', em:'ha***@gmail.com', n:'חני מירו', r:'מנהלת מרכז הלמידה', mode:'edit', scope:'all', lc:'manager', limited:true, tabs:['lc','attendance','msg','calendar']},
+  {id:'hani', eh:'a44da6edfdb2dba3041376bf307ff0dfe537c7c21ac25394462faed6690ffa13', em:'ha***@gmail.com', n:'חני מירו', r:'מנהלת מרכז הלמידה', mode:'edit', scope:'all', lc:'manager', limited:true, limAll:true, tabs:['lc','pedagogy','attendance','msg','calendar']},   /* limAll = צפייה בלבד במצב הלימודי, בנורות האדומות ובמאסטר של כל השכבה (21.12.2026) */
 ];
 /* מרכז למידה — כשיגיעו המיילים יתווספו כאן (lcOnly = רואות רק את לשונית מרכז הלמידה):
    {id:'lc_manager', eh:'<hash>', em:'..***@..', n:'<שם>', r:'מנהלת מרכז למידה', mode:'edit', scope:'all', lc:'manager', lcOnly:true},
@@ -1314,6 +1314,10 @@ const USERS = [
    {id:'paz',  eh:'<hash>', em:'..***@..', n:'פז רוזן',  r:'רכזת המח"מ וההדרכה', mode:'edit', scope:'all', lc:'mahat',   limited:true, tabs:['lc','msg','calendar']},
    {id:'roni', eh:'<hash>', em:'..***@..', n:'רוני רובין', r:'קב"ס ואחראי הבוגרים', mode:'view', scope:'all', lc:'madrich', limited:true, tabs:['graduates','attendance','msg','calendar']}, */
 const isLimited=()=>!!(window.ME&&ME.limited);
+/* מנהלת מרכז הלמידה (21.12.2026): רואה את המצב הלימודי, הנורות האדומות והמאסטר של כל השכבה — בצפייה בלבד */
+const limAll=()=>!!(window.ME&&ME.limAll);
+window.limAllView=limAll;
+window.masterRO=()=>!!(window.ME&&(ME.mode==='view'||ME.limAll));
 /* שלב ההשקה (בקשת יובל 1.12.2026): עד שיובל מציג את הפורטל החדש לכל הצוות ב-13.12.2026,
    כל מי שאינו רכז רואה רק את "ניהול קבוצה" (ומשם אפשר לפתוח תיק חניך). הרכז רואה הכל.
    כדי לפתוח מוקדם / להאריך — לשנות את התאריך כאן. */
@@ -1912,6 +1916,15 @@ async function loadSecure(){
       const g=await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/grads'));
       if(g.exists()) _fill(GRADUATES, JSON.parse(g.val()));
     }catch(e){ console.warn('grads',e); }
+    /* מרכז הלמידה: רשימת חניכים מצומצמת (שם, שכבה, קבוצה, כיתה) מעותק שהרכז מעדכן — בלי שאר הנתונים הרגישים (21.12.2026) */
+    if(ME.lc||ME.limAll) try{
+      const r=await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/roster'));
+      if(r.exists()){ const v=JSON.parse(r.val()); _fill(STUDENTS_DATA, v.s||[]); _fill(ACAD_STUDENTS, v.a||[]); }
+    }catch(e){ console.warn('roster',e); }
+    if(ME.limAll) try{
+      const ls=await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/limudi/latest'));
+      window.LIMUDI = ls.exists() ? JSON.parse(ls.val()) : null;
+    }catch(e){ window.LIMUDI=null; }
     SECURE_LOADED=true; return;
   }
   const snap=await dbm.get(dbm.ref(rdb,SECURE_PATH));
@@ -1955,6 +1968,13 @@ async function loadSecure(){
   }catch(e){ window.LIMUDI=null; }
   await clsFix(dbm,rdb);
   await stuFixLoad(dbm,rdb);
+  /* עותק מצומצם של רשימת החניכים למרכז הלמידה (חני): רק שם, שכבה, קבוצה וכיתה. רק הרכז כותב, רק כשמשהו השתנה (21.12.2026) */
+  if(ME && ME.mode==='admin') try{
+    const t=JSON.stringify({s:STUDENTS_DATA.filter(x=>x&&x.n).map(x=>({n:x.n,l:x.l||'',g:x.g||'',cls:x.cls||''})),
+      a:ACAD_STUDENTS.filter(x=>x&&x.n).map(x=>({n:x.n,l:x.l||'',g:'אקדמיה',cls:'',acad:true}))});
+    const rr=dbm.ref(rdb,'portal/bogeret/secure/roster'), cur=await dbm.get(rr);
+    if(!cur.exists()||cur.val()!==t) await dbm.set(rr,t);
+  }catch(e){ console.warn('roster copy',e); }
   visCloudStart(dbm,rdb).catch(e=>console.warn('visits',e));   /* ☁️ ביקורי בית מהענן (21.12.2026) */
   try{ medCloudStart(dbm,rdb); }catch(e){ console.warn('med',e); }   /* 🔒 מידע רפואי — רק לקבוצה (20.12.2026) */
   try{ privPurge(dbm,rdb); }catch(e){ console.warn('privPurge',e); }
@@ -2325,7 +2345,7 @@ window.photosUpload=async function(obj){
    מערכת "מעקב בגרויות – פנימייה" (תיקיית בגרויות-פנימייה) בתוך הפורטל: הקוד ב-master/, הנתונים מהמאסטר באזור המוגן
    secure/master/<שכבה> (מתעדכן כל בוקר במשימה bagrut-pnimiya-sync דרך masterImport), והסימולציות/הערות/תוכניות
    ב-secure/master/store/<שכבה> — משותף לרכז ולמדריכי קהילת יב. לרכז: בית ספר ← מאסטר בגרויות. לצוות יב: ניהול קבוצה ← קהילת יב. */
-function masterFrame(q){ return `<div class="mst-wrap"><iframe class="mst-frame" data-src="master/index.html?v=1${q||''}" title="מעקב בגרויות"></iframe></div>`; }
+function masterFrame(q){ return `<div class="mst-wrap"><iframe class="mst-frame" data-src="master/index.html?v=2${q||''}" title="מעקב בגרויות"></iframe></div>`; }
 function masterLazy(){
   const go=f=>{ if(!f.getAttribute('src')) f.setAttribute('src',f.dataset.src); };
   const L=document.querySelectorAll('iframe.mst-frame[data-src]');
@@ -2730,7 +2750,7 @@ function limLinkMap(groups){ const m={}; groups.forEach(([g,names])=>names.forEa
 function limDash(all,groups,title,sub,lay){ return typeof schDash==='function'?schDash({rows:all,title,sub,lay,link:limLinkMap(groups)}):''; }
 function viewLimudiLayer(){
   const L=window.LIMUDI;
-  if(!ME||ME.mode!=='admin'||!L||!L.students) return '';
+  if(!ME||(ME.mode!=='admin'&&!limAll())||!L||!L.students) return '';
   const groups=GROUPS_YA.map(g=>[g,stuOf(g)]).concat([["קהילת יב'",stuOfLayer("יב'")],['אקדמיה לכדורסל',ACAD_STUDENTS]]);
   const all=[]; const seen=new Set();
   const grpRows=groups.map(([g,names])=>{ const {rows,miss}=limRows(names); rows.forEach(r=>{ if(!seen.has(r['שם'])){seen.add(r['שם']);all.push(r);} });
@@ -2785,7 +2805,7 @@ function limInsights(rows,title){
 }
 function viewLimudiFor(groups, title){
   const L=window.LIMUDI;
-  if(!ME||ME.mode!=='admin') return info('🔒',`מעקב לימודי — ${title}`,'הלשונית הזאת זמינה לרכז. המדריכים רואים את המצב הלימודי של הקבוצה שלהם תחת <b>ניהול קבוצה ← מצב לימודי</b>.');
+  if(!ME||(ME.mode!=='admin'&&!limAll())) return info('🔒',`מעקב לימודי — ${title}`,'הלשונית הזאת זמינה לרכז. המדריכים רואים את המצב הלימודי של הקבוצה שלהם תחת <b>ניהול קבוצה ← מצב לימודי</b>.');
   if(!L||!L.students) return info('📚',`מעקב לימודי — ${title}`,'עדיין לא נטענו נתונים מסמרט סקול. הם מתעדכנים פעם בשבוע.');
   const all=[], seen=new Set(), miss=[];
   const grp=groups.map(([g,names])=>{ const r=limRows(names); r.rows.forEach(x=>{ if(!seen.has(x['שם'])){ seen.add(x['שם']); all.push(x); } }); miss.push(...r.miss); return [g,r.rows]; });
@@ -7320,7 +7340,7 @@ function reorganize(){
   /* ---------- מעקב לימודי + תוכנית חינוכית ---------- */
   const pd=mkSec('pedagogy');
   pd.appendChild(mkNav('pd',[{k:'all',label:'📊 מעקב לימודי כללי'},{k:'ya',label:"📘 מעקב לימודי יא'"},{k:'yb',label:"📗 מעקב לימודי יב'"},
-    {k:'acad',label:'🏀 מעקב לימודי אקדמיה לכדורסל'},{k:'soc',label:'🤝 מעורבות חברתית'},{k:'exams',label:'📝 מבחנים צפויים'}].concat(ME&&ME.mode==='admin'?[{k:'master',label:'📈 מאסטר בגרויות'}]:[]), k=>{ pickIn(pd,'pd')(k); if(k==='exams') renderExams(); if(k==='soc') socRender(); }));
+    {k:'acad',label:'🏀 מעקב לימודי אקדמיה לכדורסל'},{k:'soc',label:'🤝 מעורבות חברתית'},{k:'exams',label:'📝 מבחנים צפויים'}].concat(ME&&(ME.mode==='admin'||limAll())?[{k:'master',label:'📈 מאסטר בגרויות'}]:[]), k=>{ pickIn(pd,'pd')(k); if(k==='exams') renderExams(); if(k==='soc') socRender(); }));
   const pAll=mkSub('pd-all',true);
   pAll.innerHTML=viewLimudiLayer()||info('📚','מעקב לימודי כללי','התמונה הכוללת זמינה לרכז. הנתונים מתעדכנים מסמרט סקול פעם בשבוע.');
   const pYa=mkSub('pd-ya'); pYa.innerHTML=viewLimudiFor(GROUPS_YA.map(g=>[g,stuOf(g)]),"שכבת יא'");
@@ -7329,7 +7349,7 @@ function reorganize(){
   const pEx=mkSub('pd-exams'); pEx.innerHTML=info('📝','מבחנים צפויים','כל המבחנים, הבחנים, המתכונות והמועדים מלוחות בית הספר, מהיום והלאה, לפי שכבה ושבוע.')
     +`<div class="panel"><div class="panel-b" id="examsBody">טוען…</div></div>`;
   const pSoc=mkSub('pd-soc'); pSoc.innerHTML=info('🤝','מעורבות חברתית','שעות המעורבות החברתית של חניכי יב — מי רשום ואיפה, ומי עוד צריך להשלים.')+'<div class="panel"><div class="panel-b" id="socBody"></div></div>';
-  const pMs=mkSub('pd-master'); if(ME&&ME.mode==='admin') pMs.innerHTML=masterFrame('');
+  const pMs=mkSub('pd-master'); if(ME&&(ME.mode==='admin'||limAll())) pMs.innerHTML=masterFrame('');
   [pAll,pYa,pYb,pAc,pSoc,pEx,pMs].forEach(x=>pd.appendChild(x));
   main.appendChild(pd);
   /* תוכנית מלווה — חוגי פנאי (עברו ממעקב לימודי) */
@@ -7922,7 +7942,14 @@ function lcMount(){
   if(document.getElementById('sec-lc')) return;
   const s=document.createElement('div'); s.className='sec'; s.id='sec-lc';
   const fr='<iframe id="lcFrame" title="מרכז למידה" style="width:100%;height:calc(100vh - 150px);min-height:620px;border:0;border-radius:14px;background:#FBF6F3;display:block;"></iframe>';
-  if(ME&&ME.mode==='admin'){
+  if(ME&&limAll()){
+    /* מנהלת מרכז הלמידה (21.12.2026): מרכז הלמידה, ואחריו תובנות ופערים ונורות אדומות של כל השכבה (צפייה בלבד) */
+    s.appendChild(mkNav('lcx',[{k:'center',label:'📖 מרכז הלמידה'},{k:'ins',label:'📊 תובנות ופערים לימודיים'},{k:'rl',label:'🚨 נורות אדומות'}],pickIn(s,'lcx')));
+    const c=mkSub('lcx-center',true); c.innerHTML=fr;
+    const a=mkSub('lcx-ins'); a.innerHTML='<div data-grpx="lcall" data-key="all"><div style="color:var(--text3);padding:14px">טוען…</div></div>';
+    const r=mkSub('lcx-rl'); r.innerHTML='<div data-grpx="rlall" data-key="all"><div style="color:var(--text3);padding:14px">טוען…</div></div>';
+    s.appendChild(c); s.appendChild(a); s.appendChild(r);
+  } else if(ME&&ME.mode==='admin'){
     /* לרכז: תובנות ופערים לימודיים של כל השכבה (סמרט סקול מול מרכז הלמידה), ואז מרכז הלמידה עצמו (בקשת יובל 28.11.2026) */
     s.appendChild(mkNav('lcx',[{k:'ins',label:'📊 תובנות ופערים לימודיים'},{k:'center',label:'📖 מרכז הלמידה'}],pickIn(s,'lcx')));
     const a=mkSub('lcx-ins',true); a.innerHTML='<div data-grpx="lcall" data-key="all"><div style="color:var(--text3);padding:14px">טוען…</div></div>';
@@ -8016,7 +8043,8 @@ function attTeardown(at){
 }
 function attExitsSync(){
   const at=document.getElementById('sec-attendance'); if(!at) return;
-  const want=NAV_MODE!=='classic', lcOk=typeof lcRole==='function'&&!!lcRole()&&!(ME&&ME.lcOnly);
+  /* אישורי יציאה — למדריכים ולרכז. בעלי תפקידים בתצוגה מוגבלת (מרכז הלמידה) רואים נוכחות בצפייה בלבד, בלי אישור יציאות (21.12.2026) */
+  const want=NAV_MODE!=='classic', lcOk=typeof lcRole==='function'&&!!lcRole()&&!(ME&&(ME.lcOnly||ME.limited));
   let bar=document.getElementById('atSubnav');
   if(bar&&(!want||bar.dataset.lc!==String(lcOk))){ attTeardown(at); bar=null; }
   if(!want||bar) return;
@@ -9839,12 +9867,12 @@ window.syncRamzorFromSheet = async function() {
 };
 </script>
 <script src="school.js?v=1"></script>
-<script src="msg.js?v=15"></script>
-<script src="tik.js?v=33"></script>
+<script src="msg.js?v=16"></script>
+<script src="tik.js?v=34"></script>
 <script src="forum.js?v=5"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=10"></script>
-<script src="chk.js?v=9"></script>
+<script src="chk.js?v=10"></script>
 <script src="fam.js?v=6"></script>
 <script src="rooms.js?v=1"></script>
 <script src="push.js?v=3"></script>

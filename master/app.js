@@ -7,7 +7,8 @@
   /* בתוך פורטל בוגרת (iframe מאותו אתר): הנתונים והשינויים נשמרים באזור המוגן של הפורטל, משותפים לרכז ולצוות יב.
      secure/master/<שכבה> = נתוני המאסטר (JSON) · secure/master/store/<שכבה> = סימולציות, הערות ותוכניות התערבות */
   var P = (function () { try { return window.parent !== window && window.parent.secureDb ? window.parent : null; } catch (e) { return null; } })();
-  var RO = !!(P && P.ME && P.ME.mode === 'view');
+  /* צפייה בלבד: משתמש בתצוגה, או מנהלת מרכז הלמידה (masterRO בפורטל, 21.12.2026) */
+  var RO = !!(P && ((P.ME && P.ME.mode === 'view') || (P.masterRO && P.masterRO())));
   var REMOTE = {}, LAST_SENT = {};
   var ONLY = (location.search.match(/[?&]only=([a-z]+)/) || [])[1];
   if (P) document.documentElement.classList.add('in-portal');

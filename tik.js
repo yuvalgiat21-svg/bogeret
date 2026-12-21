@@ -677,7 +677,9 @@ let GR_T=null;
 function grpRefresh(){ clearTimeout(GR_T); GR_T=setTimeout(()=>{ document.querySelectorAll('[data-grpx]').forEach(el=>{ try{ el.innerHTML=grpHtml2(el.dataset.grpx,el.dataset.key); }catch(e){ console.warn('grpx',e); } }); },40); }
 window.grpRefresh=grpRefresh;
 document.addEventListener('click',e=>{ if(e.target.closest('.subnav,.nav-grid,[data-k]')) setTimeout(grpRefresh,30); });
-function grpHtml2(kind,key){ return kind==='lcall'?lcAll():kind==='cal'?grpCal(key):kind==='school'?grpSchool(key):kind==='lc'?grpLc(key):''; }
+/* נורות אדומות של כל השכבה — למנהלת מרכז הלמידה (צפייה בלבד, 21.12.2026) */
+function rlAll(){ if(!RL.items) return '<div class="tk-empty">אין נורות אדומות להצגה (או שהן עוד נטענות)</div>'; return rlView({names:students(),title:'',lay:[],lim:''},'__rlall'); }
+function grpHtml2(kind,key){ return kind==='lcall'?lcAll():kind==='rlall'?rlAll():kind==='cal'?grpCal(key):kind==='school'?grpSchool(key):kind==='lc'?grpLc(key):''; }
 
 /* 📅 יומן קבוצה */
 /* האירועים שייחודיים לקבוצה (תגבורים, יציאות, אישי, יומני הגוגל של החניכים) — משותף ליומן הקבוצה וליומן הראשי של הרכז */
@@ -870,7 +872,7 @@ function rlView(G,key){
   const by={}; L.forEach(x=>{ const n=(rlStu(x.n,x.g)||{}).n||x.n; (by[n]=by[n]||[]).push(x); });
   const stus=Object.keys(by).sort((a,b)=>{ const r=n=>by[n].filter(x=>x.sev==='אדום').length; return r(b)-r(a)||by[b].length-by[a].length; });
   const btn=(k,v,l)=>`<button class="${String(f[k])===v?'on':''}" onclick="rlF('${jk}','${k}','${v}')">${l}</button>`;
-  const ed=canEdit(), today=todayIso();
+  const ed=canEdit()&&!(me()&&me().limAll), today=todayIso();   /* מנהלת מרכז הלמידה — צפייה בלבד */
   const chip=x=>{ const s=rlSt(x); if(!s) return '<span class="rl-chip new">חדש</span>';
     const w=`${E(s.nm||'')}${s.at?' · '+fmtD(isoD(new Date(s.at))):''}`; return s.s==='done'?`<span class="rl-chip done">✅ טופל · ${w}</span>`:`<span class="rl-chip mine">✋ בטיפול · ${w}</span>`; };
   const acts=x=>{ if(!ed) return ''; const s=rlStat(x), h=x._h;
@@ -890,7 +892,7 @@ function rlView(G,key){
       <span class="tk-sub2">${btn('sev','ro','אדום + כתום')}${btn('sev','r','רק אדום')}${btn('sev','all','כולל צהוב')}</span>
       <span class="tk-sub2">${btn('per','14','14 יום')}${btn('per','30','30 יום')}${btn('per','0','מתחילת השנה')}</span></div>
     ${stus.length?stus.map(n=>{ const xs=by[n].sort((a,b)=>b.d.localeCompare(a.d)||RL_SO[a.sev]-RL_SO[b.sev]), r=xs.filter(x=>x.sev==='אדום').length, op=xs.filter(x=>rlStat(x)!=='done').map(x=>x._h), st=rlStu(xs[0].n,xs[0].g);
-      return `<div class="rl-stu"><div class="rl-sh">${st?`<a href="#" onclick="tikOpen('${jq(st.n)}','study');return false"><b>${E(st.n)}</b></a>`:`<b>${E(n)}</b>`}<span class="rl-sc">${E(xs[0].c||'')}</span>${r?`<span class="tk-pill" style="--c:#C0261F">${r} אדומות</span>`:''}<span class="tk-pill" style="--c:#7A6A66">${xs.length} נורות</span>
+      return `<div class="rl-stu"><div class="rl-sh">${st&&!(me()&&me().limited)?`<a href="#" onclick="tikOpen('${jq(st.n)}','study');return false"><b>${E(st.n)}</b></a>`:`<b>${E(n)}</b>`}<span class="rl-sc">${E(xs[0].c||'')}</span>${r?`<span class="tk-pill" style="--c:#C0261F">${r} אדומות</span>`:''}<span class="tk-pill" style="--c:#7A6A66">${xs.length} נורות</span>
         <span style="flex:1"></span>${ed&&op.length>1?`<button class="tk-btn2 sm" onclick="rlSet('${op.join(',')}','done')">✅ כל ${op.length} טופלו</button>`:''}</div>${xs.map(it).join('')}</div>`; }).join('')
       :`<div class="tk-empty">${f.st==='open'?'אין נורות פתוחות':'אין נורות להצגה'} ${f.per?`ב-${per} האחרונים`:'מתחילת השנה'} 👍</div>`}`;
 }
@@ -1007,7 +1009,7 @@ function grpLcTut(key){
 const LCA={lay:'',grp:''};
 window.lcaSet=function(k,v){ LCA[k]=v; grpRefresh(); };
 function lcAll(){
-  if(!isAdmin()) return '';
+  if(!isAdmin()&&!(me()&&me().limAll)) return '';
   if(!(window.LIMUDI&&LIMUDI.students)) return '<div class="tk-empty">עוד לא נטענו נתונים מסמרט סקול</div>';
   const today=todayIso(), wkEnd=(()=>{ const d=new Date(); d.setDate(d.getDate()+7); return isoD(d); })();
   const grpName=s=>s.g||'';
