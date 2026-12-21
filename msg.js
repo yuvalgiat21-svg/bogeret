@@ -34,8 +34,9 @@ const students=()=>(typeof STUDENTS_DATA!=='undefined'?STUDENTS_DATA:[]).concat(
 const stuIdx=name=>students().findIndex(s=>s.n===name);
 const list=o=>Object.entries(o||{}).filter(([id,v])=>v&&typeof v==='object'&&(v.t||v.body||v.title||v.x)).map(([id,v])=>Object.assign({id},v));
 const isLate=t=>t.st!=='done'&&t.due&&dayDiff(t.due)<0;
-const mineT=t=>(t.who||[]).includes(me()&&me().id);
+const mineT=t=>(t.who||[]).includes(me()&&me().id)&&!(t.at>Date.now()&&t.by!==(me()&&me().id));   /* משימה מתוזמנת (at בעתיד) מופיעה למבצע/ת רק מהשעה שנקבעה */
 function inAud(p,u){ u=u||me(); if(!u) return false; if(p.by===u.id) return true;
+  if(p.pub&&p.pub>Date.now()&&u.mode!=='admin') return false;   /* הודעה מתוזמנת (pub) — מוצגת לצוות רק מהשעה שנקבעה (22.12.2026) */
   if(Array.isArray(p.to)) return p.to.includes(u.id);
   if(!p.to||p.to==='all') return true;
   return u.scope==='all'||u.mode==='admin'||u.scope===p.to; }

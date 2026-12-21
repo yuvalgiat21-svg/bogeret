@@ -1,13 +1,12 @@
-/* ═══ 🗺️ מיפויים — תמונת מצב לכל חניך/ה (בקשת יובל 21.12.2026, עדכון גרסה מס' 39) ═══
-   המבנה מבוסס על המיפויים שהוצגו בעבר אצל מנהל הפנימייה: פרופיל קבוצה (צוות, מאפיינים, תהליכים, אתגרים, מטרות)
-   ולכל חניך/ה תמונת מצב לפי תחומים:
-     💛 רגשי · 🤝 חברתי — סימון ידני (ירוק/צהוב/כתום/אדום + הערה)
-     📚 לימודי — סמרט סקול (LIMUDI: רמה, ממוצע, חיסור, ציונים נמוכים) + נורות אדומות פתוחות (redlOpen)
-     🚦 רמזור נשירה — החודש האחרון שסומן (RAMZOR_DATA_NEW)
-     ✅ נוכחות — היעדרויות מדאיגות ב-14 הימים האחרונים (ATTD)
-     🎖️ היום שאחרי — רק ב-יב (AF / afRows)
-   + תגיות כמו במיפויים הקודמים: מוביל/ה · מאתגר/ת · בסכנת נשירה · הצלחה השנה · נסיגה.
-   הצגה: ניהול קבוצה ← 🗺️ מיפוי (בכל קבוצה ב-יא ובקהילת יב), סקירה ← 🗺️ מיפויים (יא + יב יחד). בשלב זה לרכז בלבד.
+/* ═══ 🗺️ מיפויים — תמונת מצב של הקבוצה (בקשת יובל 21.12.2026, עדכון גרסה מס' 39; מצגת מיפוי 22.12.2026) ═══
+   מ-22.12.2026 (בקשת יובל): המיפוי הוא מצגת לנועם, כמו מצגות המיפוי הקודמות — ▶ הצגת המיפוי: שער עם תמונת הקבוצה, הקבוצה במילים, מובילים,
+   מדאיגים, הצלחות ונסיגות, הקבוצה במספרים, שקף לכל חניך/ה מהטובים אל המדאיגים, ומטרות. בלשונית עצמה: כניסה להצגה, מה שממלאים לפני, ורשימת עבודה.
+   תמונת הקבוצה: secure/mapcover/<k> (dataURL מוקטן).
+   הנושאים (כולם נקראים מנתונים שכבר בפורטל, חוץ מרגשי-חברתי שמסומן ידנית):
+     👥 תמונה כללית · 🚦 רמזור נשירה (RAMZOR_DATA_NEW) · 📚 לימודים (LIMUDI/limFind) · 📖 מרכז למידה (secure/lc requests+fixedGroups, tikTutorGap)
+     🧭 תוכניות אישיות (secure/lc/track — המסלול לבגרות) · ✅ נוכחות (ATTD, 14 יום) · 🚨 נורות אדומות (redlOpen)
+     🎨 חוגים (hpOf — הגיליון של פז) · 🏅 גופי מנהיגות (cmpBodiesOf) · 💛 רגשי וחברתי (ידני) · 🎖️ היום שאחרי (AF/afRows, רק יב)
+   הצגה: ניהול קבוצה ← 🗺️ מיפוי (data-mapgrp), סקירה ← 🗺️ מיפויים והנהלה ← מיפויים (data-mapall, יא+יב). בשלב זה לרכז בלבד.
    נשמר באזור המוגן: portal/bogeret/secure/maps/<yb|שלדג|שחף|שיר> = JSON {prof:{staff,char,proc,chal,goals}, st:{<שם>:{emo,emoN,soc,socN,tags[],note}}, at, by}
    הנתונים לא בריפו. */
 (function(){
@@ -19,7 +18,8 @@ const isAdmin=()=>!!(me()&&me().mode==='admin');
 const toast=t=>{ if(window.famToastShow) return famToastShow(t); };
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const MP={d:{}, loaded:false, loading:false, q:{}, f:{}, sort:{}, lay:'all', open:null, t:{}};
+const today=()=>iso(new Date());
+const MP={cover:{}, img:{}, sedit:null, deck:null, d:{}, lc:{req:[],grp:[],trk:{}}, loaded:false, loading:false, q:{}, tile:{}, gf:'', lay:'all', open:null};
 window.MAPS=MP;
 
 const GROUPS=[{k:'שלדג',l:'יא',t:'שלדג'},{k:'שחף',l:'יא',t:'שחף'},{k:'שיר',l:'יא',t:'שיר'},{k:'yb',l:'יב',t:'קהילת יב'}];
@@ -27,16 +27,15 @@ const CLR={r:'#C0261F',o:'#EA580C',y:'#CA8A04',g:'#047857','':'#CBD5E1'};
 const BG={r:'#FDE8E6',o:'#FFEDE0',y:'#FEF6D8',g:'#E3F5EC','':'#F1F4F8'};
 const LBL={r:'אדום',o:'כתום',y:'צהוב',g:'ירוק','':'אין מידע'};
 const RANK={r:4,o:3,y:2,g:1,'':0};
-const worst=a=>a.reduce((m,x)=>RANK[x]>RANK[m]?x:m,'');
-const DOM=[['emo','💛','רגשי'],['soc','🤝','חברתי'],['lim','📚','לימודי'],['rz','🚦','רמזור'],['att','✅','נוכחות'],['af','🎖️','היום שאחרי']];
+const worst=a=>a.reduce((m,x)=>RANK[x||'']>RANK[m]?x:m,'');
 const TAGS=[['lead','⭐','מוביל/ה'],['chal','⚡','מאתגר/ת'],['risk','🚨','בסכנת נשירה'],['succ','🌱','הצלחה השנה'],['regr','📉','נסיגה']];
 
 /* ---------- חניכי הקבוצה ---------- */
 function namesOf(k){ const S=typeof STUDENTS_DATA!=='undefined'?STUDENTS_DATA:[];
   return k==='yb'?S.filter(s=>s.l==="יב'"):S.filter(s=>s.g===k); }
-const grpOfName=n=>{ const s=(typeof STUDENTS_DATA!=='undefined'?STUDENTS_DATA:[]).find(x=>x.n===n); return s?(s.l==="יב'"?'yb':s.g):null; };
+const gOf=s=>s.l==="יב'"?'yb':s.g;
 
-/* ---------- התחומים האוטומטיים ---------- */
+/* ═════════ התחומים — לכל חניך/ה: c (צבע), t (הסיבה בקצרה), x (פירוט), in (מעורב/ת בנושא), sc (למיון) ═════════ */
 const RZC={red:'r',orange:'o',yellow:'y',green:'g'};
 function dRz(n){ const r=(typeof RAMZOR_DATA_NEW!=='undefined'?RAMZOR_DATA_NEW:[]).find(x=>x.n===n); if(!r||!r.s) return {c:'',t:'עוד לא סומן'};
   const ms=(typeof MONTHS9!=='undefined'?MONTHS9:Object.keys(r.s)).filter(m=>r.s[m]&&r.s[m]!=='none');
@@ -44,254 +43,476 @@ function dRz(n){ const r=(typeof RAMZOR_DATA_NEW!=='undefined'?RAMZOR_DATA_NEW:[
   const m=ms[ms.length-1], pm=ms.length>1?ms[ms.length-2]:null, c=RZC[r.s[m]]||'';
   const tr=pm&&RANK[RZC[r.s[pm]]]!==RANK[c]?(RANK[RZC[r.s[pm]]]>RANK[c]?' · השתפר':' · החמיר'):'';
   const nt=String((r.nt||{})[m]||'').trim();
-  return {c,t:`${LBL[c]} ב${m}${tr}`,x:nt}; }
+  return {c,t:`${LBL[c]} ב${m}${tr}`,x:nt,in:1,sc:tr===' · החמיר'?1:0}; }
 const LIMC={'אדום':'r','כתום':'o','צהוב':'y','ירוק':'g'};
-function dLim(n){ let l=null; try{ l=typeof limFind==='function'&&window.LIMUDI?limFind(n):null; }catch(e){}
-  let red=null; try{ red=window.redlOpen?redlOpen([n]):null; }catch(e){}
-  const nr=red?red.length:0;
-  if(!l&&!nr) return {c:'',t:'אין נתוני סמרט סקול'};
-  let c=l?(LIMC[l['רמה']]||''):'';
-  if(nr>=3) c=worst([c,'o']); else if(nr) c=worst([c,'y']);
-  const low=l?String(l['ציונים_נמוכים']||'').split(' · ').filter(Boolean).length:0;
-  const bits=[]; if(l){ if(l['ממוצע']) bits.push('ממוצע '+l['ממוצע']); if(l['אחוז_חיסור']!=null&&l['אחוז_חיסור']!=='') bits.push(l['אחוז_חיסור']+'% חיסור'); if(low) bits.push(low+' מתחת ל-55'); }
-  if(nr) bits.push(nr+' נורות אדומות');
-  return {c,t:bits.join(' · ')||LBL[c],x:l&&l['ציונים_נמוכים']?String(l['ציונים_נמוכים']):''}; }
+const limOf=n=>{ try{ return typeof limFind==='function'&&window.LIMUDI?limFind(n):null; }catch(e){ return null; } };
+function dLim(n){ const l=limOf(n); if(!l) return {c:'',t:'אין נתוני סמרט סקול'};
+  const low=String(l['ציונים_נמוכים']||'').split(' · ').filter(Boolean), ab=+l['אחוז_חיסור']||0;
+  let c=LIMC[l['רמה']]||''; if(low.length>=3) c=worst([c,'r']); else if(low.length) c=worst([c,'o']); if(ab>=30) c=worst([c,'o']);
+  const bits=[]; if(low.length) bits.push(`${low.length} ציונים מתחת ל-55`); if(ab) bits.push(`${ab}% חיסור`); if(l['ממוצע']) bits.push('ממוצע '+l['ממוצע']);
+  return {c,t:bits.join(' · ')||LBL[c],x:low.join(' · '),in:1,sc:low.length*10+ab}; }
+const ACT=r=>r&&!/reject|cancel|done|closed/.test(String(r.status||''));
+function dLc(n){ const req=MP.lc.req.filter(r=>r&&r.sid===n&&ACT(r)), grp=MP.lc.grp.filter(g=>g&&(g.sids||[]).includes(n));
+  let gap=null; try{ gap=window.tikTutorGap?tikTutorGap(n):null; }catch(e){}
+  const miss=gap&&gap.missing?gap.missing:[], wait=req.filter(r=>r.status==='pending');
+  const bits=[]; if(grp.length) bits.push(grp.length===1?'בקבוצת תגבור':`ב-${grp.length} קבוצות תגבור`); if(req.length) bits.push(`${req.length} בקשות שיעור`);
+  if(miss.length) return {c:'o',t:`חלש/ה ב${miss.map(w=>w.s).join(', ')} בלי תגבור`,x:bits.join(' · '),in:req.length+grp.length>0,sc:miss.length};
+  if(wait.length) return {c:'y',t:`${wait.length} בקשות ממתינות לשיבוץ`,x:bits.join(' · '),in:1,sc:wait.length};
+  if(req.length||grp.length) return {c:'g',t:bits.join(' · '),in:1,sc:0};
+  return {c:'',t:'לא במרכז הלמידה'}; }
+function dTrk(n){ const L=(MP.lc.trk||{})[n]||[]; if(!L.length) return {c:'',t:'אין מסלול אישי'};
+  const open=L.filter(s=>s.st!=='done'), late=open.filter(s=>s.due&&s.due<today()), soon=open.filter(s=>s.due&&s.due>=today()&&s.due<=iso(new Date(Date.now()+7*864e5)));
+  const nx=(late[0]||soon[0]||open[0]), nxt=nx?`${nx.sub?nx.sub+': ':''}${nx.what||''}`:'';
+  if(late.length) return {c:'o',t:`${late.length} צעדים באיחור`,x:nxt,in:1,sc:late.length};
+  if(soon.length) return {c:'y',t:`${soon.length} צעדים השבוע`,x:nxt,in:1,sc:soon.length};
+  if(open.length) return {c:'g',t:`${open.length} צעדים פתוחים`,x:nxt,in:1};
+  return {c:'g',t:`כל ${L.length} הצעדים הושלמו`,in:1}; }
 function attBad(){ const out={}; if(typeof ATTD==='undefined'||!ATTD.days) return null;
-  const to=new Date(), from=new Date(); from.setDate(from.getDate()-13); const a=iso(from), b=iso(to);
+  const from=new Date(); from.setDate(from.getDate()-13); const a=iso(from), b=today();
   const OK=typeof ATTD_OK_REASONS!=='undefined'?ATTD_OK_REASONS:[];
   Object.entries(ATTD.days).forEach(([d,rows])=>{ if(d<a||d>b) return; const seen={};
-    (rows||[]).forEach(r=>{ const nm=r[2]; const o=out[nm]=out[nm]||{bad:0,rep:0,days:{}}; o.rep++;
+    (rows||[]).forEach(r=>{ const nm=r[2]; const o=out[nm]=out[nm]||{bad:0,rep:0}; o.rep++;
       if(r[3]===0&&!OK.includes(r[4])&&!seen[nm]){ seen[nm]=1; o.bad++; } }); });
   return out; }
 function dAtt(n,AB){ if(!AB) return {c:'',t:'אין נתוני נוכחות'}; const o=AB[n]; if(!o||!o.rep) return {c:'',t:'אין דיווחים ב-14 יום'};
   const c=o.bad>=5?'r':o.bad>=3?'o':o.bad>=1?'y':'g';
-  return {c,t:o.bad?`${o.bad} ימים עם היעדרות מדאיגה (14 יום)`:'נוכחות סדירה ב-14 יום'}; }
+  return {c,t:o.bad?`${o.bad} ימים עם היעדרות מדאיגה`:'נוכחות סדירה',in:1,sc:o.bad}; }
+function dRed(n){ let L=null; try{ L=window.redlOpen?redlOpen([n]):null; }catch(e){} if(L===null) return {c:'',t:'לא נטען'};
+  if(!L.length) return {c:'g',t:'אין נורות פתוחות'};
+  const last=L.slice().sort((a,b)=>String(b.d).localeCompare(String(a.d)))[0];
+  return {c:L.length>=3?'r':'o',t:`${L.length} נורות אדומות פתוחות`,x:last?last.t:'',in:1,sc:L.length}; }
+function dHug(n){ if(typeof HP!=='undefined'&&!HP.items) return {c:'',t:'הלוח של פז עוד לא נטען'};
+  let L=[]; try{ L=window.hpOf?hpOf(n):[]; }catch(e){}
+  if(!L.length) return {c:'y',t:'לא רשום/ה לחוג',sc:0};
+  return {c:'g',t:L.map(h=>h.name).join(', '),in:1,sc:L.length}; }
+function dLead(n){ let L=[]; try{ L=typeof cmpBodiesOf==='function'?cmpBodiesOf(n):[]; }catch(e){}
+  if(!L.length) return {c:'',t:'לא בגוף מנהיגות'};
+  return {c:'g',t:L.map(b=>b.icon+' '+b.label).join(' · '),in:1,sc:L.length}; }
+function dEs(n,M){ const c=worst([M.emo||'',M.soc||'']); if(!c) return {c:'',t:'עוד לא מופה'};
+  const bits=[]; if(M.emo) bits.push('רגשי: '+LBL[M.emo]); if(M.soc) bits.push('חברתי: '+LBL[M.soc]);
+  return {c,t:bits.join(' · '),x:[M.emoN,M.socN].filter(Boolean).join(' · '),in:1,sc:RANK[M.emo||'']+RANK[M.soc||'']}; }
 let AFR=null;
 function dAf(n){ if(typeof AF==='undefined'||!AF.d||typeof afRows!=='function') return {c:'',t:'אין נתונים'};
   if(!AFR) try{ AFR=afRows(); }catch(e){ AFR=[]; }
   const r=AFR.find(x=>x.who===n); if(!r) return {c:'',t:'לא בגיליון'};
   const help=String(r.nt||'').trim(), miss=[]; if(!String(r.tz||'').trim()) miss.push('צו ראשון'); if(!String(r.d100||'').trim()) miss.push('יום המאה');
   const c=help?'o':miss.length?'y':'g';
-  const bits=[]; if(r.want) bits.push('רוצה: '+r.want); if(r.sy) bits.push(r.sy); if(miss.length) bits.push('חסר: '+miss.join(', ')); if(help) bits.push('ביקש/ה עזרה');
-  return {c,t:bits.join(' · ')||'הכל הושלם',x:help}; }
+  const bits=[]; if(help) bits.push('ביקש/ה עזרה'); if(miss.length) bits.push('חסר: '+miss.join(', ')); if(r.want) bits.push('רוצה: '+r.want);
+  return {c,t:bits.join(' · ')||'הכל הושלם',x:help,in:1,sc:miss.length+(help?2:0)}; }
 
-function rowOf(n,k,AB){ const M=(MP.d[k]&&MP.d[k].st&&MP.d[k].st[n])||{};
-  const d={emo:{c:M.emo||'',t:M.emoN||(M.emo?LBL[M.emo]:'עוד לא מופה'),man:1},
-           soc:{c:M.soc||'',t:M.socN||(M.soc?LBL[M.soc]:'עוד לא מופה'),man:1},
-           lim:dLim(n), rz:dRz(n), att:dAtt(n,AB)};
-  if(k==='yb') d.af=dAf(n);
+/* הנושאים. kind: 'risk' = כמה במצב מדאיג · 'inv' = כמה מעורבים (חוגים, מנהיגות, מרכז למידה, מסלול) */
+const DOM=[
+ {k:'rz',  ic:'🚦',l:'רמזור נשירה',   kind:'risk', f:dRz,  s:(a,n,i)=>a?`${a} באדום או בכתום`:i?'אין חניכים באדום או בכתום':'הרמזור עוד לא סומן'},
+ {k:'lim', ic:'📚',l:'לימודים',       kind:'risk', f:dLim, s:(a,n,i)=>a?`${a} במצב לימודי מדאיג`:i?'המצב הלימודי תקין':'אין נתוני סמרט סקול'},
+ {k:'lc',  ic:'📖',l:'מרכז למידה',    kind:'inv',  f:dLc,  s:(a,n,i,x)=>`${i} פעילים${x.o?` · ${x.o} חלשים בלי תגבור`:''}${x.y?` · ${x.y} ממתינים`:''}`},
+ {k:'trk', ic:'🧭',l:'תוכניות אישיות', kind:'inv',  f:dTrk, s:(a,n,i,x)=>i?`${i} עם מסלול${x.o?` · ${x.o} באיחור`:''}`:'עוד אין מסלולים אישיים'},
+ {k:'att', ic:'✅',l:'נוכחות',        kind:'risk', f:dAtt, s:(a,n,i)=>a?`${a} עם 3+ היעדרויות מדאיגות`:i?'הנוכחות סדירה':'אין נתוני נוכחות'},
+ {k:'red', ic:'🚨',l:'נורות אדומות',  kind:'risk', f:dRed, s:(a,n,i)=>a?`${a} עם נורות פתוחות`:'אין נורות פתוחות'},
+ {k:'hug', ic:'🎨',l:'חוגים',         kind:'inv',  f:dHug, s:(a,n,i,x)=>`${i} בחוגים${x.y?` · ${x.y} בלי חוג`:''}`},
+ {k:'lead',ic:'🏅',l:'גופי מנהיגות',  kind:'inv',  f:dLead,s:(a,n,i)=>i?`${i} בגופי המנהיגות`:'אף אחד עוד לא בגוף'},
+ {k:'es',  ic:'💛',l:'רגשי וחברתי',   kind:'risk', man:1, f:dEs, s:(a,n,i)=>i?(a?`${a} מסומנים באדום או בכתום`:`מופו ${i} מתוך ${n}`):'עוד לא מופה · לחיצה על חניך/ה'},
+ {k:'af',  ic:'🎖️',l:'היום שאחרי',    kind:'risk', yb:1, f:dAf, s:(a,n,i)=>a?`${a} ביקשו עזרה`:i?'אין בקשות עזרה':'אין נתונים'}];
+const domsFor=k=>DOM.filter(d=>!d.yb||k==='yb'||k==='all');
+const CONCERN=['rz','lim','lc','trk','att','red','es','af'];
+
+function rowOf(s,AB){ const n=s.n, k=gOf(s), M=(MP.d[k]&&MP.d[k].st&&MP.d[k].st[n])||{}, d={};
+  DOM.forEach(D=>{ if(D.yb&&k!=='yb') return; try{ d[D.k]=D.f(n,D.k==='es'?M:AB); }catch(e){ d[D.k]={c:'',t:''}; } });
   const tags=Array.isArray(M.tags)?M.tags:[];
-  let all=worst(Object.values(d).map(x=>x.c));
-  if(tags.includes('risk')) all=worst([all,'o']);
-  return {n,k,d,tags,note:M.note||'',all}; }
-function rowsOf(k){ const AB=attBad(); AFR=null; return namesOf(k).map(s=>Object.assign(rowOf(s.n,k,AB),{s})); }
+  const cs=CONCERN.filter(x=>d[x]).map(x=>(x==='lc'||x==='trk')?(RANK[d[x].c]>=3?d[x].c:''):d[x].c);
+  let all=worst(cs); if(tags.includes('risk')) all=worst([all,'o']);
+  const why=DOM.filter(D=>d[D.k]&&RANK[d[D.k].c]>=3&&CONCERN.includes(D.k)).map(D=>({D,v:d[D.k]})).sort((a,b)=>RANK[b.v.c]-RANK[a.v.c]);
+  return {n,k,s,d,tags,note:M.note||'',all,why,sc:why.reduce((t,w)=>t+RANK[w.v.c],0)}; }
+function rowsOf(keys){ const AB=attBad(); AFR=null; return keys.flatMap(k=>namesOf(k).map(s=>rowOf(s,AB))); }
 
+/* סיכום אריח */
+function tileSum(D,rows){ const c={r:0,o:0,y:0,g:0,'':0}; let inv=0, has=0, n=0;
+  rows.forEach(r=>{ const v=r.d[D.k]; if(!v) return; n++; c[v.c||'']++; if(v.in) inv++; if(v.c) has++; });
+  const a=c.r+c.o;
+  const num=D.kind==='inv'?inv:a, tone=D.kind==='inv'?(c.r||c.o?'o':inv?'g':''):(c.r?'r':c.o?'o':has?'g':'');
+  return {c,a,n,inv,has,num,tone,txt:D.s(a,n,D.kind==='inv'?inv:has,c)}; }
+function allSum(rows){ const c={r:0,o:0,y:0,g:0,'':0}; rows.forEach(r=>c[r.all||'']++); const a=c.r+c.o;
+  return {c,a,n:rows.length,num:a,tone:c.r?'r':c.o?'o':'g',txt:a?`${a} מתוך ${rows.length} דורשים תשומת לב`:'אין כרגע חניכים במצב מדאיג'}; }
 /* ---------- טעינה ושמירה ---------- */
 let TRY=0;
+const pj=v=>{ try{ return typeof v==='string'?JSON.parse(v):v; }catch(e){ return null; } };
+const ROOT='portal/bogeret/secure/';
+/* מי רואה ומי עורך (22.12.2026): הרכז — הכל. מדריך/ה (mode edit) — רק המיפוי של הקבוצה שלו/ה (יב = קהילת יב),
+   וכל עוד הוא לא נשלח ליובל או אושר. החוקים בענן מתירים קריאה/כתיבה של maps|mapcover|mapimg/<קבוצה> רק לרכז ולמדריכי הקבוצה. */
+const myGrp=()=>{ const u=me(); if(!u||u.mode!=='edit') return ''; if(u.scope==='yb') return 'yb'; if(u.scope!=='ya') return ''; return ['שלדג','שחף','שיר'].find(g=>String(u.r||'').includes(g))||''; };
+const canSee=k=>isAdmin()||(!!k&&myGrp()===k);
+const stOf=k=>(MP.d[k]&&MP.d[k].status)||'draft';
+const canEd=k=>isAdmin()||(!!k&&myGrp()===k&&!['sent','approved'].includes(stOf(k)));
+window.mapsCanSee=canSee;
+const USR=()=>typeof USERS!=='undefined'?USERS:[];
+const guidesOf=k=>USR().filter(u=>u.mode==='edit'&&(k==='yb'?u.scope==='yb':u.scope==='ya'&&String(u.r||'').includes(k))).map(u=>u.id);
+const admins=()=>USR().filter(u=>u.mode==='admin').map(u=>u.id);
+const uName=id=>(USR().find(u=>u.id===id)||{}).n||'';
+const fmt=t=>t?new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+const uidS=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 async function load(){ if(MP.loading) return; MP.loading=true;
-  try{ const {dbm,rdb}=await secureDb(); const sn=await dbm.get(dbm.ref(rdb,PATH)); const v=sn.val()||{};
-    MP.d={}; Object.entries(v).forEach(([k,x])=>{ try{ MP.d[k]=typeof x==='string'?JSON.parse(x):x; }catch(e){ MP.d[k]={}; } });
-    MP.loaded=true; TRY=0; paint();
-  }catch(e){ if(TRY++<10) setTimeout(()=>{ MP.loading=false; load(); },2500); else { MP.loaded=true; paint(); } }
-  MP.loading=false; }
+  try{ const mine=isAdmin()?'':myGrp(); if(!isAdmin()&&!mine){ MP.loaded=true; MP.loading=false; return; }
+    const {dbm,rdb}=await secureDb(); const g=p=>dbm.get(dbm.ref(rdb,ROOT+p)).then(s=>s.val()).catch(()=>null);
+    const one=p=>mine?dbm.get(dbm.ref(rdb,ROOT+p+'/'+mine)).then(s=>{ const v=s.val(); return v==null?{}:{[mine]:v}; }):dbm.get(dbm.ref(rdb,ROOT+p)).then(s=>s.val()||{});
+    const [v,rq,fg,tr,cv,im]=await Promise.all([one('maps'),g('lc/requests'),g('lc/fixedGroups'),g('lc/track'),one('mapcover').catch(()=>({})),one('mapimg').catch(()=>({}))]);
+    MP.cover=cv||{}; MP.img=im||{};
+    MP.d={}; Object.entries(v||{}).forEach(([k,x])=>{ MP.d[k]=pj(x)||{}; });
+    const R=pj(rq), G=pj(fg);
+    MP.lc={req:Array.isArray(R)?R:[], grp:Array.isArray(G)?G:[], trk:pj(tr)||{}};
+    MP.loaded=true; TRY=0; MP.loading=false; paint(); if(MP.deck) drawDeck();
+  }catch(e){ MP.loading=false; if(TRY++<10) setTimeout(load,2500); else { MP.loaded=true; MP.err='טעינת המיפוי נכשלה. נסו 🔄.'; paint(); } } }
 window.mapsLoad=load;
-const ST_T={};
+window.mapRefresh=function(){ MP.loaded=false; paint(); };
+/* שמירה: כמה מדריכים עובדים על אותו מיפוי — שומרים רק את מה שהשתנה כאן (DIRTY), על גבי הגרסה העדכנית בענן */
+const ST_T={}, DIRTY={};
+const mark=(k,p)=>{ (DIRTY[k]=DIRTY[k]||{})[p.join('\u0001')]=p; };
+const getP=(o,p)=>p.reduce((a,x)=>a==null?a:a[x],o);
+const setP=(o,p,v)=>{ let a=o; p.slice(0,-1).forEach(x=>{ if(a[x]==null||typeof a[x]!=='object') a[x]={}; a=a[x]; }); if(v===undefined) delete a[p[p.length-1]]; else a[p[p.length-1]]=v; };
+const clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
 function saveLater(k){ clearTimeout(ST_T[k]); ST_T[k]=setTimeout(()=>save(k),700); }
-async function save(k){ if(!isAdmin()) return; const o=MP.d[k]||{}; o.at=Date.now(); o.by=me().id;
-  try{ const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,PATH+'/'+k),JSON.stringify(o)); MP.err=''; }
-  catch(e){ MP.err='השמירה בענן נכשלה. נסו שוב בעוד רגע.'; toast('⚠️ '+MP.err); }
-  paint(); }
+async function save(k){ const ps=Object.values(DIRTY[k]||{}); if(!ps.length) return; DIRTY[k]={}; const loc=MP.d[k]||{};
+  try{ const {dbm,rdb}=await secureDb(); const ref=dbm.ref(rdb,PATH+'/'+k);
+    const cur=pj((await dbm.get(ref)).val())||{};
+    ps.forEach(p=>setP(cur,p,clone(getP(loc,p))));
+    cur.at=Date.now(); cur.by=me().id;
+    await dbm.set(ref,JSON.stringify(cur));
+    Object.values(DIRTY[k]||{}).forEach(p=>setP(cur,p,clone(getP(loc,p))));
+    MP.d[k]=cur; MP.err=''; }
+  catch(e){ ps.forEach(p=>mark(k,p)); MP.err='השמירה בענן נכשלה. נסו שוב בעוד רגע.'; toast('⚠️ '+MP.err); }
+  paint(); if(MP.deck&&!MP.open) drawDeck(); }
 const grp=k=>MP.d[k]=MP.d[k]||{prof:{},st:{}};
 const stu=(k,n)=>{ const g=grp(k); g.st=g.st||{}; return g.st[n]=g.st[n]||{}; };
+const ed=(k,p,v)=>{ if(!canEd(k)) return false; setP(grp(k),p,v); mark(k,p); saveLater(k); return true; };
 
 /* ---------- פעולות ---------- */
-window.mapSet=function(k,n,f,v){ if(!isAdmin()) return; const o=stu(k,n);
-  if(f==='tag'){ const t=Array.isArray(o.tags)?o.tags:[]; o.tags=t.includes(v)?t.filter(x=>x!==v):t.concat(v); }
-  else o[f]=(o[f]===v&&(f==='emo'||f==='soc'))?'':v;
-  saveLater(k); paint(); };
-window.mapNote=function(k,n,f,el){ if(!isAdmin()) return; stu(k,n)[f]=el.value; saveLater(k); };
-window.mapProf=function(k,f,el){ if(!isAdmin()) return; const g=grp(k); g.prof=g.prof||{}; g.prof[f]=el.value; saveLater(k); };
-window.mapF=function(k,f,v){ MP[f][k]=v; paint(f==='q'?k:null); };
-window.mapLay=function(v){ MP.lay=v; paint(); };
+window.mapSet=function(k,n,f,v){ const o=stu(k,n);
+  if(f==='tag'){ const t=Array.isArray(o.tags)?o.tags:[]; ed(k,['st',n,'tags'],t.includes(v)?t.filter(x=>x!==v):t.concat(v)); }
+  else ed(k,['st',n,f],(o[f]===v&&(f==='emo'||f==='soc'))?'':v);
+  paint(); if(MP.open) drawModal(); };
+window.mapNote=function(k,n,f,el){ ed(k,['st',n,f],el.value); };
+window.mapProf=function(k,f,el){ ed(k,['prof',f],el.value); };
+window.mapTileIn=function(scope,t){ MP.tile[scope]=MP.tile[scope]===t&&t!=='all'?'all':t; paint();
+  setTimeout(()=>{ const p=document.querySelector(`.mp[data-mpscope="${CSS.escape(scope)}"] .mp-panel`); if(p&&p.getBoundingClientRect().top>innerHeight-160) p.scrollIntoView({behavior:'smooth',block:'start'}); },60); };
+window.mapQ=function(scope,v){ MP.q[scope]=v; paint(); };
+window.mapGf=function(v){ MP.gf=MP.gf===v?'':v; paint(); };
+window.mapLay=function(v){ MP.lay=v; MP.gf=''; paint(); };
 window.mapOpen=function(k,n){ MP.open={k,n}; drawModal(); };
-window.mapClose=function(){ MP.open=null; drawModal(); paint(); };
+window.mapClose=function(){ MP.open=null; drawModal(); paint(); if(MP.deck) drawDeck(); };
 window.mapShow=function(btn){ const el=btn.closest('.mp'); if(!el) return;
   if(document.fullscreenElement){ document.exitFullscreen(); return; }
   if(el.requestFullscreen) el.requestFullscreen().catch(()=>el.classList.toggle('mp-fs')); else el.classList.toggle('mp-fs'); };
-window.mapGo=function(k){ show('groups'); setTimeout(()=>{ const b=document.querySelector(`#grSubnav button[data-k="${k==='yb'?'yb':k}"]`); if(b) b.click();
+window.mapGo=function(k){ show('groups'); setTimeout(()=>{ const b=document.querySelector(`#grSubnav button[data-k="${k}"]`); if(b) b.click();
   setTimeout(()=>{ const p=k==='yb'?'gryb':'gr'+k; const t=document.querySelector(`#${CSS.escape(p)}Subnav button[data-k="maps"]`); if(t) t.click(); },80); },60); };
 
 /* ---------- רכיבים ---------- */
-const dot=(c,sz)=>`<i class="mp-dot" style="--c:${CLR[c]};width:${sz||12}px;height:${sz||12}px"></i>`;
-function ring(rows){ const n=rows.length||1, cnt={r:0,o:0,y:0,g:0,'':0}; rows.forEach(r=>cnt[r.all]++);
-  let acc=0; const seg=['r','o','y','g',''].map(c=>{ const a=acc/n*100, b=(acc+=cnt[c])/n*100; return `${CLR[c]} ${a}% ${b}%`; }).join(',');
-  return {cnt,html:`<div class="mp-ring" style="background:conic-gradient(${seg})"><div><b>${rows.length}</b><small>חניכים</small></div></div>`}; }
-function domBars(rows,doms){ return `<div class="mp-dbars">${doms.map(([k,ic,l])=>{ const c={r:0,o:0,y:0,g:0,'':0}; rows.forEach(r=>{ if(r.d[k]) c[r.d[k].c]++; }); const n=rows.length||1;
-  return `<div class="mp-db"><span>${ic} ${l}</span><div class="mp-bar">${['r','o','y','g',''].map(x=>c[x]?`<i style="width:${c[x]/n*100}%;background:${CLR[x]}" title="${LBL[x]}: ${c[x]}"></i>`:'').join('')}</div><em>${c.r+c.o?`<b style="color:${CLR.r}">${c.r+c.o}</b> לטיפול`:'—'}</em></div>`; }).join('')}</div>`; }
-function card(r){ const s=r.s, doms=DOM.filter(([k])=>r.d[k]);
-  return `<button class="mp-card" style="--c:${CLR[r.all]};--b:${BG[r.all]}" onclick="mapOpen('${J(r.k)}','${J(r.n)}')">
-    <div class="mp-ch">${typeof avatar==='function'?avatar(s,46,CLR[r.all]):''}<div><b>${E(r.n)}</b><small>${E(s.cls||s.g||'')}</small></div><span class="mp-pill">${LBL[r.all]}</span></div>
-    <div class="mp-doms">${doms.map(([k,ic,l])=>`<span title="${E(l)}: ${E(r.d[k].t)}" style="--c:${CLR[r.d[k].c]};--b:${BG[r.d[k].c]}">${ic}<i></i></span>`).join('')}</div>
-    ${r.tags.length?`<div class="mp-tags">${TAGS.filter(([t])=>r.tags.includes(t)).map(([t,ic,l])=>`<em>${ic} ${l}</em>`).join('')}</div>`:''}
-    ${r.note?`<div class="mp-nt">${E(r.note.slice(0,90))}${r.note.length>90?'…':''}</div>`:''}</button>`; }
-function legend(k){ return `<div class="mp-lg">${DOM.filter(([d])=>d!=='af'||k==='yb'||k==='all').map(([d,ic,l])=>`<span>${ic} ${l}</span>`).join('')}<span class="mp-sp"></span>${['r','o','y','g',''].map(c=>`<span>${dot(c,10)} ${LBL[c]}</span>`).join('')}</div>`; }
-function profCard(k){ const p=(MP.d[k]&&MP.d[k].prof)||{}, ad=isAdmin();
+const gName=k=>(GROUPS.find(g=>g.k===k)||{t:k}).t;
+const pill=(c,t)=>`<span class="mp-pill" style="--c:${CLR[c]};--b:${BG[c]}">${E(t||LBL[c])}</span>`;
+function bar(c,n){ n=n||1; return `<div class="mp-bar">${['r','o','y','g'].map(x=>c[x]?`<i style="width:${c[x]/n*100}%;background:${CLR[x]}"></i>`:'').join('')}</div>`; }
+function rowHtml(r,D,showG){ const s=r.s, av=c=>typeof avatar==='function'?avatar(s,40,CLR[c]):'', gl=showG?` <small class="mp-g">${E(gName(r.k))}</small>`:'';
+  if(!D){ const c=r.all; return `<button class="mp-row" style="--c:${CLR[c]}" onclick="mapOpen('${J(r.k)}','${J(r.n)}')">${av(c)}
+      <div class="mp-rb"><b>${E(r.n)}</b>${gl}
+      <div class="mp-why">${r.why.length?r.why.map(w=>`<span style="--c:${CLR[w.v.c]};--b:${BG[w.v.c]}">${w.D.ic} ${E(w.v.t)}</span>`).join(''):`<i>${c==='g'||c==='y'?'בלי סימני דאגה':'אין עדיין מספיק מידע'}</i>`}
+      ${TAGS.filter(([t])=>r.tags.includes(t)).map(([t,ic,l])=>`<span class="tg">${ic} ${l}</span>`).join('')}</div></div>${pill(c)}</button>`; }
+  const v=r.d[D.k]||{c:'',t:''};
+  return `<button class="mp-row" style="--c:${CLR[v.c]}" onclick="mapOpen('${J(r.k)}','${J(r.n)}')">${av(v.c)}
+    <div class="mp-rb"><b>${E(r.n)}</b>${gl}<div class="mp-rt">${E(v.t)}</div>${v.x?`<div class="mp-rx">${E(String(v.x).slice(0,140))}</div>`:''}</div>${D.kind==='inv'&&v.c==='g'?pill('g',D.k==='hug'||D.k==='lead'?'משתתף/ת':'פעיל/ה'):pill(v.c)}</button>`; }
+function sortRows(L,D){ if(!D) return L.sort((a,b)=>RANK[b.all]-RANK[a.all]||b.sc-a.sc||a.n.localeCompare(b.n,'he'));
+  const key=r=>{ const v=r.d[D.k]||{c:''}; return D.kind==='inv'&&v.c==='g'?1.5:RANK[v.c]; };
+  return L.sort((a,b)=>key(b)-key(a)||((b.d[D.k]||{}).sc||0)-((a.d[D.k]||{}).sc||0)||a.n.localeCompare(b.n,'he')); }
+function panel(scope,rows,doms,showG){ const t=MP.tile[scope]||'all', D=doms.find(x=>x.k===t)||null, q=(MP.q[scope]||'').trim();
+  let L=rows.filter(r=>!q||r.n.includes(q)); if(showG&&MP.gf) L=L.filter(r=>r.k===MP.gf);
+  if(D&&D.yb) L=L.filter(r=>r.d[D.k]);
+  sortRows(L,D);
+  const S=D?tileSum(D,L):allSum(L);
+  const title=D?`${D.ic} ${D.l}`:'👥 כל החניכים', sub=`<b>${E(S.txt)}</b> · `+(D?(D.man?'מסמנים בלחיצה על חניך/ה':D.kind==='inv'?'מי שצריך טיפול ראשונים, אחריהם המשתתפים':'המדאיגים ראשונים'):'לפי כל התחומים יחד · המדאיגים ראשונים');
+  const gchips=showG?`<div class="mp-gch">${GROUPS.filter(g=>MP.lay==='all'||g.l===MP.lay).map(g=>{ const R=rows.filter(r=>r.k===g.k), a=D?R.filter(r=>r.d[D.k]&&RANK[r.d[D.k].c]>=3).length:R.filter(r=>RANK[r.all]>=3).length;
+    return `<button class="${MP.gf===g.k?'on':''}" onclick="mapGf('${J(g.k)}')">${E(g.t)} <em style="color:${a?CLR.r:CLR.g}">${a}</em></button>`; }).join('')}${MP.gf?`<button class="lnk" onclick="mapGo('${J(MP.gf)}')">למיפוי המלא של ${E(gName(MP.gf))} ←</button>`:''}</div>`:'';
+  return `<div class="mp-panel"><div class="mp-ph"><div><h3>${title} <small>${L.length}</small></h3><small>${sub}</small></div>
+     <input placeholder="🔍 חיפוש שם" value="${E(MP.q[scope]||'')}" id="mpq-${E(scope)}" oninput="mapQ('${J(scope)}',this.value)" aria-label="חיפוש שם"></div>${gchips}
+    <div class="mp-list">${L.map(r=>rowHtml(r,D,showG)).join('')||'<div class="mp-empty">אין חניכים שמתאימים</div>'}</div></div>`; }
+function profCard(k){ const p=(MP.d[k]&&MP.d[k].prof)||{}, ad=canEd(k);
   const F=[['staff','👥 צוות הקבוצה'],['char','🧩 מאפייני הקבוצה'],['proc','🔄 תהליכים (אישי, קבוצתי, לימודי)'],['chal','⛰️ אתגרים מרכזיים'],['goals','🎯 מטרות להמשך']];
   return `<div class="mp-prof">${F.map(([f,l])=>`<label><span>${l}</span>${ad?`<textarea rows="2" oninput="mapProf('${J(k)}','${f}',this)" placeholder="${f==='staff'?'מי בצוות':'כמה שורות קצרות'}">${E(p[f]||'')}</textarea>`:`<div>${E(p[f]||'—')}</div>`}</label>`).join('')}</div>`; }
 function tagLists(rows){ return `<div class="mp-tl">${TAGS.map(([t,ic,l])=>{ const L=rows.filter(r=>r.tags.includes(t)); return `<div><b>${ic} ${l} <small>${L.length}</small></b>${L.length?L.map(r=>`<a onclick="mapOpen('${J(r.k)}','${J(r.n)}')">${E(r.n)}</a>`).join(''):'<i>אין</i>'}</div>`; }).join('')}</div>`; }
-function filt(rows,k){ const q=(MP.q[k]||'').trim(), f=MP.f[k]||'', so=MP.sort[k]||'sev';
-  let L=rows.filter(r=>(!q||r.n.includes(q))&&(!f||(f.startsWith('t:')?r.tags.includes(f.slice(2)):f.startsWith('c:')?r.all===f.slice(2):f.startsWith('d:')?(r.d[f.slice(2)]&&RANK[r.d[f.slice(2)].c]>=3):true)));
-  L.sort(so==='name'?(a,b)=>a.n.localeCompare(b.n,'he'):(a,b)=>RANK[b.all]-RANK[a.all]||a.n.localeCompare(b.n,'he')); return L; }
-function bar(k,doms){ return `<div class="mp-fb"><input id="mpq-${E(k)}" placeholder="🔍 חיפוש שם" value="${E(MP.q[k]||'')}" oninput="mapF('${J(k)}','q',this.value)">
-  <select onchange="mapF('${J(k)}','f',this.value)"><option value="">כל החניכים</option>
-   <optgroup label="מצב כללי">${['r','o','y','g'].map(c=>`<option value="c:${c}" ${MP.f[k]==='c:'+c?'selected':''}>${LBL[c]}</option>`).join('')}</optgroup>
-   <optgroup label="אדום/כתום בתחום">${doms.map(([d,ic,l])=>`<option value="d:${d}" ${MP.f[k]==='d:'+d?'selected':''}>${ic} ${l}</option>`).join('')}</optgroup>
-   <optgroup label="תגיות">${TAGS.map(([t,ic,l])=>`<option value="t:${t}" ${MP.f[k]==='t:'+t?'selected':''}>${ic} ${l}</option>`).join('')}</optgroup></select>
-  <select onchange="mapF('${J(k)}','sort',this.value)"><option value="sev">מיון: לפי דחיפות</option><option value="name" ${MP.sort[k]==='name'?'selected':''}>מיון: לפי שם</option></select></div>`; }
+const top=(h2,sub,extra)=>`<div class="mp-top"><div><h2>${h2}</h2><small>${sub}</small></div><div class="mp-tb">${extra||''}<button class="mp-btn" onclick="mapRefresh()" title="טעינה מחדש" aria-label="טעינה מחדש">🔄</button></div></div>`;
+const coverOf=k=>(MP.cover||{})[k]||'';
 
-/* ---------- מסך קבוצה ---------- */
-function grpHtml(k){ if(!isAdmin()) return '';
+/* ---------- תמונות: שער (secure/mapcover/<k>) ותמונות לשקפים (secure/mapimg/<k>/<id>), מוקטנות לפני השמירה ---------- */
+function shrink(file,maxW){ return new Promise((res,rej)=>{ const rd=new FileReader(); rd.onerror=rej; rd.onload=()=>{ const im=new Image(); im.onerror=rej;
+  im.onload=()=>{ const W=Math.min(maxW,im.width), H=Math.round(im.height*W/im.width), c=document.createElement('canvas'); c.width=W; c.height=H; c.getContext('2d').drawImage(im,0,0,W,H); res(c.toDataURL('image/jpeg',0.8)); };
+  im.src=rd.result; }; rd.readAsDataURL(file); }); }
+async function putImg(path,url){ const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,ROOT+path),url); }
+window.mapCover=async function(k,inp){ const f=inp.files&&inp.files[0]; if(!f||!canEd(k)) return;
+  try{ const url=await shrink(f,1600); MP.cover[k]=url; paint(); await putImg('mapcover/'+k,url); toast('✓ תמונת הקבוצה נשמרה'); }
+  catch(e){ toast('⚠️ שמירת התמונה נכשלה. נסו שוב.'); } };
+
+/* ---------- מבנה המצגת: סדר, הסתרה, שקפים חדשים (cs), הערות של יובל לכל שקף (cm) ---------- */
+const ORD0=['cover','group','lead','con','sv','nums','STU','goals'];
+const SLT={cover:'🖼️ שער — תמונת הקבוצה',group:'🧩 הקבוצה במילים',lead:'⭐ חניכים מובילים',con:'🚨 חניכים שמעסיקים אותנו',sv:'🌱 הצלחות ונסיגות',nums:'📊 הקבוצה במספרים',STU:'🧑‍🎓 שקף לכל חניך/ה (מהטובים אל המדאיגים)',goals:'🎯 מטרות להמשך'};
+function ordOf(k){ const d=MP.d[k]||{}, cs=(d.cs||[]).map(c=>'c:'+c.id); const o=Array.isArray(d.ord)?d.ord.filter((x,i,a)=>(ORD0.includes(x)||cs.includes(x))&&a.indexOf(x)===i):[];
+  ORD0.forEach((x,i)=>{ if(!o.includes(x)){ const nx=ORD0.slice(i+1).find(y=>o.includes(y)); o.splice(nx?o.indexOf(nx):o.length,0,x); } });
+  cs.forEach(x=>{ if(!o.includes(x)) o.splice(o.indexOf('STU'),0,x); });
+  return o; }
+window.mapSlideAdd=function(k){ if(!canEd(k)) return; const id=uidS(); ed(k,['cs'],(grp(k).cs||[]).concat({id,t:'',x:'',imgs:[]})); ed(k,['ord'],ordOf(k)); MP.sedit={k,id}; paint();
+  setTimeout(()=>{ const i=document.getElementById('sft-'+id); if(i) i.focus(); },80); };
+window.mapSlideMove=function(k,key,dir){ const o=ordOf(k), i=o.indexOf(key), j=i+dir; if(i<0||j<0||j>=o.length) return; [o[i],o[j]]=[o[j],o[i]]; if(ed(k,['ord'],o)) paint(); };
+window.mapSlideHide=function(k,key){ const h=Object.assign({},grp(k).hide||{}); if(h[key]) delete h[key]; else h[key]=1; if(ed(k,['hide'],h)) paint(); };
+window.mapSlideDel=function(k,id){ if(!canEd(k)||!confirm('למחוק את השקף?')) return; const c=(grp(k).cs||[]).find(x=>x.id===id);
+  ed(k,['cs'],(grp(k).cs||[]).filter(x=>x.id!==id)); ed(k,['ord'],ordOf(k).filter(x=>x!=='c:'+id)); ((c&&c.imgs)||[]).forEach(i=>putImg('mapimg/'+k+'/'+i,null).catch(()=>{})); paint(); };
+window.mapSlideEdit=function(k,id){ MP.sedit=MP.sedit&&MP.sedit.id===id?null:{k,id}; paint(); };
+window.mapSlideSet=function(k,id,f,el){ ed(k,['cs'],(grp(k).cs||[]).map(c=>c.id===id?Object.assign({},c,{[f]:el.value}):c)); };
+window.mapSlideImg=async function(k,id,inp){ const fs=[...(inp.files||[])].slice(0,6); if(!fs.length||!canEd(k)) return; toast('מעלה תמונות…');
+  try{ const ids=[]; for(const f of fs){ const iid=uidS(), url=await shrink(f,1400); await putImg('mapimg/'+k+'/'+iid,url); (MP.img[k]=MP.img[k]||{})[iid]=url; ids.push(iid); }
+    ed(k,['cs'],(grp(k).cs||[]).map(c=>c.id===id?Object.assign({},c,{imgs:(c.imgs||[]).concat(ids).slice(0,8)}):c)); toast('✓ התמונות נשמרו'); paint(); }
+  catch(e){ toast('⚠️ העלאת התמונה נכשלה. נסו שוב.'); } };
+window.mapSlideImgDel=function(k,id,iid){ if(ed(k,['cs'],(grp(k).cs||[]).map(c=>c.id===id?Object.assign({},c,{imgs:(c.imgs||[]).filter(x=>x!==iid)}):c))){ putImg('mapimg/'+k+'/'+iid,null).catch(()=>{}); paint(); } };
+const cmOf=k=>(MP.d[k]&&MP.d[k].cm)||{};
+const openCm=k=>Object.values(cmOf(k)).flat().filter(c=>c&&!c.done).length;
+window.mapCm=function(k,key){ const el=document.getElementById('dkCm'), x=el&&el.value.trim(); if(!x||!isAdmin()) return;
+  ed(k,['cm',key],(cmOf(k)[key]||[]).concat({id:uidS(),at:Date.now(),by:me().id,x})); drawDeck(); paint(); };
+window.mapCmDone=function(k,key,id){ if(!(canEd(k)||isAdmin())) return; const L=(cmOf(k)[key]||[]).map(c=>c.id===id?Object.assign({},c,{done:c.done?0:1}):c);
+  setP(grp(k),['cm',key],L); mark(k,['cm',key]); saveLater(k); drawDeck(); paint(); };
+window.mapCmDel=function(k,key,id){ if(!isAdmin()) return; ed(k,['cm',key],(cmOf(k)[key]||[]).filter(c=>c.id!==id)); drawDeck(); paint(); };
+
+/* ---------- מסלול: המדריכים שולחים ליובל ← יובל מעיר לכל שקף ← מחזיר לתיקונים או מאשר ---------- */
+const DUE_TXT='יום ראשון 27.12 בשעה 08:00';
+async function notify(to,title,body){ if(!to.length) return; try{ const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,ROOT+'msg/posts/'+uidS()),{title,body,to,urgent:false,ack:true,by:me().id,at:Date.now()}); }catch(e){} }
+const wf=(k,o)=>{ const g=grp(k); Object.entries(o).forEach(([f,v])=>{ setP(g,[f],v); mark(k,[f]); }); clearTimeout(ST_T[k]); return save(k); };
+const WHERE=k=>`ניהול קבוצה ← ${k==='yb'?'קהילת יב':gName(k)} ← 🗺️ מיפוי`;
+window.mapSend=async function(k){ if(!(myGrp()===k||isAdmin())||!['draft','changes'].includes(stOf(k))) return;
+  if(!confirm('לשלוח את המיפוי ליובל להערות ולאישור?\nעד שיחזור אליכם אי אפשר לערוך (אפשר לבטל את השליחה).')) return;
+  await wf(k,{status:'sent',sentAt:Date.now(),sentBy:me().id});
+  notify(admins(),`🗺️ מיפוי ${gName(k)} נשלח לאישורך`,`${me().n} שלח/ה את המיפוי. ${WHERE(k)} ← ▶ הצגת המיפוי. בכל שקף אפשר לכתוב 💬 הערה, ואז ✅ אישור סופי או ↩️ החזרה עם הערות.`);
+  toast('📤 המיפוי נשלח ליובל'); };
+window.mapUnsend=async function(k){ if(myGrp()!==k||stOf(k)!=='sent') return; await wf(k,{status:'draft'}); toast('השליחה בוטלה. אפשר להמשיך לערוך.'); };
+window.mapReturn=async function(k){ if(!isAdmin()) return; const n=openCm(k);
+  if(!confirm(`להחזיר את המיפוי למדריכים עם ${n} הערות?`)) return;
+  await wf(k,{status:'changes',retAt:Date.now()});
+  notify(guidesOf(k),`↩️ הערות על מיפוי ${gName(k)}`,`יובל החזיר את המיפוי עם ${n} הערות. ${WHERE(k)} ← ▶ הצגת המיפוי: ההערות מופיעות בשקפים (💬). מתקנים, מסמנים "✓ טופל" ושולחים שוב.`);
+  toast('↩️ הוחזר למדריכים'); };
+window.mapApprove=async function(k){ if(!isAdmin()||!confirm('לאשר סופית את המיפוי?')) return;
+  await wf(k,{status:'approved',apprAt:Date.now(),apprBy:me().id});
+  notify(guidesOf(k),`✅ מיפוי ${gName(k)} אושר`,'יובל אישר את המיפוי. תודה על העבודה!'); toast('✅ המיפוי אושר'); };
+window.mapReopen=async function(k){ if(!isAdmin()) return; await wf(k,{status:'draft'}); toast('המיפוי פתוח שוב לעריכה'); };
+const STL={draft:['✏️','בעבודה אצל המדריכים','#CA8A04'],sent:['📥','נשלח לאישור','#EA580C'],changes:['↩️','הוחזר לתיקונים','#C0261F'],approved:['✅','אושר','#047857']};
+function wfBar(k){ const s=stOf(k), d=MP.d[k]||{}, n=openCm(k), ad=isAdmin(), mine=myGrp()===k;
+  if(s==='approved') return `<div class="mp-wf ok"><div>✅ <b>המיפוי אושר</b>${d.apprAt?' · '+fmt(d.apprAt):''}</div>${ad?`<button class="mp-btn" onclick="mapReopen('${J(k)}')">פתיחה מחדש לעריכה</button>`:''}</div>`;
+  if(s==='sent') return ad?`<div class="mp-wf sent"><div>📥 <b>נשלח לאישורך</b>${d.sentBy?' ע"י '+E(uName(d.sentBy)):''}${d.sentAt?' · '+fmt(d.sentAt):''}<small>בהצגה: כפתור 💬 בכל שקף לכתיבת הערה.</small></div><div class="mp-row2"><button class="mp-btn p" onclick="mapApprove('${J(k)}')">✅ אישור סופי</button><button class="mp-btn" onclick="mapReturn('${J(k)}')">↩️ החזרה עם הערות${n?` (${n})`:''}</button></div></div>`
+    :`<div class="mp-wf sent"><div>📤 <b>נשלח ליובל</b>${d.sentAt?' · '+fmt(d.sentAt):''}<small>עד שיחזור אליכם אי אפשר לערוך.</small></div><button class="mp-btn" onclick="mapUnsend('${J(k)}')">ביטול השליחה</button></div>`;
+  return `<div class="mp-wf ${s==='changes'?'chg':''}"><div>${s==='changes'?`↩️ <b>יובל החזיר עם הערות</b> · ${n} פתוחות<small>ההערות מופיעות בשקפים (💬) ובמבנה המצגת. מתקנים, מסמנים "✓ טופל" ושולחים שוב.</small>`:`📅 <b>להגשה: ${DUE_TXT}</b><small>${ad?'המדריכים ממלאים ושולחים אליך לאישור.':'ממלאים, בודקים בהצגה ושולחים ליובל להערות ולאישור.'}</small>`}</div>
+    ${mine||ad?`<button class="mp-btn p" onclick="mapSend('${J(k)}')">📤 ${ad&&!mine?'סימון כנשלח':'שליחה ליובל להערות ולאישור'}</button>`:''}</div>`; }
+function structHtml(k){ const d=MP.d[k]||{}, o=ordOf(k), h=d.hide||{}, cm=cmOf(k), ce=canEd(k), cs=d.cs||[];
+  const cnt=key=>{ const L=key==='STU'?Object.entries(cm).filter(([x])=>x.startsWith('st:')).flatMap(([,v])=>v):(cm[key]||[]); const n=L.filter(c=>!c.done).length; return n?` <em class="mp-cmn">💬 ${n}</em>`:''; };
+  return `<div class="mp-sx">${o.map((key,i)=>{ const c=key.startsWith('c:')?cs.find(x=>'c:'+x.id===key):null, t=c?'📝 '+(c.t||'שקף חדש'):SLT[key], edt=c&&MP.sedit&&MP.sedit.id===c.id;
+     return `<div class="mp-si ${h[key]?'off':''}"><div class="mp-sh"><span class="mp-sn">${i+1}</span><button class="mp-st" onclick="mapDeck('${J(k)}','${J(key)}')" title="פתיחה בהצגה">${E(t)}${h[key]?' <small>(מוסתר)</small>':''}${cnt(key)}</button>
+       ${ce?`<span class="mp-sb"><button onclick="mapSlideMove('${J(k)}','${J(key)}',-1)" ${i?'':'disabled'} aria-label="למעלה">↑</button><button onclick="mapSlideMove('${J(k)}','${J(key)}',1)" ${i<o.length-1?'':'disabled'} aria-label="למטה">↓</button><button onclick="mapSlideHide('${J(k)}','${J(key)}')" aria-label="${h[key]?'הצגה':'הסתרה'}" title="${h[key]?'להחזיר למצגת':'להסתיר מהמצגת'}">${h[key]?'🙈':'👁️'}</button>${c?`<button onclick="mapSlideEdit('${J(k)}','${J(c.id)}')" aria-label="עריכה">✏️</button><button onclick="mapSlideDel('${J(k)}','${J(c.id)}')" aria-label="מחיקה">🗑️</button>`:''}</span>`:''}</div>
+       ${edt?slideForm(k,c):''}</div>`; }).join('')}
+    ${ce?`<button class="mp-btn" onclick="mapSlideAdd('${J(k)}')">➕ שקף חדש (טקסט ותמונות)</button>`:''}</div>`; }
+function slideForm(k,c){ const im=MP.img[k]||{};
+  return `<div class="mp-sf"><input id="sft-${E(c.id)}" placeholder="כותרת השקף" value="${E(c.t||'')}" oninput="mapSlideSet('${J(k)}','${J(c.id)}','t',this)">
+   <textarea rows="4" placeholder="טקסט: כל שורה תהיה נקודה בשקף (אפשר להשאיר ריק ולשים רק תמונות)" oninput="mapSlideSet('${J(k)}','${J(c.id)}','x',this)">${E(c.x||'')}</textarea>
+   <div class="mp-sfi">${(c.imgs||[]).map(i=>`<div>${im[i]?`<img src="${im[i]}" alt="">`:'…'}<button onclick="mapSlideImgDel('${J(k)}','${J(c.id)}','${J(i)}')" aria-label="הסרת התמונה">✕</button></div>`).join('')}
+   <label class="mp-btn">📷 הוספת תמונות<input type="file" accept="image/*" multiple hidden onchange="mapSlideImg('${J(k)}','${J(c.id)}',this)"></label></div>
+   <button class="mp-btn" onclick="mapSlideEdit('${J(k)}','${J(c.id)}')">סיום</button></div>`; }
+
+/* ---------- מסך קבוצה: מסלול ההגשה, כניסה להצגה, מה שממלאים, מבנה המצגת ורשימת עבודה ---------- */
+function sumLine(rows){ const S=allSum(rows); return `<div class="mp-sum">${bar(S.c,S.n)}<div>${['g','y','o','r'].map(c=>`<span style="color:${CLR[c]}">● ${S.c[c]} ${LBL[c]}</span>`).join('')}${S.c['']?`<span style="color:#7A6A66">● ${S.c['']} ${LBL['']}</span>`:''}</div></div>`; }
+function grpHtml(k){ if(!canSee(k)) return '';
   if(!MP.loaded){ load(); return '<div class="mp-empty">טוען את המיפוי…</div>'; }
-  const G=GROUPS.find(x=>x.k===k)||{t:k}; const rows=rowsOf(k); const doms=DOM.filter(([d])=>d!=='af'||k==='yb');
-  const R=ring(rows), at=MP.d[k]&&MP.d[k].at;
-  return `<div class="mp">
-   <div class="mp-top"><div><h2>🗺️ מיפוי ${E(G.t)}</h2><small>תמונת מצב לכל חניך/ה לפי תחומים${at?` · עודכן ${new Date(at).toLocaleDateString('he-IL')}`:''}</small></div>
-    <button class="mp-btn" onclick="mapShow(this)">🖥️ מצב הצגה</button></div>
+  const rows=rowsOf([k]), doms=domsFor(k), d=MP.d[k]||{}, at=d.at, cv=coverOf(k), p=d.prof||{}, ce=canEd(k), n=openCm(k), nSl=deckSlides(k).length;
+  const filled=['staff','char','proc','chal','goals'].filter(f=>String(p[f]||'').trim()).length;
+  return `<div class="mp" data-mpscope="${E(k)}">${top(`🗺️ מיפוי ${E(gName(k))}`,`${rows.length} חניכים${at?` · נשמר לאחרונה ${fmt(at)}${d.by?' ע"י '+E(uName(d.by)):''}`:''}`)}
    ${MP.err?`<div class="mp-err">${E(MP.err)}</div>`:''}
-   <div class="mp-sum">${R.html}<div class="mp-kpis">${['r','o','y','g'].map(c=>`<button class="mp-kpi" style="--c:${CLR[c]}" onclick="mapF('${J(k)}','f','c:${c}')"><b>${R.cnt[c]}</b><small>${LBL[c]}</small></button>`).join('')}</div>${domBars(rows,doms)}</div>
-   <details class="mp-det" open><summary>📋 פרופיל הקבוצה</summary>${profCard(k)}${tagLists(rows)}</details>
-   ${legend(k)}${bar(k,doms)}
-   <div class="mp-grid">${filt(rows,k).map(card).join('')||'<div class="mp-empty">אין חניכים שמתאימים לסינון</div>'}</div>
-   <div class="mp-foot">💛 רגשי ו-🤝 חברתי מסומנים ידנית (לחיצה על כרטיס). השאר מתעדכן לבד: לימודי מסמרט סקול ומהנורות האדומות, רמזור מהסימון החודשי, נוכחות מ-14 הימים האחרונים${k==='yb'?', היום שאחרי מהגיליון של עדן':''}.</div></div>`; }
+   ${wfBar(k)}
+   <div class="mp-hero" style="${cv?`background-image:linear-gradient(90deg,rgba(20,8,6,.15),rgba(20,8,6,.7)),url('${cv}')`:''}">
+     <div><b>מצגת המיפוי של ${E(gName(k))}</b><small>${nSl} שקפים · שער · הקבוצה במילים · מובילים · מדאיגים · הצלחות ונסיגות · מספרים · שקף לכל חניך/ה · מטרות${n?` · 💬 ${n} הערות פתוחות`:''}</small></div>
+     <div class="mp-hb"><button class="mp-btn p big" onclick="mapDeck('${J(k)}')">▶ הצגת המיפוי</button>
+     ${ce?`<label class="mp-btn">📷 ${cv?'החלפת':'העלאת'} תמונת קבוצה<input type="file" accept="image/*" hidden onchange="mapCover('${J(k)}',this)"></label>`:''}</div></div>
+   ${sumLine(rows)}
+   ${ce&&!isAdmin()?`<div class="mp-how"><b>איך ממלאים?</b> ① תמונת קבוצה ② "הקבוצה במילים" ③ לכל חניך/ה: ▶ הצגה ← ✏️ עריכה (רגשי, חברתי, תגיות, הערה) — או לחיצה על השם ברשימה למטה ④ שקפים משלכם: ➕ שקף חדש ⑤ 📤 שליחה ליובל</div>`:''}
+   <details class="mp-det" ${filled<5&&ce?'open':''}><summary>📋 הקבוצה במילים — מה שיופיע במצגת (${filled}/5 מולאו)</summary>${profCard(k)}</details>
+   <details class="mp-det" ${ce||n?'open':''}><summary>🧩 מבנה המצגת — סדר, הסתרה ושקפים חדשים</summary>${structHtml(k)}</details>
+   <details class="mp-det"><summary>🏷️ תגיות (מובילים, מדאיגים, הצלחות, נסיגות) — מסמנים בכרטיס של כל חניך/ה</summary>${tagLists(rows)}</details>
+   ${panel(k,rows,doms,false)}</div>`; }
 
-/* ---------- סקירה: יא + יב יחד ---------- */
+/* ---------- סקירה: יא + יב — כרטיס לכל קבוצה (עם מצב ההגשה) ורשימת עבודה משותפת ---------- */
 function allHtml(){ if(!isAdmin()) return '';
   if(!MP.loaded){ load(); return '<div class="mp-empty">טוען את המיפויים…</div>'; }
-  const gs=GROUPS.filter(g=>MP.lay==='all'||g.l===MP.lay);
-  const per=gs.map(g=>({g,rows:rowsOf(g.k)})), all=per.flatMap(x=>x.rows), R=ring(all);
-  const doms=DOM.filter(([d])=>d!=='af'||gs.some(g=>g.k==='yb'));
-  const cell=(rows,d)=>{ const c={r:0,o:0}; let has=0; rows.forEach(r=>{ if(r.d[d]&&r.d[d].c){ has=1; if(r.d[d].c==='r') c.r++; if(r.d[d].c==='o') c.o++; } }); if(!has) return '<td class="mp-na">—</td>';
-    const v=c.r+c.o, p=rows.length?v/rows.length:0, a=Math.min(.85,p*2.2); return `<td style="background:rgba(192,38,31,${a.toFixed(2)});color:${a>.45?'#fff':'#3b0d0a'}" title="${c.r} אדום · ${c.o} כתום">${v||'✓'}${v?`<small>${Math.round(p*100)}%</small>`:''}</td>`; };
-  const att=all.filter(r=>r.all==='r'||r.tags.includes('risk')).sort((a,b)=>RANK[b.all]-RANK[a.all]||a.n.localeCompare(b.n,'he'));
-  const ups=all.filter(r=>r.tags.includes('succ')), lead=all.filter(r=>r.tags.includes('lead'));
-  return `<div class="mp">
-   <div class="mp-top"><div><h2>🗺️ מיפויים — שכבה בוגרת</h2><small>יא ויב יחד, לפי קבוצות. לחיצה על קבוצה פותחת את המיפוי המלא שלה</small></div>
-    <div class="mp-seg">${[['all','יא + יב'],['יא','יא'],['יב','יב']].map(([v,l])=>`<button class="${MP.lay===v?'on':''}" onclick="mapLay('${v}')">${l}</button>`).join('')}</div>
-    <button class="mp-btn" onclick="mapShow(this)">🖥️ מצב הצגה</button></div>
-   <div class="mp-sum">${R.html}<div class="mp-kpis">${['r','o','y','g'].map(c=>`<div class="mp-kpi" style="--c:${CLR[c]}"><b>${R.cnt[c]}</b><small>${LBL[c]}</small></div>`).join('')}</div>${domBars(all,doms)}</div>
-   <div class="mp-gc">${per.map(({g,rows})=>{ const r=ring(rows); return `<button class="mp-gcard" onclick="mapGo('${J(g.k)}')">${r.html}<div><b>${E(g.t)}</b><small>${g.l}</small>
-     <div class="mp-mini">${['r','o','y','g'].map(c=>`<span style="--c:${CLR[c]}">${r.cnt[c]}</span>`).join('')}</div></div></button>`; }).join('')}</div>
-   <h3 class="mp-h3">🔥 מפת חום: כמה חניכים באדום או כתום בכל תחום</h3>
-   <div class="mp-heat"><table><thead><tr><th>קבוצה</th>${doms.map(([d,ic,l])=>`<th>${ic}<br>${l}</th>`).join('')}</tr></thead><tbody>
-    ${per.map(({g,rows})=>`<tr><th><a onclick="mapGo('${J(g.k)}')">${E(g.t)}</a></th>${doms.map(([d])=>cell(rows,d)).join('')}</tr>`).join('')}
-    <tr class="mp-tot"><th>סה"כ</th>${doms.map(([d])=>cell(all,d)).join('')}</tr></tbody></table></div>
-   <h3 class="mp-h3">🚨 דורשים תשומת לב (${att.length})</h3>
-   ${att.length?`<div class="mp-grid">${att.map(card).join('')}</div>`:'<div class="mp-empty">אין כרגע חניכים במצב אדום או מסומנים בסכנת נשירה 🙌</div>'}
-   <div class="mp-two"><div><h3 class="mp-h3">🌱 הצלחות השנה (${ups.length})</h3>${ups.map(r=>`<a class="mp-chip" onclick="mapOpen('${J(r.k)}','${J(r.n)}')">${E(r.n)}</a>`).join('')||'<i class="mp-empty">עוד לא סומנו</i>'}</div>
-    <div><h3 class="mp-h3">⭐ מובילים (${lead.length})</h3>${lead.map(r=>`<a class="mp-chip" onclick="mapOpen('${J(r.k)}','${J(r.n)}')">${E(r.n)}</a>`).join('')||'<i class="mp-empty">עוד לא סומנו</i>'}</div></div>
-   ${legend('all')}</div>`; }
+  const gs=GROUPS.filter(g=>MP.lay==='all'||g.l===MP.lay), rows=rowsOf(gs.map(g=>g.k)), doms=domsFor(gs.some(g=>g.k==='yb')?'all':'x');
+  const seg=`<div class="mp-seg">${[['all','יא + יב'],['יא','יא'],['יב','יב']].map(([v,l])=>`<button class="${MP.lay===v?'on':''}" onclick="mapLay('${v}')">${l}</button>`).join('')}</div>`;
+  const cards=gs.map(g=>{ const R=rows.filter(r=>r.k===g.k), S=allSum(R), cv=coverOf(g.k), st=STL[stOf(g.k)], n=openCm(g.k);
+    return `<div class="mp-gc"><div class="mp-gci" style="${cv?`background-image:url('${cv}')`:''}">${cv?'':'🗺️'}<span class="mp-gst" style="background:${st[2]}">${st[0]} ${st[1]}</span></div><div class="mp-gcb"><b>${E(g.t)}</b><small>${R.length} חניכים · ${S.a?`<span style="color:${CLR.r}">${S.a} דורשים תשומת לב</span>`:'אין חניכים במצב מדאיג'}${n?` · 💬 ${n}`:''}</small>${bar(S.c,S.n)}
+      <div class="mp-row2"><button class="mp-btn p" onclick="mapDeck('${J(g.k)}')">▶ הצגה</button><button class="mp-btn" onclick="mapGo('${J(g.k)}')">פתיחה ועריכה</button></div></div></div>`; }).join('');
+  return `<div class="mp" data-mpscope="all">${top('🗺️ מיפויים — שכבה בוגרת',`${rows.length} חניכים · המדריכים ממלאים ושולחים לאישור עד ${DUE_TXT}`,seg)}
+   <div class="mp-gcs">${cards}</div>${panel('all',rows,doms,true)}</div>`; }
+
+/* ═════════ מצגת המיפוי ═════════ */
+const ORD={g:1,y:2,'':2.5,o:3,r:4};
+function attPct(names){ if(typeof ATTD==='undefined'||!ATTD.days) return null; const from=new Date(); from.setDate(from.getDate()-13); const a=iso(from), b=today(), set=new Set(names);
+  const OK=typeof ATTD_OK_REASONS!=='undefined'?ATTD_OK_REASONS:[]; let t=0,p=0;
+  Object.entries(ATTD.days).forEach(([d,rows])=>{ if(d<a||d>b) return; (rows||[]).forEach(r=>{ if(!set.has(r[2])) return; t++; if(r[3]===1||OK.includes(r[4])) p++; }); });
+  return t?Math.round(p/t*100):null; }
+const lines=t=>String(t||'').split(/\n+/).map(x=>x.replace(/^[\s•\-–·*]+/,'').trim()).filter(Boolean);
+function people(L,why){ return L.length?`<div class="dk-pp">${L.map(r=>`<div class="dk-p" style="--c:${CLR[r.all]}">${avatar(r.s,96,CLR[r.all])}<b>${E(r.n)}</b>${why?`<small>${E(why(r))}</small>`:''}</div>`).join('')}</div>`:''; }
+const empty=t=>`<div class="dk-empty">${t}</div>`;
+/* מחזיר [{key,h}] לפי מבנה המצגת. hidden=true — כולל שקפים מוסתרים (לא בשימוש בהצגה) */
+function deckSlides(k){ const rows=rowsOf([k]), doms=domsFor(k), d=MP.d[k]||{}, p=d.prof||{}, cv=coverOf(k), n=rows.length, T=gName(k), hide=d.hide||{}, ce=canEd(k), im=MP.img[k]||{};
+  const lvl=k==='yb'?'קהילת יב':'שכבה יא', hdr=t=>`<div class="dk-h"><span>${E(T)}</span><h2>${t}</h2></div>`, B={};
+  B.cover=`<div class="dk-cover" style="${cv?`background-image:linear-gradient(180deg,rgba(20,8,6,.05) 40%,rgba(20,8,6,.8)),url('${cv}')`:''}">
+     <div class="dk-ct"><small>מיפוי · ${lvl} · ${new Date().toLocaleDateString('he-IL',{month:'long',year:'numeric'})}</small><h1>${k==='yb'?'קהילת יב':'קבוצת '+E(T)}</h1>
+     <div class="dk-cn"><b>${n}</b> חניכים${p.staff?` · צוות: ${E(p.staff)}`:''}</div>${!cv&&ce?'<div class="dk-hint">📷 אפשר להעלות תמונת קבוצה במסך המיפוי</div>':''}</div></div>`;
+  const W=[['char','🧩 מאפייני הקבוצה'],['proc','🔄 תהליכים'],['chal','⛰️ אתגרים מרכזיים']].filter(([f])=>lines(p[f]).length);
+  B.group=W.length?`${hdr('הקבוצה')}<div class="dk-cols">${W.map(([f,l])=>`<div class="dk-col"><h3>${l}</h3><ul>${lines(p[f]).map(x=>`<li>${E(x)}</li>`).join('')}</ul></div>`).join('')}</div>`:ce?`${hdr('הקבוצה')}${empty('עוד לא מולא. ממלאים ב"הקבוצה במילים" במסך המיפוי.')}`:'';
+  const lead=rows.filter(r=>r.tags.includes('lead'));
+  B.lead=`${hdr('⭐ חניכים מובילים')}${people(lead,r=>r.d.lead&&r.d.lead.in?r.d.lead.t:'')||empty('עוד לא סומנו. מסמנים ⭐ מוביל/ה בכרטיס החניך/ה.')}`;
+  const con=rows.filter(r=>RANK[r.all]>=3||r.tags.includes('risk')||r.tags.includes('chal')).sort((a,b)=>RANK[b.all]-RANK[a.all]||b.sc-a.sc);
+  B.con=`${hdr('🚨 חניכים שמעסיקים אותנו')}${people(con,r=>r.why.slice(0,2).map(w=>w.v.t).join(' · ')||TAGS.filter(([t])=>r.tags.includes(t)&&(t==='risk'||t==='chal')).map(x=>x[2]).join(' · '))||empty('אין כרגע חניכים במצב מדאיג 🙌')}`;
+  const su=rows.filter(r=>r.tags.includes('succ')), re=rows.filter(r=>r.tags.includes('regr'));
+  B.sv=su.length||re.length?`${hdr('ההצלחות והנסיגות של השנה')}<div class="dk-two"><div><h3>🌱 הצלחות</h3>${people(su)||empty('—')}</div><div><h3>📉 נסיגות</h3>${people(re)||empty('—')}</div></div>`:ce?`${hdr('ההצלחות והנסיגות של השנה')}${empty('מסמנים 🌱 הצלחה השנה או 📉 נסיגה בכרטיס החניך/ה.')}`:'';
+  const ap=attPct(rows.map(r=>r.n)), big=(ic,l,num,txt,c,cc)=>`<div class="dk-n" style="--c:${CLR[c]||c}"><div class="dk-nt">${ic} ${l}</div><div class="dk-nn">${num}</div><div class="dk-ns">${E(txt)}</div>${cc?bar(cc,n):''}</div>`;
+  const ts=x=>{ const D=doms.find(q=>q.k===x); return D?tileSum(D,rows):null; }, all=allSum(rows);
+  const nums=[big('👥','חניכים',n,all.txt,all.tone,all.c)];
+  const rz=ts('rz'); if(rz) nums.push(big('🚦','רמזור נשירה',rz.a,rz.has?`${rz.c.r} אדום · ${rz.c.o} כתום · ${rz.c.y} צהוב · ${rz.c.g} ירוק`:'עוד לא סומן',rz.tone,rz.c));
+  nums.push(big('✅','נוכחות (שבועיים)',ap==null?'—':ap+'%',ap==null?'אין נתוני נוכחות':'מהדיווחים בשבועיים האחרונים',ap==null?'':ap>=90?'g':ap>=80?'y':'o'));
+  [['lim','📚','במצב לימודי מדאיג'],['red','🚨','עם נורות אדומות פתוחות'],['af','🎖️','ביקשו עזרה ב"היום שאחרי"']].forEach(([x,ic,l])=>{ const s=ts(x); if(s) nums.push(big(ic,l,s.a,s.txt,s.tone,s.c)); });
+  [['lc','📖','במרכז הלמידה'],['trk','🧭','עם מסלול אישי לבגרות'],['hug','🎨','בחוגים'],['lead','🏅','בגופי המנהיגות']].forEach(([x,ic,l])=>{ const s=ts(x); if(s) nums.push(big(ic,l,s.inv,s.txt,s.inv?'g':'',null)); });
+  B.nums=`${hdr('📊 הקבוצה במספרים')}<div class="dk-nums">${nums.join('')}</div>`;
+  B.goals=lines(p.goals).length?`${hdr('🎯 מטרות להמשך')}<ul class="dk-goals">${lines(p.goals).map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:ce?`${hdr('🎯 מטרות להמשך')}${empty('עוד לא מולא. ממלאים ב"הקבוצה במילים".')}`:'';
+  const ord=rows.slice().sort((a,b)=>ORD[a.all]-ORD[b.all]||a.sc-b.sc||(b.tags.includes('lead')-a.tags.includes('lead'))||a.n.localeCompare(b.n,'he'));
+  const STU=ord.map((r,i)=>{ const M=(d.st&&d.st[r.n])||{};
+    const dm=DOM.filter(D=>D.k!=='es'&&r.d[D.k]).map(D=>{ const v=r.d[D.k]; return `<div class="dk-d" style="--c:${CLR[v.c]};--b:${BG[v.c]}"><span class="dk-di">${D.ic}</span><b>${D.l}</b><span class="dk-dt">${E(v.t)}</span></div>`; });
+    [['emo','💛','רגשי'],['soc','🤝','חברתי']].forEach(([f,ic,l])=>dm.splice(f==='emo'?0:1,0,`<div class="dk-d" style="--c:${CLR[M[f]||'']};--b:${BG[M[f]||'']}"><span class="dk-di">${ic}</span><b>${l}</b><span class="dk-dt">${M[f]?LBL[M[f]]:'עוד לא מופה'}${M[f+'N']?` · ${E(M[f+'N'])}`:''}</span></div>`));
+    return {key:'st:'+r.n, h:`<div class="dk-st" style="--c:${CLR[r.all]}"><div class="dk-id">${avatar(r.s,180,CLR[r.all])}<h1>${E(r.n)}</h1>
+        <div class="dk-badge" style="background:${CLR[r.all]}">${r.all?'מצב כללי: '+LBL[r.all]:'אין עדיין מספיק מידע'}</div>
+        <div class="dk-tags">${TAGS.filter(([t])=>r.tags.includes(t)).map(([t,ic,l])=>`<span>${ic} ${l}</span>`).join('')}</div>
+        <small>${i+1} מתוך ${n}</small>${ce?`<button class="mp-btn" onclick="mapOpen('${J(k)}','${J(r.n)}')">✏️ עריכה</button>`:''}</div>
+      <div class="dk-body"><div class="dk-ds">${dm.join('')}</div>${M.note?`<div class="dk-note">📝 ${E(M.note)}</div>`:ce?'<div class="dk-note dk-ph">📝 עוד אין הערה. ✏️ עריכה ← הערה כללית למיפוי.</div>':''}</div></div>`}; });
+  const out=[];
+  ordOf(k).forEach(key=>{ if(hide[key]) return;
+    if(key==='STU'){ out.push(...STU); return; }
+    if(key.startsWith('c:')){ const c=(d.cs||[]).find(x=>'c:'+x.id===key); if(!c) return; const imgs=(c.imgs||[]).map(i=>im[i]).filter(Boolean), L=lines(c.x);
+      if(!imgs.length&&!L.length&&!c.t&&!ce) return;
+      out.push({key,h:`${hdr(E(c.t||''))}<div class="dk-cs ${imgs.length&&L.length?'two':''}">${L.length?`<ul class="dk-goals">${L.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:''}${imgs.length?`<div class="dk-gal n${Math.min(imgs.length,4)}">${imgs.map(u=>`<img src="${u}" alt="">`).join('')}</div>`:''}${!imgs.length&&!L.length?empty('שקף ריק. עורכים ב"מבנה המצגת" ← ✏️.'):''}</div>`}); return; }
+    if(B[key]) out.push({key,h:B[key]}); });
+  return out; }
+function drawDeck(){ let dd=document.getElementById('mpDeck');
+  if(!MP.deck){ if(dd){ dd.remove(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); } return; }
+  if(!dd){ dd=document.createElement('div'); dd.id='mpDeck'; dd.setAttribute('role','dialog'); dd.setAttribute('aria-modal','true'); document.body.appendChild(dd);
+    let x0=null; dd.addEventListener('touchstart',e=>{ x0=e.target.closest('input,textarea,.dk-cm')?null:e.touches[0].clientX; },{passive:true});
+    dd.addEventListener('touchend',e=>{ if(x0==null) return; const dx=e.changedTouches[0].clientX-x0; x0=null; if(Math.abs(dx)>60) mapDeckGo(dx>0?1:-1); },{passive:true}); }
+  const k=MP.deck.k, S=deckSlides(k), N=S.length;
+  if(MP.deck.key){ const j=S.findIndex(s=>s.key===MP.deck.key); if(j>=0) MP.deck.i=j; MP.deck.key=null; }
+  MP.deck.i=Math.max(0,Math.min(MP.deck.i,N-1)); const i=MP.deck.i, cur=S[i]||{key:'',h:empty('אין שקפים')};
+  const L=cmOf(k)[cur.key]||[], nOpen=L.filter(c=>!c.done).length, showCm=MP.deck.cm||(!isAdmin()&&nOpen);
+  const cmBox=showCm&&(L.length||isAdmin())?`<div class="dk-cm">${L.map(c=>`<div class="${c.done?'done':''}"><span>💬 ${E(c.x)}</span><small>${E(uName(c.by))} · ${fmt(c.at)}</small>${canEd(k)||isAdmin()?`<button onclick="mapCmDone('${J(k)}','${J(cur.key)}','${J(c.id)}')">${c.done?'↺ לפתוח':'✓ טופל'}</button>`:''}${isAdmin()?`<button onclick="mapCmDel('${J(k)}','${J(cur.key)}','${J(c.id)}')" aria-label="מחיקה">🗑️</button>`:''}</div>`).join('')}
+     ${isAdmin()?`<div class="dk-cmf"><input id="dkCm" placeholder="💬 הערה לשקף הזה" onkeydown="if(event.key==='Enter')mapCm('${J(k)}','${J(cur.key)}')"><button onclick="mapCm('${J(k)}','${J(cur.key)}')">הוספה</button></div>`:''}</div>`:'';
+  dd.innerHTML=`<div class="dk-sl">${cur.h}</div>${cmBox}
+    <div class="dk-bar"><button onclick="mapDeckGo(-1)" ${i?'':'disabled'} aria-label="הקודם">→</button><span>${i+1} / ${N}</span><button onclick="mapDeckGo(1)" ${i<N-1?'':'disabled'} aria-label="הבא">←</button>
+    ${isAdmin()||L.length?`<button onclick="mapDeckCm()" class="${showCm?'on':''}" aria-label="הערות">💬${nOpen?`<sup>${nOpen}</sup>`:''}</button>`:''}<button onclick="mapDeckFs()" aria-label="מסך מלא">⛶</button><button onclick="mapDeckClose()" aria-label="סגירה">✕</button></div>
+    <div class="dk-prog"><i style="width:${(i+1)/N*100}%"></i></div>`; }
+window.mapDeck=function(k,key){ if(!canSee(k)) return; MP.deck={k,i:0,key:key||null,cm:false}; drawDeck(); const dd=document.getElementById('mpDeck'); if(dd&&dd.requestFullscreen&&innerWidth>700) dd.requestFullscreen().catch(()=>{}); };
+window.mapDeckGo=function(s){ if(!MP.deck) return; MP.deck.i+=s; drawDeck(); };
+window.mapDeckCm=function(){ if(!MP.deck) return; MP.deck.cm=!MP.deck.cm; drawDeck(); if(MP.deck.cm) setTimeout(()=>{ const x=document.getElementById('dkCm'); if(x) x.focus(); },50); };
+window.mapDeckClose=function(){ MP.deck=null; drawDeck(); paint(); };
+window.mapDeckFs=function(){ const dd=document.getElementById('mpDeck'); if(document.fullscreenElement) document.exitFullscreen(); else if(dd&&dd.requestFullscreen) dd.requestFullscreen().catch(()=>{}); };
+document.addEventListener('keydown',e=>{ if(!MP.deck||MP.open||/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')) return;
+  if(['ArrowLeft','PageDown',' ','Enter'].includes(e.key)){ e.preventDefault(); mapDeckGo(1); }
+  else if(['ArrowRight','PageUp','Backspace'].includes(e.key)){ e.preventDefault(); mapDeckGo(-1); }
+  else if(e.key==='Home'){ MP.deck.i=0; drawDeck(); } else if(e.key==='End'){ MP.deck.i=1e9; drawDeck(); }
+  else if(e.key==='Escape'&&!document.fullscreenElement) mapDeckClose(); });
 
 /* ---------- חלון חניך/ה ---------- */
 function drawModal(){ let m=document.getElementById('mpModal');
   if(!MP.open){ if(m) m.remove(); return; }
   if(!m){ m=document.createElement('div'); m.id='mpModal'; document.body.appendChild(m); }
-  const {k,n}=MP.open, AB=attBad(); AFR=null; const s=namesOf(k).find(x=>x.n===n)||{n}; const r=Object.assign(rowOf(n,k,AB),{s}); const M=stu(k,n), ad=isAdmin();
+  const {k,n}=MP.open, AB=attBad(); AFR=null; const s=namesOf(k).find(x=>x.n===n)||{n,l:k==='yb'?"יב'":'',g:k}; const r=rowOf(s,AB); const M=stu(k,n), ad=canEd(k);
   const pick=f=>`<div class="mp-pick">${['g','y','o','r'].map(c=>`<button class="${M[f]===c?'on':''}" style="--c:${CLR[c]}" onclick="mapSet('${J(k)}','${J(n)}','${f}','${c}')" ${ad?'':'disabled'}>${LBL[c]}</button>`).join('')}</div>`;
+  const auto=DOM.filter(D=>D.k!=='es'&&r.d[D.k]);
   m.innerHTML=`<div class="mp-ov" onclick="if(event.target===this)mapClose()"><div class="mp-dlg" role="dialog" aria-modal="true">
-   <div class="mp-dh" style="--c:${CLR[r.all]}">${typeof avatar==='function'?avatar(s,56,CLR[r.all]):''}<div><h3>${E(n)}</h3><small>${E((GROUPS.find(g=>g.k===k)||{}).t||'')} · מצב כללי: <b style="color:${CLR[r.all]}">${LBL[r.all]}</b></small></div><button class="mp-x" onclick="mapClose()" aria-label="סגירה">✕</button></div>
-   <div class="mp-dd">${DOM.filter(([d])=>r.d[d]).map(([d,ic,l])=>{ const x=r.d[d];
-     return `<div class="mp-dom" style="--c:${CLR[x.c]};--b:${BG[x.c]}"><div class="mp-domh"><b>${ic} ${l}</b><span>${LBL[x.c]}</span></div>
-      ${x.man?pick(d)+`<textarea rows="2" placeholder="הערה קצרה (מה רואים, מה עוזר)" oninput="mapNote('${J(k)}','${J(n)}','${d}N',this)" ${ad?'':'disabled'}>${E(M[d+'N']||'')}</textarea>`:`<div class="mp-dt">${E(x.t)}</div>${x.x?`<div class="mp-dx">${E(x.x)}</div>`:''}`}</div>`; }).join('')}</div>
+   <div class="mp-dh" style="--c:${CLR[r.all]}">${typeof avatar==='function'?avatar(s,56,CLR[r.all]):''}<div><h3>${E(n)}</h3><small>${E(gName(k))} · מצב כללי: <b style="color:${CLR[r.all]}">${LBL[r.all]}</b></small></div><button class="mp-x" onclick="mapClose()" aria-label="סגירה">✕</button></div>
+   <div class="mp-cap">💛 רגשי ו-🤝 חברתי — הסימון שלך</div>
+   <div class="mp-dd">${[['emo','💛 רגשי'],['soc','🤝 חברתי']].map(([f,l])=>`<div class="mp-dom" style="--c:${CLR[M[f]||'']};--b:${BG[M[f]||'']}"><div class="mp-domh"><b>${l}</b><span>${LBL[M[f]||'']}</span></div>${pick(f)}<textarea rows="2" placeholder="הערה קצרה (מה רואים, מה עוזר)" oninput="mapNote('${J(k)}','${J(n)}','${f}N',this)" ${ad?'':'disabled'}>${E(M[f+'N']||'')}</textarea></div>`).join('')}</div>
+   <div class="mp-cap">מהנתונים בפורטל</div>
+   <div class="mp-dd">${auto.map(D=>{ const x=r.d[D.k]; return `<div class="mp-dom" style="--c:${CLR[x.c]};--b:${BG[x.c]}"><div class="mp-domh"><b>${D.ic} ${D.l}</b><span>${D.kind==='inv'&&x.c==='g'?'✓':LBL[x.c]}</span></div><div class="mp-dt">${E(x.t)}</div>${x.x?`<div class="mp-dx">${E(String(x.x).slice(0,220))}</div>`:''}</div>`; }).join('')}</div>
    <div class="mp-cap">תגיות</div><div class="mp-tg">${TAGS.map(([t,ic,l])=>`<button class="${r.tags.includes(t)?'on':''}" onclick="mapSet('${J(k)}','${J(n)}','tag','${t}')" ${ad?'':'disabled'}>${ic} ${l}</button>`).join('')}</div>
    <div class="mp-cap">הערה כללית למיפוי</div><textarea class="mp-gn" rows="3" placeholder="מה חשוב שהנהלה תדע" oninput="mapNote('${J(k)}','${J(n)}','note',this)" ${ad?'':'disabled'}>${E(M.note||'')}</textarea>
-   <div class="mp-row"><button class="mp-btn p" onclick="mapClose()">שמירה וסגירה</button>${window.tikOpen?`<button class="mp-btn" onclick="mapClose();tikOpen('${J(n)}')">📂 לתיק החניך/ה</button>`:''}</div>
+   <div class="mp-row2"><button class="mp-btn p" onclick="mapClose()">שמירה וסגירה</button>${window.tikOpen?`<button class="mp-btn" onclick="mapClose();tikOpen('${J(n)}')">📂 לתיק החניך/ה</button>`:''}</div>
    <div class="mp-foot">נשמר אוטומטית באזור המוגן בענן.</div></div></div>`; }
 
 /* ---------- ציור ---------- */
 const vis=el=>{ const s=el.closest('.subsec'); if(s&&!s.classList.contains('active')) return false; const c=el.closest('.sec'); return !c||c.classList.contains('active'); };
-function paint(keepQ){ document.querySelectorAll('[data-mapgrp]').forEach(el=>{ if(!vis(el)) return;
-    const a=document.activeElement, inTa=a&&el.contains(a)&&a.tagName==='TEXTAREA'; if(inTa) return;
+function paint(){ const a=document.activeElement;
+  document.querySelectorAll('[data-mapgrp],[data-mapall]').forEach(el=>{ if(!vis(el)) return;
+    if(a&&el.contains(a)&&a.tagName==='TEXTAREA') return;
     const pos=a&&a.id&&el.contains(a)?[a.id,a.selectionStart]:null;
-    el.innerHTML=grpHtml(el.dataset.mapgrp);
+    el.innerHTML=el.dataset.mapgrp?grpHtml(el.dataset.mapgrp):allHtml();
     if(pos){ const b=document.getElementById(pos[0]); if(b){ b.focus(); try{ b.setSelectionRange(pos[1],pos[1]); }catch(e){} } } });
-  document.querySelectorAll('[data-mapall]').forEach(el=>{ if(!vis(el)) return; const a=document.activeElement; if(a&&el.contains(a)&&a.tagName==='INPUT') return; el.innerHTML=allHtml(); });
-  const a=document.activeElement, m=document.getElementById('mpModal');
+  const m=document.getElementById('mpModal');
   if(MP.open&&!(m&&a&&m.contains(a)&&a.tagName==='TEXTAREA')) drawModal(); }
 window.mapsPaint=paint;
-document.addEventListener('click',e=>{ if(e.target.closest('.subnav,.nav,.nav-grid')) setTimeout(paint,60); });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&MP.open) mapClose(); });
+document.addEventListener('click',e=>{ if(e.target.closest('.subnav,.nav,.nav-grid,.subnav-grid')) setTimeout(paint,60); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&MP.open){ e.stopImmediatePropagation(); mapClose(); } },true);
+const prevShow=window.show; window.show=function(id){ prevShow&&prevShow(id); if(id==='overview'||id==='groups'||id==='maps') setTimeout(paint,80); };
 
 /* ---------- עיצוב ---------- */
 const css=document.createElement('style'); css.textContent=`
 .mp{font-family:Assistant,Rubik,sans-serif;color:#241a18;background:#fff;border:1px solid #F3C2B0;border-radius:16px;padding:16px;margin-bottom:16px}
 .mp.mp-fs,.mp:fullscreen{position:fixed;inset:0;z-index:900;overflow:auto;border-radius:0;padding:22px 26px;font-size:17px}
 .mp h2{font-family:Heebo,sans-serif;color:#8E033C;font-size:22px;margin:0}.mp-top small{color:#7A6A66}
-.mp-top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.mp-top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}.mp-tb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .mp-btn{font:inherit;font-weight:700;border:1px solid #F3C2B0;background:#fff;color:#8E033C;border-radius:10px;padding:8px 14px;cursor:pointer;min-height:40px}
 .mp-btn.p{background:#FC5028;border-color:#FC5028;color:#fff}
 .mp-err{background:#FDE8E6;color:#8a1c14;border-radius:10px;padding:8px 12px;margin-bottom:10px}
-.mp-sum{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:16px;align-items:center;background:#FFF8F4;border-radius:14px;padding:12px;margin-bottom:12px}
-@media(max-width:820px){.mp-sum{grid-template-columns:auto minmax(0,1fr)}.mp-sum .mp-dbars{grid-column:1/-1}}
-.mp-ring{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;flex-shrink:0}
-.mp-ring>div{width:72px;height:72px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
-.mp-ring b{font-family:Heebo;font-size:24px;color:#8E033C}.mp-ring small{font-size:11px;color:#7A6A66}
-.mp-kpis{display:grid;grid-template-columns:repeat(2,minmax(64px,1fr));gap:6px}
-.mp-kpi{font:inherit;border:0;border-inline-start:4px solid var(--c);background:#fff;border-radius:10px;padding:6px 10px;text-align:start;cursor:pointer}
-.mp-kpi b{display:block;font-family:Heebo;font-size:20px;color:var(--c);line-height:1}.mp-kpi small{color:#7A6A66;font-size:12px}
-.mp-dbars{display:grid;gap:5px;min-width:0}
-.mp-db{display:grid;grid-template-columns:96px minmax(0,1fr) 62px;gap:8px;align-items:center;font-size:13px}
-.mp-db em{font-style:normal;color:#7A6A66;font-size:12px}
-.mp-bar{display:flex;height:12px;border-radius:7px;overflow:hidden;background:#F1F4F8}.mp-bar i{display:block;height:100%}
-.mp-det{border:1px solid #F3C2B0;border-radius:12px;padding:8px 12px;margin-bottom:12px}
+.mp-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#FFF8F4;border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.mp-head>b{font-family:Heebo;color:#8E033C;margin-inline-end:4px}
+.mp-hc{font:inherit;font-weight:700;font-size:14px;border-radius:99px;padding:4px 12px;border:1.5px solid;cursor:pointer;background:#fff}
+.mp-hc.r{border-color:#F5B7A8;color:#a3260f}.mp-hc.g{border-color:#a7dcc0;color:#05603f}.mp-hc em{font-style:normal;opacity:.85;font-weight:600}
+.mp-hsep{color:#7A6A66;font-size:13px;margin-inline-start:6px}
+.mp-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.mp-tile{font:inherit;text-align:start;cursor:pointer;background:#fff;color:inherit;border:1px solid #EADBD5;border-top:5px solid var(--c);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;min-width:0;transition:transform .12s,box-shadow .12s}
+.mp-tile:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(142,3,60,.12)}
+.mp-tile.on{background:#FFF1EB;box-shadow:0 0 0 2px #FC5028}
+.mp-tt{display:flex;gap:6px;align-items:center;font-size:14px;min-width:0}.mp-tt b{font-family:Heebo;color:#8E033C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-tn{font-family:Heebo;font-weight:800;font-size:30px;line-height:1;color:var(--c)}
+.mp-ts{font-size:12.5px;color:#5c4a46;min-height:2.6em;line-height:1.3}
+.mp-bar{display:flex;height:8px;border-radius:6px;overflow:hidden;background:#F1F4F8;margin-top:auto}.mp-bar i{display:block;height:100%}
+.mp-panel{border:1px solid #F3C2B0;border-radius:14px;padding:12px;background:#FFFCFA;scroll-margin-top:90px}
+.mp-ph{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.mp-ph h3{font-family:Heebo;color:#8E033C;font-size:19px;margin:0}.mp-ph h3 small{background:#FFE2D6;color:#a3330f;border-radius:99px;padding:1px 9px;font-size:13px}.mp-ph>div>small{color:#7A6A66}.mp-ph>div>small b{color:#3d2f2b}
+.mp-ph input{font:inherit;font-size:15px;border:1px solid #F3C2B0;border-radius:10px;padding:7px 10px;background:#fff;min-height:40px;min-width:0;flex:0 1 220px}
+.mp-gch{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.mp-gch button{font:inherit;font-weight:700;font-size:13px;border:1px solid #F3C2B0;background:#fff;border-radius:99px;padding:4px 11px;cursor:pointer;color:#241a18;min-height:32px}
+.mp-gch button.on{background:#8E033C;color:#fff;border-color:#8E033C}.mp-gch button.on em{color:#fff!important}.mp-gch em{font-style:normal;margin-inline-start:3px}
+.mp-gch button.lnk{border:0;background:none;color:#FC5028;text-decoration:underline}
+.mp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+@media(max-width:600px){.mp-list{grid-template-columns:minmax(0,1fr)}}
+.mp-row{font:inherit;color:inherit;text-align:start;display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #EADBD5;border-inline-start:5px solid var(--c);border-radius:12px;padding:8px 10px;cursor:pointer;min-width:0}
+.mp-row:hover{box-shadow:0 4px 14px rgba(142,3,60,.1)}
+.mp-rb{flex:1;min-width:0}.mp-rb>b{font-size:15px}.mp-g{color:#7A6A66;font-size:12px}
+.mp-rt{font-size:13.5px;color:#3d2f2b}.mp-rx{font-size:12px;color:#7A6A66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-why{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.mp-why span{font-size:12px;background:var(--b);color:var(--c);border-radius:8px;padding:1px 7px;font-weight:600}
+.mp-why span.tg{background:#FFF1EB;color:#8E033C}.mp-why i{font-size:12.5px;color:#7A6A66}
+.mp-pill{background:var(--b);color:var(--c);font-weight:700;font-size:12px;border-radius:99px;padding:2px 9px;white-space:nowrap;flex-shrink:0}
+.mp-det{border:1px solid #F3C2B0;border-radius:12px;padding:8px 12px;margin-top:12px}
 .mp-det summary{font-family:Heebo;font-weight:700;color:#8E033C;cursor:pointer}
 .mp-prof{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0}
 .mp-prof label span{display:block;font-weight:700;color:#FC5028;font-size:13px;margin-bottom:3px}
 .mp-prof textarea,.mp-dlg textarea{width:100%;font:inherit;font-size:15px;border:1px solid #F3C2B0;border-radius:10px;padding:7px 9px;resize:vertical;background:#FFFCFA}
 .mp-tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .mp-tl>div{background:#FFF8F4;border-radius:10px;padding:8px}.mp-tl b{display:block;font-size:13px;margin-bottom:4px}.mp-tl small{color:#7A6A66}
-.mp-tl a,.mp-chip{display:inline-block;background:#fff;border:1px solid #F3C2B0;border-radius:99px;padding:2px 9px;margin:2px;font-size:13px;cursor:pointer;color:#241a18}
+.mp-tl a{display:inline-block;background:#fff;border:1px solid #F3C2B0;border-radius:99px;padding:2px 9px;margin:2px;font-size:13px;cursor:pointer;color:#241a18}
 .mp-tl i{color:#7A6A66;font-size:13px}
-.mp-lg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:#7A6A66;margin:6px 0 8px;align-items:center}.mp-sp{flex:1}
-.mp-dot{display:inline-block;border-radius:50%;background:var(--c);vertical-align:middle}
-.mp-fb{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.mp-fb input,.mp-fb select{font:inherit;font-size:15px;border:1px solid #F3C2B0;border-radius:10px;padding:7px 10px;background:#fff;min-height:40px}
-.mp-fb input{flex:1;min-width:150px}.mp-fb select{max-width:100%}
-.mp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-.mp-card{font:inherit;text-align:start;cursor:pointer;background:#fff;border:1px solid #EADBD5;border-top:5px solid var(--c);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;transition:transform .12s,box-shadow .12s;min-width:0;color:inherit}
-.mp-card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(142,3,60,.12)}
-.mp-ch{display:flex;gap:9px;align-items:center;min-width:0}.mp-ch>div:not([data-av]){flex:1;min-width:0}.mp-ch b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mp-ch small{color:#7A6A66;font-size:12px}
-.mp-pill{background:var(--b);color:var(--c);font-weight:700;font-size:12px;border-radius:99px;padding:2px 9px;white-space:nowrap}
-.mp-doms{display:flex;gap:5px;flex-wrap:wrap}
-.mp-doms span{display:inline-flex;align-items:center;gap:4px;background:var(--b);border-radius:9px;padding:3px 6px;font-size:14px}
-.mp-doms i{width:9px;height:9px;border-radius:50%;background:var(--c)}
-.mp-tags{display:flex;gap:4px;flex-wrap:wrap}.mp-tags em{font-style:normal;font-size:12px;background:#FFF1EB;color:#8E033C;border-radius:99px;padding:1px 8px}
-.mp-nt{font-size:12.5px;color:#5c4a46;border-top:1px dashed #F3C2B0;padding-top:5px}
 .mp-foot{font-size:12.5px;color:#7A6A66;margin-top:10px}
-.mp-empty{color:#7A6A66;padding:12px;font-style:normal}
+.mp-empty{color:#7A6A66;padding:12px}
 .mp-seg{display:flex;border:1px solid #F3C2B0;border-radius:10px;overflow:hidden}
 .mp-seg button{font:inherit;font-weight:700;border:0;background:#fff;color:#8E033C;padding:7px 14px;cursor:pointer;min-height:40px}.mp-seg button.on{background:#8E033C;color:#fff}
-.mp-gc{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:14px}
-.mp-gcard{font:inherit;display:flex;gap:12px;align-items:center;text-align:start;background:#fff;border:1px solid #EADBD5;border-radius:14px;padding:10px;cursor:pointer;color:inherit}
-@media(max-width:600px){.mp-gcard{flex-direction:column;text-align:center;gap:6px}.mp-mini{justify-content:center}}
-.mp-gcard .mp-ring{width:74px;height:74px}.mp-gcard .mp-ring>div{width:50px;height:50px}.mp-gcard .mp-ring b{font-size:17px}.mp-gcard .mp-ring small{display:none}
-.mp-gcard b{font-family:Heebo;font-size:17px;color:#8E033C}.mp-gcard small{display:block;color:#7A6A66;font-size:12px}
-.mp-mini{display:flex;gap:4px;margin-top:4px}.mp-mini span{border-bottom:3px solid var(--c);font-weight:700;font-size:13px;padding:0 4px}
-.mp-h3{font-family:Heebo;color:#8E033C;font-size:17px;margin:14px 0 8px}
-.mp-heat{overflow-x:auto}.mp-heat table{border-collapse:separate;border-spacing:4px;width:100%;min-width:520px}
-.mp-heat th{font-size:12.5px;color:#7A6A66;font-weight:700;padding:4px}.mp-heat tbody th{text-align:start;color:#241a18;font-size:14px}
-.mp-heat th a{cursor:pointer;text-decoration:underline;text-decoration-color:#F3C2B0}
-.mp-heat td{text-align:center;border-radius:9px;padding:8px 4px;font-weight:800;font-family:Heebo;font-size:16px;background:#F1F4F8}
-.mp-heat td small{display:block;font-size:11px;font-weight:600;opacity:.85}.mp-heat td.mp-na{color:#bbb}
-.mp-tot th,.mp-tot td{border-top:2px solid #F3C2B0}
-.mp-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.mp-ov{position:fixed;inset:0;background:rgba(20,10,8,.55);z-index:1000;display:flex;align-items:center;justify-content:center;padding:12px}
-.mp-dlg{background:#fff;border-radius:18px;width:min(760px,100%);max-height:94vh;overflow:auto;padding:16px;font-family:Assistant,sans-serif;color:#241a18}
+.mp-ov{position:fixed;inset:0;background:rgba(20,10,8,.55);z-index:5001;display:flex;align-items:center;justify-content:center;padding:12px}
+.mp-dlg{background:#fff;border-radius:18px;width:min(780px,100%);max-height:94vh;overflow:auto;padding:16px;font-family:Assistant,sans-serif;color:#241a18}
 @media(max-width:600px){.mp-ov{padding:0}.mp-dlg{border-radius:0;max-height:100vh;height:100%}}
-.mp-dh{display:flex;gap:12px;align-items:center;border-bottom:4px solid var(--c);padding-bottom:10px;margin-bottom:12px}.mp-dh>div:not([data-av]){flex:1;min-width:0}
+.mp-dh{display:flex;gap:12px;align-items:center;border-bottom:4px solid var(--c);padding-bottom:10px;margin-bottom:6px}.mp-dh>div:not([data-av]){flex:1;min-width:0}
 .mp-dh h3{font-family:Heebo;color:#8E033C;font-size:21px;margin:0}.mp-dh small{color:#7A6A66}
 .mp-x{font:inherit;border:0;background:#FFF1EB;border-radius:50%;width:40px;height:40px;cursor:pointer;font-size:18px;color:#8E033C}
-.mp-dd{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
-.mp-dom{background:var(--b);border-inline-start:5px solid var(--c);border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;gap:6px}
+.mp-dd{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+.mp-dom{background:var(--b);border-inline-start:5px solid var(--c);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:5px}
 .mp-domh{display:flex;justify-content:space-between;gap:6px}.mp-domh span{color:var(--c);font-weight:800;font-size:13px}
 .mp-dt{font-size:14px}.mp-dx{font-size:12.5px;color:#5c4a46}
 .mp-pick{display:flex;gap:4px;flex-wrap:wrap}
@@ -299,6 +520,80 @@ const css=document.createElement('style'); css.textContent=`
 .mp-pick button.on{background:var(--c);color:#fff}.mp-tg button.on{background:#8E033C;border-color:#8E033C;color:#fff}
 .mp-tg{display:flex;gap:6px;flex-wrap:wrap}
 .mp-cap{font-family:Heebo;font-weight:700;color:#FC5028;margin:12px 0 5px}
-.mp-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.mp-row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:600px){.mp-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.mp-tile{padding:7px 8px;border-top-width:4px}.mp-tile .mp-ts{display:none}.mp-tn{font-size:24px}.mp-tt{font-size:12px;gap:3px;align-items:flex-start}.mp-tt b{font-size:12.5px;white-space:normal;line-height:1.15;overflow:visible}.mp-bar{height:5px;margin-top:4px}}
+.mp-hero{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-radius:16px;padding:18px 20px;margin-bottom:12px;color:#fff;background:linear-gradient(120deg,#8E033C,#FC5028);background-size:cover;background-position:center;min-height:120px}
+.mp-hero b{display:block;font-family:Heebo;font-size:22px}.mp-hero small{display:block;opacity:.92;font-size:13px;max-width:560px;margin-top:4px}
+.mp-hb{display:flex;gap:8px;flex-wrap:wrap}.mp-hero .mp-btn{border-color:#fff}.mp-btn.big{font-size:18px;padding:10px 22px;min-height:48px}
+.mp-hero label.mp-btn{display:inline-flex;align-items:center;background:rgba(255,255,255,.92)}
+.mp-sum{margin-bottom:12px}.mp-sum .mp-bar{height:12px}.mp-sum>div:last-child{display:flex;gap:12px;flex-wrap:wrap;font-size:13.5px;font-weight:700;margin-top:5px}
+.mp-det[open]{background:#FFFCFA}.mp-det+.mp-det{margin-top:8px}.mp-det+.mp-panel,.mp-det~.mp-panel{margin-top:12px}
+.mp-gcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:12px}
+.mp-gc{border:1px solid #EADBD5;border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.mp-gci{height:110px;background:linear-gradient(120deg,#8E033C,#FC5028);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:40px}
+.mp-gcb{padding:10px 12px;display:flex;flex-direction:column;gap:5px}.mp-gcb b{font-family:Heebo;font-size:19px;color:#8E033C}.mp-gcb small{color:#5c4a46}.mp-gcb .mp-row2{margin-top:4px}
+#mpDeck{position:fixed;inset:0;z-index:5000;background:#FFF8F4;display:flex;flex-direction:column;font-family:Assistant,Rubik,sans-serif;color:#241a18;direction:rtl}
+#mpDeck .dk-sl{flex:1;min-height:0;overflow:auto;padding:clamp(16px,3.5vw,48px) clamp(16px,5vw,72px);display:flex;flex-direction:column}
+.dk-bar{display:flex;gap:8px;align-items:center;justify-content:center;padding:8px;background:#fff;border-top:1px solid #F3C2B0}
+.dk-bar button{font:inherit;font-size:20px;font-weight:700;border:1px solid #F3C2B0;background:#fff;color:#8E033C;border-radius:12px;min-width:48px;height:44px;cursor:pointer}.dk-bar button:disabled{opacity:.35}
+.dk-bar span{min-width:70px;text-align:center;font-weight:700;color:#7A6A66}
+.dk-prog{height:4px;background:#F3C2B0}.dk-prog i{display:block;height:100%;background:#FC5028;margin-inline-start:0}
+.dk-h{margin-bottom:clamp(12px,2.5vh,28px)}.dk-h span{color:#FC5028;font-weight:700;font-size:clamp(14px,1.6vw,20px)}
+.dk-h h2{font-family:Heebo;font-weight:800;color:#8E033C;font-size:clamp(28px,4.2vw,56px);margin:0;line-height:1.1}
+.dk-cover{flex:1;margin:calc(-1*clamp(16px,3.5vw,48px)) calc(-1*clamp(16px,5vw,72px));background:linear-gradient(135deg,#8E033C,#FC5028);background-size:cover;background-position:center;display:flex;align-items:flex-end;color:#fff;min-height:100%}
+.dk-ct{padding:clamp(20px,5vw,72px)}.dk-ct small{font-size:clamp(15px,1.8vw,24px);opacity:.95}
+.dk-ct h1{font-family:Heebo;font-weight:900;font-size:clamp(44px,9vw,128px);margin:4px 0;line-height:1;text-shadow:0 4px 24px rgba(0,0,0,.35)}
+.dk-cn{font-size:clamp(17px,2.2vw,30px)}.dk-cn b{font-size:1.5em}
+.dk-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:clamp(12px,2vw,28px)}
+.dk-col{background:#fff;border-radius:18px;border-top:6px solid #FC5028;padding:clamp(14px,2vw,26px)}.dk-col h3{font-family:Heebo;color:#8E033C;font-size:clamp(20px,2.2vw,30px);margin:0 0 8px}
+.dk-col ul,.dk-goals{margin:0;padding-inline-start:1.1em;font-size:clamp(16px,1.7vw,24px);line-height:1.5}
+.dk-goals{background:#fff;border-radius:18px;padding:clamp(16px,2.5vw,32px) clamp(28px,4vw,56px);font-size:clamp(18px,2.2vw,32px)}
+.dk-pp{display:flex;flex-wrap:wrap;gap:clamp(10px,1.6vw,22px);justify-content:center}
+.dk-p{width:clamp(140px,14vw,190px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;background:#fff;border-radius:18px;border-bottom:5px solid var(--c);padding:14px 10px}
+.dk-p b{font-size:clamp(16px,1.5vw,21px)}.dk-p small{color:#5c4a46;font-size:13.5px;line-height:1.3}
+.dk-two{display:grid;grid-template-columns:1fr 1fr;gap:20px}.dk-two h3{font-family:Heebo;color:#8E033C;font-size:clamp(20px,2.4vw,32px);margin:0 0 10px;text-align:center}
+.dk-empty{color:#7A6A66;font-size:clamp(17px,2vw,26px);text-align:center;padding:30px}
+.dk-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:clamp(10px,1.6vw,20px)}
+.dk-n{background:#fff;border-radius:18px;border-top:6px solid var(--c);padding:clamp(12px,1.6vw,20px);display:flex;flex-direction:column;gap:4px}
+.dk-nt{font-weight:700;color:#8E033C;font-size:clamp(15px,1.5vw,20px)}.dk-nn{font-family:Heebo;font-weight:900;font-size:clamp(40px,5vw,72px);line-height:1;color:var(--c)}
+.dk-ns{color:#5c4a46;font-size:clamp(13px,1.2vw,16px)}.dk-n .mp-bar{margin-top:6px;height:10px}
+.dk-st{flex:1;display:grid;grid-template-columns:minmax(240px,32%) 1fr;gap:clamp(16px,3vw,44px);align-items:start}
+.dk-id{background:#fff;border-radius:22px;border-top:8px solid var(--c);padding:clamp(16px,2.4vw,30px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.dk-id [data-av]{width:clamp(120px,14vw,200px)!important;height:clamp(120px,14vw,200px)!important;font-size:clamp(38px,4.5vw,64px)!important;border-width:6px!important}
+.dk-id h1{font-family:Heebo;font-weight:900;color:#8E033C;font-size:clamp(28px,3.4vw,48px);margin:0;line-height:1.1}
+.dk-badge{color:#fff;font-weight:800;border-radius:99px;padding:5px 16px;font-size:clamp(15px,1.5vw,20px)}
+.dk-tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.dk-tags span{background:#FFF1EB;color:#8E033C;font-weight:700;border-radius:99px;padding:3px 10px;font-size:14px}
+.dk-id small{color:#7A6A66}
+.dk-ds{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:clamp(8px,1vw,12px)}
+.dk-d{display:grid;grid-template-columns:auto auto 1fr;gap:8px;align-items:center;background:var(--b);border-inline-start:6px solid var(--c);border-radius:14px;padding:clamp(8px,1vw,12px) 12px;font-size:clamp(14px,1.25vw,18px)}
+.dk-di{font-size:1.3em}.dk-d b{color:#3d2f2b;white-space:nowrap}.dk-dt{color:#241a18;min-width:0}
+.dk-note{margin-top:14px;background:#fff;border-radius:14px;padding:12px 16px;font-size:clamp(15px,1.4vw,20px);line-height:1.5;border:1px dashed #F3C2B0}
+@media(max-width:760px){.dk-st{grid-template-columns:1fr}.dk-two{grid-template-columns:1fr}.dk-ds{grid-template-columns:1fr}.dk-d b{white-space:normal}}
+.mp-wf{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-radius:14px;padding:10px 14px;margin-bottom:12px;background:#FEF6D8;border:1px solid #F5DC8A}
+.mp-wf small{display:block;color:#5c4a46;font-size:13px}.mp-wf.sent{background:#FFEDE0;border-color:#F9C9A6}.mp-wf.chg{background:#FDE8E6;border-color:#F5B7A8}.mp-wf.ok{background:#E3F5EC;border-color:#a7dcc0}
+.mp-how{background:#FFF8F4;border-radius:12px;padding:9px 12px;margin-bottom:12px;font-size:14px;line-height:1.6}
+.mp-sx{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.mp-si{background:#fff;border:1px solid #EADBD5;border-radius:12px;padding:6px 8px}.mp-si.off{opacity:.55;background:#F8F5F4}
+.mp-sh{display:flex;align-items:center;gap:8px}.mp-sn{background:#FFE2D6;color:#a3330f;border-radius:99px;min-width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.mp-st{font:inherit;font-weight:700;text-align:start;border:0;background:none;cursor:pointer;flex:1;min-width:0;color:#241a18;padding:4px 0}
+.mp-cmn{font-style:normal;background:#FC5028;color:#fff;border-radius:99px;padding:0 7px;font-size:12px}
+.mp-sb{display:flex;gap:3px;flex-shrink:0}.mp-sb button{font:inherit;border:1px solid #F3C2B0;background:#fff;border-radius:8px;min-width:34px;height:34px;cursor:pointer}.mp-sb button:disabled{opacity:.3}
+.mp-sf{display:flex;flex-direction:column;gap:8px;padding:8px 2px 4px}.mp-sf input,.mp-sf textarea{font:inherit;font-size:15px;border:1px solid #F3C2B0;border-radius:10px;padding:7px 9px;width:100%;background:#FFFCFA}
+.mp-sf>.mp-btn{align-self:flex-start}
+.mp-sfi{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.mp-sfi>div{position:relative}.mp-sfi img{width:84px;height:64px;object-fit:cover;border-radius:8px;display:block}
+.mp-sfi>div button{position:absolute;top:-6px;inset-inline-end:-6px;border:0;background:#C0261F;color:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer;font-size:12px}
+.mp-sfi label{display:inline-flex;align-items:center}
+.mp-gci{position:relative}.mp-gst{position:absolute;bottom:6px;inset-inline-start:6px;color:#fff;font-size:12.5px;font-weight:800;border-radius:99px;padding:2px 9px}
+.dk-hint{margin-top:10px;background:rgba(255,255,255,.2);border-radius:10px;padding:6px 10px;font-size:14px}
+.dk-ph{color:#7A6A66;font-style:italic}
+.dk-cs.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.dk-gal{display:grid;gap:10px;grid-template-columns:repeat(2,1fr)}.dk-gal.n1{grid-template-columns:1fr}.dk-gal img{width:100%;max-height:62vh;object-fit:cover;border-radius:16px;display:block}
+.dk-gal.n3 img,.dk-gal.n4 img{max-height:30vh}
+.dk-cm{background:#FFFBEA;border-top:2px solid #F5DC8A;padding:8px 14px;max-height:34vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.dk-cm>div:not(.dk-cmf){display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:15px}.dk-cm>div.done span{text-decoration:line-through;opacity:.6}
+.dk-cm small{color:#7A6A66}.dk-cm button{font:inherit;font-size:13px;border:1px solid #F5DC8A;background:#fff;border-radius:8px;padding:3px 9px;cursor:pointer}
+.dk-cmf{display:flex;gap:6px}.dk-cmf input{flex:1;min-width:0;font:inherit;font-size:15px;border:1px solid #F5DC8A;border-radius:10px;padding:7px 10px}
+.dk-bar button.on{background:#FFF1EB}.dk-bar sup{color:#C0261F;font-weight:800;font-size:12px}
+@media(max-width:760px){.dk-cs.two{grid-template-columns:1fr}.mp-sb button{min-width:30px;height:32px}}
 `; document.head.appendChild(css);
 })();

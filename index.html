@@ -2679,8 +2679,9 @@ function limCan(g){ if(!ME) return false; if(ME.mode==='admin') return true; if(
 /* ניהול קבוצה — סדר הלשוניות (בקשת יובל 28.11.2026): יומן קבוצה · חניכי הקבוצה · בית ספר · תוכנית חינוכית · רמזור · מרכז למידה · הורים · ואחריהם השאר */
 const GRP_NEW={codes:'🔑 קודי אפליקציה',cal:'📅 יומן קבוצה',contact:'💬 שיחות אישיות',kn:'📋 סיכומים ותיעוד',crm:'📲 קשר ומשימות',school:'🏫 בית ספר',lc:'📖 מרכז למידה',parents:'👪 הורים',svy:'📊 סקרים',mb:'🏢 חזרה למבנה',home:'🏠 הגעה הביתה'};
 /* 🗺️ מיפוי לכל קבוצה (maps.js) — בשלב זה רק לרכז */
-const MAPS_ON=()=>!!(ME&&ME.mode==='admin');
-const MAPS_BOX=k=>MAPS_ON()?`<div data-mapgrp="${String(k).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`:'';
+/* מיפויים (maps.js): הרכז רואה הכל; מדריך/ה — את המיפוי של הקבוצה שלו/ה (mapsCanSee). בלי k = סקירת השכבה, לרכז בלבד */
+const MAPS_ON=k=>!!(ME&&(ME.mode==='admin'||(k&&window.mapsCanSee&&mapsCanSee(k))));
+const MAPS_BOX=k=>MAPS_ON(k)?`<div data-mapgrp="${String(k).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`:'';
 function grpOrder(items,subs,key,famG){
   const lbl=Object.fromEntries(items.map(x=>[x.k,x]));
   /* 📋 סיכומים ותיעוד — לשונית נפרדת אחרי שיחות אישיות (בקשת יובל 16.12.2026: ב-יב לא מצאו איפה מוסיפים שיחת משמעת ותיעוד אחר) */
@@ -7235,7 +7236,7 @@ function reorganize(){
                  {k:'visits',label:'🏡 ביקורי בית'},{k:'pocket',label:'💰 דמי כיס'},
                  {k:'hug',label:'🎨 חוגים'},{k:'aft',label:'📖 לימודי אחה"צ'},
                  {k:'med',label:'🏥 רפואי'},{k:'diet',label:'🥗 תזונה'},
-                 {k:'kn',label:'📋 סיכומי פגישות'}].concat(limItem(g)).concat(GRP_LP[g]?[{k:'lp',label:'📚 הפורטל הלימודי',hl:true}]:[]).concat(MAPS_ON()?[{k:'maps',label:'🗺️ מיפוי'}]:[]);
+                 {k:'kn',label:'📋 סיכומי פגישות'}].concat(limItem(g)).concat(GRP_LP[g]?[{k:'lp',label:'📚 הפורטל הלימודי',hl:true}]:[]).concat(MAPS_ON(g)?[{k:'maps',label:'🗺️ מיפוי',hl:!ME||ME.mode!=='admin'}]:[]);
     sec.innerHTML = info('👥',`קבוצת ${g} — יא'`,
       `${names.length} חניכים. כאן המדריך מזין את הנתונים של הקבוצה, והם מתגלגלים אוטומטית לסקירה השכבתית.`);
     window.aggViews['gr'+g+'-ramzor']={names:names,title:g};
@@ -7259,7 +7260,7 @@ function reorganize(){
                  {k:'aft',label:'📖 לימודי אחה"צ'},{k:'med',label:'🏥 רפואי'},
                  {k:'diet',label:'🥗 תזונה'},{k:'kn',label:'📋 סיכומי פגישות'},
                  {k:'kb',label:'🗂️ שימור ידע'},
-                 {k:'siyum',label:'🎓 מכלול סיום',hl:true},{k:'after',label:'🎖️ היום שאחרי',hl:true}].concat(limItem('yb')).concat(masterCan('yb')?[{k:'master',label:'📈 מאסטר בגרויות',hl:true}]:[]).concat(MAPS_ON()?[{k:'maps',label:'🗺️ מיפוי'}]:[]);
+                 {k:'siyum',label:'🎓 מכלול סיום',hl:true},{k:'after',label:'🎖️ היום שאחרי',hl:true}].concat(limItem('yb')).concat(masterCan('yb')?[{k:'master',label:'📈 מאסטר בגרויות',hl:true}]:[]).concat(MAPS_ON('yb')?[{k:'maps',label:'🗺️ מיפוי',hl:!ME||ME.mode!=='admin'}]:[]);
   secYB.innerHTML = info('🌊',"קהילת יב'",
     `${yb.length} חניכים. כאן מנוהלים הנתונים של הקהילה כולה, כולל מכלול הסיום.`);
   window.aggViews['gryb-ramzor']={names:yb,title:"קהילת יב'"};
@@ -7366,7 +7367,7 @@ function reorganize(){
   /* ---------- מעקב לימודי + תוכנית חינוכית ---------- */
   const pd=mkSec('pedagogy');
   pd.appendChild(mkNav('pd',[{k:'all',label:'📊 מעקב לימודי כללי'},{k:'ya',label:"📘 מעקב לימודי יא'"},{k:'yb',label:"📗 מעקב לימודי יב'"},
-    {k:'acad',label:'🏀 מעקב לימודי אקדמיה לכדורסל'},{k:'soc',label:'🤝 מעורבות חברתית'},{k:'exams',label:'📝 מבחנים צפויים'}].concat(ME&&(ME.mode==='admin'||limAll())?[{k:'master',label:'📈 מאסטר בגרויות'}]:[]), k=>{ pickIn(pd,'pd')(k); if(k==='exams') renderExams(); if(k==='soc') socRender(); }));
+    {k:'acad',label:'🏀 מעקב לימודי אקדמיה לכדורסל'},{k:'soc',label:'🤝 מעורבות חברתית'},{k:'exams',label:'📝 מבחנים צפויים'}].concat(ME&&(ME.mode==='admin'||limAll())?[{k:'master',label:'📈 מאסטר בגרויות'},{k:'mgya',label:"🎓 כיתות ומגמות יא'"},{k:'mgyb',label:'🚦 רמזור מפרש יב'},{k:'elyb',label:"📋 מעקב מצב לימודי יב'"}]:[]), k=>{ pickIn(pd,'pd')(k); if(k==='exams') renderExams(); if(k==='soc') socRender(); }));
   const pAll=mkSub('pd-all',true);
   pAll.innerHTML=viewLimudiLayer()||info('📚','מעקב לימודי כללי','התמונה הכוללת זמינה לרכז. הנתונים מתעדכנים מסמרט סקול פעם בשבוע.');
   const pYa=mkSub('pd-ya'); pYa.innerHTML=viewLimudiFor(GROUPS_YA.map(g=>[g,stuOf(g)]),"שכבת יא'");
@@ -7376,7 +7377,8 @@ function reorganize(){
     +`<div class="panel"><div class="panel-b" id="examsBody">טוען…</div></div>`;
   const pSoc=mkSub('pd-soc'); pSoc.innerHTML=info('🤝','מעורבות חברתית','שעות המעורבות החברתית של חניכי יב — מי רשום ואיפה, ומי עוד צריך להשלים.')+'<div class="panel"><div class="panel-b" id="socBody"></div></div>';
   const pMs=mkSub('pd-master'); if(ME&&(ME.mode==='admin'||limAll())) pMs.innerHTML=masterFrame('');
-  [pAll,pYa,pYb,pAc,pSoc,pEx,pMs].forEach(x=>pd.appendChild(x));
+  const pX=['mgya','mgyb','elyb'].map(k=>{ const x=mkSub('pd-'+k); if(ME&&(ME.mode==='admin'||limAll())) x.innerHTML=`<div class="panel"><div class="panel-b"><div data-grpx="${k}" data-key="all"><div style="color:var(--text3);padding:14px">טוען…</div></div></div></div>`; return x; });   /* גיליונות יא/יב לרכז ולמנהלת מרכז הלמידה (22.12.2026) */
+  [pAll,pYa,pYb,pAc,pSoc,pEx,pMs].concat(pX).forEach(x=>pd.appendChild(x));
   main.appendChild(pd);
   /* תוכנית מלווה — חוגי פנאי (עברו ממעקב לימודי) */
   const cp=mkSec('companion');
@@ -9917,7 +9919,7 @@ window.syncRamzorFromSheet = async function() {
 };
 </script>
 <script src="school.js?v=1"></script>
-<script src="msg.js?v=16"></script>
+<script src="msg.js?v=17"></script>
 <script src="tik.js?v=36"></script>
 <script src="forum.js?v=5"></script>
 <script src="weather.js?v=1"></script>
@@ -9928,7 +9930,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="push.js?v=3"></script>
 <script src="where.js?v=1"></script>
 <script src="svy.js?v=1"></script>
-<script src="maps.js?v=1"></script>
+<script src="maps.js?v=4"></script>
 <script src="mgmt.js?v=1"></script>
 <script src="ai-chat.js?v=1"></script>
 </body>

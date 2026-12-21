@@ -69,7 +69,7 @@ if (!sent._start && !DRY) await db.ref(`${ROOT}/push_sent/_start`).set(now);
 const devs = id => Object.entries((String(id).startsWith('fam:') ? ((fam || {})[id.slice(4)] || {}).tok : push[id]) || {}).filter(([, d]) => d && d.t);
 const info = id => (devs(id)[0] || [, {}])[1];
 const nameOf = id => info(id).n || id;
-const fresh = at => at && at >= START && now - at < FRESH;
+const fresh = at => at && at >= START && at <= now && now - at < FRESH;   /* at בעתיד = הודעה מתוזמנת — נשלחת רק כשהזמן מגיע */
 /* שעון ישראל (כולל שעון קיץ) */
 const IL = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   .formatToParts(new Date(now)).map(p => [p.type, p.value]));
