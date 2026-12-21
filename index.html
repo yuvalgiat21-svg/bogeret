@@ -23,6 +23,12 @@
 body { font-family:'Heebo',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
 
 .subnav-grid{display:grid!important;gap:7px;}
+.lcbar{grid-template-columns:repeat(var(--c,8),minmax(0,1fr))!important;gap:6px;}
+.lcbar button{min-width:0!important;padding:9px 4px!important;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-content:center;}
+.lcbar .lcn{background:#FC5028;color:#fff;border-radius:9px;padding:0 6px;font-size:11.5px;margin-inline-start:4px;}
+@media (max-width:1100px){.lcbar button{font-size:12.5px;padding:7px 3px!important;white-space:normal;line-height:1.25;}}
+@media (max-width:820px){.lcbar{grid-template-columns:repeat(4,minmax(0,1fr))!important;}}
+@media (max-width:480px){.lcbar{grid-template-columns:repeat(3,minmax(0,1fr))!important;}.lcbar button{font-size:12px;}}
 .subnav-grid button{width:100%;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .subnav button.hl{background:linear-gradient(135deg,#fdf1d6,#fbe3c9);border:1.5px solid #d4a24a;color:#8a5a12;font-weight:800;}
 .subnav button.hl.active{background:linear-gradient(135deg,#b45309,#92400e);border-color:#92400e;color:#fff;box-shadow:0 2px 9px rgba(180,83,9,.4);}
@@ -7945,25 +7951,37 @@ function initApp() {
    המודול עצמו נמצא ב-lc.html ונפתח כאן בתוך מסגרת מאותו אתר.
    הוא משתמש בכניסה של הפורטל, ברשימת החניכים ובאזור המוגן portal/bogeret/secure/lc.
    תפקידים: מנהל/ת הפורטל רואה הכל · ME.lc = 'manager' | 'coord' | 'mahat' · אנשי צוות במצב עריכה = מדריכים (אישורי יציאה). */
-window.LC_BRIDGE = { lim:n=>{ try{ return typeof limFind==='function'&&window.LIMUDI?limFind(n):null; }catch(e){ return null; } }, events:()=>(typeof EVENTS_5787!=='undefined'?EVENTS_5787:[]), me:()=>ME, users:()=>USERS.map(u=>({id:u.id,n:u.n,r:u.r,mode:u.mode,scope:u.scope})), students:()=>[...STUDENTS_DATA, ...ACAD_STUDENTS], db:()=>secureDb(), key:n=>sha256hex('stu:'+n).slice(0,12) };
+window.LC_BRIDGE = { lim:n=>{ try{ return typeof limFind==='function'&&window.LIMUDI?limFind(n):null; }catch(e){ return null; } }, events:()=>(typeof EVENTS_5787!=='undefined'?EVENTS_5787:[]), me:()=>ME, users:()=>USERS.map(u=>({id:u.id,n:u.n,r:u.r,mode:u.mode,scope:u.scope})), students:()=>[...STUDENTS_DATA, ...ACAD_STUDENTS], db:()=>secureDb(), key:n=>sha256hex('stu:'+n).slice(0,12),
+  bar:(items,cur)=>{ LCB.items=items||[]; LCB.cur=cur; lcBarPaint(); } };
+/* הסרגל של מרכז הלמידה בפורטל: lc.html שולח את הלשוניות (k,l,n) ואת הלשונית הפעילה */
+const LCB={items:[],cur:'',pane:'center'};
+const LC_OUT={ins:1,rl:1};
+function lcBarPaint(){
+  const b=document.getElementById('lcBar'); if(!b||!LCB.items.length) return;
+  const act=LCB.pane==='center'?LCB.cur:LCB.pane;
+  b.style.setProperty('--c',Math.ceil(LCB.items.length/2));
+  b.innerHTML=LCB.items.map(it=>`<button class="${it.k===act?'active':''}" data-k="${it.k}" title="${String(it.l).replace(/"/g,'&quot;')}">${it.l}${it.n?`<span class="lcn">${it.n}</span>`:''}</button>`).join('');
+  b.querySelectorAll('button').forEach(x=>x.onclick=()=>lcBarGo(x.dataset.k));
+}
+function lcBarGo(k){
+  LCB.pane=LC_OUT[k]?k:'center';
+  ['center','ins','rl'].forEach(p=>{ const e=document.getElementById('lcPane-'+p); if(e) e.style.display=p===LCB.pane?'':'none'; });
+  if(!LC_OUT[k]){ LCB.cur=k; try{ const w=document.getElementById('lcFrame').contentWindow; if(w&&w.go) w.go(k); }catch(e){} }
+  lcBarPaint();
+}
 function lcRole(){ if(!ME) return null; if(ME.mode==='admin') return 'admin'; if(ME.lc) return ME.lc; if(ME.mode==='edit') return 'madrich'; return null; }
 function lcMount(){
   if(!lcRole()){ const b=document.getElementById('tab-lc'); if(b) b.remove(); return; }
   if(document.getElementById('sec-lc')) return;
   const s=document.createElement('div'); s.className='sec'; s.id='sec-lc';
   const fr='<iframe id="lcFrame" title="מרכז למידה" style="width:100%;height:calc(100vh - 150px);min-height:620px;border:0;border-radius:14px;background:#FBF6F3;display:block;"></iframe>';
-  if(ME&&limAll()){
-    /* מנהלת מרכז הלמידה (21.12.2026): מרכז הלמידה, ואחריו תובנות ופערים ונורות אדומות של כל השכבה (צפייה בלבד) */
-    s.appendChild(mkNav('lcx',[{k:'center',label:'📖 מרכז הלמידה'},{k:'ins',label:'📊 תובנות ופערים לימודיים'},{k:'rl',label:'🚨 נורות אדומות'}],pickIn(s,'lcx')));
-    const c=mkSub('lcx-center',true); c.innerHTML=fr;
-    const a=mkSub('lcx-ins'); a.innerHTML='<div data-grpx="lcall" data-key="all"><div style="color:var(--text3);padding:14px">טוען…</div></div>';
-    const r=mkSub('lcx-rl'); r.innerHTML='<div data-grpx="rlall" data-key="all"><div style="color:var(--text3);padding:14px">טוען…</div></div>';
-    s.appendChild(c); s.appendChild(a); s.appendChild(r);
-  } else if(ME&&ME.mode==='admin'){
-    /* לרכז: תובנות ופערים לימודיים של כל השכבה (סמרט סקול מול מרכז הלמידה), ואז מרכז הלמידה עצמו (בקשת יובל 28.11.2026) */
-    s.appendChild(mkNav('lcx',[{k:'ins',label:'📊 תובנות ופערים לימודיים'},{k:'center',label:'📖 מרכז הלמידה'}],pickIn(s,'lcx')));
-    const a=mkSub('lcx-ins',true); a.innerHTML='<div data-grpx="lcall" data-key="all"><div style="color:var(--text3);padding:14px">טוען…</div></div>';
-    const b=mkSub('lcx-center'); b.innerHTML=fr; s.appendChild(a); s.appendChild(b);
+  if(ME&&(limAll()||ME.mode==='admin')){
+    /* סרגל אחד בשתי שורות (בקשת יובל 22.12.2026): כל לשוניות מרכז הלמידה, ובתוכן תובנות ופערים ונורות אדומות.
+       הלשוניות עצמן מגיעות מ-lc.html (LC_BRIDGE.bar), והלחיצה מחליפה לשונית בתוך המסגרת. ins/rl נבנים כאן בפורטל. */
+    s.innerHTML='<div class="subnav subnav-grid lcbar" id="lcBar"><div style="color:var(--text3);padding:6px">טוען…</div></div>'
+      +'<div id="lcPane-center">'+fr+'</div>'
+      +'<div id="lcPane-ins" style="display:none"><div data-grpx="lcall" data-key="all"><div style="color:var(--text3);padding:14px">טוען…</div></div></div>'
+      +'<div id="lcPane-rl" style="display:none"><div data-grpx="rlall" data-key="all"><div style="color:var(--text3);padding:14px">טוען…</div></div></div>';
   } else s.innerHTML=fr;
   document.getElementById('mainContent').appendChild(s);
 }
@@ -8025,7 +8043,7 @@ function navRender(){
   const lf=document.getElementById('lcFrame'); if(lf&&lf.getAttribute('src')&&lf.dataset.mode!==NAV_MODE){ lf.dataset.mode=NAV_MODE; lf.setAttribute('src',lcSrc()); }
   if(window.msgBadgeRefresh) msgBadgeRefresh();
 }
-const lcSrc=()=>'lc.html?v=20'+(NAV_MODE==='classic'?'':'&nav=new');
+const lcSrc=()=>'lc.html?v=21'+(NAV_MODE==='classic'?'':'&nav=new');
 /* המנהל מחליף סרגל — נשמר בענן לכל הצוות, ומקומית למעבר מהיר */
 window.navSetMode=async function(m){
   navClose();
@@ -8072,7 +8090,7 @@ function attExitsSync(){
   items.push({k:'sc',label:'📊 נוכחות סמרט קמפוס'});
   bar=mkNav('at',items,k=>{
     at.querySelectorAll(':scope > .subsec').forEach(s=>s.classList.toggle('active',s.id==='at-'+k));
-    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=20&only=exits'); }
+    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=21&only=exits'); }
     if((k==='mb'||k==='home')&&window.whereRender) whereRender();
   });
   bar.dataset.lc=String(lcOk);
