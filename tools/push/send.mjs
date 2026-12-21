@@ -26,6 +26,8 @@ admin.initializeApp({
 });
 const db = admin.database();
 const get = async p => (await db.ref(`${ROOT}/${p}`).get()).val() || {};
+/* מרכז הלמידה בלי lc/files (קבצים שחניכים העלו — כבדים): שתי שאילתות לפי סדר המפתחות, לפני "files" ואחריו */
+const getLc = async () => { const r = db.ref(`${ROOT}/lc`).orderByKey(); const [a, b] = await Promise.all([r.endAt('filer').get(), r.startAt('filet').get()]); return Object.assign({}, a.val() || {}, b.val() || {}); };
 
 const now = Date.now();
 const sha = x => createHash('sha256').update(x).digest('hex');
@@ -294,7 +296,14 @@ for (const [k, u] of Object.entries(stu)) {
    2. מרכז הלמידה (lc.html) שומר את המצב בבקשה עצמה (r.pub); מעתיקים אותו חזרה ל-stu/<k>/lcs/<id> ושולחים התראה לחניך/ה.
    3. התראה למנהלת מרכז הלמידה על בקשה חדשה. */
 {
-  const lcRoot = await get('lc'), sreq = lcRoot.sreq || {}, up = {};
+  const lcRoot = await getLc(), sreq = lcRoot.sreq || {}, up = {}, upl = await get('upl');
+  /* 📎 קבצים (גרסה 38): החניך/ה מעלה ל-secure/upl/<k>/<f> = {n,ty,d:dataURL,at} (רק לעצמו/ה), ובבקשה fl:[f,...].
+     כאן מעבירים ל-secure/lc/files/<k>_<f> (מרכז הלמידה טוען קובץ רק בלחיצה) ומוחקים את המקור. */
+  const fileOf = (k, f, key) => { const id = `${k}_${f}`, x = (upl[k] || {})[f];
+    if (x && typeof x.d === 'string' && /^data:(image\/(jpeg|png|webp)|application\/pdf);base64,/.test(x.d) && x.d.length <= 1500000) {
+      up[`lc/files/${id}`] = { n: String(x.n || 'קובץ').slice(0, 120), ty: String(x.ty || ''), d: x.d, at: x.at || now, k }; up[`upl/${k}/${f}`] = null;
+      return { id, n: String(x.n || 'קובץ').slice(0, 120), ty: String(x.ty || '') }; }
+    return (((sreq[key] || {}).fl) || []).find(z => z && z.id === id) || null; };
   const lcMgr = staffIds.filter(u => /מרכז הלמידה/.test(String(info(u).r || '')));
   for (const [k, u] of Object.entries(stu)) {
     if (!u || !u.p || !/^[0-9a-f]{12}$/.test(k)) continue;
@@ -304,11 +313,14 @@ for (const [k, u] of Object.entries(stu)) {
       if (!x || !x.sub) continue;
       const key = `${k}_${id}`, o = { k, id, n: u.p.n || '', g: u.p.g || '', sub: String(x.sub).slice(0, 30), nd: ['w', 'e', 'f'].includes(x.nd) ? x.nd : '',
         tx: String(x.tx || '').slice(0, 300), ex: /^\d{4}-\d{2}-\d{2}$/.test(String(x.ex || '')) ? x.ex : '', dy: Array.isArray(x.dy) ? x.dy.filter(d => Number.isInteger(d) && d >= 0 && d < 5) : [],
-        hr: String(x.hr || '').slice(0, 40), ln: /^https?:\/\//.test(String(x.ln || '')) ? String(x.ln).slice(0, 400) : '', at: r.at, cx: x.cx ? 1 : 0 };
+        hr: String(x.hr || '').slice(0, 40), ln: /^https?:\/\//.test(String(x.ln || '')) ? String(x.ln).slice(0, 400) : '', at: r.at, cx: x.cx ? 1 : 0,
+        fl: (Array.isArray(x.fl) ? x.fl : []).filter(f => /^[a-z0-9]{4,40}$/.test(String(f))).slice(0, 3).map(f => fileOf(k, f, `${k}_${id}`)).filter(Boolean) };
       if (!same(sreq[key], o)) up[`lc/sreq/${key}`] = o;
       if (!x.cx && r.at >= START) for (const m of lcMgr) add(m, `lcq_${key}_${m}`, `📚 ${u.p.n} מבקש/ת שיעור ב${o.sub}`, `${({ w: 'עזרה בעבודה', e: 'מבחן מועד מיוחד', f: 'השלמת חומר' })[o.nd] || ''}${o.tx ? ' — ' + o.tx.slice(0, 80) : ''}`, BASE);
     }
   }
+  /* קבצים שהועלו ולא צורפו לבקשה (למשל השליחה נכשלה) — נמחקים אחרי יומיים */
+  for (const [k, fs] of Object.entries(upl)) for (const [f, x] of Object.entries(fs || {})) if (!up[`upl/${k}/${f}`] && (!x || !x.at || now - x.at > 2 * 864e5)) up[`upl/${k}/${f}`] = null;
   let reqs = []; try { reqs = JSON.parse(lcRoot.requests || '[]') || []; } catch (e) { }
   for (const q of reqs) {
     if (!q || !q.sk || !q.srid || !q.pub || !/^[0-9a-f]{12}$/.test(q.sk) || !/^[a-z0-9]{4,40}$/.test(q.srid)) continue;
@@ -327,7 +339,7 @@ for (const [k, u] of Object.entries(stu)) {
    החניך/ה נרשם/ת או מבטל/ת ב-me.html: stu/<k>/rep/_mar/<id> = {t: JSON {j:1|0}, at}. כאן: מעדכנים את mreg, מחשבים מי בפנים (הראשונים עד cap) ומי ברשימת המתנה,
    וכותבים לכל חניך/ה בשכבה המתאימה את המרתונים הפתוחים ב-stu/<k>/mar/<id>. התראות: מרתון חדש לשכבה, ו"התפנה לך מקום" כשעוברים מהמתנה פנימה. */
 {
-  const lc2 = await get('lc'), mreg = lc2.mreg || {}, upM = {};
+  const lc2 = await getLc(), mreg = lc2.mreg || {}, upM = {};
   let mars = [], tch = []; try { mars = JSON.parse(lc2.marathons || '[]') || []; } catch (e) { } try { tch = JSON.parse(lc2.teachers || '[]') || []; } catch (e) { }
   const live = mars.filter(m => m && /^[a-z0-9]{4,40}$/.test(m.id) && /^\d{4}-\d{2}-\d{2}$/.test(m.date) && m.date >= today);
   const ids = new Set(live.map(m => m.id));
@@ -374,7 +386,7 @@ for (const [k, u] of Object.entries(stu)) {
    כאן הם נכנסים לקורס (lc/courses) או לשיעור הפרטני (lc/fixedGroups, kind:'priv') — רק אם הם של אותו/ה מורה — ונמחקים.
    בסוף: secure/tch/<id>/v = מה שהמורה רואה (הקורסים והפרטניים שלו/ה). */
 {
-  const lcT = await get('lc'), tcs = lcT.tcs || {}, upT = {};
+  const lcT = await getLc(), tcs = lcT.tcs || {}, upT = {};
   let teachers = [], courses = [], groups = [], sess = {}; try { sess = JSON.parse(lcT.sessions || '{}') || {}; } catch (e) { } 
   try { teachers = JSON.parse(lcT.teachers || '[]') || []; } catch (e) { } try { courses = JSON.parse(lcT.courses || '[]') || []; } catch (e) { } try { groups = JSON.parse(lcT.fixedGroups || '[]') || []; } catch (e) { }
   const okId = id => /^[a-z0-9]{2,20}$/.test(String(id || ''));
@@ -455,7 +467,7 @@ for (const [k, u] of Object.entries(stu)) {
 {
   let E = null;
   try { const ctx = {}; vm.runInNewContext(readFileSync(new URL('../../master/engine.js', import.meta.url), 'utf8'), ctx); E = ctx.Engine; } catch (e) { console.warn('engine not loaded', e.message); }
-  const stuT = await get('stu'), lcR = await get('lc'); let track = {}; try { track = JSON.parse(lcR.track || '{}') || {}; } catch (e) { }
+  const stuT = await get('stu'), lcR = await getLc(); let track = {}; try { track = JSON.parse(lcR.track || '{}') || {}; } catch (e) { }
   const upR = {}, mine = {};
   if (E) for (const g of ['yb', 'ya']) {
     let d = null; try { const raw = (await db.ref(`${ROOT}/master/${g}`).once('value')).val(); d = raw ? JSON.parse(raw) : null; } catch (e) { }
@@ -485,7 +497,7 @@ for (const [k, u] of Object.entries(stu)) {
    מרכז הלמידה שומר ב-secure/lc/courses (JSON). כאן מעתיקים לכל משתתף/ת את מה שצריך לראות באפליקציה: stu/<k>/crs/<id> =
    {t,sub,lvl,tn,room,dy,f,u,st,en,de,bank:[{t,u}],nx:{d,t},up:[{d,t}],y,of,min}. המשתתפים מזוהים לפי השם (u.p.n). התראה כשמצטרפים לקורס. */
 {
-  const lc3 = await get('lc'), upC = {};
+  const lc3 = await getLc(), upC = {};
   let crs = [], tch = []; try { crs = JSON.parse(lc3.courses || '[]') || []; } catch (e) { } try { tch = JSON.parse(lc3.teachers || '[]') || []; } catch (e) { }
   const byName = {}; for (const [k, u] of Object.entries(stu)) if (u && u.p && u.p.n && /^[0-9a-f]{12}$/.test(k)) byName[u.p.n] = k;
   const mineC = {};

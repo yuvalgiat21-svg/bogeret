@@ -196,13 +196,14 @@ function sreqMerge(sq){
   if(!S||!sq||!(ALLOWED===null||(ALLOWED||[]).some(r=>r==='manager'||r==='coord')))return false;let ch=false;
   for(const [key,x] of Object.entries(sq)){
     if(!x||!/^[0-9a-f]{12}_[a-z0-9]{4,40}$/.test(key))continue;const id='sq_'+key;let r=R(id);
-    if(r){if(x.cx&&r.status!=='closed'){unassign(id,true);r.status='closed';r.cx=1;ch=true;log(`${ST(r.sid)?ST(r.sid).name:''} ביטל/ה בקשה מהטלפון`)}continue}
+    if(r){if(Array.isArray(x.fl)&&JSON.stringify(x.fl)!==JSON.stringify(r.fl||[])){r.fl=x.fl.slice(0,3);ch=true}
+      if(x.cx&&r.status!=='closed'){unassign(id,true);r.status='closed';r.cx=1;ch=true;log(`${ST(r.sid)?ST(r.sid).name:''} ביטל/ה בקשה מהטלפון`)}continue}
     if(x.cx)continue;
     const st=S.students.find(z=>z.name===x.n);if(!st)continue;
     const sub=SUBJECTS.includes(x.sub)?x.sub:SUBJECTS[0];
     r={id,sid:st.id,subject:sub,reason:NEED[x.nd]||'חיזוק כללי',need:x.nd||'',exam:/^\d{4}-\d{2}-\d{2}$/.test(x.ex||'')?x.ex:'',pref:Array.isArray(x.dy)?x.dy.filter(d=>d>=0&&d<5):[],note:String(x.tx||'').slice(0,400),
        days:Array.isArray(x.dy)?x.dy.filter(d=>d>=0&&d<5):[],hrs:String(x.hr||'').slice(0,40),link:/^https?:\/\//.test(x.ln||'')?String(x.ln).slice(0,400):'',
-       status:'pending',key:null,created:+x.at||Date.now(),by:'חניך/ה (מהאפליקציה)',sk:x.k,srid:x.id};
+       status:'pending',key:null,created:+x.at||Date.now(),by:'חניך/ה (מהאפליקציה)',sk:x.k,srid:x.id,fl:Array.isArray(x.fl)?x.fl.slice(0,3):[]};
     S.requests.push(r);ch=true;log(`${st.name} ביקש/ה שיעור מהאפליקציה: ${sub} · ${r.reason}`);notify('manager',`📲 ${st.name} ביקש/ה שיעור ב${sub} (${r.reason})`);
   }
   return ch;
@@ -215,7 +216,16 @@ function sreqPub(){
     else p={st:'wait',tx:r.ans||''};
     r.pub=p}
 }
-const reqExtra=r=>[r.days&&r.days.length?'🗓️ נוח: '+r.days.map(d=>DAYSF[d]).join(', ')+(r.hrs?' · '+esc(r.hrs):''):'',r.hrs&&!(r.days&&r.days.length)?'🕒 '+esc(r.hrs):'',r.link?`<a href="${esc(r.link)}" target="_blank" rel="noopener">📎 החומר שצירף/ה</a>`:r.need==='w'||r.need==='f'?'<span style="color:var(--err)">📎 עוד לא צורף חומר</span>':''].filter(Boolean).join(' · ');
+const reqExtra=r=>[r.days&&r.days.length?'🗓️ נוח: '+r.days.map(d=>DAYSF[d]).join(', ')+(r.hrs?' · '+esc(r.hrs):''):'',r.hrs&&!(r.days&&r.days.length)?'🕒 '+esc(r.hrs):'',r.link?`<a href="${esc(r.link)}" target="_blank" rel="noopener">🔗 החומר שצירף/ה</a>`:'',(r.fl||[]).map(f=>`<a href="#" onclick="lcFile('${esc(f.id)}');return false">${f.ty==='application/pdf'?'📄':'🖼️'} ${esc(f.n)}</a>`).join(' · '),!r.link&&!(r.fl||[]).length&&(r.need==='w'||r.need==='f')?'<span style="color:var(--err)">📎 עוד לא צורף חומר</span>':''].filter(Boolean).join(' · ');
+/* 📎 קובץ שחניך/ה צירף/ה לבקשה (גרסה 38): נשמר ב-secure/lc/files/<k>_<f> ונטען רק בלחיצה (לא נכנס להאזנה של מרכז הלמידה) */
+async function lcFile(id){
+  if(!/^[0-9a-f]{12}_[a-z0-9]{4,40}$/.test(id))return;
+  if(!LIVE||!DB)return toast('בהדגמה אין קבצים','err');
+  const w=window.open('','_blank');if(w)w.document.write('<p dir="rtl" style="font-family:sans-serif">טוען את הקובץ…</p>');
+  try{const v=(await DB.dbm.get(DB.dbm.ref(DB.rdb,LC_PATH+'/files/'+id))).val();if(!v||!/^data:(image\/(jpeg|png|webp)|application\/pdf);base64,/.test(v.d||''))throw new Error('missing');
+    const b=await (await fetch(v.d)).blob(),u=URL.createObjectURL(b);if(w)w.location.href=u;else location.assign(u)}
+  catch(e){if(w)w.close();toast('הקובץ לא נמצא (אולי עוד לא הועבר — נסו שוב בעוד כמה דקות)','err')}
+}
 const COLORS=['#FC5028','#8E033C','#1E9E6A','#2C6FD1','#8A4FD6','#D98E04','#0E9AA7','#D6457A','#5A6B7B','#7B9A1E'];
 const KEY='bogeret_tigburim_demo_v2';
 const $=s=>document.querySelector(s);
@@ -346,10 +356,12 @@ async function liveInit(){
   $('#app').innerHTML='<div class="empty">🔒 טוען את נתוני מרכז הלמידה…</div>';
   try{
     DB=await P.db();
-    const ref=DB.dbm.ref(DB.rdb,LC_PATH);
-    const v0=(await DB.dbm.get(ref)).val()||{};applyRemote(v0);
-    setupRole();if(sreqMerge(v0.sreq))save();render();
-    DB.dbm.onValue(ref,sn=>{const v=sn.val()||{};const a=applyRemote(v),b=sreqMerge(v.sreq);if(b)save();if((a||b)&&!$('#modal').classList.contains('open'))render()});
+    /* האזנה לכל חלק בנפרד, בלי lc/files (קבצים כבדים שנטענים רק בלחיצה — גרסה 38) */
+    const KEYS=[...COLS,'sreq','mreg','tcs'],V={},r=k=>DB.dbm.ref(DB.rdb,LC_PATH+'/'+k);
+    (await Promise.all(KEYS.map(k=>DB.dbm.get(r(k))))).forEach((sn,i)=>{const x=sn.val();if(x!=null)V[KEYS[i]]=x});
+    applyRemote(V);setupRole();if(sreqMerge(V.sreq))save();render();
+    KEYS.forEach(k=>DB.dbm.onValue(r(k),sn=>{const x=sn.val();if(x==null)delete V[k];else V[k]=x;
+      const a=applyRemote(V),b=k==='sreq'&&sreqMerge(V.sreq);if(b)save();if((a||b)&&!$('#modal').classList.contains('open'))render()}));
     stuInit();
   }catch(e){console.warn(e);$('#app').innerHTML='<div class="empty">⚠️ לא הצלחנו לטעון את נתוני מרכז הלמידה. רעננו את הפורטל ונסו שוב.</div>'}
 }

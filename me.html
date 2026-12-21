@@ -503,13 +503,22 @@ function lcForm(){
    <label>מה בדיוק צריך? (חובה)</label><textarea id="lcTx" maxlength="300" placeholder="${f.nd==='w'?'למשל: עבודת חקר בהיסטוריה, צריך עזרה במבנה ובמקורות':f.nd==='e'?'למשל: מבחן מועד ב׳ בפרקים 3–5':'למשל: לא הבנתי את הנושא של משוואות ריבועיות'}">${esc(f.tx||'')}</textarea>
    <label>באילו ימים נוח לך?</label><div class="row2" style="flex-wrap:wrap">${LC_D.map((d,i)=>`<button class="btn ${f.dy.includes(i)?'pri':'sec'}" data-lcdy="${i}" style="padding:9px;flex:1 0 17%;min-width:52px">${d}</button>`).join('')}</div>
    <label>באילו שעות?</label><select id="lcHr">${['כל שעה','14:00–16:00','16:00–18:00','18:00–20:00','אחרי 20:00'].map(x=>`<option ${f.hr===x?'selected':''}>${x}</option>`).join('')}</select>
-   <label>קישור לחומר ${f.nd==='e'?'(לא חובה)':'(חובה)'}</label><input id="lcLn" type="url" dir="ltr" placeholder="https://drive.google.com/…" value="${esc(f.ln||'')}">
+   <label>📎 צילום או קובץ של החומר ${f.nd==='e'?'(לא חובה)':'(צילום או קישור — חובה אחד מהם)'}</label>
+   <input type="file" id="lcFile" accept="image/*,application/pdf" multiple style="margin-top:4px">
+   ${(f.files||[]).length?`<div style="margin-top:6px">${f.files.map((x,i)=>`<div class="mut" style="display:flex;gap:8px;align-items:center">📄 ${esc(x.n)} <span style="font-size:12px">${Math.round(x.d.length*0.75/1024)}KB</span><button class="btn sec" data-lcfx="${i}" style="width:auto;padding:2px 10px;margin:0">✕</button></div>`).join('')}</div>`:''}
+   <div class="mut" style="font-size:13px;margin-top:4px">אפשר לצלם את דף העבודה או את המחברת ישר מהטלפון. עד 3 קבצים: תמונות (מוקטנות לבד) או PDF עד 1MB.</div>
+   <label>קישור לחומר (לא חובה אם צירפת צילום)</label><input id="lcLn" type="url" dir="ltr" placeholder="https://drive.google.com/…" value="${esc(f.ln||'')}">
    <div class="mut" style="font-size:13px;margin-top:4px">מעלים את החומר (העבודה, דף המבחן, צילום מהמחברת) לדרייב או לגוגל דוקס, לוחצים "שיתוף" ← "כל מי שיש לו את הקישור", ומדביקים כאן.</div>
    <button class="btn pri" id="lcGo">שליחה למרכז הלמידה</button><button class="btn sec" id="lcBack">ביטול</button><div class="err" id="er"></div></div>`;
   const keep=()=>{ f.sub=$('#lcSub').value; f.ex=$('#lcEx').value; f.tx=$('#lcTx').value; f.hr=$('#lcHr').value; f.ln=$('#lcLn').value; };
   document.querySelectorAll('[data-lcnd]').forEach(b=>b.onclick=()=>{ keep(); f.nd=b.dataset.lcnd; lcForm(); });
   document.querySelectorAll('[data-lcdy]').forEach(b=>b.onclick=()=>{ keep(); const i=+b.dataset.lcdy; f.dy=f.dy.includes(i)?f.dy.filter(z=>z!==i):[...f.dy,i].sort(); lcForm(); });
   $('#lcBack').onclick=()=>{ LCNEW=null; VIEW='home'; render(); };
+  document.querySelectorAll('[data-lcfx]').forEach(b=>b.onclick=()=>{ keep(); f.files.splice(+b.dataset.lcfx,1); lcForm(); });
+  $('#lcFile').onchange=async e=>{ keep(); f.files=f.files||[]; const L=[...e.target.files];
+    for(const fl of L){ if(f.files.length>=3){ toast('אפשר עד 3 קבצים'); break; }
+      try{ f.files.push(await lcPrep(fl)); }catch(x){ toast(x.message||'הקובץ לא נקלט'); } }
+    lcForm(); };
   $('#lcGo').onclick=async()=>{
     keep(); const er=m=>$('#er').textContent=m, tx=f.tx.trim().slice(0,300), ln=f.ln.trim().slice(0,400);
     if(!f.nd) return er('בחרו במה צריך עזרה');
@@ -517,13 +526,25 @@ function lcForm(){
     if(f.nd==='e'&&!f.ex) return er('כתבו מתי המבחן');
     if(f.ex&&f.ex<td) return er('התאריך כבר עבר');
     if(tx.length<5) return er('כתבו בכמה מילים מה בדיוק צריך');
-    if(f.nd!=='e'&&!ln) return er('צרפו קישור לחומר — כך המורה יוכל/תוכל להתכונן');
+    if(f.nd!=='e'&&!ln&&!(f.files||[]).length) return er('צרפו צילום או קישור לחומר — כך המורה יוכל/תוכל להתכונן');
     if(ln&&!/^https?:\/\/\S+$/.test(ln)) return er('הקישור לא תקין. מעתיקים אותו מהדרייב (מתחיל ב-https)');
     $('#lcGo').disabled=true;
-    const id=Date.now().toString(36)+rnd(4), o={sub:f.sub,nd:f.nd,tx,ex:f.ex||'',dy:f.dy,hr:f.hr==='כל שעה'?'':f.hr,ln};
-    try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_lc/${id}`),{t:JSON.stringify(o).slice(0,1000),at:Date.now()}); LCNEW=null; VIEW='home'; render(); toast('📤 הבקשה נשלחה למרכז הלמידה'); }
-    catch(e){ $('#lcGo').disabled=false; er('השליחה נכשלה — בדקו אינטרנט ונסו שוב'); }
+    const id=Date.now().toString(36)+rnd(4), fl=[], o={sub:f.sub,nd:f.nd,tx,ex:f.ex||'',dy:f.dy,hr:f.hr==='כל שעה'?'':f.hr,ln,fl};
+    try{ for(const x of (f.files||[])){ const fid=Date.now().toString(36)+rnd(4); $('#lcGo').textContent=`מעלה קובץ ${fl.length+1}…`; await set(ref(rdb,`${ROOT}/upl/${K}/${fid}`),{n:x.n,ty:x.ty,d:x.d,at:Date.now()}); fl.push(fid); }
+      await set(ref(rdb,`${ROOT}/stu/${K}/rep/_lc/${id}`),{t:JSON.stringify(o).slice(0,1000),at:Date.now()}); LCNEW=null; VIEW='home'; render(); toast('📤 הבקשה נשלחה למרכז הלמידה'); }
+    catch(e){ $('#lcGo').disabled=false; $('#lcGo').textContent='שליחה למרכז הלמידה'; er('השליחה נכשלה — בדקו אינטרנט ונסו שוב'); }
   };
+}
+/* 📎 הכנת קובץ לבקשה (גרסה 38): תמונה מוקטנת ל-1600 פיקסלים ב-JPEG, PDF עד 1MB. נשמר כ-dataURL ב-secure/upl/<k> (רק לחניך/ה עצמו/ה) והשרת מעביר למרכז הלמידה. */
+function lcPrep(fl){
+  const rd=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('לא הצלחתי לקרוא את הקובץ'));r.readAsDataURL(b)});
+  if(fl.type==='application/pdf'){ if(fl.size>1024*1024) return Promise.reject(new Error('קובץ PDF גדול מ-1MB. אפשר לצלם את העמודים החשובים במקום')); return rd(fl).then(d=>({n:fl.name.slice(0,120),ty:'application/pdf',d})); }
+  if(!/^image\//.test(fl.type)) return Promise.reject(new Error('אפשר לצרף רק תמונה או PDF'));
+  return rd(fl).then(src=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const m=1600/Math.max(w,h);if(m<1){w=Math.round(w*m);h=Math.round(h*m)}
+    const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);
+    let q=0.8,d=c.toDataURL('image/jpeg',q);while(d.length>1400000&&q>0.35){q-=0.15;d=c.toDataURL('image/jpeg',q)}
+    if(d.length>1500000) return no(new Error('התמונה גדולה מדי'));ok({n:(fl.name||'צילום').replace(/\.[^.]+$/,'')+'.jpg',ty:'image/jpeg',d})};
+    im.onerror=()=>no(new Error('לא הצלחתי לפתוח את התמונה'));im.src=src}));
 }
 async function lcCancel(id){
   const r=((REP||{})._lc||{})[id]; if(!r||!confirm('לבטל את הבקשה לשיעור?')) return;
