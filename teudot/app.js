@@ -1,7 +1,7 @@
 /* ═══ אתר התעודות של הפנימייה (בקשת יובל 22.12.2026) ═══
    כל רכז/ת והצוות שלו/ה עובדים על החניכים של הקבוצות שלהם, באותו מסלול כמו בפורטל בוגרת:
    0 כתיבה (מדריך/ה) → 1 אישור וחתימה (רכז/ת השכבה) → 2 חתימת מדריך/ה → 3 ש"ש → 4 עו"ס →
-   5 מנהל הפנימייה חותם ונועל → 6 רכזת המח"ם מאשרת הפקה → 7 מוכן להדפסה.
+   5 מנהל הפנימייה חותם ונועל → 6 רכזת המח"מ מאשרת הפקה → 7 מוכן להדפסה.
    צוות בוגרת עובד בפורטל (תחנות 0–4), והתעודות של בוגרת עוברות לכאן מתחנה 5 (מקור 'bog').
    הנתונים ב-Firebase (פרויקט yudbet-almog) תחת teudot_pnim — לא בקוד ולא בריפו:
      cfg/people/<מייל עם , במקום .> = {n, r?:'admin'|'mgr'|'print', c?:true (רכז/ת), by}
@@ -38,12 +38,12 @@ const ST=[
  {r:'ש"ש הקבוצה',k:'shs',sign:1,do:'חותם/ת',btn:'חתימה',done:'חתם/ה'},
  {r:'עו"ס השכבה',k:'sw',sign:1,do:'חותם/ת',btn:'חתימה',done:'חתם/ה'},
  {r:'מנהל הפנימייה',k:'mgr',sign:1,do:'מעיר הערות, חותם אחרון ונועל את התעודה',btn:'חתימה ונעילה',done:'חתם ונעל'},
- {r:'רכזת המח"ם',k:'print',do:'מאשרת הפקה ושולחת לבית הדפוס',btn:'אישור הפקה',done:'אישרה הפקה'},
+ {r:'רכזת המח"מ',k:'print',do:'מאשרת הפקה ושולחת לבית הדפוס',btn:'אישור הפקה',done:'אישרה הפקה'},
  {r:'מוכן להדפסה',k:'print',do:'עמוד A4 לכל חניך/ה, מוכן לבית הדפוס'}];
 const LOCK=5, PROD=6, END=7;
 const PAPER=[[2,'מדריך/ה'],[3,'ש״ש'],[4,'עו״ס'],[1,'רכז/ת השכבה'],[5,'מנהל הפנימייה']];
 const MROLE={guide:'מדריך/ה',shs:'ש"ש',sw:'עו"ס'};
-const GROLE={admin:'ניהול האתר',mgr:'מנהל הפנימייה',print:'רכזת המח"ם (הדפסה)'};
+const GROLE={admin:'ניהול האתר',mgr:'מנהל הפנימייה',print:'רכזת המח"מ (הדפסה)'};
 const CLR=['#C9C2B0','#8B9DC3','#5B6F9E','#7E8FB5','#A3B3D2','#14213D','#C9A86A','#2F7A55'];
 const DEF_PER={'תשפז-א':{n:"סיום מחצית א' · תשפ\"ז",o:1},'תשפז-ב':{n:"סיום שנת הלימודים · תשפ\"ז",o:2}};
 
@@ -77,22 +77,22 @@ const DB={
     const r=FB.dm.ref(FB.db,p); return FB.dm.onValue(r,s=>cb(s.val()),e=>{ S.err='אין הרשאה לחלק מהנתונים, או שהחיבור נפל. מרעננים את הדף.'; paint(); }); }};
 
 /* נתוני התנסות — שמות לדוגמה בלבד */
-const DU=[
- ['yuval@example.com','יובל (ניהול האתר)',{r:'admin'}],
- ['noam@example.com','מנהל הפנימייה (דוגמה)',{r:'mgr'}],
- ['paz@example.com','רכזת המח"ם (דוגמה)',{r:'print'}],
- ['roi@example.com','רכז שכבה צעירה ונעורים (דוגמה)',{c:true}],
- ['danit@example.com','רכזת אקדמיה (דוגמה)',{c:true}],
- ['guide1@example.com','מדריכה לדוגמה',{}],
- ['shs1@example.com','ש"ש לדוגמה',{}],
- ['sw1@example.com','עו"ס לדוגמה',{}]];
+const DU=[ /* מייל, שם, תפקיד, מה שמופיע בבחירה במסך הכניסה */
+ ['yuval@example.com','יובל',{r:'admin'},'יובל · ניהול האתר'],
+ ['noam@example.com','נועם לדוגמה',{r:'mgr'},'מנהל הפנימייה (דוגמה)'],
+ ['paz@example.com','פז לדוגמה',{r:'print'},'רכזת המח"מ (דוגמה)'],
+ ['roi@example.com','רועי לדוגמה',{c:true},'רכז שכבה צעירה ונעורים (דוגמה)'],
+ ['danit@example.com','דנית לדוגמה',{c:true},'רכזת אקדמיה (דוגמה)'],
+ ['guide1@example.com','מדריכה לדוגמה',{},'מדריכה לדוגמה'],
+ ['shs1@example.com','ש"ש לדוגמה',{},'ש"ש לדוגמה'],
+ ['sw1@example.com','עו"ס לדוגמה',{},'עו"ס לדוגמה']];
 function seed(){ const P={}; DU.forEach(([e,n,x])=>P[ekey(e)]=Object.assign({n},x));
   const K=e=>ekey(e);
   const grp={
-   g_alon:{n:"אלון (ט')",lay:'צעירה',coord:K('roi@example.com'),m:{[K('guide1@example.com')]:{n:'מדריכה לדוגמה',r:'guide'},[K('shs1@example.com')]:{n:'ש"ש לדוגמה',r:'shs'},[K('sw1@example.com')]:{n:'עו"ס לדוגמה',r:'sw'}}},
-   g_brosh:{n:"ברוש (י')",lay:'נעורים',coord:K('roi@example.com'),m:{}},
+   g_alon:{n:'ט1',cn:'אלון',lay:'צעירה',coord:K('roi@example.com'),m:{[K('guide1@example.com')]:{n:'מדריכה לדוגמה',r:'guide'},[K('shs1@example.com')]:{n:'ש"ש לדוגמה',r:'shs'},[K('sw1@example.com')]:{n:'עו"ס לדוגמה',r:'sw'}}},
+   g_brosh:{n:'י2',cn:'ברוש',lay:'נעורים',coord:K('roi@example.com'),m:{}},
    g_ten:{n:'אקדמיה לדוגמה',lay:'אקדמיה',coord:K('danit@example.com'),skip:{3:true},m:{}},
-   'b_שלדג':{n:"שלדג (יא')",lay:'בוגרת',coord:K('yuval@example.com'),src:'bog',m:{}}};
+   'b_שלדג':{n:"שלדג (יא1)",lay:'בוגרת',coord:K('yuval@example.com'),src:'bog',m:{}}};
   const roster={g_alon:{},g_brosh:{},g_ten:{}};
   ['דנה דוגמה','יואב לדוגמה','נועה ניסיון','עומר דמו'].forEach(n=>roster.g_alon[skey(n)]={n});
   ['שירה דוגמה','איתי לדוגמה'].forEach(n=>roster.g_brosh[skey(n)]={n});
@@ -118,7 +118,11 @@ const isCoordAny=()=>isAdmin()||!!myP().c||Object.values(S.cfg.grp||{}).some(g=>
 function myGroups(){ const all=Object.keys(S.cfg.grp||{});
   const L=glob()?all:all.filter(g=>G(g).coord===S.me.k||(G(g).m||{})[S.me.k]);
   return L.sort((a,b)=>(G(a).lay||'').localeCompare(G(b).lay||'','he')||(G(a).n||'').localeCompare(G(b).n||'','he')); }
-const gName=gid=>G(gid).n||gid;
+/* n = השיוך במערכת (למשל י1), cn = השם שמופיע על התעודה (למשל נאור). במסכים רואים את שניהם */
+/* בלי סוגריים כפולים: השיוך נכתב בסוגריים פעם אחת. במסכים "קבוצת אלון (ט1)", בתעודה "אלון (ט1)" */
+const gCode=g=>String(g.n||'').replace(/[()]/g,'').replace(/\s+/g,' ').trim();
+const gName=gid=>{ const g=G(gid); return g.cn&&g.cn!==g.n?`קבוצת ${g.cn} (${gCode(g)})`:(g.n||gid); };
+const gCert=gid=>{ const g=G(gid); return g.cn&&g.cn!==g.n?`${g.cn} (${gCode(g)})`:(g.n||gid); };
 const pers=()=>Object.entries(S.cfg.per&&Object.keys(S.cfg.per).length?S.cfg.per:DEF_PER).sort((a,b)=>(a[1].o||0)-(b[1].o||0));
 const pName=p=>((S.cfg.per||{})[p]||DEF_PER[p]||{n:p}).n;
 /* תחנה הבאה, בדילוג על תחנות שהקבוצה ויתרה עליהן (למשל אין ש"ש) */
@@ -159,7 +163,7 @@ async function start(){
 /* ═════════════ כניסה ═════════════ */
 function loginHtml(msg){ return `<div class="tp-login"><div class="tp-lcard"><img src="logo.png" alt="עתיד מבואות ים – כפר נוער מכמורת">
   <h1>תעודות הפנימייה</h1><p>כניסה לצוות הפנימייה. כל אחד/ת רואה רק את הקבוצות שלו/ה.</p>
-  ${DEMO?`<p><b>מצב התנסות:</b> בוחרים תפקיד ונכנסים. אין כאן נתונים אמיתיים.</p><select id="tpDu" class="tp-in" style="width:100%;margin-bottom:10px">${DU.map(([e,n])=>`<option value="${e}">${E(n)}</option>`).join('')}</select>
+  ${DEMO?`<p><b>מצב התנסות:</b> בוחרים תפקיד ונכנסים. אין כאן נתונים אמיתיים.</p><select id="tpDu" class="tp-in" style="width:100%;margin-bottom:10px">${DU.map(([e,n,x,lb])=>`<option value="${e}">${E(lb||n)}</option>`).join('')}</select>
    <button class="tp-b p" style="width:100%" onclick="tpDemoIn()">כניסה</button>`:
   `<form onsubmit="tpLogin();return false"><input id="tpEm" type="email" autocomplete="username" placeholder="כתובת המייל" aria-label="כתובת המייל">
    <input id="tpPw" type="password" autocomplete="current-password" placeholder="סיסמה (כמו בפורטל בוגרת, אם יש לך)" aria-label="סיסמה">
@@ -201,7 +205,7 @@ function shell(body){ const P1=myP(), role=isAdmin()?'ניהול האתר':GROLE
   return `${DEMO?'<div class="tp-demo">מצב התנסות · שמות לדוגמה בלבד · שום דבר לא נשמר בענן</div>':''}
   <header class="tp-hd"><img src="logo.png" alt="עתיד מבואות ים"><h1>תעודות הפנימייה</h1><span class="sp"></span>
    <select aria-label="תקופה" onchange="tpPer(this.value)">${pers().map(([k,v])=>`<option value="${E(k)}" ${S.per===k?'selected':''}>${E(v.n)}</option>`).join('')}</select>
-   <span class="who">${E(S.me.n)} · ${E(role)}</span><button onclick="tpOut()">יציאה</button></header>
+   <span class="who">${E(P1.n||S.me.n)} · ${E(role)}</span><button onclick="tpOut()">יציאה</button></header>
   <nav class="tp-nav">${tabs().map(([k,l])=>`<button class="${S.tab===k?'on':''}" onclick="tpTab('${k}')">${l}</button>`).join('')}</nav>
   <main class="tp-main">${S.err?`<div class="tp-note red">${E(S.err)}</div>`:''}${body}</main>`; }
 window.tpTab=function(k){ S.tab=k; paint(); scrollTo(0,0); };
@@ -228,7 +232,7 @@ function home(){ const L=myGroups();
     <div class="tp-card"><div class="tp-cap" style="margin-top:0">המסלול</div><div class="tp-why" style="font-size:15px;line-height:1.9">${ST.map((s,i)=>`${i+1}. ${E(s.r)}: ${E(s.do)}`).join('<br>')}</div></div></div>
    <div class="tp-cap">הקבוצות ${glob()?'בפנימייה':'שלי'}</div>
    <div class="tp-grid">${L.map(gid=>{ const C=certs(gid), n=C.length||1, g=G(gid);
-     return `<button class="tp-card tp-gc" style="text-align:start;cursor:pointer" onclick="tpGo('${J(gid)}',-1)"><h3>${E(g.n||gid)}</h3><small>${E(g.lay||'')}${g.src==='bog'?' · מגיע מפורטל בוגרת':''} · ${C.length} חניכים</small>
+     return `<button class="tp-card tp-gc" style="text-align:start;cursor:pointer" onclick="tpGo('${J(gid)}',-1)"><h3>${E(gName(gid))}</h3><small>${E(g.lay||'')}${g.src==='bog'?' · מגיע מפורטל בוגרת':''} · ${C.length} חניכים</small>
       <div class="tp-bars">${ST.map((s,i)=>{ const k=C.filter(c=>c.st===i).length; return k?`<span style="width:${k/n*100}%;background:${CLR[i]}" title="${E(s.r)}: ${k}"></span>`:''; }).join('')}</div>
       <div class="tp-leg">${ST.map((s,i)=>{ const k=C.filter(c=>c.st===i).length; return k?`<span><i style="background:${CLR[i]}"></i>${E(s.r)} ${k}</span>`:''; }).join('')||'<span>עוד אין תעודות</span>'}</div></button>`; }).join('')}</div>`; }
 window.tpGo=function(gid,v){ S.gid=gid; const C=certs(gid);
@@ -240,7 +244,7 @@ function where(c,v){ if(c.st===v) return v===END?'מוכן להדפסה':'בתח
 function work(){ const L=myGroups(); if(!L.length) return home();
   if(!S.gid||!L.includes(S.gid)) S.gid=L[0];
   const gid=S.gid, g=G(gid), C=certs(gid), v=S.view, s=ST[v];
-  const top=`<div class="tp-top"><div><h2>✍️ התעודות של ${E(g.n||gid)}</h2><div class="tp-why">${E(pName(S.per))}${g.lay?' · שכבה '+E(g.lay):''}</div></div>
+  const top=`<div class="tp-top"><div><h2>✍️ התעודות של ${E(gName(gid))}</h2><div class="tp-why">${E(pName(S.per))}${g.lay?' · שכבה '+E(g.lay):''}</div></div>
    <div class="tp-row" style="margin:0"><select aria-label="קבוצה" onchange="tpGo(this.value,-1)">${L.map(x=>`<option value="${E(x)}" ${x===gid?'selected':''}>${E(gName(x))}</option>`).join('')}</select>
    <button class="tp-b" onclick="tpPrint('${J(gid)}',0)">👁️ תצוגה להדפסה</button></div></div>
    ${g.src==='bog'?'<div class="tp-note">התעודות של בוגרת נכתבות ונחתמות בפורטל בוגרת, ומגיעות לכאן לחתימת מנהל הפנימייה ולהפקה. תעודה שמוחזרת לתיקון חוזרת לפורטל.</div>':''}`;
@@ -290,7 +294,7 @@ window.tpAdv=async function(all){ const gid=S.gid, v=S.view, s=ST[v];
     if(v===LOCK) c.lockAt=now(); c.st=nx; c.note='';
     hist(c,`${s.r} ${s.done} ← ${nx===END?'מוכן להדפסה':'עבר ל'+ST[nx].r}`);
     await saveCert(gid,x.sid); }
-  toast(v===LOCK?'🔒 נחתם וננעל. עבר לרכזת המח"ם':v===PROD?'🖨️ מוכן להדפסה':`📨 ${list.length===1?'התעודה עברה':list.length+' תעודות עברו'} ל${ST[nx].r}`);
+  toast(v===LOCK?'🔒 נחתם וננעל. עבר לרכזת המח"מ':v===PROD?'🖨️ מוכן להדפסה':`📨 ${list.length===1?'התעודה עברה':list.length+' תעודות עברו'} ל${ST[nx].r}`);
   const rest=certs(gid).filter(x=>x.st===v); if(rest.length) S.sel=rest[0].sid; else { S.view=nx; S.sel=list[0].sid; }
   paint(); };
 window.tpBack=async function(){ const el=$('tpNote'), n=(el&&el.value||'').trim(); if(!n){ if(el){ el.focus(); el.placeholder='צריך לכתוב מה לתקן'; } return; }
@@ -334,7 +338,7 @@ function paper(gid,c,mode){ if(mode==='edit'&&narrow()) return phoneEdit(gid,c);
    ${pr&&c.st<END?'<div class="tp-wm">טיוטה</div>':''}
    <div class="tp-ph"><img src="logo.png" alt="עתיד מבואות ים – כפר נוער מכמורת"><div class="tp-meta">${E(pName(S.per)).replace(' · ','<br>')}</div></div>
    <div class="tp-ttl">תעודת פנימייה</div><div class="tp-orn"><span></span><b></b><span></span></div>
-   <div class="tp-who"><span>שם החניך/ה: <strong>${E(c.n)}</strong></span><span>קבוצה: <strong>${E(g.n||gid)}</strong></span></div>
+   <div class="tp-who"><span>שם החניך/ה: <strong>${E(c.n)}</strong></span><span>קבוצה: <strong>${E(gCert(gid))}</strong></span></div>
    ${SEC.map(([h,k],i)=>`<div class="tp-sec ${k} ${i===3?'me':''} ${edit&&c.ok[i]?'ap':''}"><h3><span class="tp-med">${HEB[i]}</span>${h}
      ${pr?'':`<span class="tp-ctl">${c.cm.some(m=>m.s===i+1&&!m.done)?'<em class="tp-chip u">💬</em>':''}${edit?(c.ok[i]?`<em class="tp-chip a">✓ מאושר</em><button onclick="tpOk(${i})">✏️ עריכה</button>`:`<button class="p" onclick="tpOk(${i})">✓ אישור</button>`):''}<em class="tp-over" id="tpO${i}"></em></span>`}</h3>
      ${edit?`<textarea data-i="${i}" aria-label="${h}" oninput="tpText(${i},this)" ${c.ok[i]?'readonly':''} placeholder="${i===3?'כמה מילים אישיות מהצוות':'כותבים כאן…'}">${E(c.t[i])}</textarea>`:`<div class="tp-tx">${E(c.t[i])}</div>`}</div>`).join('')}
@@ -411,25 +415,27 @@ window.tpStuDel=async function(sid){ if(!confirm('להסיר את החניך/ה 
 function settings(){ const GR=Object.entries(S.cfg.grp||{}).sort((a,b)=>(a[1].lay||'').localeCompare(b[1].lay||'','he')||(a[1].n||'').localeCompare(b[1].n||'','he'));
   const PP=Object.entries(P()), co=PP.filter(([k,p])=>p.c);
   return `<h2>⚙️ הגדרות האתר</h2><div class="tp-why" style="margin-bottom:10px">רק מי שמנהל את האתר רואה את הלשונית הזו.</div>
-  <div class="tp-card"><div class="tp-cap" style="margin-top:0">הקבוצות בפנימייה</div><div class="tp-scroll"><table class="tp-tbl"><thead><tr><th>קבוצה</th><th>שכבה</th><th>רכז/ת</th><th>צוות</th><th></th></tr></thead><tbody>
-   ${GR.map(([gid,g])=>`<tr><td><b>${E(g.n)}</b>${g.src==='bog'?' <span class="tp-tag">מפורטל בוגרת</span>':''}</td><td>${E(g.lay||'')}</td>
+  <div class="tp-card"><div class="tp-cap" style="margin-top:0">הקבוצות בפנימייה</div><div class="tp-scroll"><table class="tp-tbl"><thead><tr><th>קבוצה</th><th>שם על התעודה</th><th>שכבה</th><th>רכז/ת</th><th>צוות</th><th></th></tr></thead><tbody>
+   ${GR.map(([gid,g])=>`<tr><td><b>${E(g.n)}</b>${g.src==='bog'?' <span class="tp-tag">מפורטל בוגרת</span>':''}</td>
+    <td><input aria-label="שם הקבוצה על התעודה" value="${E(g.cn||'')}" placeholder="${E(g.n||'')}" style="width:9em" onchange="tpGrpCn('${J(gid)}',this.value)"></td><td>${E(g.lay||'')}</td>
     <td>${g.src==='bog'?'יובל':`<select aria-label="רכז/ת" onchange="tpGrpCoord('${J(gid)}',this.value)"><option value="">—</option>${co.map(([k,p])=>`<option value="${E(k)}" ${g.coord===k?'selected':''}>${E(p.n)}</option>`).join('')}</select>`}</td>
-    <td>${Object.keys(g.m||{}).length}</td><td>${g.src==='bog'?'':`<button class="tp-b sm" onclick="tpGrpDel('${J(gid)}')">מחיקה</button>`}</td></tr>`).join('')||'<tr><td colspan="5" class="tp-why">עוד אין קבוצות</td></tr>'}</tbody></table></div>
+    <td>${Object.keys(g.m||{}).length}</td><td>${g.src==='bog'?'':`<button class="tp-b sm" onclick="tpGrpDel('${J(gid)}')">מחיקה</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="tp-why">עוד אין קבוצות</td></tr>'}</tbody></table></div>
    <div class="tp-row"><input id="sgN" placeholder="שם הקבוצה" aria-label="שם הקבוצה"><input id="sgL" placeholder="שכבה (צעירה / נעורים / אקדמיה…)" aria-label="שכבה" list="sgLs">
     <datalist id="sgLs"><option value="צעירה"><option value="נעורים"><option value="בוגרת"><option value="אקדמיה"></datalist>
     <select id="sgC" aria-label="רכז/ת"><option value="">רכז/ת…</option>${co.map(([k,p])=>`<option value="${E(k)}">${E(p.n)}</option>`).join('')}</select><button class="tp-b p" onclick="tpGrpAdd()">הוספת קבוצה</button></div>
-   <div class="tp-why">קבוצות בוגרת נוספות לבד, כשהתעודה הראשונה שלהן מגיעה מהפורטל.</div></div>
+   <div class="tp-why">"שם על התעודה" הוא שם הקבוצה (למשל נאור). בתעודה יודפס "נאור (י1)", ובמסכים "קבוצת נאור (י1)". אם משאירים ריק, מודפס השיוך. קבוצות בוגרת נוספות לבד, כשהתעודה הראשונה שלהן מגיעה מהפורטל.</div></div>
   <div class="tp-two" style="margin-top:14px"><div class="tp-card"><div class="tp-cap" style="margin-top:0">רכזים ובעלי תפקידים</div>
    <table class="tp-tbl"><tbody>${PP.filter(([k,p])=>p.c||p.r).map(([k,p])=>`<tr><td>${E(p.n)}</td><td dir="ltr" style="text-align:right">${E(k.replace(/,/g,'.'))}</td><td>${p.r?E(GROLE[p.r]):'רכז/ת'}</td><td><button class="tp-b sm" onclick="tpPplDel('${J(k)}')">הסרה</button></td></tr>`).join('')||'<tr><td class="tp-why">עוד אין</td></tr>'}</tbody></table>
    <div class="tp-row"><input id="spN" placeholder="שם" aria-label="שם"><input id="spE" type="email" placeholder="מייל" aria-label="מייל" dir="ltr">
-    <select id="spR" aria-label="תפקיד"><option value="c">רכז/ת שכבה</option><option value="mgr">מנהל הפנימייה</option><option value="print">רכזת המח"ם (הדפסה)</option><option value="admin">ניהול האתר</option></select><button class="tp-b p" onclick="tpPplAdd()">הוספה</button></div>
-   <div class="tp-why">רכז/ת רואה את הקבוצות שהוא/היא רכז/ת שלהן ומוסיף/ה להן צוות וחניכים. מנהל הפנימייה ורכזת המח"ם רואים את כל הקבוצות.</div></div>
+    <select id="spR" aria-label="תפקיד"><option value="c">רכז/ת שכבה</option><option value="mgr">מנהל הפנימייה</option><option value="print">רכזת המח"מ (הדפסה)</option><option value="admin">ניהול האתר</option></select><button class="tp-b p" onclick="tpPplAdd()">הוספה</button></div>
+   <div class="tp-why">רכז/ת רואה את הקבוצות שהוא/היא רכז/ת שלהן ומוסיף/ה להן צוות וחניכים. מנהל הפנימייה ורכזת המח"מ רואים את כל הקבוצות.</div></div>
   <div class="tp-card"><div class="tp-cap" style="margin-top:0">תקופות</div><ul>${pers().map(([k,v])=>`<li>${E(v.n)}</li>`).join('')}</ul>
    <div class="tp-row"><input id="sxK" placeholder="קיצור, למשל תשפח-א" aria-label="קיצור"><input id="sxN" placeholder="השם על התעודה" aria-label="השם על התעודה"><button class="tp-b p" onclick="tpPerAdd()">הוספה</button></div></div></div>`; }
 async function cfgSet(p,v,ok){ try{ await DB.set(`${ROOT}/cfg/${p}`,v); await loadCfg(); if(ok) toast(ok); listen(); paint(); }catch(x){ toast('השמירה נכשלה (אולי אין הרשאה)'); } }
 window.tpGrpAdd=function(){ const n=$('sgN').value.trim(), l=$('sgL').value.trim(), c=$('sgC').value; if(!n){ toast('מקלידים שם לקבוצה'); return; }
   cfgSet('grp/g_'+Math.random().toString(36).slice(2,9),{n,lay:l,coord:c||'',m:{}},'✓ הקבוצה נוספה'); };
 window.tpGrpCoord=(gid,k)=>cfgSet(`grp/${gid}/coord`,k||'');
+window.tpGrpCn=(gid,v)=>cfgSet(`grp/${gid}/cn`,String(v||'').trim().slice(0,40)||null,'✓ השם על התעודה נשמר');
 window.tpGrpDel=function(gid){ if(!confirm(`למחוק את הקבוצה "${gName(gid)}" מהאתר? (התעודות שכבר נכתבו נשארות בענן)`)) return; cfgSet(`grp/${gid}`,null,'הקבוצה נמחקה'); };
 window.tpPplAdd=function(){ const n=$('spN').value.trim(), e=norm($('spE').value), r=$('spR').value; if(!n||!/^\S+@\S+\.\S+$/.test(e)){ toast('מקלידים שם ומייל תקין'); return; }
   const k=ekey(e), cur=P()[k]||{}; const v=Object.assign({},cur,{n}); if(r==='c') v.c=true; else v.r=r; cfgSet(`people/${k}`,v,'✓ נוסף/ה'); };

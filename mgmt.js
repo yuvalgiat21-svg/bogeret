@@ -1,7 +1,7 @@
 /* ═══ 🏛️ הנהלה (בקשת יובל 21.12.2026, עדכון גרסה מס' 39) — בשלב זה לרכז בלבד ═══
    1. 🎓 מחולל תעודות (sec-teudot): המסלול של תעודת הפנימייה, לפי הטיוטה להתנסות של יובל (ארטיפקט "תעודות מחצית – טיוטה להתנסות"):
       המדריך/ה כותב/ת 4 פרקים בתוך התעודה ומאשר/ת כל פרק → הרכז בודק, מתקן, מאשר וחותם (או מחזיר עם הערה) →
-      חתימות: מדריך/ה · ש"ש · עו"ס → מנהל הפנימייה חותם אחרון ונועל (ויכול להעיר הערות בכל שלב) → אישור הפקה (רכזת המח"ם) → הדפסה (A4 לכל חניך/ה).
+      חתימות: מדריך/ה · ש"ש · עו"ס → מנהל הפנימייה חותם אחרון ונועל (ויכול להעיר הערות בכל שלב) → אישור הפקה (רכזת המח"מ) → הדפסה (A4 לכל חניך/ה).
       נשמר באזור המוגן: portal/bogeret/secure/teudot/<תקופה>/<קבוצה> = JSON {c:{<שם>:{t[4],ok[4],st,sig{},note,cm[],h[],lockAt}},at,by}
       חתימות (תמונה): portal/bogeret/secure/teudot/sig/<מפתח> = dataURL. הנתונים לא בריפו.
       כרגע רק הרכז נכנס, ולכן הוא יכול לבצע כל תחנה. כשמשתפים את הצוות — צריך כלל Firebase שמתיר להם לכתוב ל-teudot (באישור יובל).
@@ -17,16 +17,17 @@ const now=()=>Date.now();
 const tm=t=>new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
 const PATH='portal/bogeret/secure/teudot';
 const FORUM_URL='https://yuvalgiat21-svg.github.io/forum-moviel/';
-const LOGO='docs/guides/atid-logo.jpg';
+const LOGO='teudot/logo.png'; /* הלוגו בכחול-זהב, כמו באתר התעודות */
+const HEB=['א','ב','ג','ד'];
 /* אתר התעודות של כל הפנימייה (teudot/, 22.12.2026): בוגרת כותבת וחותמת כאן (תחנות 1–5),
-   ומשם התעודה עוברת לאתר הכללי — מנהל הפנימייה חותם ונועל, רכזת המח"ם מפיקה ומדפיסה.
+   ומשם התעודה עוברת לאתר הכללי — מנהל הפנימייה חותם ונועל, רכזת המח"מ מפיקה ומדפיסה.
    האתר כותב ל-teudot_pnim/c/<תקופה>/b_<קבוצה>/<חניך>, וחתימות הפורטל עוברות ל-teudot_pnim/sigx/<מפתח>. */
 const SITE='teudot_pnim', SITE_URL='teudot/';
 const skeyS=n=>String(n||'').trim().replace(/[.#$\[\]\/]/g,'_').slice(0,120);
 
 /* ═════════════ 🎓 מחולל תעודות ═════════════ */
 const PERS=[['תשפז-א',"סיום מחצית א' · תשפ\"ז"],['תשפז-ב',"סיום שנת הלימודים · תשפ\"ז"]];
-const GRPS=[['שלדג',"שלדג (יא')"],['שחף',"שחף (יא')"],['שיר',"שיר (יא')"],['yb',"קהילת יב'"],['academy','אקדמיה לכדורסל']];
+const GRPS=[['שלדג','שלדג (יא1)'],['שחף','שחף (יא2)'],['שיר','שיר (יא3)'],['yb',"קהילת יב'"],['academy','אקדמיה לכדורסל']];
 const SEC=[['כישורים אקדמיים','l'],['מיומנויות חברתיות','l'],['התפתחות אישית','l'],['מאיתנו אליך','s']];
 const ST=[
  {r:'מדריך/ת הקבוצה',do:'כותב/ת את ארבעת הפרקים בתוך התעודה, מאשר/ת כל פרק ושולח/ת לבדיקת הרכז',btn:'שליחה לבדיקת הרכז'},
@@ -35,7 +36,7 @@ const ST=[
  {r:'ש"ש הקבוצה',sign:1,do:'חותם/ת',btn:'חתימה'},
  {r:'עו"ס השכבה',sign:1,do:'חותם/ת',btn:'חתימה'},
  {r:'מנהל הפנימייה',sign:1,do:'מעיר הערות בכל שלב, חותם אחרון ונועל את התעודה',btn:'חתימה ונעילה'},
- {r:'אישור הפקה',do:'רכזת המח"ם מאשרת הפקה ושליחה להדפסה',btn:'אישור הפקה ושליחה להדפסה'},
+ {r:'אישור הפקה',do:'רכזת המח"מ מאשרת הפקה ושליחה להדפסה',btn:'אישור הפקה ושליחה להדפסה'},
  {r:'מוכן להדפסה',do:'עמוד A4 לכל חניך/ה'}];
 const LOCK=5, PAZ=6, END=7;
 const PAPER=[[5,'מנהל הפנימייה'],[1,'רכז השכבה'],[2,'מדריך/ת הקבוצה'],[4,'עו"ס השכבה'],[3,'ש"ש הקבוצה']];
@@ -163,16 +164,20 @@ window.tdSigReset=async function(){ const k=sigKey(TD.view); if(!TD.sig[k]||!con
   try{ const {dbm,rdb}=await secureDb(); await dbm.remove(dbm.ref(rdb,PATH+'/sig/'+k)); delete TD.sig[k]; paint(); }catch(e){ toast('המחיקה נכשלה'); } };
 
 /* ---------- התעודה ---------- */
-function paper(c,mode){ const edit=mode==='edit', sig=PAPER.map(([i,l])=>{ const im=c.sig&&c.sig[i]&&TD.sig[sigKey(i)]; const nx=c.st===i;
-    return `<div class="${nx&&mode!=='print'?'nx':''}">${im?`<img src="${im}" alt="חתימה">`:''}<span>${l}${nx&&mode!=='print'?' ←':''}</span></div>`; }).join('');
-  return `<div class="td-pw"><div class="td-paper">
-   ${mode==='print'&&c.st<END?'<div class="td-wm">טיוטה</div>':''}
-   <div class="td-ph"><div>תעודת פנימייה<small>${E(pLabel(TD.per))}</small></div><img src="${LOGO}" alt="עתיד מבואות ים"></div>
-   <div class="td-pn"><span>שם החניך/ה: ${E(c.n)}</span><span>קבוצה: ${E(gLabel(TD.g))}</span></div>
-   ${SEC.map(([h,k],i)=>`<div class="td-bx ${k} ${edit&&c.ok[i]?'ap':''}"><b>${i+1}. ${h}<span class="td-ctl">${mode!=='print'&&(c.cm||[]).some(m=>m.s===i+1&&!m.done)?'<em class="td-chip u">💬</em>':''}${edit?(c.ok[i]?`<em class="td-chip a">✓ מאושר</em><button onclick="tdOk(${i})">✏️ עריכה</button>`:`<button class="p" onclick="tdOk(${i})">✓ אישור</button>`):''}<em class="td-over" id="tdO${i}"></em></span></b>
-    ${edit?`<textarea data-i="${i}" aria-label="${h}" oninput="tdText(${i},this)" ${c.ok[i]?'readonly':''} placeholder="${i===3?'כמה מילים אישיות מהצוות':'כותבים כאן…'}">${E(c.t[i])}</textarea>`:`<div class="td-tx">${E(c.t[i])}</div>`}</div>`).join('')}
-   <div class="td-ps">${sig}</div></div></div>`; }
-function chk(){ const o=[]; document.querySelectorAll('#tdPaper .td-bx').forEach((b,i)=>{ const x=b.querySelector('textarea,.td-tx'); const ov=x&&x.scrollHeight>x.clientHeight+1; b.classList.toggle('over',ov); const e=document.getElementById('tdO'+i); if(e) e.textContent=ov?'ארוך מדי':''; o.push(ov); });
+function paper(c,mode){ const edit=mode==='edit', pr=mode==='print', sig=PAPER.map(([i,l])=>{ const im=c.sig&&c.sig[i]&&TD.sig[sigKey(i)]; const nx=c.st===i&&!pr;
+    return `<div class="${nx?'nx':''}">${im?`<img src="${im}" alt="חתימה">`:''}<span>${l}${nx?' ←':''}</span></div>`; }).join('');
+  /* אותו עיצוב כמו באתר התעודות של הפנימייה (teudot/): כחול לילה, זהב ושנהב */
+  return `<div class="td-pw"><div class="tc-cert"><div class="tc-pap">
+   ${pr&&c.st<END?'<div class="tc-wm">טיוטה</div>':''}
+   <div class="tc-ph"><img src="${LOGO}" alt="עתיד מבואות ים – כפר נוער מכמורת"><div class="tc-meta">${E(pLabel(TD.per)).replace(' · ','<br>')}</div></div>
+   <div class="tc-ttl">תעודת פנימייה</div><div class="tc-orn"><span></span><b></b><span></span></div>
+   <div class="tc-who"><span>שם החניך/ה: <strong>${E(c.n)}</strong></span><span>קבוצה: <strong>${E(gLabel(TD.g))}</strong></span></div>
+   ${SEC.map(([h,k],i)=>`<div class="tc-sec ${k} ${i===3?'me':''} ${edit&&c.ok[i]?'ap':''}"><h3><span class="tc-med">${HEB[i]}</span>${h}
+     ${pr?'':`<span class="tc-ctl">${(c.cm||[]).some(m=>m.s===i+1&&!m.done)?'<em class="tc-chip u">💬</em>':''}${edit?(c.ok[i]?`<em class="tc-chip a">✓ מאושר</em><button onclick="tdOk(${i})">✏️ עריכה</button>`:`<button class="p" onclick="tdOk(${i})">✓ אישור</button>`):''}<em class="tc-over" id="tdO${i}"></em></span>`}</h3>
+     ${edit?`<textarea data-i="${i}" aria-label="${h}" oninput="tdText(${i},this)" ${c.ok[i]?'readonly':''} placeholder="${i===3?'כמה מילים אישיות מהצוות':'כותבים כאן…'}">${E(c.t[i])}</textarea>`:`<div class="tc-tx">${E(c.t[i])}</div>`}</div>`).join('')}
+   <div class="tc-foot"><div class="tc-sig">${sig}</div><div class="tc-seal ${c.lockAt?'':'off'}"><div>${c.lockAt?'מאושר<br>ונעול':'חותמת'}</div></div></div>
+   </div></div></div>`; }
+function chk(){ const o=[]; document.querySelectorAll('#tdPaper .tc-sec').forEach((b,i)=>{ const x=b.querySelector('textarea,.tc-tx'); const ov=!!x&&x.scrollHeight>x.clientHeight+2; b.classList.toggle('over',ov); const e=document.getElementById('tdO'+i); if(e) e.textContent=ov?'ארוך מדי':''; o.push(ov); });
   const g=document.getElementById('tdGoBtn'); if(!g) return; const c=cert(TD.sel); if(TD.view>1||c.st!==TD.view){ return; }
   const n=c.ok.filter(Boolean).length, bad=o.some(Boolean)?'יש פרק ארוך מדי (מסומן באדום). מקצרים ואז מאשרים':n<4?`אושרו ${n} מתוך 4 פרקים. מאשרים כל פרק ב"✓ אישור"`:'';
   g.disabled=!!bad; const w=document.getElementById('tdWhy'); if(w) w.textContent=bad; }
@@ -188,7 +193,7 @@ function html(){ if(!isAdmin()) return '';
   if(v===END) side+=here.length?`<div class="td-msg">${here.length} מתוך ${L.length} תעודות מוכנות להדפסה.</div><div class="td-row"><button class="td-b b" onclick="tdPrint(1)">🖨️ הדפסה / PDF (${here.length})</button></div>`:'<div class="td-msg">עוד אין תעודות שעברו את אישור ההפקה.</div>';
   else side+=here.length?`<div class="td-ntf">🔔 <b>${here.length} ${here.length===1?'תעודה':'תעודות'}</b> ${v===0?'לכתיבה':v===1?'לבדיקה':v===PAZ?'לאישור הפקה':'מחכות לחתימה'}</div>`:'<div class="td-msg">אין תעודות בתחנה הזו כרגע.</div>';
   side+=`<ul class="td-lst">${L.map(x=>`<li><button class="${x.n===TD.sel?'on':''}" onclick="tdSel('${J(x.n)}')">${E(x.n)}<span>${where(x,v)}${(x.cm||[]).some(m=>!m.done)?' · 💬':''}</span></button></li>`).join('')}</ul>`;
-  if(v>=LOCK) side+=`<div class="td-msg">🏛️ מהתחנה הזו התעודות של בוגרת נמצאות ב<b>אתר התעודות של הפנימייה</b>: מנהל הפנימייה חותם ונועל, ורכזת המח"ם מפיקה ומדפיסה. החזרה לתיקון מגיעה לכאן לבד.</div>
+  if(v>=LOCK) side+=`<div class="td-msg">🏛️ מהתחנה הזו התעודות של בוגרת נמצאות ב<b>אתר התעודות של הפנימייה</b>: מנהל הפנימייה חותם ונועל, ורכזת המח"מ מפיקה ומדפיסה. החזרה לתיקון מגיעה לכאן לבד.</div>
      <div class="td-row"><button class="td-b b" onclick="window.open('${SITE_URL}','_blank')">↗️ לאתר התעודות</button>${v===LOCK&&here.length?`<button class="td-b" onclick="tdSiteSend()">📤 שליחה חוזרת לאתר (${here.length})</button>`:''}</div>`;
   if(c.st===v&&v<LOCK){
     if(c.note&&v===0) side+=`<div class="td-msg red">חזרה לתיקון: ${E(c.note)}</div>`;
@@ -214,10 +219,10 @@ window.tdPrint=function(onlyReady){ const L=certs().filter(c=>!onlyReady||c.st==
   const w=window.open('','_blank'); if(!w){ toast('הדפדפן חסם חלון חדש. מאשרים חלונות קופצים ומנסים שוב'); return; }
   const base=location.href.replace(/[^/]*$/,'');
   w.document.write(`<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>תעודות · ${E(gLabel(TD.g))} · ${E(pLabel(TD.per))}</title><base href="${base}">
-   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
-   <style>${CSS_PAPER}@page{size:A4;margin:0}body{margin:0;background:#eee}.td-pw{width:210mm;margin:0 auto 8mm;container-type:inline-size}.td-paper{border:0;border-radius:0;box-shadow:none}
+   <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+   <style>${CSS_PAPER}@page{size:A4;margin:0}body{margin:0;background:#eee}.td-pw{width:210mm;margin:0 auto 8mm;container-type:inline-size}.tc-cert{box-shadow:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
    @media print{body{background:#fff}.td-pw{margin:0;page-break-after:always;break-after:page}.bar{display:none}}
-   .bar{position:sticky;top:0;background:#8E033C;color:#fff;padding:10px;text-align:center;font-family:Assistant;z-index:2}.bar button{font:inherit;font-weight:700;padding:6px 16px;border-radius:8px;border:0;margin-inline-start:8px;cursor:pointer}</style></head>
+   .bar{position:sticky;top:0;background:#14213D;color:#fff;padding:10px;text-align:center;font-family:Assistant;z-index:2}.bar button{font:inherit;font-weight:700;padding:6px 16px;border-radius:8px;border:0;margin-inline-start:8px;cursor:pointer}</style></head>
    <body><div class="bar">${L.length} תעודות · עמוד A4 לכל חניך/ה <button onclick="print()">🖨️ הדפסה / שמירה כ-PDF</button></div>${L.map(c=>paper(c,'print')).join('')}</body></html>`);
   w.document.close(); };
 
@@ -237,7 +242,7 @@ function fprotHtml(){ return `<div class="td-top"><div><h2>📝 מחולל פר�
    <div class="td-sel"><button class="td-b" onclick="window.open('${FORUM_URL}','_blank')">↗️ פתיחה בחלון נפרד</button>
    <button class="td-b" onclick="fpStaff()">📣 עדכוני הצוות שכבר בפורטל</button></div></div>
    <div class="td-note">לפרוטוקול יש כניסה משלו (בגוגל או בקוד שקיבלת), והוא נשמר בנפרד מהפורטל. אם המסגרת לא נטענת כאן, פותחים בחלון נפרד.</div>
-   <iframe id="fpFrame" title="פרוטוקול חי — פורום מוביל" allow="clipboard-write" style="width:100%;height:calc(100vh - 230px);min-height:560px;border:1px solid #F3C2B0;border-radius:14px;background:#fff;display:block"></iframe>`; }
+   <iframe id="fpFrame" title="פרוטוקול חי — פורום מוביל" allow="clipboard-write" style="width:100%;height:calc(100vh - 230px);min-height:560px;border:1px solid #D9C59A;border-radius:14px;background:#fff;display:block"></iframe>`; }
 window.fpStaff=function(){ show('prof'); setTimeout(()=>{ const b=document.querySelector('#prSubnav button[data-k="forum"]'); if(b) b.click(); },80); };
 
 /* ═════════════ הרכבה ═════════════ */
@@ -252,63 +257,85 @@ const prevShow=window.show; window.show=function(id){ prevShow&&prevShow(id);
 addEventListener('resize',()=>{ if(document.getElementById('tdPaper')) chk(); });
 
 /* ---------- עיצוב ---------- */
-const CSS_PAPER=`.td-pw{container-type:inline-size}
-.td-paper{position:relative;background:#fff;color:#241a18;border:1px solid #e3cfc7;border-radius:4px;aspect-ratio:210/297;padding:4.5cqw;display:flex;flex-direction:column;gap:1.6cqw;font-family:Assistant,Arial,sans-serif;font-size:2.5cqw;line-height:1.38;box-shadow:0 8px 24px rgba(142,3,60,.12);overflow:hidden}
-.td-ph{display:flex;justify-content:space-between;align-items:center;border-bottom:.7cqw solid #FC5028;padding-bottom:1.5cqw}
-.td-ph div{font-family:Heebo,sans-serif;color:#8E033C;font-weight:800;font-size:4cqw;line-height:1.1}.td-ph div small{display:block;font-size:2.6cqw;color:#FC5028;font-weight:700}
-.td-ph img{height:7.5cqw}
-.td-pn{display:flex;justify-content:space-between;gap:2cqw;font-weight:700;color:#8E033C;font-size:2.9cqw}
-.td-bx{border:.3cqw solid #F3C2B0;border-radius:1cqw;padding:1.2cqw 1.8cqw;display:flex;flex-direction:column;overflow:hidden}
-.td-bx.l{height:19%}.td-bx.s{height:14%}
-.td-bx b{color:#FC5028;font-family:Heebo,sans-serif;font-size:2.8cqw;display:flex;justify-content:space-between;align-items:center;gap:1cqw;white-space:nowrap}
-.td-tx,.td-bx textarea{font:inherit;font-size:2.9cqw;line-height:1.38;flex:1;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;color:#241a18;background:transparent;border:0;padding:0;margin:0;resize:none;width:100%;min-height:0}
-.td-bx textarea{background:#FFFBF8;outline:1px dashed #FC5028;border-radius:.6cqw}.td-bx textarea:focus{outline:2px solid #FC5028;background:#fff}
-.td-bx.over{border-color:#d33;background:#fff4f4}.td-bx.ap{border-color:#7cc9a1}.td-bx.ap textarea{outline:0;background:#F6FCF8}
-.td-ps{margin-top:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.4cqw;text-align:center;font-size:1.9cqw;color:#7A6A66}
-.td-ps div{display:flex;flex-direction:column;justify-content:flex-end;min-height:9cqw}.td-ps img{height:6.5cqw;object-fit:contain;width:100%}
-.td-ps span{border-top:.25cqw solid #7A6A66;padding-top:.6cqw}.td-ps .nx span{color:#FC5028;font-weight:700;border-top-color:#FC5028}
-.td-wm{position:absolute;top:40%;left:0;right:0;text-align:center;font-family:Heebo;font-weight:800;font-size:16cqw;color:rgba(142,3,60,.08);transform:rotate(-20deg);pointer-events:none}`;
+const CSS_PAPER=`.td-pw{container-type:inline-size;width:100%}
+.tc-cert{position:relative;background:#14213D;padding:2.4cqw;aspect-ratio:210/297;box-shadow:0 8px 24px rgba(20,33,61,.18)}
+.tc-pap{height:100%;background:#FBF7EE;border:1px solid #C9A86A;outline:1px solid #C9A86A;outline-offset:-.9cqw;padding:4.3cqw 5.6cqw 3.6cqw;color:#14213D;display:flex;flex-direction:column;overflow:hidden;font-family:Assistant,Arial,sans-serif;position:relative}
+.tc-ph{display:flex;justify-content:space-between;align-items:center;gap:2cqw}
+.tc-ph img{height:8cqw;display:block}
+.tc-meta{font-size:1.55cqw;color:#9A7A3C;letter-spacing:.12cqw;text-align:left;line-height:1.5}
+.tc-ttl{font-family:'Frank Ruhl Libre',serif;text-align:center;font-size:4.2cqw;margin-top:2.2cqw;line-height:1.1;color:#14213D}
+.tc-orn{display:flex;align-items:center;gap:1cqw;justify-content:center;margin:.5cqw 0 .9cqw}
+.tc-orn span{height:1px;width:8cqw;background:#C9A86A}.tc-orn b{width:.9cqw;height:.9cqw;background:#C9A86A;transform:rotate(45deg)}
+.tc-who{display:flex;justify-content:center;gap:3.6cqw;font-size:1.85cqw;color:#5A4A2A;margin-bottom:1.4cqw;flex-wrap:wrap}
+.tc-who strong{font-family:'Frank Ruhl Libre',serif;font-size:2.6cqw;color:#14213D;font-weight:500}
+.tc-sec{border:1px solid #D9C59A;padding:1.5cqw 1.9cqw 1cqw;position:relative;margin-top:2.1cqw;display:flex;flex-direction:column;min-height:0}
+.tc-sec.l{height:19.5%}.tc-sec.s{height:15%}
+.tc-sec.me{background:#F6F0E2}
+.tc-sec h3{position:absolute;top:-1.6cqw;right:1.6cqw;margin:0;background:#FBF7EE;padding:0 1cqw;font-family:'Frank Ruhl Libre',serif;font-weight:500;color:#14213D;font-size:2.1cqw;display:flex;align-items:center;gap:.9cqw;white-space:nowrap}
+.tc-sec.me h3{background:#F6F0E2}
+.tc-med{width:2.9cqw;height:2.9cqw;border-radius:50%;border:1px solid #C9A86A;color:#9A7A3C;display:inline-flex;align-items:center;justify-content:center;font-size:1.7cqw;background:#FBF7EE}
+.tc-ctl{display:inline-flex;gap:.8cqw;align-items:center;font-family:Assistant,sans-serif}
+.tc-ctl button{font:inherit;font-weight:700;font-size:1.6cqw;padding:.3cqw 1.2cqw;border:1px solid #D9C59A;background:#fff;color:#14213D;cursor:pointer}
+.tc-ctl button.p{background:#14213D;color:#fff;border-color:#14213D}
+.tc-chip{font-style:normal;font-size:1.5cqw;padding:.1cqw 1cqw;border-radius:9cqw}
+.tc-chip.a{background:#DCEFE4;color:#2F7A55}.tc-chip.u{background:#F7E6C8;color:#7A5A1C}
+.tc-over{font-style:normal;color:#B3261E;font-size:1.6cqw}
+.tc-tx,.tc-sec textarea{font:inherit;font-size:1.9cqw;line-height:1.8;flex:1;min-height:0;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;color:#1E2C4F;background:transparent;border:0;padding:0;margin:.4cqw 0 0;resize:none;width:100%;text-align:justify;text-justify:inter-word}
+.tc-sec.me .tc-tx,.tc-sec.me textarea{font-size:1.95cqw}
+.tc-sec textarea{background:#fff;outline:1px dashed #C9A86A}.tc-sec textarea:focus{outline:2px solid #14213D}
+.tc-sec.over{border-color:#B3261E;background:#FBEDEC}.tc-sec.ap{border-color:#8FC4A6}.tc-sec.ap textarea{outline:0;background:transparent}
+.tc-foot{display:flex;align-items:flex-end;gap:1.8cqw;margin-top:auto;padding-top:1.6cqw}
+.tc-sig{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.3cqw;text-align:center;font-size:1.45cqw;color:#5A6478}
+.tc-sig div{display:flex;flex-direction:column;justify-content:flex-end;min-height:7.5cqw}
+.tc-sig img{height:5.6cqw;width:100%;object-fit:contain}
+.tc-sig span{border-top:1px solid #C9A86A;padding-top:.5cqw;line-height:1.3}
+.tc-sig .nx span{color:#14213D;font-weight:700;border-top:2px solid #14213D}
+.tc-seal{width:7.6cqw;height:7.6cqw;border-radius:50%;background:#C9A86A;display:flex;align-items:center;justify-content:center;transform:rotate(-12deg);flex-shrink:0}
+.tc-seal div{width:6.1cqw;height:6.1cqw;border-radius:50%;border:1px dashed #FBF7EE;display:flex;align-items:center;justify-content:center;font-family:'Frank Ruhl Libre',serif;font-size:1.35cqw;line-height:1.1;text-align:center;color:#14213D}
+.tc-seal.off{background:none;border:1px dashed #D9C59A}.tc-seal.off div{border:0;color:#D9C59A}
+.tc-wm{position:absolute;top:42%;left:0;right:0;text-align:center;font-family:'Frank Ruhl Libre',serif;font-size:15cqw;color:rgba(20,33,61,.06);transform:rotate(-20deg);pointer-events:none}`;
+if(!document.getElementById('tcFont')){ const f=document.createElement('link'); f.id='tcFont'; f.rel='stylesheet'; f.href='https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&display=swap'; document.head.appendChild(f); }
 const css=document.createElement('style'); css.textContent=CSS_PAPER+`
 .td{font-family:Assistant,Rubik,sans-serif;color:#241a18}
-.td h2{font-family:Heebo,sans-serif;color:#8E033C;font-size:22px;margin:0}.td-top small{color:#7A6A66}
+.td h2{font-family:'Frank Ruhl Libre',serif;font-weight:500;color:#14213D;font-size:22px;margin:0}.td-top small{color:#7A6A66}
 .td-top{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .td-sel{display:flex;gap:8px;flex-wrap:wrap}
-.td select,.td input{font:inherit;font-size:15px;border:1px solid #F3C2B0;border-radius:10px;padding:7px 10px;background:#fff;min-height:40px;max-width:100%}
-.td-b{font:inherit;font-weight:700;border:1px solid #F3C2B0;background:#fff;color:#8E033C;border-radius:10px;padding:8px 14px;cursor:pointer;min-height:40px}
-.td-b.p{background:#FC5028;border-color:#FC5028;color:#fff}.td-b.b{background:#8E033C;border-color:#8E033C;color:#fff}.td-b:disabled{opacity:.45;cursor:not-allowed}
+.td select,.td input{font:inherit;font-size:15px;border:1px solid #D9C59A;border-radius:10px;padding:7px 10px;background:#fff;min-height:40px;max-width:100%}
+.td-b{font:inherit;font-weight:700;border:1px solid #D9C59A;background:#fff;color:#14213D;border-radius:10px;padding:8px 14px;cursor:pointer;min-height:40px}
+.td-b.p{background:#14213D;border-color:#14213D;color:#fff}.td-b.b{background:#14213D;border-color:#14213D;color:#fff}.td-b:disabled{opacity:.45;cursor:not-allowed}
 .td-b.sm{min-height:30px;padding:2px 10px;font-size:13px}
-.td-note{background:#FFF1EB;border-radius:12px;padding:9px 12px;margin-bottom:10px;font-size:14px;color:#5c4a46}
+.td-note{background:#F6F0E2;border-radius:12px;padding:9px 12px;margin-bottom:10px;font-size:14px;color:#5c4a46}
 .td-empty{color:#7A6A66;padding:14px}
 .td-track{display:grid;grid-template-columns:repeat(8,minmax(84px,1fr));overflow-x:auto;margin:6px 0 12px;padding-bottom:4px}
 .td-stn{position:relative;font:inherit;text-align:center;border:0;background:none;border-radius:12px;padding:6px 4px 8px;cursor:pointer;color:#241a18}
-.td-stn::before{content:"";position:absolute;top:27px;left:50%;width:100%;height:4px;background:#F3C2B0;z-index:0}.td-stn:first-child::before{display:none}.td-stn.past::before{background:#FC5028}
-.td-dot{position:relative;z-index:1;width:42px;height:42px;border-radius:50%;margin:0 auto 4px;display:grid;place-items:center;background:#fff;border:3px solid #F3C2B0;font-family:Heebo;font-weight:800;color:#7A6A66}
-.td-stn.has .td-dot{border-color:#FC5028;color:#FC5028}.td-stn.view{background:#FFF1EB}.td-stn.view .td-dot{background:#FC5028;color:#fff;border-color:#FC5028}
-.td-stn b{display:block;font-family:Heebo;font-size:13px;color:#8E033C;line-height:1.15}.td-stn small{display:block;color:#7A6A66;font-size:12px}
+.td-stn::before{content:"";position:absolute;top:27px;left:50%;width:100%;height:4px;background:#D9C59A;z-index:0}.td-stn:first-child::before{display:none}.td-stn.past::before{background:#14213D}
+.td-dot{position:relative;z-index:1;width:42px;height:42px;border-radius:50%;margin:0 auto 4px;display:grid;place-items:center;background:#fff;border:3px solid #D9C59A;font-family:Heebo;font-weight:800;color:#7A6A66}
+.td-stn.has .td-dot{border-color:#14213D;color:#14213D}.td-stn.view{background:#F6F0E2}.td-stn.view .td-dot{background:#14213D;color:#fff;border-color:#14213D}
+.td-stn b{display:block;font-family:Heebo;font-size:13px;color:#14213D;line-height:1.15}.td-stn small{display:block;color:#7A6A66;font-size:12px}
 .td-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
 @media(max-width:860px){.td-main{grid-template-columns:minmax(0,1fr)}}
-.td-pane{background:#fff;border:1px solid #F3C2B0;border-radius:16px;padding:14px;min-width:0}
-.td-pane h3{font-family:Heebo;color:#8E033C;font-size:19px;margin:0}.td-pane h3 small{color:#7A6A66;font-family:Assistant;font-size:14px;font-weight:600}
+.td-pane{background:#fff;border:1px solid #D9C59A;border-radius:16px;padding:14px;min-width:0}
+.td-pane h3{font-family:Heebo;color:#14213D;font-size:19px;margin:0}.td-pane h3 small{color:#7A6A66;font-family:Assistant;font-size:14px;font-weight:600}
 .td-role{color:#7A6A66;font-size:14px;margin:2px 0 10px}
-.td-ntf{background:#FFF1EB;border-radius:12px;padding:9px 12px;margin-bottom:10px}
-.td-msg{border-radius:10px;padding:8px 10px;font-size:15px;margin:8px 0;background:#FFF1EB;border-inline-start:4px solid #FC5028}.td-msg.red{border-color:#d33;background:#fff4f4}
+.td-ntf{background:#F6F0E2;border-radius:12px;padding:9px 12px;margin-bottom:10px}
+.td-msg{border-radius:10px;padding:8px 10px;font-size:15px;margin:8px 0;background:#F6F0E2;border-inline-start:4px solid #14213D}.td-msg.red{border-color:#d33;background:#fff4f4}
 .td-lst{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:5px;max-height:330px;overflow:auto}
-.td-lst button{font:inherit;width:100%;display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:start;border:1px solid #F3C2B0;background:#fff;border-radius:10px;padding:8px 10px;cursor:pointer;font-weight:600;color:#241a18}
-.td-lst button.on{border:2px solid #FC5028;background:#FFF1EB}.td-lst span{font-size:12.5px;color:#7A6A66}
+.td-lst button{font:inherit;width:100%;display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:start;border:1px solid #D9C59A;background:#fff;border-radius:10px;padding:8px 10px;cursor:pointer;font-weight:600;color:#241a18}
+.td-lst button.on{border:2px solid #14213D;background:#F6F0E2}.td-lst span{font-size:12.5px;color:#7A6A66}
 .td-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.td-row input{flex:1;min-width:140px}
 .td-why{font-size:13px;color:#7A6A66;margin-top:5px}
-.td-cap{font-family:Heebo;font-weight:700;color:#FC5028;margin:12px 0 4px}
-.td-h{margin-top:12px;font-size:14px}.td-h summary{cursor:pointer;font-weight:700;color:#8E033C}.td-h ul{list-style:none;padding:0;margin:6px 0 0}.td-h li{border-bottom:1px solid #F3C2B0;padding:4px 0}.td-h time{color:#7A6A66}
+.td-cap{font-family:Heebo;font-weight:700;color:#14213D;margin:12px 0 4px}
+.td-h{margin-top:12px;font-size:14px}.td-h summary{cursor:pointer;font-weight:700;color:#14213D}.td-h ul{list-style:none;padding:0;margin:6px 0 0}.td-h li{border-bottom:1px solid #D9C59A;padding:4px 0}.td-h time{color:#7A6A66}
 .td-edl{font-size:13px;color:#7A6A66;text-align:center;margin-top:6px}
 .td-ctl{display:flex;gap:1cqw;align-items:center;font-family:Assistant}
-.td-ctl button{font:inherit;font-weight:700;min-height:0;font-size:2.2cqw;padding:.5cqw 1.4cqw;border-radius:1cqw;border:1px solid #F3C2B0;background:#fff;color:#8E033C;cursor:pointer}.td-ctl button.p{background:#FC5028;border-color:#FC5028;color:#fff}
+.td-ctl button{font:inherit;font-weight:700;min-height:0;font-size:2.2cqw;padding:.5cqw 1.4cqw;border-radius:1cqw;border:1px solid #D9C59A;background:#fff;color:#14213D;cursor:pointer}.td-ctl button.p{background:#14213D;border-color:#14213D;color:#fff}
 .td-chip{font-style:normal;font-size:2.1cqw;border-radius:9cqw;padding:.2cqw 1.4cqw}.td-chip.a{background:#D5F2E3;color:#0a6a3d}.td-chip.u{background:#FFE2D6;color:#a3330f}
 .td-over{font-style:normal;color:#d33;font-size:2.3cqw}
-@media(max-width:600px){.td-bx b{flex-wrap:wrap;white-space:normal}.td-ctl button{font-size:11px;padding:3px 7px}.td-chip{font-size:10px}}
+@media(max-width:600px){.tc-ctl button{font-size:11px;padding:2px 6px}.tc-chip{font-size:10px}.tc-sec h3{font-size:2.6cqw}}
 .td-ov{position:fixed;inset:0;background:rgba(20,10,8,.55);display:flex;align-items:center;justify-content:center;padding:14px;z-index:1000}
 .td-dlg{background:#fff;border-radius:16px;padding:18px;width:min(520px,100%);max-height:92vh;overflow:auto;font-family:Assistant,sans-serif}
-.td-dlg h3{font-family:Heebo;color:#8E033C;font-size:20px;margin:0 0 6px}
-.td-dlg canvas{width:100%;height:170px;background:#fff;border:2px dashed #F3C2B0;border-radius:12px;touch-action:none;display:block}
+.td-dlg h3{font-family:Heebo;color:#14213D;font-size:20px;margin:0 0 6px}
+.td-dlg canvas{width:100%;height:170px;background:#fff;border:2px dashed #D9C59A;border-radius:12px;touch-action:none;display:block}
 .td-pm{color:#d33;font-weight:700;font-size:14px;margin-top:6px}
 .td-toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#241a18;color:#fff;border-radius:12px;padding:12px 18px;font-weight:600;z-index:1100}`;
 document.head.appendChild(css);
