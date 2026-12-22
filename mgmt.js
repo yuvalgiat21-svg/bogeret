@@ -18,6 +18,11 @@ const tm=t=>new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',ho
 const PATH='portal/bogeret/secure/teudot';
 const FORUM_URL='https://yuvalgiat21-svg.github.io/forum-moviel/';
 const LOGO='docs/guides/atid-logo.jpg';
+/* אתר התעודות של כל הפנימייה (teudot/, 22.12.2026): בוגרת כותבת וחותמת כאן (תחנות 1–5),
+   ומשם התעודה עוברת לאתר הכללי — מנהל הפנימייה חותם ונועל, רכזת המח"ם מפיקה ומדפיסה.
+   האתר כותב ל-teudot_pnim/c/<תקופה>/b_<קבוצה>/<חניך>, וחתימות הפורטל עוברות ל-teudot_pnim/sigx/<מפתח>. */
+const SITE='teudot_pnim', SITE_URL='teudot/';
+const skeyS=n=>String(n||'').trim().replace(/[.#$\[\]\/]/g,'_').slice(0,120);
 
 /* ═════════════ 🎓 מחולל תעודות ═════════════ */
 const PERS=[['תשפז-א',"סיום מחצית א' · תשפ\"ז"],['תשפז-ב',"סיום שנת הלימודים · תשפ\"ז"]];
@@ -64,7 +69,7 @@ async function load(force){ const k=key(); if(TD.loaded[k]&&!force) return;
     const sn=await dbm.get(dbm.ref(rdb,PATH+'/'+k)); const v=sn.val();
     try{ TD.d[k]=v?JSON.parse(v):{c:{}}; }catch(e){ TD.d[k]={c:{}}; }
     if(!TD.sigLoaded){ const s=await dbm.get(dbm.ref(rdb,PATH+'/sig')); TD.sig=s.val()||{}; TD.sigLoaded=true; }
-    TD.loaded[k]=true; TD.err=''; }
+    TD.loaded[k]=true; TD.err=''; siteSyncBack(); }
   catch(e){ TD.err='לא הצלחתי לטעון מהענן. מנסה שוב…'; setTimeout(()=>{ load(force).then(paint); },3000); }
   paint(); }
 let SV=null;
@@ -73,6 +78,35 @@ async function save(){ clearTimeout(SV); const k=key(), D=data(); D.at=now(); D.
   try{ const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,PATH+'/'+k),JSON.stringify(D)); TD.err=''; TD.saved=now(); }
   catch(e){ TD.err='השמירה בענן נכשלה. הטקסט נשאר כאן, נסו שוב בעוד רגע.'; }
   const s=document.getElementById('tdSaved'); if(s) s.textContent=TD.err||('✓ נשמר '+tm(TD.saved)); }
+
+/* ---------- חיבור לאתר התעודות של הפנימייה ---------- */
+const myKey=()=>{ try{ return String(FBAUTH.a.currentUser.email||'').toLowerCase().replace(/\./g,','); }catch(e){ return ''; } };
+const sgid=()=>'b_'+TD.g;
+/* שליחת תעודות שעברו את חתימות צוות בוגרת (תחנה 5 ומעלה) לאתר */
+async function siteSend(names){ if(!names.length) return 0;
+  const {dbm,rdb}=await secureDb(), R=p=>dbm.ref(rdb,SITE+'/'+p), gid=sgid();
+  const g=(await dbm.get(R('cfg/grp/'+gid))).val();
+  if(!g) await dbm.set(R('cfg/grp/'+gid),{n:gLabel(TD.g),lay:'בוגרת',coord:myKey(),src:'bog',m:{}});
+  for(const i of [1,2,3,4]){ const k=sigKey(i); if(TD.sig[k]) await dbm.set(R('sigx/'+k),TD.sig[k]); }
+  let n=0;
+  for(const nm of names){ const c=cert(nm), sk=skeyS(nm), cur=(await dbm.get(R(`c/${TD.per}/${gid}/${sk}`))).val();
+    if(cur&&cur.st>0) continue; /* כבר באתר */
+    const sig={}; [1,2,3,4].forEach(i=>{ if(c.sig&&c.sig[i]) sig[i]={x:sigKey(i),n:ST[i].r,at:now()}; });
+    await dbm.set(R(`c/${TD.per}/${gid}/${sk}`),{n:nm,t:c.t,ok:[1,1,1,1],st:5,src:'bog',sig,note:'',cm:c.cm||[],
+      h:[{at:now(),t:'הגיעה מפורטל בוגרת אחרי חתימות הצוות',by:me()?me().n:''}],ret:(cur&&cur.ret)||0});
+    c.sent=now(); n++; }
+  return n; }
+/* מה קרה באתר: חתימת המנהל, הפקה, או החזרה לתיקון (שחוזרת לכאן, לתחנה 1) */
+async function siteSyncBack(){ try{
+  const {dbm,rdb}=await secureDb(), v=(await dbm.get(dbm.ref(rdb,`${SITE}/c/${TD.per}/${sgid()}`))).val()||{};
+  let ch=0; TD.site=TD.site||{}; TD.site[key()]=v;
+  Object.entries(data().c).forEach(([nm,c])=>{ const x=v[skeyS(nm)]; if(!x||c.st<LOCK) return;
+    if(x.st===0&&x.ret&&x.ret>(c.retSeen||0)){ c.retSeen=x.ret; hist(c,`הוחזרה מאתר התעודות לתיקון: "${x.note||''}"`);
+      c.st=0; c.sig={}; c.note=x.note||'הוחזרה מאתר התעודות'; c.ok=[0,0,0,0]; delete c.lockAt; ch++; }
+    else if(x.st>=LOCK&&x.st!==c.st){ c.st=x.st; if(x.lockAt) c.lockAt=x.lockAt; ch++; } });
+  if(ch){ save(); paint(); } }catch(e){} }
+window.tdSiteSend=async function(){ const L=certs().filter(c=>c.st===LOCK).map(c=>c.n);
+  try{ const n=await siteSend(L); toast(n?`📤 ${n} תעודות נשלחו לאתר התעודות`:'כל התעודות כבר באתר'); save(); }catch(e){ toast('השליחה לאתר נכשלה (אולי חסרה הרשאה בענן)'); } };
 
 /* ---------- פעולות ---------- */
 window.tdSet=function(f,v){ if(f==='per'||f==='g'){ save(); TD[f]=v; TD.sel=null; TD.view=0; load().then(paint); return; } TD[f]=v; paint(); };
@@ -96,7 +130,9 @@ window.tdGo=function(all){ const v=TD.view, s=ST[v];
   save();
   toast(v===LOCK?'🔒 נחתם וננעל. עבר לאישור הפקה':v===PAZ?'🖨️ מוכן להדפסה':`📨 ${list.length===1?'התעודה עברה':list.length+' תעודות עברו'} ל${ST[v+1].r}`);
   const rest=at(v); if(rest.length) TD.sel=rest[0].n; else { TD.view=v+1; TD.sel=names[0]; }
-  paint(); if(v===PAZ&&!rest.length) tdPrint(); };
+  paint(); if(v===PAZ&&!rest.length) tdPrint();
+  if(nxSite(v)) siteSend(names).then(n=>{ if(n){ toast(`📤 ${n===1?'התעודה עברה':n+' תעודות עברו'} לאתר התעודות של הפנימייה, לחתימת המנהל`); save(); } }).catch(()=>toast('⚠️ השליחה לאתר התעודות נכשלה. אפשר לנסות שוב בתחנה "מנהל הפנימייה"')); };
+const nxSite=v=>v===LOCK-1;
 window.tdBack=function(){ const n=(document.getElementById('tdNote')||{}).value||''; if(!n.trim()){ const e=document.getElementById('tdNote'); if(e){ e.focus(); e.placeholder='צריך לכתוב מה לתקן'; } return; }
   const c=cert(TD.sel), k=Object.keys(c.sig||{}).length;
   hist(c,`${ST[TD.view].r} החזיר/ה לתיקון: "${n.trim()}"${k?` · ${k} חתימות נמחקו`:''}`);
@@ -152,13 +188,14 @@ function html(){ if(!isAdmin()) return '';
   if(v===END) side+=here.length?`<div class="td-msg">${here.length} מתוך ${L.length} תעודות מוכנות להדפסה.</div><div class="td-row"><button class="td-b b" onclick="tdPrint(1)">🖨️ הדפסה / PDF (${here.length})</button></div>`:'<div class="td-msg">עוד אין תעודות שעברו את אישור ההפקה.</div>';
   else side+=here.length?`<div class="td-ntf">🔔 <b>${here.length} ${here.length===1?'תעודה':'תעודות'}</b> ${v===0?'לכתיבה':v===1?'לבדיקה':v===PAZ?'לאישור הפקה':'מחכות לחתימה'}</div>`:'<div class="td-msg">אין תעודות בתחנה הזו כרגע.</div>';
   side+=`<ul class="td-lst">${L.map(x=>`<li><button class="${x.n===TD.sel?'on':''}" onclick="tdSel('${J(x.n)}')">${E(x.n)}<span>${where(x,v)}${(x.cm||[]).some(m=>!m.done)?' · 💬':''}</span></button></li>`).join('')}</ul>`;
-  if(c.st===v&&v<END){
+  if(v>=LOCK) side+=`<div class="td-msg">🏛️ מהתחנה הזו התעודות של בוגרת נמצאות ב<b>אתר התעודות של הפנימייה</b>: מנהל הפנימייה חותם ונועל, ורכזת המח"ם מפיקה ומדפיסה. החזרה לתיקון מגיעה לכאן לבד.</div>
+     <div class="td-row"><button class="td-b b" onclick="window.open('${SITE_URL}','_blank')">↗️ לאתר התעודות</button>${v===LOCK&&here.length?`<button class="td-b" onclick="tdSiteSend()">📤 שליחה חוזרת לאתר (${here.length})</button>`:''}</div>`;
+  if(c.st===v&&v<LOCK){
     if(c.note&&v===0) side+=`<div class="td-msg red">חזרה לתיקון: ${E(c.note)}</div>`;
     side+=`<div class="td-row"><button class="td-b p" id="tdGoBtn" onclick="tdGo(0)">${s.btn}</button>${here.length>1?`<button class="td-b b" onclick="tdGo(1)">${v===0?'שליחת כל הקבוצה':v===1?'אישור כל הקבוצה':v===PAZ?'אישור הפקה לכל הקבוצה':'חתימה על כל הקבוצה'} (${here.length})</button>`:''}</div><div class="td-why" id="tdWhy"></div>`;
     if(v>0) side+=`<div class="td-row"><input id="tdNote" placeholder="מה צריך לתקן?" aria-label="הערה לתיקון"><button class="td-b" onclick="tdBack()">החזרה למדריך/ה</button></div><div class="td-why">${v===1?'התעודה חוזרת למדריך/ה עם ההערה.':'התעודה חוזרת למדריך/ה, והחתימות שכבר ניתנו נמחקות.'}</div>`;
     if(ST[v].sign&&TD.sig[sigKey(v)]) side+=`<div class="td-why">✍️ יש חתימה שמורה לתחנה הזו. <a href="#" onclick="tdSigReset();return false">חתימה מחדש</a></div>`; }
   if((c.cm||[]).length) side+=`<div class="td-cap">💬 הערות המנהל</div>`+c.cm.map((m,j)=>`<div class="td-msg ${m.done?'':'red'}">${m.s?'פרק '+m.s+': ':''}${E(m.t)} <span class="td-why">${tm(m.at)}${m.done?' · ✓ טופל':''}</span>${!m.done&&editable?` <button class="td-b sm" onclick="tdCmDone(${j})">✓ טופל</button>`:''}</div>`).join('');
-  if(v===LOCK&&c.st<=LOCK) side+=`<div class="td-cap">הערה של המנהל לתעודה של ${E(c.n)}</div><div class="td-row"><select id="tdCms"><option value="0">כללי</option>${SEC.map(([h],i)=>`<option value="${i+1}">פרק ${i+1}: ${h}</option>`).join('')}</select><input id="tdCmt" placeholder="ההערה"><button class="td-b b" onclick="tdCm()">הוספה</button></div><div class="td-why">ההערה מגיעה למי שהתעודה אצלו/ה עכשיו, בלי לעצור את הסבב.</div>`;
   side+=`<details class="td-h"><summary>ההיסטוריה של התעודה</summary><ul>${(c.h||[]).slice().reverse().map(e=>`<li><time>${tm(e.at)}</time> ${E(e.t)}${e.by?` <i>(${E(e.by)})</i>`:''}</li>`).join('')||'<li>עוד אין</li>'}</ul></details>`;
   const lockMsg=c.st>LOCK?`<div class="td-msg">🔒 התעודה נעולה מאז חתימת המנהל${c.lockAt?` (${tm(c.lockAt)})`:''}. שינוי רק בהחזרה למדריך/ה.</div>`:'';
   const edl=editable?'✏️ כותבים בתוך התיבות. הכל נשמר לבד':c.st>LOCK?'🔒 נעולה':c.st>=2?'✍️ הנוסח אושר בידי הרכז':c.st<v?'התעודה עוד לא הגיעה לתחנה הזו':'בעבודה אצל '+ST[c.st].r;

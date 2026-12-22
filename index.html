@@ -2062,7 +2062,7 @@ async function loadSecure(){
     /* מרכז הלמידה: רשימת חניכים מצומצמת (שם, שכבה, קבוצה, כיתה) מעותק שהרכז מעדכן — בלי שאר הנתונים הרגישים (21.12.2026) */
     if(ME.lc||ME.limAll) try{
       const r=await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/roster'));
-      if(r.exists()){ const v=JSON.parse(r.val()); _fill(STUDENTS_DATA, v.s||[]); _fill(ACAD_STUDENTS, v.a||[]); }
+      if(r.exists()){ const v=JSON.parse(r.val()); _fill(STUDENTS_DATA, v.s||[]); _fill(ACAD_STUDENTS, v.a||[]); window.ROSTER_X=v.x||{}; }
     }catch(e){ console.warn('roster',e); }
     if(ME.limAll) try{
       const ls=await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/limudi/latest'));
@@ -2116,7 +2116,8 @@ async function loadSecure(){
     const t=JSON.stringify({s:STUDENTS_DATA.filter(x=>x&&x.n).map(x=>({n:x.n,l:x.l||'',g:x.g||'',cls:x.cls||''})),
       a:ACAD_STUDENTS.filter(x=>x&&x.n).map(x=>({n:x.n,l:x.l||'',g:'אקדמיה',cls:'',acad:true}))});
     const rr=dbm.ref(rdb,'portal/bogeret/secure/roster'), cur=await dbm.get(rr);
-    if(!cur.exists()||cur.val()!==t) await dbm.set(rr,t);
+    let old=null; try{ old=cur.exists()?JSON.parse(cur.val()):null; }catch(e){}
+    const tv=JSON.parse(t); if(!old||JSON.stringify({s:old.s,a:old.a})!==JSON.stringify(tv)){ if(old&&old.x) tv.x=old.x; await dbm.set(rr,JSON.stringify(tv)); }   /* x = העותק המצומצם של התיק (rosterXPush ב-tik.js) — נשמר */
   }catch(e){ console.warn('roster copy',e); }
   visCloudStart(dbm,rdb).catch(e=>console.warn('visits',e));   /* ☁️ ביקורי בית מהענן (21.12.2026) */
   try{ medCloudStart(dbm,rdb); }catch(e){ console.warn('med',e); }   /* 🔒 מידע רפואי — רק לקבוצה (20.12.2026) */
@@ -8134,10 +8135,12 @@ window.LC_BRIDGE = { lim:n=>{ try{ return typeof limFind==='function'&&window.LI
   bar:(items,cur)=>{ LCB.items=items||[]; LCB.cur=cur; lcBarPaint(); } };
 /* הסרגל של מרכז הלמידה בפורטל: lc.html שולח את הלשוניות (k,l,n) ואת הלשונית הפעילה */
 const LCB={items:[],cur:'',pane:'center'};
-const LC_OUT={ins:1,rl:1,msg:1,data:1};
+const LC_OUT={ins:1,rl:1,msg:1,data:1,calendars:1,students:1};
 /* קשר ומעקב בתוך מרכז הלמידה (בקשת יובל 22.12.2026): אותה לשונית של הפורטל (#sec-msg) עוברת לתוך הסרגל וחוזרת כשיוצאים */
 /* לשוניות של הפורטל שנפתחות בתוך סרגל מרכז הלמידה: הסקשן עובר לתוך התיבה, וחוזר כשיוצאים */
-const LC_PARK={msg:['sec-msg','קשר ומעקב',()=>{ if(window.msgRender) msgRender(); }], data:['sec-pedagogy','הנתונים הלימודיים',null]};
+const LC_PARK={msg:['sec-msg','קשר ומעקב',()=>{ if(window.msgRender) msgRender(); }], data:['sec-pedagogy','הנתונים הלימודיים',null],
+  calendars:['sec-calendar','היומן',()=>{ document.querySelectorAll('#sec-calendar .subsec').forEach(x=>x.classList.toggle('active',x.id==='cal-board')); if(window.pcalRender) pcalRender(); }],
+  students:['sec-tik','תיקי החניכים',()=>{ if(window.tikRender) tikRender(); }]};   /* יומנים = הלו"ז של יובל והקבוצות; חניכים = התיק (מצומצם לחני) — 22.12.2026 */
 function lcPark(k,into){
   const [sid,nm,cb]=LC_PARK[k], m=document.getElementById(sid), p=document.getElementById('lcPane-'+k), mc=document.getElementById('mainContent'); if(!p||!mc) return;
   if(!m){ if(into) p.innerHTML='<div style="color:var(--text3);padding:14px">'+nm+' לא פתוח למשתמש הזה.</div>'; return; }
@@ -8154,11 +8157,12 @@ function lcBarPaint(){
 }
 function lcBarGo(k){
   LCB.pane=LC_OUT[k]?k:'center';
-  ['center','ins','rl','msg','data'].forEach(p=>{ const e=document.getElementById('lcPane-'+p); if(e) e.style.display=p===LCB.pane?'':'none'; });
+  ['center'].concat(Object.keys(LC_OUT)).forEach(p=>{ const e=document.getElementById('lcPane-'+p); if(e) e.style.display=p===LCB.pane?'':'none'; });
   lcMsgPark(true);
   if(!LC_OUT[k]){ LCB.cur=k; try{ const w=document.getElementById('lcFrame').contentWindow; if(w&&w.go) w.go(k); }catch(e){} }
   lcBarPaint();
 }
+window.lcStuLc=function(){ LCB.pane='center'; LCB.cur='students'; ['center'].concat(Object.keys(LC_OUT)).forEach(p=>{ const e=document.getElementById('lcPane-'+p); if(e) e.style.display=p==='center'?'':'none'; }); lcMsgPark(false); try{ document.getElementById('lcFrame').contentWindow.go('students'); }catch(e){} lcBarPaint(); };
 function lcRole(){ if(!ME) return null; if(ME.mode==='admin') return 'admin'; if(ME.lc) return ME.lc; if(ME.mode==='edit') return 'madrich'; return null; }
 function lcMount(){
   if(!lcRole()){ const b=document.getElementById('tab-lc'); if(b) b.remove(); return; }
@@ -8170,7 +8174,9 @@ function lcMount(){
        הלשוניות עצמן מגיעות מ-lc.html (LC_BRIDGE.bar), והלחיצה מחליפה לשונית בתוך המסגרת. ins/rl נבנים כאן בפורטל. */
     s.innerHTML='<div class="subnav subnav-grid lcbar" id="lcBar"><div style="color:var(--text3);padding:6px">טוען…</div></div>'
       +'<div id="lcPane-center">'+fr+'</div>'
-      +'<div id="lcPane-ins" style="display:none"><div data-grpx="lcall" data-key="all"><div style="color:var(--text3);padding:14px">טוען…</div></div></div>'
+      +'<div id="lcPane-ins" style="display:none"><div data-grpx="lcall" data-key="all"><div style="color:var(--text3);padding:14px">טוען…</div></div><h3 style="margin:22px 0 10px;color:var(--bordeaux,#8E033C)">🚨 נורות אדומות</h3><div data-grpx="rlall" data-key="all"><div style="color:var(--text3);padding:14px">טוען…</div></div></div>'
+      +'<div id="lcPane-calendars" style="display:none"></div>'
+      +'<div id="lcPane-students" style="display:none"><div style="margin-bottom:10px"><button class="btn" onclick="lcStuLc()">⚙️ רמות ושעות תפוסות לשיבוץ התגבורים</button></div></div>'
       +'<div id="lcPane-msg" style="display:none"></div>'
       +'<div id="lcPane-data" style="display:none"></div>'
       +'<div id="lcPane-rl" style="display:none"><div data-grpx="rlall" data-key="all"><div style="color:var(--text3);padding:14px">טוען…</div></div></div>';
@@ -8235,7 +8241,7 @@ function navRender(){
   const lf=document.getElementById('lcFrame'); if(lf&&lf.getAttribute('src')&&lf.dataset.mode!==NAV_MODE){ lf.dataset.mode=NAV_MODE; lf.setAttribute('src',lcSrc()); }
   if(window.msgBadgeRefresh) msgBadgeRefresh();
 }
-const lcSrc=()=>'lc.html?v=25'+(NAV_MODE==='classic'?'':'&nav=new');
+const lcSrc=()=>'lc.html?v=26'+(NAV_MODE==='classic'?'':'&nav=new');
 /* המנהל מחליף סרגל — נשמר בענן לכל הצוות, ומקומית למעבר מהיר */
 window.navSetMode=async function(m){
   navClose();
@@ -8282,7 +8288,7 @@ function attExitsSync(){
   items.push({k:'sc',label:'📊 נוכחות סמרט קמפוס'});
   bar=mkNav('at',items,k=>{
     at.querySelectorAll(':scope > .subsec').forEach(s=>s.classList.toggle('active',s.id==='at-'+k));
-    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=25&only=exits'); }
+    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=26&only=exits'); }
     if((k==='mb'||k==='home')&&window.whereRender) whereRender();
   });
   bar.dataset.lc=String(lcOk);
@@ -10101,7 +10107,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="where.js?v=1"></script>
 <script src="svy.js?v=1"></script>
 <script src="maps.js?v=4"></script>
-<script src="mgmt.js?v=1"></script>
+<script src="mgmt.js?v=2"></script>
 <script src="ai-chat.js?v=1"></script>
 </body>
 </html>
