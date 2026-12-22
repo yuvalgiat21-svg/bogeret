@@ -120,7 +120,7 @@ function dmy(d){var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?(+m[3])+'.'
 function lvlOf(s){return s.level||s.units||null}
 function subjOk(s){
   if(ST.g && (s.grades||[]).indexOf(ST.g)<0) return false;
-  if(ST.l && String(lvlOf(s))!==ST.l) return false;
+  if(ST.l && s.level && String(s.level)!==ST.l) return false;
   return true;
 }
 function itemOk(it){return !ST.g || !it.g || !it.g.length || it.g.indexOf(ST.g)>=0}
