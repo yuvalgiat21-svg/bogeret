@@ -2714,11 +2714,32 @@ const rkDeck=(k,n)=>`decks/rakaz/${k}-${String(n).padStart(2,'0')}.html?v=${RK_V
 const rkU=x=>x?`https://drive.google.com/file/d/${encodeURIComponent(x.id)}/view`:'';
 const rkF=id=>`https://drive.google.com/drive/folders/${encodeURIComponent(id)}`;
 window.rkLoad=async function(n){ n=n||0;
-  try{ const {dbm,rdb}=await secureDb(); const v=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/rakaz'))).val(); RK.d=v?JSON.parse(v):{}; rkRender(); }
+  try{ const {dbm,rdb}=await secureDb(); const v=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/rakaz'))).val(); RK.d=v?JSON.parse(v):{};
+    try{ RK.open=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/rakaz_open'))).val()||{}; }catch(e){ RK.open={}; }
+    rkRender(); }
   catch(e){ if(n<5) setTimeout(()=>rkLoad(n+1),3000); }
 };
 window.rkImport=async function(o){ if(!ME||ME.mode!=='admin') throw new Error('רק לרכז'); const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/rakaz'),JSON.stringify(o)); RK.d=o; rkRender(); return (o.layers||[]).length; };
 window.rkPick=function(k){ RK.k=k; rkRender(); };
+/* 👁️ פתיחת שיחת רכז לצפייה באפליקציית החניכים (בקשת יובל 22.12.2026)
+   secure/rakaz_open/<ya|yb>/<n> = זמן הפתיחה (הרכז בלבד, לפי $s). בכל שינוי נכתבת הרשימה המלאה של השכבה
+   לכל חניך/ה בשכבה: stu/<k>/rk = {<ya-03>:{l,n,t,m,at,ws}} (me.html קורא בלבד; תוכן כללי, בלי שמות). */
+window.rkOpenToggle=async function(k,n){
+  if(!ME||ME.mode!=='admin') return; RK.open=RK.open||{}; const cur=((RK.open[k]||{})[n]);
+  const Ls=(RK.d&&RK.d.layers&&RK.d.layers.length)?RK.d.layers:Object.entries(RK_LOCAL).map(([kk,v])=>({k:kk,t:v.t,ses:v.s.map((t,i)=>({n:i+1,t,m:RK_MON[i]}))}));
+  const L=Ls.find(x=>x.k===k)||{}, x=(L.ses||[]).find(y=>+y.n===+n)||{};
+  if(!confirm(cur?`לסגור את "${x.t}" — החניכים לא יראו אותה יותר באפליקציה?`:`לפתוח את "${x.t}" לצפייה באפליקציית החניכים של ${k==='ya'?"יא'":"יב'"}?\nהם יראו את המצגת בלחיצות${x.ws?' ואת דף העבודה':''}.`)) return;
+  const nx=Object.assign({},RK.open[k]||{}); if(cur) delete nx[n]; else nx[n]=Date.now();
+  const lst={}; Object.entries(nx).forEach(([nn,at])=>{ const y=(L.ses||[]).find(z=>+z.n===+nn)||{}, id=k+'-'+String(nn).padStart(2,'0');
+    lst[id]={l:k,n:+nn,t:y.t||'',m:y.m||'',at}; if(y.ws&&y.ws.id) lst[id].ws=rkU(y.ws); });
+  const gr=k==='ya'?'יא':'יב', up={}; let c=0;
+  sfAll().forEach(st=>{ if(String(st.l||'').replace(/['׳"]/g,'')!==gr) return; const kk=sha256hex('stu:'+st.n).slice(0,12); up[kk+'/rk']=Object.keys(lst).length?lst:null; c++; });
+  try{ const {dbm,rdb}=await secureDb();
+    await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/rakaz_open/'+k),Object.keys(nx).length?nx:null);
+    if(c) await dbm.update(dbm.ref(rdb,'portal/bogeret/secure/stu'),up);
+    RK.open[k]=nx; rkRender(); alert(cur?'נסגר. החניכים לא יראו אותה יותר.':`נפתח ל-${c} חניכים וחניכות. זה יופיע אצלם באפליקציה ← לימודים ← 🎤 שיחות רכז.`); }
+  catch(e){ alert('לא הצליח לשמור: '+(e&&e.message||e)); }
+};
 window.rkRender=function(){
   const el=document.getElementById('rkBody'); if(!el) return; const E=lbEsc;
   if(!RK.d){ el.innerHTML='<div style="color:var(--text3);padding:14px">טוען…</div>'; return; }
@@ -2732,7 +2753,8 @@ window.rkRender=function(){
       ${(L.extra||[]).map(x=>btn(rkU(x),'📎',x.lbl||x.t)).join('')}${btn(L.folder&&rkF(L.folder),'📁','כל התיקייה')}</div></div>
     <div class="rk-grid">${(L.ses||[]).map(x=>`<div class="rk-card${x.m===mNow?' now':''}">
       <div class="rk-top"><span class="rk-n">${x.n}</span><div><b>${E(x.t)}</b><small>${E(x.m)}${x.m===mNow?' · החודש':''}</small></div></div>
-      <div class="rk-ln">${btn(rkDeck(L.k,x.n),'▶️','מצגת בלחיצות','main')}${btn(rkU(x.deck),'🎞️','מצגת בדרייב')}${btn(rkU(x.ws),'📝','דף עבודה')}${btn(rkU(x.guide),'🧭','מדריך מנחה')}${btn(x.folder&&rkF(x.folder),'📁','תיקייה')}</div></div>`).join('')}</div>
+      <div class="rk-ln">${btn(rkDeck(L.k,x.n),'▶️','מצגת בלחיצות','main')}${btn(rkU(x.deck),'🎞️','מצגת בדרייב')}${btn(rkU(x.ws),'📝','דף עבודה')}${btn(rkU(x.guide),'🧭','מדריך מנחה')}${btn(x.folder&&rkF(x.folder),'📁','תיקייה')}</div>
+      <div class="rk-ln" style="margin-top:6px">${((RK.open||{})[L.k]||{})[x.n]?`<button class="rk-b" style="background:#dcfce7;border-color:#86efac;color:#15803d;cursor:pointer" onclick="rkOpenToggle('${L.k}',${x.n})" title="לחיצה סוגרת">✓ פתוח לחניכים באפליקציה · סגירה</button>`:`<button class="rk-b" style="cursor:pointer" onclick="rkOpenToggle('${L.k}',${x.n})">👁️ פתיחה לחניכים (אחרי השיחה)</button>`}</div></div>`).join('')}</div>
     ${RK.d.doc?`<div class="rk-foot">📚 ${btn(rkU(RK.d.doc),'📄','מסמך שיחות הרכז תשפ"ז (שתי השכבות)')}</div>`:''}`;
 };
 

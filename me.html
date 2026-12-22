@@ -51,6 +51,27 @@ textarea{min-height:64px;resize:vertical}
 .clock{font:900 44px Heebo,monospace;color:var(--ok);direction:ltr}
 .pulse{animation:p 1.6s infinite}@keyframes p{50%{opacity:.45}}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2b1d1a;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;z-index:10;max-width:90vw}
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:4px;background:var(--bg);margin:-4px -16px 14px;padding:6px 10px 8px;border-bottom:1px solid var(--bd)}
+.tb{flex:1;min-width:0;border:0;background:none;border-radius:12px;padding:6px 2px;font:700 13px Heebo,sans-serif;color:var(--mut);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tb .ti{font-size:21px;position:relative;line-height:1.1}.tb.on{background:#fff;color:var(--b);box-shadow:0 1px 6px rgba(142,3,60,.12)}
+.bd{position:absolute;top:-5px;left:-12px;background:var(--o);color:#fff;font:800 11px Heebo,sans-serif;font-style:normal;border-radius:999px;padding:1px 6px;min-width:18px;text-align:center}
+.qi,.mi{display:flex;align-items:center;gap:10px;width:100%;border:0;background:#FFF7F3;border-radius:12px;padding:11px 12px;margin-top:6px;font:600 15px Assistant,sans-serif;color:inherit;text-align:right;cursor:pointer;text-decoration:none}
+.qi>span:first-child,.mi>span:first-child{font-size:20px}
+.mbg{position:fixed;inset:0;background:rgba(43,29,26,.45);z-index:2147483600}
+.menu{position:fixed;top:0;bottom:0;right:0;width:min(86vw,340px);background:#fff;z-index:2147483601;overflow-y:auto;padding:16px 14px 30px;box-shadow:-6px 0 24px rgba(0,0,0,.18);animation:sl .18s ease-out}
+@keyframes sl{from{transform:translateX(100%)}to{transform:none}}
+.menu .mi{background:none;margin-top:2px}.menu .mi.on{background:#FFF1EB;color:var(--b)}
+.mh{font:800 12px Heebo,sans-serif;color:var(--mut);margin:14px 4px 2px}
+.mx{border:0;background:#f3f4f6;border-radius:50%;width:34px;height:34px;font-size:16px;cursor:pointer}
+.sts{display:flex;gap:8px}.st{flex:1;background:#FFF7F3;border-radius:12px;padding:8px;text-align:center}.st b{display:block;font:900 22px Heebo,sans-serif;color:var(--b)}.st span{font-size:12px;color:var(--mut)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.chip{border:1.5px solid var(--bd);background:#fff;border-radius:999px;padding:6px 12px;font:700 14px Heebo,sans-serif;color:var(--b);white-space:nowrap;cursor:pointer}.chip.on{background:var(--o);border-color:var(--o);color:#fff}
+.tt{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #f6e3dc}.tt:last-child{border-bottom:0}.tt.now{background:#f0fdf4;border-radius:10px;padding:9px 6px}
+.tth{width:76px;flex:none}.tth b{display:block;font-size:13px}.tth span{font-size:12px;color:var(--mut);direction:ltr;display:block;text-align:right}
+.gr{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #f6e3dc}.gr:last-of-type{border-bottom:0}
+.gv{font:900 18px Heebo,sans-serif;color:var(--ok);min-width:34px;text-align:center}.gv.low{color:var(--err)}
+.cd{margin-top:12px}.cdh{font:800 14px Heebo,sans-serif;color:var(--b);margin-bottom:4px}.cd.td{background:#FFF1EB;border:2px solid var(--o);border-radius:14px;padding:8px}.cd.td .cdh{color:var(--o);font-size:16px}.cd.td .ce{background:#fff}.tdb{background:var(--o);color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;margin-right:4px}
+.ce{display:flex;gap:10px;padding:7px 10px;background:#FFF7F3;border-radius:10px;margin-top:4px;font-size:15px}.ce.g{background:#eef2ff}.cet{width:84px;flex:none;font-weight:700;font-size:13px;color:var(--mut);direction:ltr;text-align:right}
+@media (max-width:600px){.tb .tl{display:none}.tb.on .tl{display:block;font-size:11px}.tb{padding:7px 0}.tb .ti{font-size:23px}}
 a{color:var(--b)}
 </style>
 </head>
@@ -89,7 +110,7 @@ const norm=c=>String(c||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
 /* חלון הבדיקה: בוקר 05:00–13:59 · ערב 17:00–23:59 */
 function curSlot(){const d=new Date(),h=d.getHours();if(h>=5&&h<14)return {c:iso(d)+'_m',l:'בוקר',t:'08:00'};if(h>=17)return {c:iso(d)+'_e',l:'ערב',t:'20:00'};return null}
 
-let TRK=null, TRKOPEN=false, CRS={}, CRSOPEN=null, MAR={}, LCS={}, LCNEW=null, MBS={}, SVD={}, SVEDIT={}, NIGHTS=null, FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
+let RKO={}, SCH=null, SCAL=null, GEV=null, SCHDAY=null, SCHALL=false, EXAMS=null, CALALL=false, TRK=null, TRKOPEN=false, CRS={}, CRSOPEN=null, MAR={}, LCS={}, LCNEW=null, MBS={}, SVD={}, SVEDIT={}, NIGHTS=null, FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
 
 /* ── כניסה ── */
 function loginView(msg){
@@ -155,6 +176,11 @@ authM.onAuthStateChanged(auth,async u=>{
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/mar`),s=>{MAR=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/crs`),s=>{CRS=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/trk`),s=>{TRK=s.val();render()},()=>{}));
+  unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/rk`),s=>{RKO=s.val()||{};render()},()=>{}));
+  unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/sch`),s=>{SCH=s.val();render()},()=>{}));
+  unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/cal`),s=>{ let v=s.val(); try{ v=typeof v==='string'?JSON.parse(v):v; }catch(e){ v=null; } SCAL=v; render(); },()=>{}));
+  unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/gev`),s=>{ let v=s.val(); try{ v=typeof v==='string'?JSON.parse(v):v; }catch(e){ v=null; } GEV=v; render(); },()=>{}));
+  if(!EXAMS) fetch('school_cal.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{EXAMS=j;render()}).catch(()=>{});
   if(!NIGHTS) fetch('tools/push/nights.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{NIGHTS=j;render()}).catch(()=>{});
   watchChk();
   render(); pushRefresh(); markSeen();
@@ -175,23 +201,23 @@ function render(){
   const fo=document.activeElement, keepF=fo&&fo.dataset&&(fo.dataset.svq||fo.dataset.rtx)?{a:fo.dataset.svq?'svq':'rtx',v:fo.dataset.svq||fo.dataset.rtx}:null;
   const keep=AWAY&&$('#dt')?{r:$('#rs').value,d:$('#dt').value}:null;
   const first=String(P.n||'').split(' ')[0];
-  $('#app').innerHTML=`<div class="top"><h1>שלום ${esc(first)} 👋</h1><small>${esc(P.g||'')} · השכבה הבוגרת, מבואות ים</small></div>
-   ${chkCard()}
-   ${homeCard()}
-   ${msgCard()}
-   <div class="card"><h2>🚪 יציאה מהכפר</h2><div class="mut">ממלאים בקשה → שולחים להורה בוואטסאפ → ההורה מאשר/ת → המדריך/ה מאשר/ת → מקבלים כאן אישור לשער.</div>
-    <button class="btn pri" id="nx">בקשת יציאה חדשה</button>${exitsList()}</div>
-   ${trkCard()}
-   ${crsCard()}
-   ${marCard()}
-   ${lcCard()}
+  const B=tabBadges(), tb=(k,ic,l,n)=>`<button class="tb${TAB===k?' on':''}" data-tab="${k}" title="${l}" aria-label="${l}"><span class="ti">${ic}${n?`<i class="bd">${n}</i>`:''}</span><span class="tl">${l}</span></button>`;
+  const body=TAB==='msg'?(msgCard()||'<div class="card mut" style="text-align:center">אין הודעות מהצוות כרגע 🙂</div>')
+   :TAB==='out'?`<div class="card"><h2>🚪 יציאה מהכפר</h2><div class="mut">ממלאים בקשה → שולחים להורה בוואטסאפ → ההורה מאשר/ת → המדריך/ה מאשר/ת → מקבלים כאן אישור לשער.</div>
+    <button class="btn pri" id="nx">בקשת יציאה חדשה</button>${exitsList()}</div>${mbCard()}`
+   :TAB==='sch'?`${schCard()}${examsCard()}${trkCard()}
    <a href="docs/bagrut.html" target="_blank" rel="noopener" class="card" style="display:block;text-decoration:none;color:inherit"><b style="color:#8E033C">🧭 מסלול הבגרות — מורה נבוכים</b><div class="mut" style="font-size:14px;margin-top:3px">מה לומדים, מתי נבחנים, איך מחושב הציון ואיך מגיעים לבגרות מלאה</div></a>
-   <a href="docs/study/index.html" target="_blank" rel="noopener" class="card" style="display:block;text-decoration:none;color:inherit"><b style="color:#8E033C">📚 מאגר ידע ללמידה עצמאית</b><div class="mut" style="font-size:14px;margin-top:3px">לכל מקצוע: מה בחומר, בחינות בגרות קודמות עם פתרונות, דפי תרגול, סיכומים ושיעורים מוקלטים</div></a>
-   ${mbCard()}
-   ${armyCard()}
-   ${calCard()}
-   ${pushCard()}
-   <div style="text-align:center;margin-top:18px"><a href="#" id="lo" class="mut">יציאה מהחשבון</a></div>`;
+   <a href="docs/study/index.html" target="_blank" rel="noopener" class="card" style="display:block;text-decoration:none;color:inherit"><b style="color:#8E033C">📚 מאגר ידע ללמידה עצמאית</b><div class="mut" style="font-size:14px;margin-top:3px">לכל מקצוע: מה בחומר, בחינות בגרות קודמות עם פתרונות, דפי תרגול, סיכומים ושיעורים מוקלטים</div></a>`
+   :TAB==='lc'?`${lcCard()}${crsCard()}${marCard()}`
+   :TAB==='cal'?stuCalCard()
+   :TAB==='rk'?(rkCard()||'<div class="card mut" style="text-align:center">עוד לא נפתחו שיחות רכז לצפייה</div>')
+   :TAB==='army'?armyCard():TAB==='gcal'?calCard():TAB==='push'?pushCard()
+   :`${chkCard()}${homeCard()}${todayCard(B)}${supported()&&pushOnState()?'':pushCard()}`;
+  $('#app').innerHTML=`<div class="top"><h1>שלום ${esc(first)} 👋</h1><small>${esc(P.g||'')} · השכבה הבוגרת, מבואות ים</small></div>
+   <nav class="tabs">${tb('home','🏠','ראשי')}${tb('msg','📩','הודעות',B.msg)}${tb('out','🚪','יציאות',B.out)}${tb('sch','🏫','בית ספר')}${tb('lc','📚','מרכז למידה')}${tb('cal','📅','יומן')}<button class="tb" id="menuOpen" title="עוד" aria-label="עוד"><span class="ti">☰</span><span class="tl">עוד</span></button></nav>
+   ${['army','gcal','push','rk'].includes(TAB)?'<a href="#" data-tab="home" class="mut" style="display:inline-block;margin-bottom:10px;font-weight:700;text-decoration:none">→ חזרה לראשי</a>':''}
+   ${body}
+   ${MENU?menuHtml(B):''}`;
   if(keep&&$('#dt')){ $('#rs').value=keep.r; $('#dt').value=keep.d; }
   bindHome();
   if(keepF){ const e=document.querySelector(`[data-${keepF.a}="${keepF.v}"]`); if(e&&e.tagName!=='SELECT'){ e.focus(); try{ const n=e.value.length; e.setSelectionRange(n,n); }catch(x){} } }
@@ -234,6 +260,45 @@ function exitsList(){
       ${s.st==='approved'?`<button class="btn yes" data-pass="${id}">🎫 אישור יציאה לשער</button>`:''}
       ${s.st==='pending'&&!s.par?`<button class="btn sec" data-wa="${id}">📲 שליחה שוב להורה בוואטסאפ</button>`:''}</div>`}).join('')+'</div>';
 }
+/* ── 🗂️ לשוניות + תפריט צד (בקשת יובל, 22.12.2026) ──
+   למעלה: ראשי · הודעות · יציאות · לימודים. ☰ עוד = תפריט מהצד עם כל השאר. הלשונית נשמרת לסשן (bogeret_me_tab). */
+let TAB=(()=>{ const h=(location.hash||'').slice(1); if(['home','msg','out','sch','lc','cal'].includes(h)) return h; try{ const t=sessionStorage.getItem('bogeret_me_tab')||'home'; return t==='learn'?'sch':t; }catch(e){ return 'home'; } })(), MENU=false;
+function goTab(t){ TAB=t; MENU=false; try{ sessionStorage.setItem('bogeret_me_tab',t); }catch(e){} render(); window.scrollTo(0,0); }
+function tabBadges(){
+  const L=Object.entries(IN).filter(([,m])=>m&&m.at);
+  const un=L.filter(([id])=>!INR[id]).length;
+  const nt=L.filter(([id,m])=>m.task&&!Object.values(REP[id]||{}).some(r=>r&&String(r.t||'').startsWith('✅'))).length;
+  const ns=L.filter(([id,m])=>Array.isArray(m.sv)&&!svAns(id)).length;
+  const today=iso(new Date()), ex=Object.keys(X).filter(id=>X[id]&&endOf(X[id])>=today);
+  const pend=ex.filter(id=>(st(X[id],id).st||'pending')==='pending').length, appr=ex.filter(id=>st(X[id],id).st==='approved');
+  const steps=((TRK&&TRK.steps)||[]).filter(x=>x.st!=='done').length;
+  return {un,nt,ns,msg:Math.max(un,nt+ns)||0,pend,appr,out:pend||0,steps,learn:0};
+}
+function todayCard(B){
+  const it=[];
+  if(B.un) it.push(['msg','📩',`${B.un} ${B.un>1?'הודעות חדשות':'הודעה חדשה'} מהצוות`]);
+  if(B.nt) it.push(['msg','✅',`${B.nt} ${B.nt>1?'משימות פתוחות':'משימה פתוחה'}`]);
+  if(B.ns) it.push(['msg','📊',`${B.ns>1?B.ns+' סקרים מחכים':'סקר מחכה'} לך`]);
+  if(B.appr.length) it.push(['out','🎫','יש לך אישור יציאה לשער']);
+  if(B.pend) it.push(['out','⏳',`${B.pend>1?B.pend+' בקשות יציאה מחכות':'בקשת יציאה מחכה'} לאישור`]);
+  if(B.steps) it.push(['sch','🧭',`${B.steps} ${B.steps>1?'צעדים':'צעד'} במסלול לבגרות`]);
+  return `<div class="card"><h2>📌 מה מחכה לך</h2>${it.length?it.map(([t,ic,l])=>`<button class="qi" data-tab="${t}"><span>${ic}</span><span style="flex:1">${l}</span><span class="mut">←</span></button>`).join(''):'<div class="mut">הכול מעודכן. אין משהו שמחכה לך 🙂</div>'}
+   <div class="row2" style="margin-top:6px"><button class="btn sec" id="qExit" style="font-size:15px;padding:11px">🚪 בקשת יציאה</button><button class="btn sec" id="qLc" style="font-size:15px;padding:11px">📚 בקשת שיעור</button></div></div>`;
+}
+function menuHtml(B){
+  const it=(t,ic,l,n)=>`<button class="mi${TAB===t?' on':''}" data-tab="${t}"><span>${ic}</span><span style="flex:1">${l}</span>${n?`<i class="bd" style="position:static">${n}</i>`:''}</button>`;
+  return `<div class="mbg" id="menuBg"></div><aside class="menu"><div style="display:flex;align-items:center;margin-bottom:8px"><b style="flex:1;font:800 18px Heebo,sans-serif">כל האפשרויות</b><button class="mx" id="menuX" aria-label="סגירה">✕</button></div>
+   <div class="mh">ביום־יום</div>${it('home','🏠','ראשי — בדיקת נוכחות ומה מחכה לך')}${it('msg','📩','הודעות ומשימות מהצוות',B.msg)}
+   <div class="mh">יציאות</div>${it('out','🚪','יציאה מהכפר ואישור לשער',B.out)}<button class="mi" id="mMb"><span>🏢</span><span style="flex:1">חזרה למבנה בשעות בית הספר</span></button>
+   <div class="mh">לימודים</div>${it('sch','🏫','בית הספר — מערכת, מורים וציונים')}${it('lc','📚','מרכז הלמידה — שיעורים, קורסים ומרתונים')}<button class="mi" id="mLc"><span>✍️</span><span style="flex:1">בקשת שיעור במרכז הלמידה</span></button>
+   ${it('rk','🎤','שיחות רכז — מצגות ודפי עבודה')}
+   <a class="mi" href="docs/bagrut.html" target="_blank" rel="noopener"><span>📘</span><span style="flex:1">מסלול הבגרות — מורה נבוכים</span></a>
+   <a class="mi" href="docs/study/index.html" target="_blank" rel="noopener"><span>📖</span><span style="flex:1">מאגר ידע ללמידה עצמאית</span></a>
+   <div class="mh">עוד</div>${it('cal','📅','היומן שלי')}${it('army','🪖','הכנה לצבא')}${it('gcal','🔗','חיבור ליומן הגוגל שלי')}${it('push','🔔','התראות לטלפון')}
+   <a class="mi" href="docs/demos/student.html" target="_blank" rel="noopener"><span>🎬</span><span style="flex:1">איך זה עובד? לומדה קצרה</span></a>
+   <a class="mi" href="docs/guides/privacy.html" target="_blank" rel="noopener"><span>🛡️</span><span style="flex:1">איך שומרים על המידע שלך</span></a>
+   <button class="mi" id="lo" style="color:var(--err)"><span>↩️</span><span style="flex:1">יציאה מהחשבון</span></button></aside>`;
+}
 function bindHome(){
   const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};
   on('here',()=>sendChk(1));
@@ -263,6 +328,13 @@ function bindHome(){
   document.querySelectorAll('[data-lccx]').forEach(b=>b.onclick=()=>lcCancel(b.dataset.lccx));
   document.querySelectorAll('[data-mbcx]').forEach(b=>b.onclick=()=>mbCancel(b.dataset.mbcx));
   on('homeGo',homeMark);
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=e=>{ e.preventDefault(); goTab(b.dataset.tab); });
+  on('menuOpen',()=>{ MENU=true; render(); });
+  on('menuX',()=>{ MENU=false; render(); }); on('menuBg',()=>{ MENU=false; render(); });
+  on('qExit',()=>{VIEW='exit';render()}); on('qLc',()=>{VIEW='lc';render()});
+  on('mMb',()=>{MENU=false;VIEW='mb';render()});
+  document.querySelectorAll('[data-schday]').forEach(b=>b.onclick=()=>{ SCHDAY=b.dataset.schday; render(); });
+  on('calMore',()=>{ CALALL=!CALALL; render(); }); on('mLc',()=>{MENU=false;VIEW='lc';render()});
 }
 /* תשובה להודעה מהצוות (בקשת יובל 13.12.2026): stu/<k>/rep/<מזהה ההודעה>/<מזהה> = {t,at} — הצוות רואה בקשר ומעקב ← הודעות לחניכים */
 async function sendReply(id){
@@ -442,6 +514,76 @@ function trkCard(){
      <div class="mut" style="font-size:13px;margin-top:8px">הנתונים מהמאסטר בגרויות של בית הספר, מתעדכנים כל בוקר. שאלה? מרכז הלמידה או המדריך/ה.</div></div>`:''}</div>`;
 }
 
+/* ── 🏫 בית הספר שלי (בקשת יובל, 22.12.2026) ──
+   השרת (tools/push/send.mjs) מעתיק מסמרט סקול רק את הנתונים של החניך/ה: stu/<k>/sch =
+   {date, cls, meg, avg, ab, abp, sj:[[מקצוע,יח"ל,ציון,שיעורים,חיסורים]], bg:[[שאלון,ציון]], tt:[[יום,שעה,מקצוע,מורה,חדר]]}. קריאה בלבד. */
+const BELL={0:['שחרית','8:15–8:30'],1:['שיעור 1','8:30–9:15'],2:['שיעור 2','9:15–9:55'],3:['שיעור 3','10:10–10:55'],4:['שיעור 4','10:55–11:40'],5:['שיעור 5','12:00–12:45'],6:['שיעור 6','12:55–13:40'],7:['שיעור 7','13:45–14:25'],8:['שיעור 8','14:50–16:15'],9:['שיעור 9','14:50–16:15'],10:['שיעור 10','16:15–17:45'],11:['שיעור 11','16:15–17:45']};
+const TT_D=['ראשון','שני','שלישי','רביעי','חמישי','שישי'];
+function schCard(){
+  const S=SCH;
+  if(!S) return '<div class="card"><h2>🏫 בית הספר שלי</h2><div class="mut">המערכת, המורים והציונים שלך יופיעו כאן אחרי העדכון השבועי מבית הספר.</div></div>';
+  const tt=Array.isArray(S.tt)?S.tt:[], days=TT_D.filter(d=>tt.some(r=>r[0]===d));
+  const td=TT_D[new Date().getDay()]||'', day=SCHDAY&&days.includes(SCHDAY)?SCHDAY:(days.includes(td)?td:days[0]);
+  const rows=tt.filter(r=>r[0]===day).sort((a,b)=>(+a[1]||0)-(+b[1]||0));
+  const nowHM=new Date().getHours()*60+new Date().getMinutes(), toM=t=>{ const [h,m]=String(t).split(':'); return (+h)*60+(+m||0); };
+  const isNow=h=>{ const b=BELL[+h]; if(!b||day!==td) return false; const [f,u]=b[1].split('–'); return nowHM>=toM(f)&&nowHM<toM(u); };
+  const sj=(Array.isArray(S.sj)?S.sj:[]).filter(x=>x&&x[0]);
+  const g=v=>v===''||v==null?'':Math.round(+v);
+  const st=(l,v)=>v===''||v==null?'':`<div class="st"><b>${esc(v)}</b><span>${l}</span></div>`;
+  return `<div class="card"><h2>🏫 בית הספר שלי</h2>
+   <div class="sts">${st('כיתה',S.cls)}${st('ממוצע',S.avg===''?'':g(S.avg))}${st('חיסורים',S.abp!==''&&S.abp!=null?S.abp+'%':'')}</div>
+   ${S.meg?`<div class="mut" style="margin-top:6px">מגמה: ${esc(S.meg)}</div>`:''}</div>
+   ${days.length?`<div class="card"><h2>🗓️ המערכת שלי</h2>
+    <div class="chips">${days.map(d=>`<button class="chip${d===day?' on':''}" data-schday="${d}">${d}${d===td?' •':''}</button>`).join('')}</div>
+    ${day==='ראשון'?'<div class="mut" style="font-size:13px;margin-top:6px">ביום ראשון מתחילים ב-9:50</div>':''}
+    ${rows.map(r=>{ const b=BELL[+r[1]]||[r[1]?'שיעור '+r[1]:'',''];
+      return `<div class="tt${isNow(r[1])?' now':''}"><div class="tth"><b>${esc(b[0])}</b><span>${esc(b[1])}</span></div><div style="flex:1"><b>${esc(r[2])}</b>${isNow(r[1])?' <span class="tag ok">עכשיו</span>':''}<div class="mut" style="font-size:13px">${r[3]?'👩‍🏫 '+esc(r[3]):''}${r[4]?' · 🚪 חדר '+esc(r[4]):''}</div></div></div>`; }).join('')||'<div class="mut">אין שיעורים ביום הזה</div>'}</div>`:''}
+   ${sj.length?`<div class="card"><h2>📘 הציונים שלי</h2>
+    ${sj.map(x=>{ const v=g(x[2]), ab=+x[4]||0, n=+x[3]||0, low=v!==''&&v<55;
+      return `<div class="gr"><span style="flex:1">${esc(x[0])}${x[1]?` <span class="mut" style="font-size:12px">${esc(x[1])} יח"ל</span>`:''}${n&&ab?`<div class="mut" style="font-size:12px">חיסורים: ${ab} מתוך ${n} שיעורים</div>`:''}</span><b class="gv${low?' low':''}">${v===''?'—':v}</b></div>`; }).join('')}
+    ${(S.bg||[]).length?`<div style="margin-top:10px"><b>🎓 ציוני בגרות</b><div>${S.bg.map(b=>`<span class="tag${+b[1]<55?' e':' ok'}">${esc(b[0])}: ${esc(b[1])}</span>`).join('')}</div></div>`:''}
+    <div class="mut" style="font-size:12px;margin-top:8px">מסמרט סקול${S.date?' · עודכן '+esc(S.date):''}. משהו לא נכון? פונים למורה או למדריך/ה.</div></div>`:''}`;
+}
+/* מבחנים קרובים של השכבה — מ-school_cal.json (יומני בית הספר הציבוריים) */
+function examsCard(){
+  const L=EXAMS&&EXAMS.ev; if(!Array.isArray(L)) return '';
+  const lay=/יב/.test((SCH&&SCH.cls)||P.l||P.g||'')?'sch_yb':/יא/.test((SCH&&SCH.cls)||P.l||P.g||'')?'sch_ya':'';
+  const td=iso(new Date()), RX=/מבחן|בוחן|בגרות|מתכונת|הגשת|עבודה/;
+  const x=L.filter(e=>e&&e.t&&(e.e||e.s)>=td&&RX.test(e.t)&&(!lay||e.l===lay)).sort((a,b)=>a.s.localeCompare(b.s)).slice(0,6);
+  if(!x.length) return '';
+  return `<div class="card"><h2>📝 מבחנים קרובים בשכבה</h2>${x.map(e=>`<div class="gr"><span style="flex:1">${esc(e.t)}</span><b style="white-space:nowrap">${dayN(e.s)} ${fmt(e.s)}</b></div>`).join('')}</div>`;
+}
+/* ── 📅 היומן שלי (בקשת יובל, 22.12.2026) ──
+   השרת (tools/push/gcal.mjs) כותב ל-stu/<k>/cal את אותם אירועים שנכתבים ליומן הגוגל: לו"ז הפנימייה, בוגרת, הקבוצה,
+   מבחנים, תגבורים, חוגים, יציאות מאושרות ואירועים אישיים. ואם החניך/ה חיבר/ה יומן גוגל — גם האירועים משם (gev). */
+function stuCalCard(){
+  const td=iso(new Date()), end=addD(td,CALALL?60:14), DN=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+  const ev=[];
+  const add=(o,src)=>{ if(!o||!o.s||!o.t) return;
+    if(o.rr){ const d0=new Date(o.s+'T12:00:00').getDay(); for(let d=td;d<=end;d=addD(d,1)) if(new Date(d+'T12:00:00').getDay()===d0&&d>=o.s) ev.push(Object.assign({},o,{d,src})); return; }
+    const a=o.s, b=o.e&&o.e>o.s?o.e:o.s; for(let d=a<td?td:a; d<=b&&d<=end; d=addD(d,1)) ev.push(Object.assign({},o,{d,src})); };
+  ((SCAL&&SCAL.ev)||[]).forEach(o=>add(o,'p')); ((GEV&&GEV.ev)||[]).forEach(o=>add(o,'g'));
+  ev.sort((a,b)=>(a.d+(a.tm||'00:00')).localeCompare(b.d+(b.tm||'00:00')));
+  const by={}; ev.forEach(e=>{ (by[e.d]=by[e.d]||[]).push(e); });
+  const days=Object.keys(by).sort();
+  const head=d=>`יום ${DN[new Date(d+'T12:00:00').getDay()]} ${fmt(d)}`;
+  return `<div class="card"><h2>📅 היומן שלי</h2><div class="mut">הלו"ז של הפנימייה, הקבוצה, מבחנים, תגבורים, חוגים ויציאות — במקום אחד.${GEV?' כולל היומן הגוגל שלך.':''}</div>
+   ${!SCAL&&!GEV?'<div class="mut" style="margin-top:10px">היומן מתעדכן מהפורטל כל כמה דקות. עוד רגע הוא יופיע כאן.</div>':''}
+   ${days.map(d=>`<div class="cd${d===td?' td':''}"><div class="cdh">${head(d)}${d===td?' <span class="tdb">היום</span>':''}</div>${by[d].map(e=>`<div class="ce${e.src==='g'?' g':''}"><span class="cet">${e.tm?esc(e.tm)+(e.et?'–'+esc(e.et):''):'כל היום'}</span><span style="flex:1">${esc(e.t)}${e.p?`<div class="mut" style="font-size:12px">📍 ${esc(e.p)}</div>`:''}</span></div>`).join('')}</div>`).join('')}
+   ${SCAL||GEV?(days.length?'':'<div class="mut" style="margin-top:10px">אין אירועים בשבועיים הקרובים</div>'):''}
+   <button class="btn sec" id="calMore" style="font-size:15px;padding:10px">${CALALL?'רק השבועיים הקרובים':'להציג חודשיים קדימה'}</button>
+   <a href="#" data-tab="gcal" class="mut" style="display:block;text-align:center;margin-top:10px;font-weight:700">🔗 לחבר גם ליומן הגוגל בטלפון</a></div>`;
+}
+/* ── 🎤 שיחות רכז שכבר התקיימו (בקשת יובל, 22.12.2026) ──
+   הרכז פותח שיחה לצפייה בפורטל (תוכניות ← שיחות רכז), והפורטל כותב ל-stu/<k>/rk = {<ya-03>:{l,n,t,m,at,ws}}. קריאה בלבד.
+   המצגת בלחיצות: decks/rakaz/<l>-NN.html (בריפו, תוכן כללי). דף העבודה: קישור לדרייב. */
+function rkCard(){
+  const L=Object.entries(RKO||{}).filter(([,x])=>x&&x.n).sort((a,b)=>b[1].n-a[1].n);
+  if(!L.length) return '';
+  return `<div class="card"><h2>🎤 שיחות רכז</h2><div class="mut">השיחות שכבר התקיימו עם הרכז. אפשר לחזור למצגת ולדף העבודה מתי שרוצים.</div>
+   ${L.map(([id,x])=>`<div class="ex"><b>מפגש ${x.n}: ${esc(x.t)}</b>${x.m?`<div class="mut" style="font-size:13px">${esc(x.m)}</div>`:''}
+     <div class="row2"><a class="btn sec" href="decks/rakaz/${x.l==='yb'?'yb':'ya'}-${pad(x.n)}.html" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;font-size:15px;padding:11px">▶️ המצגת</a>${x.ws?`<a class="btn sec" href="${esc(x.ws)}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;font-size:15px;padding:11px">📝 דף העבודה</a>`:''}</div></div>`).join('')}</div>`;
+}
 /* ── 🎓 הקורסים שלי (בקשת יובל, 21.12.2026) ──
    השרת כותב ל-stu/<k>/crs/<id> = {t,sub,lvl,tn,room,dy,f,u,st,en,de,bank:[{t,u}],nx:{d,t},up:[{d,t}],y,of,min}. קריאה בלבד. */
 function crsCard(){

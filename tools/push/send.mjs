@@ -493,6 +493,34 @@ for (const [k, u] of Object.entries(stu)) {
   if (Object.keys(upR).length) { if (DRY) console.log('DRY track', Object.keys(upR).length); else { await db.ref(ROOT).update(upR); console.log('track synced', Object.keys(upR).length); } }
 }
 
+/* ── 🏫 בית הספר שלי (בקשת יובל, 22.12.2026) ──
+   מסמרט סקול (secure/limudi/latest, הרכז מעדכן כל שבוע) לכל חניך/ה רק את הנתונים שלו/ה: stu/<k>/sch =
+   {date, cls, meg, avg, ab, abp, sj:[[מקצוע,יח"ל,ציון,שיעורים,חיסורים]], bg:[[שאלון,ציון]], tt:[[יום,שעה,מקצוע,מורה,חדר]]}.
+   בכוונה בלי רמת סיכון, הפרעות, סלולרי והערות צוות. ההתאמה לשם כמו limFind בפורטל. */
+{
+  let L = null; try { const raw = (await db.ref(`${ROOT}/limudi/latest`).once('value')).val(); L = raw ? JSON.parse(raw) : null; } catch (e) { console.warn('limudi', e.message); }
+  if (L && Array.isArray(L.students)) {
+    const tok = n => String(n || '').replace(/[׳'`"״\-]/g, ' ').split(/\s+/).filter(Boolean).map(t => t.replace(/[וי]/g, ''));
+    const near = (x, y) => x !== y && x.length >= 2 && y.length >= 2 && x.slice(0, 2) === y.slice(0, 2) && Math.abs(x.length - y.length) <= 1;
+    const find = name => { const a = tok(name); let best = null, bs = 0;
+      for (const r of L.students) { const b = tok(r['שם']); let sc = a.filter(t => b.includes(t)).length;
+        if (sc === 1 && a.some(x => !b.includes(x) && b.some(y => !a.includes(y) && near(x, y)))) sc += 0.5;
+        if (sc > bs) { bs = sc; best = r; } }
+      return bs >= 1.5 || (bs === 1 && a.length === 1) ? best : null; };
+    const cut = (A, n) => Array.isArray(A) ? A.filter(Array.isArray).map(x => x.slice(0, n).map(v => v == null ? '' : (typeof v === 'number' ? v : String(v).slice(0, 60)))) : [];
+    const stuS = await get('stu'), upS = {};
+    for (const [k, u] of Object.entries(stuS)) {
+      if (!u || !u.p || !u.p.n || !/^[0-9a-f]{12}$/.test(k)) continue;
+      const r = find(u.p.n);
+      const v = r ? { date: String(L.date || ''), cls: r['כיתה'] || '', meg: r['מגמה'] || '', avg: r['ממוצע'] ?? '', ab: r['חיסורים'] ?? '', abp: r['אחוז_חיסור'] ?? '',
+        sj: cut(r['מקצועות'], 5), bg: cut(r['בגרויות'], 2), tt: cut(r['מערכת'], 5) } : null;
+      const was = u.sch ? Object.assign({}, u.sch) : null; if (was) delete was.at;
+      if (!same(was, v)) upS[`stu/${k}/sch`] = v ? Object.assign({}, v, { at: now }) : null;
+    }
+    if (Object.keys(upS).length) { if (DRY) console.log('DRY school', Object.keys(upS).length); else { await db.ref(ROOT).update(upS); console.log('school synced', Object.keys(upS).length); } }
+  }
+}
+
 /* ── 🎓 קורסים לפני בגרות (בקשת יובל, 21.12.2026) ──
    מרכז הלמידה שומר ב-secure/lc/courses (JSON). כאן מעתיקים לכל משתתף/ת את מה שצריך לראות באפליקציה: stu/<k>/crs/<id> =
    {t,sub,lvl,tn,room,dy,f,u,st,en,de,bank:[{t,u}],nx:{d,t},up:[{d,t}],y,of,min}. המשתתפים מזוהים לפי השם (u.p.n). התראה כשמצטרפים לקורס. */

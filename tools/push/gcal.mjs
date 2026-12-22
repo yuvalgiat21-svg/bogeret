@@ -179,6 +179,25 @@ if (process.argv[1]?.endsWith('gcal.mjs')) {
     console.log(`gcal: family calendars updated ${nFam}`);
   } catch (e) { console.warn('fam cal', e.message); }
 
+  /* 📅 היומן של החניך/ה באפליקציה (בקשת יובל, 22.12.2026): אותם אירועים שנכתבים ליומן הגוגל (portalEvents),
+     לכל חניך/ה ב-stu/<k>/cal = JSON {at, fp, ev:[{t,s,e,tm,et,p,rr}]} — חוץ מאירועי צוות בלו"ז של פז. נכתב רק כשמשהו השתנה.
+     me.html (לשונית 📅 יומן) קורא משם. */
+  try {
+    let nStu = 0; const upC = {};
+    for (const [k, u] of Object.entries(stu)) {
+      if (!u || !u.p || !/^[0-9a-f]{12}$/.test(k)) continue;
+      const ev = portalEvents(u.p, { ...base, me: { x: u.x, xs: u.xs } }, today)
+        .filter(o => !(String(o.id || '').startsWith('pz') && STAFF_RE.test(T(o.t).replace(/^\S+\s/, ''))))
+        .map(o => ({ t: o.t, s: o.s, ...(o.e ? { e: o.e } : {}), ...(o.tm ? { tm: o.tm } : {}), ...(o.et ? { et: o.et } : {}), ...(o.p ? { p: o.p } : {}), ...(o.rr ? { rr: 1 } : {}) }))
+        .sort((a, b) => (a.s + (a.tm || '')).localeCompare(b.s + (b.tm || '')));
+      const fp = h8(JSON.stringify(ev)), old = J(u.cal);
+      if (old && old.fp === fp) continue;
+      upC[`${k}/cal`] = JSON.stringify({ at: Date.now(), fp, ev }); nStu++;
+    }
+    if (nStu && !DRY) await db.ref(`${ROOT}/stu`).update(upC);
+    console.log(`gcal: student calendars updated ${nStu}`);
+  } catch (e) { console.warn('stu cal', e.message); }
+
   if (!linked.length) { console.log('gcal: no linked calendars'); process.exit(0); }
 
   const jwt = new JWT({ email: SA.client_email, key: SA.private_key, scopes: ['https://www.googleapis.com/auth/calendar'] });

@@ -44,6 +44,9 @@ const CSS=`
 .app .pbox{border:4px solid var(--ok);border-radius:22px;padding:22px 18px;background:#fff;width:100%;max-width:420px}
 .app .clock{font:900 44px Heebo,monospace;color:var(--ok);direction:ltr}
 .app .pulse{animation:pp 1.6s infinite}@keyframes pp{50%{opacity:.45}}
+.app .tabs{display:flex;gap:2px;background:#fff;border:1px solid #F3C2B0;border-radius:16px;padding:4px;margin:-6px 0 14px}
+.app .tb{flex:1;border:0;background:none;border-radius:12px;padding:6px 0;font:700 11px Heebo,sans-serif;color:#8E033C;text-align:center}
+.app .tb .ti{display:block;font-size:21px}.app .tb .tl{display:none}.app .tb.on{background:#FFF1EB}.app .tb.on .tl{display:block}
 .app .lo{text-align:center;margin-top:18px}.app .lo a{color:#7A6A66}
 `;
 /* ── נתוני דמה ── */
@@ -69,6 +72,7 @@ function exits(st){
 }
 function home(c,ex,extra){
   return `<div class="app"><div class="wrap">${hdr(`שלום ${N} 👋`,`${G} · השכבה הבוגרת, מבואות ים`)}
+   <nav class="tabs" id="tabs">${[['🏠','ראשי',1],['📩','הודעות'],['🚪','יציאות'],['🏫','בית ספר'],['📚','מרכז למידה'],['📅','יומן'],['☰','עוד']].map(([i,l,on])=>`<span class="tb${on?' on':''}"><span class="ti">${i}</span><span class="tl">${l}</span></span>`).join('')}</nav>
    ${chk[c||'ask']}${msgs}
    <div class="card" id="exc"><h2>🚪 יציאה מהכפר</h2><div class="mut">ממלאים בקשה → שולחים להורה בוואטסאפ → ההורה מאשר/ת → המדריך/ה מאשר/ת → מקבלים כאן אישור לשער.</div>
     <button class="btn pri" id="nx">בקשת יציאה חדשה</button>${exits(ex)}</div>
@@ -114,6 +118,7 @@ window.DEMO={
     {s:'login',ch:'כניסה',t:'מקלידים את הקוד האישי',x:'מקלידים את <b>הקוד האישי</b> (8 תווים, אותיות באנגלית ומספרים). את הקוד מקבלים מהמדריך/ה.',sel:'#code',bub:'הקוד האישי שלך',type:{sel:'#code',text:'AB3K-7QXM',speed:140}},
     {s:'login',ch:'כניסה',t:'לוחצים "כניסה"',x:'לוחצים <span class="k2">כניסה</span> — וזהו. מעכשיו האפליקציה <b>זוכרת אותך</b> ולא צריך להקליד שוב.<br>🔒 הקוד אישי: לא מעבירים אותו לאף אחד.',sel:'#go',bub:'לחיצה אחת',tap:true,prep:v=>{v.querySelector('#code').value='AB3K-7QXM'}},
     {s:'home',ch:'מסך הבית',t:'זה מסך הבית שלך',x:'למעלה רואים את השם והקבוצה. מתחת: <b>בדיקת הנוכחות</b>, <b>הודעות מהצוות</b>, <b>יציאה מהכפר</b> והתראות.',sel:'.top',bub:'השם והקבוצה שלך'},
+    {s:'home',ch:'לשוניות',t:'הלשוניות למעלה',x:'בטלפון רואים רק אייקונים: 🏠 ראשי · 📩 הודעות · 🚪 יציאות · 🏫 בית ספר (מערכת, מורים, ציונים) · 📚 מרכז למידה · 📅 יומן. ב-☰ עוד נמצא כל השאר — שיחות רכז, מסלול הבגרות, הכנה לצבא ועוד.',sel:'#tabs',bub:'לחיצה על אייקון פותחת את הלשונית'},
     {s:'home',ch:'בדיקת נוכחות',t:'בדיקת נוכחות — פעמיים ביום',x:'ב-<b>08:00</b> וב-<b>20:00</b> מגיעה התראה. פותחים את האפליקציה ועונים בלחיצה אחת איפה את/ה.',sel:'#chk',bub:'עונים פה בבוקר ובערב'},
     {s:'home',ch:'בדיקת נוכחות',t:'בכפר? לוחצים ✓',x:'נמצא/ת בכפר? לוחצים <span class="k2">✓ אני בכפר</span> — וזה כבר נשלח למדריך/ה.',sel:'#here',bub:'אני בכפר',tap:true},
     {s:'homeDone',ch:'בדיקת נוכחות',t:'ענית ✓',x:'הכרטיס נצבע בירוק. טעית? לוחצים <span class="k2">שינוי התשובה</span>.',sel:'#chk',bub:'התשובה נשלחה'},
