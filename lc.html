@@ -526,7 +526,7 @@ function commit(msg,type='ok'){save();render();if(msg)toast(msg,type)}
 /* ============ תפקידים והרשאות ============ */
 const ROLES=[['manager','👩‍💼','מנהלת המרכז'],['coord','🗂️','רכזת המרכז'],['mahat','🎭','פז · רכזת מח"מ'],['madrich','🧭','מדריך/ה'],['teacher','🧑‍🏫','מורה'],['student','🎓','חניך/ה']];
 /* סדר הלשוניות של המנהלת (בקשת יובל 22.12.2026). ins/rl = תובנות ונורות אדומות, נבנות בפורטל (מופיעות רק כשהסרגל בפורטל) */
-const ROLE_TABS={manager:['dash','ins','teachers','cal','crs','mar','priv','req','exok','calendars','msg','trk','rl','groups','students','data','bag','settings'],coord:['dash','cal','req','trk','crs','priv','mar','calendars','teachers','bag'],mahat:['activities','exok','calendars','bag'],madrich:['exits','calendars','bag']};
+const ROLE_TABS={manager:['dash','ins','teachers','cal','crs','mar','priv','req','exok','calendars','msg','trk','students','data','settings'],coord:['dash','cal','req','trk','crs','priv','mar','calendars','teachers'],mahat:['activities','exok','calendars','bag'],madrich:['exits','calendars','bag']};
 const TAB_L={bag:'🧭 מסלול הבגרות',data:'📚 נתונים לימודיים',ins:'📈 תובנות ופערים',rl:'🚨 נורות אדומות',msg:'📞 קשר ומעקב',contact:'📞 יצירת קשר',trk:'🧭 מסלול בגרות',crs:'🎓 קורסים',priv:'🎯 שיעורים פרטניים',mar:'🏃 מרתונים',exok:'🚪 אישורי יציאה',dash:'📊 לוח בקרה',cal:'🗓️ לוח שיבוצים',req:'📥 פניות',groups:'🧩 קבוצות',teachers:'🧑‍🏫 מורים',students:'👥 חניכים',calendars:'📅 יומנים',settings:'⚙️ הגדרות',activities:'🎭 חוגים ומשתתפים',exits:'🚪 אישורי יציאה'};
 const ROLE_DESC={manager:'<b>מנהלת מרכז הלמידה</b> — סנכרון מול מערכת הלמידה של בית הספר, בניית קבוצות לפי רמות, גיוס מורים ותמונת מצב.',
  coord:'<b>רכזת מרכז הלמידה</b> — המתפעלת הראשית: פניות, שיבוצים, לוח שבועי ונוכחות.',
@@ -1575,15 +1575,18 @@ function trkLc(name){const L=[],today=todayIso();
   return L;
 }
 function trkSteps(n){return (S.track||{})[n]||[]}
+/* מסלול בגרות (22.12.2026): המסלול האישי מהמאסטר + "מורה נבוכים" (docs/bagrut.html) באותה לשונית */
+function trkSw(){return `<div class="row" style="gap:8px;margin-bottom:12px;flex-wrap:wrap"><button class="btn ${UI.trkG?'':'pri'}" onclick="UI.trkG=0;render()">👤 המסלול האישי של כל חניך/ה</button><button class="btn ${UI.trkG?'pri':''}" onclick="UI.trkG=1;render()">📖 מורה נבוכים — איך בנוי מסלול הבגרות</button></div>`}
 function vTrk(){
+  if(UI.trkG)return trkSw()+VIEWS.bag();
   if(!MT.on)setTimeout(mtLoad,0);
-  if(!MT.rows)return '<div class="empty">טוען את המאסטר בגרויות…</div>';
+  if(!MT.rows)return trkSw()+'<div class="empty">טוען את המאסטר בגרויות…</div>';
   const q=(UI.trq||'').trim(),only=UI.tro!==0,names=Object.keys(MT.rows||{});
   const rows=names.map(n=>{const c=MT.rows[n];return {n,c,iss:trkIssues(c,n),lc:trkLc(n),open:trkSteps(n).filter(x=>x.st!=='done').length}})
     .filter(r=>(!q||r.n.includes(q))&&(!only||r.c.light!=='green'||r.open))
     .sort((a,b)=>({red:0,yellow:1,green:2}[a.c.light]-{red:0,yellow:1,green:2}[b.c.light])||a.n.localeCompare(b.n,'he'));
   const cnt=l=>names.filter(n=>MT.rows[n].light===l).length,dot=l=>`<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${{red:'#D9363E',yellow:'#F2A93B',green:'#2E9E5B'}[l]||'#ccc'}"></span>`;
-  return `<div class="title"><h2>🧭 מסלול בגרות אישי</h2></div>
+  return trkSw()+`<div class="title"><h2>🧭 מסלול בגרות אישי</h2></div>
   <div class="alert info"><span>💡</span><div>לכל חניך/ה: המצב מהמאסטר בגרויות (מה עבר, מה חסר, כמה צריך בשאלונים שנשארו), ציונים מתחת ל-55 וחיסורים מסמרט סקול (📚), מה מרכז הלמידה כבר נותן, וצעדים במסלול עד תעודת בגרות מלאה. המאסטר מתעדכן כל בוקר. <b>החניך/ה רואה באפליקציה את המקצועות, כמה צריך בשאלונים שנשארו ואת הצעדים</b> (בלי התחזית והרמזור).</div></div>
   ${MT.err?`<div class="alert warn"><span>⚠️</span><div>${esc(MT.err)}</div></div>`:''}
   ${names.length?`<div class="row" style="gap:14px;margin-bottom:10px;flex-wrap:wrap"><span>${dot('red')} ${cnt('red')} בסיכון</span><span>${dot('yellow')} ${cnt('yellow')} לשים לב</span><span>${dot('green')} ${cnt('green')} במסלול</span><span class="sp"></span>

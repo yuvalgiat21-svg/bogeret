@@ -141,6 +141,7 @@ async function migrate(dbm,rdb){ if(MIGR||!isAdmin()) return; MIGR=true;
     try{ await dbm.set(dbm.ref(rdb,CONF+'/'+r.g+'/'+r.id),{f:r.f||{},tr:r.tr||'',bm:'',at:r.at||Date.now()});
       const o=Object.assign({},T.r[r.id]); delete o.f; delete o.tr; o.conf=1; await putRec(r.id,o); }catch(e){ console.warn('tik migrate',e); } } }
 function start(){ if(T.started||!me()) return; T.started=true;
+  if(isAdmin()) setTimeout(()=>{ window.rosterXPush().catch(e=>console.warn('rosterX',e)); },30000);
   db().then(({dbm,rdb})=>{ confListen(dbm,rdb); lcListen(dbm,rdb); rlListen(dbm,rdb); mgListen(dbm,rdb); elListen(dbm,rdb); 
     /* החלקים הכלליים (פורמטים, יומן אישי, מורים, אלפון) — כל אחד בנפרד; הרשומות — רק מהשכבות שלי */
     const PARTS=['fmt','cal','tch','alfon'], got={}, L=myL(), RB={};
@@ -170,7 +171,30 @@ let RMAP=null, RMAP_T=0;
 function roomMap(){ if(RMAP&&Date.now()-RMAP_T<3000) return RMAP; RMAP={}; RMAP_T=Date.now();
   if(typeof rmBuild==='function') [['ya','ורד'],['yb',''],['ac','ג׳נטילי']].forEach(([k,b0])=>{ try{ rmBuild(k).rooms.forEach(r=>(r.m||[]).forEach(m=>{ if(m&&m.n&&!RMAP[m.n]) RMAP[m.n]={r:r.r,b:r.b||b0}; })); }catch(e){} });
   return RMAP; }
-const roomTxt=s=>{ const o=roomMap()[s.n]; if(o) return `חדר ${o.r}${o.b?' · '+o.b:''}`; return s.r?`חדר ${s.r}`:''; };
+const roomTxt=s=>{ const o=roomMap()[s.n]; if(o) return `חדר ${o.r}${o.b?' · '+o.b:''}`; const x=RXo(s.n); if(x.room) return 'חדר '+x.room; return s.r?`חדר ${s.r}`:''; };
+/* ═══ תיק מצומצם למנהלת מרכז הלמידה (בקשת יובל 22.12.2026): יומנים, בית ספר, מרכז למידה, חוגים וגופים מובילים — בלי פרטים אישיים, שיחות, משמעת ובריאות.
+   הנתונים שאין לה גישה אליהם (חדר, חוגים, גופים, לימודי אחה"צ) מגיעים מעותק מצומצם שהרכז כותב ל-secure/roster (השדה x, rosterXPush) */
+const LITE=['diary','study','lc','clubs'];
+const lite=()=>!!(me()&&me().limAll&&!isAdmin());
+const RXo=n=>(window.ROSTER_X&&ROSTER_X[n])||{};
+window.rosterXPush=async function(){ if(!isAdmin()) return;
+  const x={};
+  students().forEach(s=>{ const o={}, rm=roomMap()[s.n]; if(rm) o.room=`${rm.r}${rm.b?' · '+rm.b:''}`;
+    const h=typeof hugLoad==='function'?(hugLoad()[s.n]||{}):{}, hd=typeof cmpHug==='function'?(cmpHug(s.n)||{}):{};
+    const p1=h.p1||hd.p1, p2=h.p2||hd.p2, mev=h.mev||hd.mechina; if(p1) o.p1=p1; if(p2) o.p2=p2; if(mev) o.mev=mev;
+    const B=typeof cmpBodiesOf==='function'?cmpBodiesOf(s.n):[]; if(B.length) o.bod=B.map(b=>[b.icon||'',b.label||'',b.clr||'']);
+    const aft=typeof aftLoad==='function'?((aftLoad()[s.n]||{}).d||[]):[]; if(aft.length) o.aft=aft.map(d=>typeof d==='number'&&typeof DAYS5!=='undefined'?DAYS5[d]:String(d));
+    const PZ=typeof window.hpOf==='function'?window.hpOf(s.n):[]; if(PZ.length) o.pz=PZ.map(z=>[z.day||'',z.time||'',z.name||'']);
+    if(Object.keys(o).length) x[s.n]=o; });
+  const {dbm,rdb}=await db(), ref=dbm.ref(rdb,'portal/bogeret/secure/roster'), cur=await dbm.get(ref); if(!cur.exists()) return 0;
+  const v=JSON.parse(cur.val()); if(JSON.stringify(v.x||{})===JSON.stringify(x)) return 0;
+  v.x=x; await dbm.set(ref,JSON.stringify(v)); return Object.keys(x).length; };
+function clubsLite(s){ const x=RXo(s.n);
+  return `${(x.pz||[]).length?`<div class="tk-box"><h3>🗓️ בלוח החוגים של פז</h3>${x.pz.map(([d,t,n])=>row(`${E(d)}${t?' · '+E(t):''}`,E(n))).join('')}</div>`:''}
+    <div class="tk-cols"><div class="tk-box"><h3>🎨 חוגי פנאי</h3>${row('חוג ראשון',E(x.p1||''))}${row('חוג שני',E(x.p2||''))}${!x.p1&&!x.p2?'<div class="tk-empty">לא משובץ/ת לחוג פנאי</div>':''}</div>
+    <div class="tk-box"><h3>🤝 מעורבות חברתית</h3>${x.mev?`<div class="tk-row"><span>איפה</span><b>${E(x.mev)}</b></div>`:'<div class="tk-empty">לא רשום/ה</div>'}</div></div>
+    <div class="tk-box"><h3>🧭 תוכנית מלווה — גופי מנהיגות</h3>${(x.bod||[]).length?`<div class="tk-cnt">${x.bod.map(([i,l,c])=>`<span style="border-color:${c};color:${c}">${i} ${E(l)}</span>`).join('')}</div>`:'<div class="tk-empty">לא חבר/ה בגוף מוביל</div>'}</div>
+    ${(x.aft||[]).length?`<div class="tk-box"><h3>📖 לימודי אחר הצהריים</h3><div class="tk-cnt">${x.aft.map(d=>`<span>${E(d)}</span>`).join('')}</div></div>`:''}`; }
 /* ═══════════ רשימת החניכים ═══════════ */
 function myGroups(){ const all=[...new Set(students().map(s=>s.g).filter(Boolean))]; return all; }
 function listView(){
@@ -179,7 +203,7 @@ function listView(){
   const q=T.q.trim(), canLim=!!(window.LIMUDI&&LIMUDI.students), nGap=canLim?students().filter(s=>gapAlert(s.n)).length:0;
   const L=students().filter(s=>(!T.g||s.g===T.g)&&(!q||s.n.includes(q)||String(s.r||'').includes(q))&&(!T.gap||gapAlert(s.n))&&(!T.conn||(T.conn==='y'?conn(s.n):!conn(s.n)))).sort((a,b)=>String(a.g).localeCompare(String(b.g),'he')||a.n.localeCompare(b.n,'he'));
   const cm=window.MSG&&MSG.logs?MSG.logs:{};
-  return `<div class="info-box"><div class="icon">🧑‍🎓</div><div><b>חניכים — תיק אישי</b><br>לחיצה על חניך/ה פותחת את כל המידע במקום אחד: יומן, שיחות, אירועים, חוזים, בריאות, לימודים ועוד.</div></div>
+  return `<div class="info-box"><div class="icon">🧑‍🎓</div><div><b>חניכים — תיק אישי</b><br>${lite()?'לחיצה על חניך/ה פותחת את היומנים, מערכת השעות והמצב בבית הספר, מרכז הלמידה, החוגים והגופים המובילים.':'לחיצה על חניך/ה פותחת את כל המידע במקום אחד: יומן, שיחות, אירועים, חוזים, בריאות, לימודים ועוד.'}</div></div>
   <div class="tk-bar"><input class="tk-q" placeholder="🔍 חיפוש לפי שם או חדר" value="${E(T.q)}" oninput="tikQ(this.value)">
     ${nGap?`<button class="tk-chip${T.gap?' on':''}" onclick="tikGap()">📚⚠️ חלשים בלי תגבור <b>${nGap}</b></button>`:''}${conn('')!==null?`<select onchange="tikConn(this.value)"><option value="">📱 אפליקציית החניכים: כולם</option><option value="y" ${T.conn==='y'?'selected':''}>🟢 מחוברים (${students().filter(s=>(!T.g||s.g===T.g)&&conn(s.n)).length})</option><option value="n" ${T.conn==='n'?'selected':''}>⚪ לא מחוברים (${students().filter(s=>(!T.g||s.g===T.g)&&!conn(s.n)).length})</option></select>`:''}<select onchange="tikG(this.value)"><option value="">כל הקבוצות (${students().length})</option>${myGroups().map(g=>`<option ${T.g===g?'selected':''} value="${E(g)}">${E(g)} (${students().filter(s=>s.g===g).length})</option>`).join('')}</select></div>
   <div class="tk-grid">${L.map(s=>{ const R=ofStu(s.n), ev=R.filter(r=>r.t==='events').length, al=Object.values(cm).some(l=>l&&l.stu===s.n&&l.k==='alert'&&!l.res);
@@ -196,7 +220,7 @@ window.tikConn=function(v){ T.conn=v; render(); };
 /* ═══════════ התיק האישי ═══════════ */
 const TABS=[['info','📇 פרטים'],['diary','📅 יומן אישי'],['talks','💬 שיחות ותיעוד'],['events','📊 מונה אירועים'],['clubs','🎨 חוגים ומלווה'],['home','🏡 ביקורים ודמי כיס'],['health','🏥 בריאות'],['study','🏫 בית ספר'],['lc','📖 מרכז למידה'],['exits','🚪 יציאות'],['ramzor','🚦 רמזור']];
 window.tikOpen=function(n,tab){ if(!stuBy(n)) return; const sm=document.getElementById('student-modal'); if(sm) sm.style.display='none';
-  T.stu=n; T.tab=tab||'info'; if(window.auditLog) auditLog('tik',n); if(!active()) show('tik'); else render(); window.scrollTo({top:0}); };
+  T.stu=n; T.tab=tab||(lite()?'diary':'info'); if(lite()&&!LITE.includes(T.tab)) T.tab='diary'; if(window.auditLog) auditLog('tik',n); if(!active()) show('tik'); else render(); window.scrollTo({top:0}); };
 window.tikBack=function(){ T.stu=null; render(); };
 window.tikTab=function(k){ T.tab=k; render(); };
 function fileView(){
@@ -205,12 +229,12 @@ function fileView(){
   const ML=Object.values((window.MSG&&MSG.logs)||{}).filter(l=>l&&l.stu===s.n).length;
   const XD=(LC.exits||[]).filter(e=>e&&e.sid===s.n&&e.status!=='pending');
   const cnt={exits:XD.length,talks:R.filter(r=>TYPES[r.t].priv||r.t==='contracts').length+ML,events:R.filter(r=>r.t==='events').length,contracts:R.filter(r=>r.t==='contracts').length};
-  let body='';
+  let body=''; if(lite()&&!LITE.includes(T.tab)) T.tab='diary';
   if(T.tab==='info') body=infoTab(s); else if(T.tab==='diary') body=diaryTab(s); else if(T.tab==='talks') body=talksTab(s);
   else if(T.tab==='events') body=eventsTab(s); else if(T.tab==='contracts') body=recTab(s,['contracts']); else if(T.tab==='clubs') body=clubsTab(s); else if(T.tab==='home') body=homeTab(s); else if(T.tab==='health') body=healthTab(s); else if(T.tab==='lc') body=lcTab(s); else if(T.tab==='exits') body=exitsTab(s,XD); else if(T.tab==='ramzor') body=ramzorTab(s); else body=studyTab(s);
   return `<div class="tk-head" style="--g:${clr}"><button class="tk-back" onclick="tikBack()">→ כל החניכים</button>
     <div class="tk-hm">${typeof avatar==='function'?avatar(s,64,clr):''}<div><h2>${E(s.n)}</h2><div class="tk-sub">${E(s.g||'')}${s.cls?' · '+E(s.cls):''}${roomTxt(s)?' · '+E(roomTxt(s)):''}</div>${window.stuConnBadge?`<div style="margin-top:5px">${stuConnBadge(s.n,1)}</div>`:''}</div></div></div>
-    <div class="tk-tabs">${TABS.map(([k,l])=>`<button class="${T.tab===k?'on':''}" onclick="tikTab('${k}')">${l}${cnt[k]?` <span>${cnt[k]}</span>`:''}</button>`).join('')}</div>
+    <div class="tk-tabs">${(lite()?TABS.filter(([k])=>LITE.includes(k)).sort((a,b)=>LITE.indexOf(a[0])-LITE.indexOf(b[0])):TABS).map(([k,l])=>`<button class="${T.tab===k?'on':''}" onclick="tikTab('${k}')">${l}${cnt[k]?` <span>${cnt[k]}</span>`:''}</button>`).join('')}</div>
     <div class="tk-body">${body}</div>`;
 }
 /* 🚪 יציאות (בקשת יובל 16.12.2026): כל בקשת יציאה שהסתיימה (אושרה או נדחתה) נשמרת כתיעוד בתיק, עם הפרטים ומי אישר ומתי */
@@ -366,6 +390,7 @@ function eventsTab(s){
     ${L.map(recLine).join('')||'<div class="tk-empty">אין אירועים 👏</div>'}`;
 }
 function clubsTab(s){
+  if(lite()) return clubsLite(s);
   const h=typeof hugLoad==='function'?(hugLoad()[s.n]||{}):{}, hd=typeof cmpHug==='function'?(cmpHug(s.n)||{}):{};
   const p1=h.p1||hd.p1||'', p2=h.p2||hd.p2||'', mev=h.mev||hd.mechina||'';
   const B=typeof cmpBodiesOf==='function'?cmpBodiesOf(s.n):[];
