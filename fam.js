@@ -14,6 +14,21 @@ const TYPES={week:['📰','סיכום שבוע'],shabbat:['🕯️','לו"ז ש�
 /* 🕯️ לו"ז שבת (19.12.2026, בקשת יובל): כשהלו"ז של השבת מגיע בוואטסאפ של הצוות — מדביקים כאן. ההורים רואים אותו גם ביומן שלהם, ביום השבת.
    📰 וגם 🕯️ — בלי תשובה מההורים. */
 const NOANS=t=>t==='week'||t==='shabbat';
+/* 🖼️ תמונה לפרסום (22.12.2026, בקשת יובל: לו"ז השבת מגיע כתמונה). התמונה מוקטנת בדפדפן ונשמרת פעם אחת ב-fam/<קוד תמונה>/img = {d,at}
+   (ההורים יכולים לקרוא רק תחת fam/<קוד ארוך>, ולכן לא צריך לשנות חוקי Firebase). בפרסום נשמר רק הקוד: it.img. תמונות ישנות מ-30 יום נמחקות בפרסום הבא. */
+const IMG_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/, IMG_MAX=150000, IMG_DAYS=30;
+async function shrinkImg(file){
+  const url=URL.createObjectURL(file);
+  try{ const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('הקובץ הזה אינו תמונה שאפשר לפתוח'));i.src=url;});
+    let out='';
+    for(const [side,q] of [[1500,.8],[1500,.65],[1300,.6],[1100,.55],[900,.5],[800,.4]]){
+      const k=Math.min(1,side/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k);
+      const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0,c.width,c.height);
+      out=c.toDataURL('image/jpeg',q); if(out.length<=IMG_MAX) return out; }
+    if(out.length>IMG_MAX*2) throw new Error('התמונה גדולה מדי');
+    return out;
+  } finally { URL.revokeObjectURL(url); } }
+const imgOf=it=>{ const f=it&&it.img&&F.fam&&F.fam[it.img], d=f&&f.img&&f.img.d; return IMG_RE.test(d||'')?d:''; };
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kOf=n=>sha256hex('stu:'+n).slice(0,12);
 const toast=m=>{ let t=document.getElementById('famToast'); if(!t){ t=document.createElement('div'); t.id='famToast'; t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#8E033C;color:#fff;padding:10px 18px;border-radius:999px;font:700 14px Heebo,sans-serif;z-index:9999;box-shadow:0 4px 14px rgba(0,0,0,.2);transition:opacity .3s'; document.body.appendChild(t); } t.textContent=m; t.style.opacity='1'; clearTimeout(t._h); t._h=setTimeout(()=>{t.style.opacity='0'},2600); };
@@ -64,6 +79,7 @@ function paintOne(el,key,gs){
     <span style="font-size:13px">לכל משפחה קישור אישי קבוע (בלי סיסמה). מה שמפרסמים כאן מופיע אצל ההורים של הקבוצות שבחרתם, וההורים עונים בלחיצה.
     כשמפרסמים משהו חדש — שולחים לקבוצת ההורים בוואטסאפ הודעה קצרה (יש כפתור שמכין אותה).</span></div>
     <div class="ad-btns">${canEdit()?`<button class="btn" data-v="new" style="background:#FC5028;color:#fff;border-color:#FC5028">➕ פרסום חדש</button>`:''}<button class="btn" data-v="list">📬 הפרסומים</button><button class="btn" data-v="links">🔗 קישורי הורים</button></div></div>`;
+  if(st.view==='new'&&el.querySelector('[data-pub]')) return;   /* טופס פתוח — רענון מהענן לא מוחק את מה שנכתב */
   el.innerHTML=head+(st.view==='new'?newHtml(gs):st.view==='links'?linksHtml(gs,st):listHtml(gs,st));
   bind(el,st);
 }
@@ -80,7 +96,7 @@ function listHtml(gs,st){
     return `<div class="panel" style="margin-bottom:12px"><div class="panel-h" style="cursor:pointer" data-open="${id}"><h2>${TYPES[it.type][0]} ${esc(it.title)}</h2>
       <span class="ad-mut" style="font-size:12.5px">${esc((it.groups||[]).join(', '))} · ${dt(it.at)} · ${esc(it.by||'')}${need?` · <b>ענו ${ans.length}/${rows.length}</b>${it.type==='trip'?` (✓${yes} ✕${no})`:''}`:` · נשלח ל-${rows.filter(r=>r.got).length} משפחות`} ${open?'▾':'◂'}</span></div>
       ${open?`<div class="panel-b">${it.date?`<div><b>${it.type==='shabbat'?'מתאריך:':'מתי:'}</b> ${fmtD(it.date)}${it.type==='shabbat'&&it.due?' עד '+fmtD(it.due):''}${it.place?' · '+esc(it.place):''}</div>`:''}${it.due&&it.type!=='shabbat'?`<div><b>לאשר עד:</b> ${fmtD(it.due)}</div>`:''}
-        <div style="white-space:pre-wrap;margin:6px 0 10px">${esc(it.body||'')}</div>
+        <div style="white-space:pre-wrap;margin:6px 0 10px">${esc(it.body||'')}</div>${imgOf(it)?`<img src="${imgOf(it)}" alt="התמונה שפורסמה" style="display:block;max-width:min(100%,360px);border-radius:12px;border:1px solid #F3C2B0;margin-bottom:10px">`:''}
         ${it.type==='survey'?surveyResults(it,rows):''}
         ${need?`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>חניך/ה</th><th>תשובת ההורים</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.s.n)} <small class="ad-mut">${esc(r.s.g)}</small></td>
           <td>${!r.ix?'<span class="ad-mut">אין קישור הורים</span>':!r.a?'<span class="ad-mut">— עוד לא ענו</span>':
@@ -107,6 +123,9 @@ function newHtml(gs){
    <div id="f_sh" style="display:none;margin-bottom:8px" class="ad-filt"><label>הלו"ז מתחיל ב (בדרך כלל יום חמישי) <input type="date" class="ad-sel" id="f_sdate"></label></div>
    <div id="f_hint" class="ad-mut" style="font-size:12.5px;margin-bottom:4px">אפשר להדביק כאן את סיכום השבוע ששלחתם להורים בוואטסאפ.</div>
    <textarea class="ad-sel" id="f_body" rows="6" placeholder="התוכן להורים" style="width:100%"></textarea>
+   <div style="margin-top:8px"><label class="btn" style="display:inline-block;cursor:pointer">🖼️ צירוף תמונה<input type="file" id="f_img" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></label>
+     <span class="ad-mut" style="font-size:12.5px">לא חובה. אם יש תמונה, אפשר להשאיר את הטקסט ריק. לבדוק שאין בה שמות של חניכים.</span>
+     <div id="f_imgv" style="margin-top:8px"></div></div>
    <div id="f_trip" style="display:none;margin-top:8px" class="ad-filt"><label>תאריך הטיול <input type="date" class="ad-sel" id="f_date"></label><label>מקום <input class="ad-sel" id="f_place" placeholder="לאן"></label><label>לאשר עד <input type="date" class="ad-sel" id="f_due"></label></div>
    <div id="f_survey" style="display:none;margin-top:8px"><b>השאלות</b> <span class="ad-mut" style="font-size:12.5px">— שאלה בכל שורה. לשאלה עם אפשרויות בחירה: כותבים את השאלה ואחריה את האפשרויות מופרדות בקו |</span>
      <textarea class="ad-sel" id="f_qs" rows="5" style="width:100%" placeholder="איך החניך/ה מרגיש/ה בפנימייה? | מצוין | טוב | בינוני | לא טוב&#10;מה הייתם רוצים שנחזק?"></textarea></div>
@@ -143,7 +162,7 @@ async function genLinks(list){
   }
   await dbm.update(dbm.ref(rdb,ROOT),up);
 }
-function copyOf(it){ const c={type:it.type,title:it.title,body:it.body||'',at:it.at,by:it.by||''}; ['date','place','due'].forEach(x=>{if(it[x])c[x]=it[x]}); if(it.qs)c.qs=it.qs; return c; }
+function copyOf(it){ const c={type:it.type,title:it.title,body:it.body||'',at:it.at,by:it.by||''}; ['date','place','due','img'].forEach(x=>{if(it[x])c[x]=it[x]}); if(it.qs)c.qs=it.qs; return c; }
 async function publish(el,st){
   const type=el.querySelector('input[name=fty]:checked').value, groups=[...el.querySelectorAll('[data-g]:checked')].map(x=>x.value);
   const title=el.querySelector('#f_title').value.trim(), body=el.querySelector('#f_body').value.trim();
@@ -151,32 +170,38 @@ async function publish(el,st){
   if(!title) return alert('כתבו כותרת');
   const it={type,title,body,groups,by:ME.n,at:Date.now()};
   if(type==='shabbat'){ it.date=el.querySelector('#f_sdate').value; if(!it.date) return alert('בחרו מאיזה יום הלו"ז מתחיל (בדרך כלל יום חמישי)');
-    const d=new Date(it.date+'T12:00:00'); d.setDate(d.getDate()+((6-d.getDay()+7)%7)); it.due=d.toISOString().slice(0,10);   /* עד מוצאי שבת (נשמר בשדה due) */ if(!body) return alert('הדביקו את הלו"ז של השבת'); }
+    const d=new Date(it.date+'T12:00:00'); d.setDate(d.getDate()+((6-d.getDay()+7)%7)); it.due=d.toISOString().slice(0,10);   /* עד מוצאי שבת (נשמר בשדה due) */ if(!body&&!st.img) return alert('הדביקו את הלו"ז של השבת או צרפו תמונה'); }
   if(type==='trip'){ it.date=el.querySelector('#f_date').value; it.place=el.querySelector('#f_place').value.trim(); it.due=el.querySelector('#f_due').value; if(!it.date) return alert('בחרו את תאריך הטיול'); }
   if(type==='survey'){ it.qs=el.querySelector('#f_qs').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split('|').map(x=>x.trim()).filter(Boolean);return p.length>1?{q:p[0],o:p.slice(1)}:{q:p[0]}}); if(!it.qs.length) return alert('כתבו לפחות שאלה אחת'); }
   const targets=students().filter(s=>groups.includes(s.g)), noLink=targets.filter(s=>!F.ix[kOf(s.n)]);
   if(noLink.length&&!confirm(`ל-${noLink.length} משפחות בקבוצות האלה אין עדיין קישור הורים, והן לא יראו את הפרסום עד שייווצר להן קישור. לפרסם בכל זאת?`)) return;
-  const id=Date.now().toString(36)+rnd(4), up={[`famit/${id}`]:it}, c=copyOf(it);
+  const id=Date.now().toString(36)+rnd(4), up={};
+  if(st.img){ it.img='img'+rnd(25); up[`fam/${it.img}/img`]={d:st.img,at:it.at}; }
+  Object.entries(F.fam).forEach(([t,f])=>{ if(/^img/.test(t)&&f&&f.img&&!f.k&&f.img.at<Date.now()-IMG_DAYS*864e5) up[`fam/${t}`]=null; });
+  up[`famit/${id}`]=it; const c=copyOf(it);
   targets.forEach(s=>{const ix=F.ix[kOf(s.n)]; if(ix) up[`fam/${ix.t}/in/${id}`]=c;});
   const {dbm,rdb}=await secureDb();
-  try{ await dbm.update(dbm.ref(rdb,ROOT),up); st.view='list'; st.open={[id]:1}; toast(`📤 פורסם ל-${targets.length-noLink.length} משפחות`); paint(); }
+  try{ await dbm.update(dbm.ref(rdb,ROOT),up); st.img=''; st.view='list'; st.open={[id]:1}; toast(`📤 פורסם ל-${targets.length-noLink.length} משפחות`); paint(); }
   catch(e){ alert('הפרסום נכשל: '+(e.message||e)); }
 }
 function bind(el,st){
   const q=s=>el.querySelector(s), qa=s=>el.querySelectorAll(s);
-  qa('[data-v]').forEach(b=>b.onclick=()=>{st.view=b.dataset.v;paint();});
+  qa('[data-v]').forEach(b=>b.onclick=()=>{if(b.dataset.v!=='new'||st.view!=='new')st.img='';st.view=b.dataset.v;paint();});
   qa('[data-open]').forEach(b=>b.onclick=()=>{const id=b.dataset.open;st.open[id]=!st.open[id];paint();});
   qa('input[name=fty]').forEach(r=>r.onchange=()=>{const v=q('input[name=fty]:checked').value;q('#f_trip').style.display=v==='trip'?'flex':'none';q('#f_survey').style.display=v==='survey'?'block':'none';
     q('#f_sh').style.display=v==='shabbat'?'flex':'none';
     q('#f_hint').textContent=v==='week'?'אפשר להדביק כאן את סיכום השבוע ששלחתם להורים בוואטסאפ.':v==='shabbat'?'מדביקים את הלו"ז של השבת כמו שהגיע בוואטסאפ של הצוות (מיום חמישי ועד מוצאי שבת). ההורים יראו אותו גם ביומן, מהיום שבו הוא מתחיל. לבדוק שאין בו שמות של חניכים או פרטים אישיים.':'';
     const t=q('#f_title'); if(v==='shabbat'&&!t.value.trim()) t.value='לו"ז שבת פנימייה';
     if(v==='shabbat') qa('[data-g]').forEach(c=>c.checked=true);});   /* לו"ז שבת — לכל הקבוצות כברירת מחדל */
+  const fi=q('#f_img'); if(fi) fi.onchange=async()=>{ const f=fi.files[0], v=q('#f_imgv'); fi.value=''; if(!f) return; v.textContent='מכין את התמונה…';
+    try{ st.img=await shrinkImg(f); v.innerHTML=`<img src="${st.img}" alt="התמונה שתפורסם" style="display:block;max-width:min(100%,260px);border-radius:12px;border:1px solid #F3C2B0"><button class="btn" style="margin-top:6px">✕ הסרת התמונה</button>`; v.querySelector('button').onclick=()=>{st.img='';v.innerHTML='';}; }
+    catch(e){ st.img=''; v.textContent='לא הצלחתי לצרף: '+(e.message||e); } };
   const pb=q('[data-pub]'); if(pb) pb.onclick=()=>publish(el,st);
   qa('[data-wa]').forEach(b=>b.onclick=()=>{const it=F.items[b.dataset.wa];
     const txt=`הורים יקרים, ${it.type==='week'?'פורסם סיכום השבוע':it.type==='shabbat'?'פורסם הלו"ז של שבת הפנימייה':it.type==='trip'?'מחכה לאישורכם: '+it.title:'נשמח שתענו על סקר קצר'} באזור ההורים${it.type==='week'?': '+it.title:''}.\nנכנסים דרך הקישור האישי שקיבלתם מאיתנו 🙏`;
     window.open(waUrl(txt),'_blank');});
   qa('[data-del]').forEach(b=>b.onclick=async()=>{const id=b.dataset.del;if(!confirm('למחוק את הפרסום? הוא ייעלם גם אצל ההורים, יחד עם התשובות.'))return;
-    const up={[`famit/${id}`]:null}; Object.entries(F.fam).forEach(([t,f])=>{if(f&&f.in&&f.in[id])up[`fam/${t}/in/${id}`]=null;if(f&&f.ans&&f.ans[id])up[`fam/${t}/ans/${id}`]=null;});
+    const up={[`famit/${id}`]:null}, im=(F.items[id]||{}).img; if(im&&/^img[a-z0-9]{20,}$/.test(im)) up[`fam/${im}`]=null; Object.entries(F.fam).forEach(([t,f])=>{if(f&&f.in&&f.in[id])up[`fam/${t}/in/${id}`]=null;if(f&&f.ans&&f.ans[id])up[`fam/${t}/ans/${id}`]=null;});
     const {dbm,rdb}=await secureDb(); await dbm.update(dbm.ref(rdb,ROOT),up); toast('נמחק');});
   const lg=q('[data-lg]'); if(lg) lg.onchange=()=>{st.grp=lg.value;paint();};
   const gn=q('[data-gen]'); if(gn) gn.onclick=async()=>{const list=famsOf(st.grp).filter(r=>!r.ix).map(r=>r.s);if(!confirm(`ליצור קישורי הורים ל-${list.length} משפחות ב${st.grp}?`))return;
