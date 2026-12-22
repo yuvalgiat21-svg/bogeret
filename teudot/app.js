@@ -57,7 +57,8 @@ async function fbInit(){ if(FB.db) return FB;
   const app=await import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-app.js`);
   FB.am=await import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-auth.js`);
   FB.dm=await import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-database.js`);
-  const a=app.getApps().find(x=>x.name==='teudot')||app.initializeApp(FB_CONFIG,'teudot');
+  /* אותה כניסה כמו בפורטל בוגרת (אותה כתובת אתר): מי שמחובר לפורטל בדפדפן הזה נכנס לכאן לבד */
+  const a=app.getApps().find(x=>x.name==='[DEFAULT]')||app.initializeApp(FB_CONFIG);
   FB.auth=FB.am.getAuth(a); await FB.am.setPersistence(FB.auth,FB.am.browserLocalPersistence).catch(()=>{});
   FB.db=FB.dm.getDatabase(a); return FB; }
 const MK='teudot_demo_v1';
@@ -164,7 +165,7 @@ function loginHtml(msg){ return `<div class="tp-login"><div class="tp-lcard"><im
    <input id="tpPw" type="password" autocomplete="current-password" placeholder="סיסמה (כמו בפורטל בוגרת, אם יש לך)" aria-label="סיסמה">
    <div class="tp-err" id="tpErr">${E(msg||'')}</div><button class="tp-b p" style="width:100%" type="submit">כניסה</button></form>
    <button class="tp-link" onclick="tpReset()">שכחתי סיסמה</button>
-   <p class="tp-why" style="margin-top:12px">בכניסה הראשונה בוחרים סיסמה (6 תווים לפחות) והחשבון נפתח לבד.</p>`}</div></div>`; }
+   <p class="tp-why" style="margin-top:12px">בכניסה הראשונה בוחרים סיסמה (6 תווים לפחות) והחשבון נפתח לבד.<br>מחוברים לפורטל בוגרת? <a href="../" target="_blank" rel="noopener">נכנסים לפורטל</a>, ואז מרעננים את הדף הזה. הכניסה עוברת לבד.</p>`}</div></div>`; }
 window.tpDemoIn=function(){ const e=$('tpDu').value; S.me={e,k:ekey(e),n:(DU.find(x=>x[0]===e)||[])[1]||e,admin:e==='yuval@example.com'}; start(); };
 window.tpLogin=async function(){ const em=norm($('tpEm').value), pw=$('tpPw').value, er=$('tpErr');
   if(!em||!pw){ er.textContent='מקלידים מייל וסיסמה'; return; } if(pw.length<6){ er.textContent='הסיסמה צריכה להיות באורך 6 תווים לפחות'; return; }
