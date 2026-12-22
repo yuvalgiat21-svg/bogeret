@@ -1991,7 +1991,7 @@ function piiLayerOfCls(c){ c=String(c||'').replace(/['׳"\s]/g,''); return /^י�
 function piiMine(){ if(!ME) return []; if(ME.mode==='admin') return PII_L.slice(); const s=ME.scope; return s==='ya'?['ya']:s==='yb'?['yb']:s==='academy'?['acad']:[]; }
 /* שכבה של רשומה (תיק חניך, תיעוד קשר — גרסה 27): לפי החניך/ה; אם אין — לפי הקבוצה; אם אין — השכבה של הכותב/ת */
 function lyrOfRec(stu,g){ let l='other'; const all=sfAll(); const s=stu?all.find(x=>x&&x.n===stu):null; if(s) l=piiLayerOfStu(s);
-  if(l==='other'&&g){ const t=all.find(x=>x&&x.g===g&&piiLayerOfStu(x)!=='other'); if(t) l=piiLayerOfStu(t); else if(g==='אקדמיה') l='acad'; }
+  if(l==='other'&&g){ const t=all.find(x=>x&&x.g===g&&piiLayerOfStu(x)!=='other'); if(t) l=piiLayerOfStu(t); else if(g==='אקדמיה'||g==='acad') l='acad'; else if(g==='yb') l='yb'; }
   if(l==='other'&&!(ME&&ME.mode==='admin')){ const m=piiMine(); if(m.length) l=m[0]; }
   return l; }
 window.lyrOfRec=lyrOfRec; window.piiMineL=()=>piiMine();
@@ -2363,7 +2363,6 @@ const NEW_TABS = [
   {id:'nfl',      icon:'🚗', label:'הנהג את מציאות חייך', tier:'main', grp:'plan', admin:true},
   {id:'calendar', icon:'📅', label:'יומן',           tier:'main'},
   {id:'sums',     icon:'🧠', label:'סיכומי שיחות',   tier:'main'},
-  {id:'wa',       icon:'🤖', label:'עדכוני ווצאפ',   tier:'main', admin:true},
   {id:'privacy',  icon:'🛡️', label:'אבטחה ופרטיות',  tier:'main'},
   /* 🏛️ הנהלה — מחולל תעודות, פרוטוקול פורום מוביל, מיפויים (mgmt.js, maps.js · 21.12.2026) — בשלב זה לרכז בלבד */
   {id:'teudot',   icon:'🎓', label:'מחולל תעודות',   tier:'main', grp:'mgmt', admin:true},
@@ -2375,7 +2374,7 @@ const NEW_TABS = [
   {id:'users',    icon:'🔐', label:'משתמשים',        tier:'more', admin:true},
 ];
 /* סדר הסרגל הקודם (כפי שהיה באוויר לפני השינוי) */
-const CLASSIC_ORDER = ['overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','tik','parents','graduates','evacplan','sums','wa','teudot','fprot','maps','users'];
+const CLASSIC_ORDER = ['overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','tik','parents','graduates','evacplan','sums','teudot','fprot','maps','users'];
 const NAV_MODE_KEY='bogeret_nav_mode', NAV_MODE_PATH='portal/bogeret/secure/settings/nav_mode';
 let NAV_MODE=(()=>{ try{ return localStorage.getItem(NAV_MODE_KEY)==='classic'?'classic':'new'; }catch(e){ return 'new'; } })();
 
@@ -3029,7 +3028,7 @@ function viewRamzor(names, title){
 /* ═══════════ שימור ידע — פר קבוצה ═══════════ */
 /* סדר (16.12.2026): שיחות (אישית / משמעת / הורים) ראשונות — שם מוסיפים שיחת משמעת */
 const KN_TYPES=[['personal_talks','💬','שיחות: אישית · משמעת · הורים'],['meetings','📋','סיכומי פגישות'],['contracts','📜','חוזי התנהגות'],
-  ['weekly','📅','סיכומי שבועי'],['events','📊','מונה אירועים']];
+  ['weekly','📅','סיכומי שבועי'],['events','📊','מונה אירועים'],['wa','🤖','עדכונים מהווצאפ']];
 function knGet(scope,type){ try{return JSON.parse(localStorage.getItem('kn_'+scope+'_'+type)||'[]');}catch(e){return [];} }
 function knSet(scope,type,v){ try{localStorage.setItem('kn_'+scope+'_'+type,JSON.stringify(v));}catch(e){} }
 window.knAdd=function(scope,type){
@@ -8194,7 +8193,7 @@ function lcMount(){
 /* ── סרגל לשוניות עם לשוניות אב ותפריט נפתח ── */
 /* סרגל לפי תפקיד: מה בשורה הראשית ומה תחת "עוד" */
 const NAV_LAYOUT={
-  admin:['home','overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','rakaz','nfl','tik','parents','graduates','evacplan','sums','wa','teudot','fprot','maps','users','privacy'],
+  admin:['home','overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','rakaz','nfl','tik','parents','graduates','evacplan','sums','teudot','fprot','maps','users','privacy'],
   staff:['mine','tik','groups','msg','sums','calendar','attendance','parents','privacy']
 };
 const navRole=()=>ME&&ME.mode==='admin'?'admin':'staff';
@@ -10103,10 +10102,10 @@ window.syncRamzorFromSheet = async function() {
 </script>
 <script src="school.js?v=1"></script>
 <script src="msg.js?v=18"></script>
-<script src="tik.js?v=38"></script>
-<script src="forum.js?v=5"></script>
+<script src="tik.js?v=39"></script>
+<script src="forum.js?v=6"></script>
 <script src="weather.js?v=1"></script>
-<script src="home.js?v=11"></script>
+<script src="home.js?v=12"></script>
 <script src="chk.js?v=10"></script>
 <script src="fam.js?v=6"></script>
 <script src="rooms.js?v=1"></script>

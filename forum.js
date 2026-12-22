@@ -172,7 +172,7 @@ function paint(){
 }
 window.forumMount=function(){ if(!me()||me().lcOnly) return;
   /* האזור יושב בתוך חומרים מקצועיים ← עדכון לצוות (pr-forum) */
-  if(isAdmin()&&!document.getElementById('sec-wa')){ const sw=document.createElement('div'); sw.className='sec'; sw.id='sec-wa'; sw.innerHTML='<div id="waBody" class="wa-body"></div>'; document.getElementById('mainContent').appendChild(sw); }
+  if(false&&isAdmin()&&!document.getElementById('sec-wa')){ /* הלשונית הוסרה (22.12.2026): הסוכן כותב ישר לתיקים ולניהול קבוצה (waRoute ב-tik.js) */ const sw=document.createElement('div'); sw.className='sec'; sw.id='sec-wa'; sw.innerHTML='<div id="waBody" class="wa-body"></div>'; document.getElementById('mainContent').appendChild(sw); }
   if(!document.getElementById('forumBody')&&!document.getElementById('waBody')) return;
   paint(); listen().catch(e=>{ console.warn('forum',e); F.items=F.items||{}; paint(); relisten(); });
 };

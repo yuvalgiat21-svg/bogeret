@@ -23,6 +23,7 @@ const TYPES={
   events:{i:'📊',l:'אירוע',stu:1,ev:1,f:['מה קרה','מה נעשה']},
   meetings:{i:'📋',l:'סיכום פגישה',f:['משתתפים','נושאים','החלטות','משימות ואחראים']},
   weekly:{i:'📅',l:'סיכום שבועי',f:['מה היה השבוע','הצלחות','קשיים','חניכים במעקב','יעדים לשבוע הבא']},
+  wa:{i:'🤖',l:'עדכון מהווצאפ',auto:1,f:['מה עלה','מקור']},
 };
 /* 3 השיחות האישיות של השנה (בקשת יובל 1.12.2026): תחילת שנה · אמצע שנה · סוף שנה. שיחות נוספות = '' */
 const PH={start:'תחילת שנה',mid:'אמצע שנה',end:'סוף שנה'};
@@ -660,7 +661,7 @@ window.tikFill=async function(fid,id){ const f=T.fmt[fid], r0=T.r[id]; if(!f||!r
 
 /* ═══════════ ריכוז קבוצתי (ניהול קבוצה ← סיכומי פגישות) ═══════════
    scope = שם קבוצה / 'yb' / 'acad' ; כל סוג מציג את הרשומות של חניכי הקבוצה + רשומות ישנות שעוד לא שויכו */
-const GT={meetings:'meetings',contracts:'contracts',weekly:'weekly',personal_talks:'personal',events:'events'};
+const GT={meetings:'meetings',contracts:'contracts',weekly:'weekly',personal_talks:'personal',events:'events',wa:'wa'};
 function scopeStu(scope){ const S=students(); if(scope==='yb') return S.filter(s=>sGrade(s)==='יב'); if(scope==='acad') return S.filter(s=>s.g==='אקדמיה'); return S.filter(s=>s.g===scope); }
 function grpHtml(scope,kt){
   const t=GT[kt]||kt, ty=TYPES[t]; if(!ty) return '';
@@ -672,7 +673,7 @@ function grpHtml(scope,kt){
     extra=`<div class="tk-box"><h3>📊 מונה אירועים לפי חניך/ה</h3><div class="tk-tblw"><table class="tk-tbl"><tr><th>חניך/ה</th><th>סה"כ</th><th>חמורים</th><th>הנפוץ ביותר</th></tr>
       ${Object.entries(per).sort((a,b)=>b[1].length-a[1].length).map(([n,a])=>`<tr><td><a href="#" onclick="tikOpen('${jq(n)}','events');return false">${E(n)}</a></td><td><b>${a.length}</b></td><td>${a.filter(r=>+r.sev===3).length||''}</td><td>${E((evCounts(a)[0]||[''])[0])}</td></tr>`).join('')}</table></div></div>`; }
   const sq=JSON.stringify(scope).replace(/"/g,'&quot;');
-  return `<div class="tk-acts">${canEdit()?types.map(x=>`<button class="tk-btn" onclick="tikNew('${x}','',${sq})">➕ ${TYPES[x].l}</button>`).join('')+`<button class="tk-btn2" onclick="tikNew('${types[0]}','',${sq},undefined,1)">📎 צירוף ${ty.stu?'סיכום':TYPES[t].l} מהדרייב</button>`:''}</div>${fmtPanel(types)}
+  return `<div class="tk-acts">${canEdit()&&!ty.auto?types.map(x=>`<button class="tk-btn" onclick="tikNew('${x}','',${sq})">➕ ${TYPES[x].l}</button>`).join('')+`<button class="tk-btn2" onclick="tikNew('${types[0]}','',${sq},undefined,1)">📎 צירוף ${ty.stu?'סיכום':TYPES[t].l} מהדרייב</button>`:''}</div>${ty.auto?'<div class="tk-note">🤖 נכתב אוטומטית בכל ערב על ידי סוכן הווצאפ (קבוצות הצוות וההורים). מידע על חניך/ה מסוים/ת נכנס ישר לתיק האישי שלו/ה.</div>':fmtPanel(types)}
     ${ty.stu?'<div class="tk-note">כל רשומה משויכת לחניך/ה ונשמרת גם בתיק האישי שלו/ה (לשונית חניכים).</div>':''}${extra}
     ${L.map(r=>`<div class="tk-wr">${r.stu?`<a class="tk-who" href="#" onclick="tikOpen('${jq(r.stu)}');return false">🧑‍🎓 ${E(r.stu)}</a>`:''}${recLine(r)}</div>`).join('')||'<div class="tk-empty">אין עדיין רשומות</div>'}
     ${legacy.length?`<div class="tk-box tk-leg"><h3>🗂️ רשומות ישנות שעוד לא שויכו (${legacy.length})</h3><div class="tk-note">נכתבו לפני התיק האישי. ${ty.stu?'לחצו "שיוך לחניך/ה" כדי להעביר לתיק.':''}</div>
@@ -680,6 +681,32 @@ function grpHtml(scope,kt){
         ${canEdit()&&ty.stu?`<button class="tk-btn2 sm" onclick="tikLegacy('${jq(scope)}','${kt}',${i})">↪ שיוך לחניך/ה</button>`:''}</div>`).join('')}</div>`:''}`;
 }
 window.tikGrpHtml=grpHtml;
+/* ═══ סוכן הווצאפ (22.12.2026, במקום הלשונית "עדכוני ווצאפ"): כותב ישר לתיק ולניהול קבוצה ═══
+   items: [{date,group,kind,text,who,stu,g,when}]
+   stu = שם מלא בדיוק כמו בפורטל → "תיעוד מגע קצר" בתיק (bogeret_tik/<שכבה>/logs), מופיע בשיחות ותיעוד ובקשר עם חניכים.
+   בלי stu, עם g = שם קבוצה / 'yb' / 'acad' / 'ya' (= כל קבוצות יא) / 'all' (= יא + יב) → רשומה "עדכון מהווצאפ" בניהול קבוצה ← סיכומים ותיעוד.
+   מזהה קבוע לפי תוכן → ריצה חוזרת לא יוצרת כפילויות. מחזיר מה נכנס ומה לא שויך. */
+async function waHash(x){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x)); return [...new Uint8Array(b)].slice(0,8).map(v=>v.toString(16).padStart(2,'0')).join(''); }
+window.waRoute=async function(items,state){
+  if(!isAdmin()) throw new Error('רק לרכז');
+  const {dbm,rdb}=await db(); const out={stu:0,grp:0,dup:0,noStu:[],noGrp:0};
+  const S=students(), grps=new Set(S.map(s=>s.g).filter(Boolean));
+  const yaG=[...new Set(S.filter(s=>sGrade(s)==='יא').map(s=>s.g).filter(Boolean))];
+  const clip=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,1200);
+  for(const o of (items||[])){ if(!o||!o.text||!o.date) continue;
+    const txt=clip(o.text), src=[o.group,o.who].filter(Boolean).join(' · '), when=o.when&&o.when!==o.date?' (מועד: '+o.when+')':'';
+    if(o.stu){ const st=stuBy(o.stu); if(!st){ out.noStu.push(o.stu); continue; }
+      const id='wa_'+await waHash('s|'+o.date+'|'+st.n+'|'+txt), l=window.lyrOfRec?lyrOfRec(st.n,''):'other', p=TROOT+'/'+l+'/logs/'+id;
+      if((await dbm.get(dbm.ref(rdb,p))).exists()){ out.dup++; continue; }
+      await dbm.set(dbm.ref(rdb,p),{stu:st.n,k:'note',x:'🤖 מהווצאפ'+(src?' ('+src+')':'')+': '+txt+when,on:o.date,by:me().id,at:Date.now(),wa:1}); out.stu++; continue; }
+    const isYb=g=>g==='yb'||S.some(x=>x.g===g&&sGrade(x)==='יב'), norm=g=>isYb(g)?'yb':g;
+    const gs=[...new Set(o.g==='ya'?yaG:o.g==='all'?[...yaG,'yb']:(o.g==='acad'||isYb(o.g)||grps.has(o.g))?[norm(o.g)]:[])];
+    if(!gs.length){ out.noGrp++; continue; }
+    for(const g of gs){ const id='wa_'+await waHash('g|'+o.date+'|'+g+'|'+txt);
+      if(T.r[id]||(await dbm.get(dbm.ref(rdb,TROOT+'/'+recL({g})+'/r/'+id))).exists()){ out.dup++; continue; }
+      const ok=await putRec(id,{t:'wa',g,d:o.date,f:fEnc({'מה עלה':txt+when,'מקור':src}),by:me().id,at:Date.now()}); if(ok) out.grp++; } }
+  if(state) await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/wa/state'),{...state,last:Date.now()});
+  refresh(); return out; };
 window.tikLegacy=function(scope,kt,i){ const it=(knGet(scope,kt)||[])[i]; if(!it) return; const t=GT[kt]; tikNew(t,'',scope);
   T.ed.f[TYPES[t].f[0]]=it.title||''; T.ed.f[TYPES[t].f[1]]=it.content||''; T.ed.legacy={scope,kt,i,title:it.title}; edRender(); };
 function knLegacyDone(l){ const a=knGet(l.scope,l.kt); const j=a.findIndex((x,ix)=>ix===l.i&&x.title===l.title); if(j>=0){ a.splice(j,1); knSet(l.scope,l.kt,a); } }

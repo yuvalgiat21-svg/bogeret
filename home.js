@@ -300,7 +300,6 @@ function vControl(){
   if(myT.length>6) act.push(item('info','➕',`עוד ${myT.length-6} משימות פתוחות שלי`,goMsg('mine'),'לכולן'));
   if(myP.length) act.push(item('warn','📢',`<b>${myP.length} הודעות</b> מחכות לאישור הקריאה שלך`,goMsg('mine'),'לקריאה'));
   const waDl=window.waFilesToDownload?waFilesToDownload().length:0;
-  if(waDl) act.push(item('info','⬇️',`<b>${waDl} קבצים מהווצאפ</b> מסומנים להורדה — לבקש מ-Claude בצ'אט`,`show('wa')`,'לרשימה'));
   const limStale=(()=>{ const ts=limTs; if(!ts) return true; return ageDays(ts)>8; })();
   if(limStale) act.push(item('warn','📚','<b>מצב לימודי לא עודכן השבוע</b> — עדכון מסמרט סקול (משימה של חמישי)',`show('pedagogy')`,'לעדכון'));
   const rzMissing=!rz.some(o=>o.r.month===curMonth()&&o.r.cur!=='none');
