@@ -1067,6 +1067,20 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 .hp-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;}
 .hp-day{background:#FFF1EB;border:1px solid #F3C2B0;border-radius:14px;padding:10px;min-width:0;}
 .hp-day>h3{margin:0 0 8px;font:800 15px Heebo,sans-serif;color:#8E033C;}
+.wk-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.wk-bar small{flex:1;color:var(--text3)}
+.wk-miss{background:#FFF7ED;border:1px dashed #FDBA74;border-radius:10px;padding:7px 10px;font-size:13px;margin-bottom:8px}
+.wk-days{display:none;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.wk-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.wk-col{background:#FFFAF7;border:1px solid #F3C2B0;border-radius:12px;padding:8px;min-width:0}.wk-col h4{margin:0 0 6px;font:800 15px Heebo,sans-serif;color:#8E033C;text-align:center}
+.wk-it{background:#fff;border:1px solid #eee;border-right:4px solid var(--c);border-radius:9px;padding:6px 8px;margin-bottom:6px}.wk-it.off{opacity:.5}
+.wk-it summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:1px}.wk-it summary::-webkit-details-marker{display:none}
+.wk-it summary b{font-size:14px;color:#1f2937}.wk-it summary small{font-size:12px;color:#7A6A66}.wk-it summary em{font-size:11.5px;color:var(--c);font-style:normal;font-weight:700}
+.wk-tm{font:700 12px Rubik,sans-serif;color:var(--c);text-align:right}.wk-empty{color:#94a3b8;font-size:12.5px;text-align:center;padding:6px}
+.wk-ed{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px;margin-bottom:10px}
+.wk-eb{border:1px solid #eee;border-right:4px solid var(--c);border-radius:10px;padding:8px;background:#fff}.wk-eb>b{color:var(--c)}
+.wk-ex{font-size:13px;margin:4px 0}.wk-ex button{border:none;background:none;color:#b91c1c;cursor:pointer}
+.wk-erow{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}.wk-erow select,.wk-erow input{font:13px Assistant,sans-serif;padding:4px;border:1px solid #ddd;border-radius:6px;min-width:0}.wk-erow input[name=p]{flex:1;min-width:110px}
+@media (max-width:899px){ .wk-days{display:flex} .wk-grid{grid-template-columns:1fr} .wk-col{display:none} .wk-col.on{display:block} }
 .hp-club{background:#fff;border:1px solid #F3C2B0;border-right:4px solid #FC5028;border-radius:10px;padding:8px 10px;margin-bottom:8px;}
 .hp-club.off{border-right-color:#94a3b8;opacity:.75;}
 .hp-top{display:flex;justify-content:space-between;gap:6px;align-items:baseline;flex-wrap:wrap;} .hp-top b{font:800 14px Heebo,sans-serif;} .hp-top small{color:#7A6A66;font-weight:700;white-space:nowrap;}
@@ -1446,6 +1460,8 @@ const USERS = [
   {id:'ami', eh:'54d4ed0cdec59959340a6fba5e5578059c8844db7d6db8559aa31450d7bfa67d', em:'am***@gmail.com',     n:'עמי גרינגרס',  r:'מדריך אקדמיה לכדורסל', mode:'edit',  scope:'academy'},
   /* חני מירו — מנהלת מרכז הלמידה (נוספה 9.12.2026 בבקשת יובל). תצוגה מוגבלת: מרכז למידה, נוכחות, הודעות ויומן — בלי המידע הרגיש. המייל כבר בכללי האבטחה מ-27.11 */
   {id:'hani', eh:'5d116c0f8ce104a73a546fb51592ea47890a732eecee336af129e84a8af95de7', em:'ha***@atidplus.com', n:'חני מירו', r:'מנהלת מרכז הלמידה', mode:'edit', scope:'all', lc:'manager', limited:true, limAll:true, tabs:['lc','attendance','msg','calendar']},   /* limAll = צפייה בלבד במצב הלימודי, בנורות האדומות ובמאסטר של כל השכבה (21.12.2026) */
+  /* פז רוזן — רכזת המח"מ וההדרכה (נוספה 22.12.2026 בבקשת יובל): יומן (כולל הזנה ישירה ליומן הפנימייה — calPnim), תוכנית מלווה ותוכנית חינוכית, והסרגל הצדי. roster = רשימת חניכים מצומצמת (שם, קבוצה) בלי המידע הרגיש */
+  {id:'paz', eh:'43777b91a952fe59bb7dbafe512127fee073cbc3e52c9e9925a4d5e5b55781c6', em:'pa***@m-yam.org.il', n:'פז רוזן', r:'רכזת המח"מ וההדרכה', mode:'edit', scope:'all', limited:true, calPnim:true, roster:true, tabs:['calendar','companion','eduplan']},
 ];
 /* מרכז למידה — כשיגיעו המיילים יתווספו כאן (lcOnly = רואות רק את לשונית מרכז הלמידה):
    {id:'lc_manager', eh:'<hash>', em:'..***@..', n:'<שם>', r:'מנהלת מרכז למידה', mode:'edit', scope:'all', lc:'manager', lcOnly:true},
@@ -2060,7 +2076,7 @@ async function loadSecure(){
       if(g.exists()) _fill(GRADUATES, JSON.parse(g.val()));
     }catch(e){ console.warn('grads',e); }
     /* מרכז הלמידה: רשימת חניכים מצומצמת (שם, שכבה, קבוצה, כיתה) מעותק שהרכז מעדכן — בלי שאר הנתונים הרגישים (21.12.2026) */
-    if(ME.lc||ME.limAll) try{
+    if(ME.lc||ME.limAll||ME.roster) try{
       const r=await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/roster'));
       if(r.exists()){ const v=JSON.parse(r.val()); _fill(STUDENTS_DATA, v.s||[]); _fill(ACAD_STUDENTS, v.a||[]); window.ROSTER_X=v.x||{}; }
     }catch(e){ console.warn('roster',e); }
@@ -5369,7 +5385,9 @@ function pcPrefs(){ if(!PC_PF){ let p={}; try{ p=JSON.parse(localStorage.getItem
 function pcSavePrefs(ch){ PC_PF=Object.assign(pcPrefs(),ch); try{ localStorage.setItem('bogeret_pcal_prefs',JSON.stringify(PC_PF)); }catch(e){} }
 const pcLayerOn=(pf,id)=>pf.layers[id]!==undefined?pf.layers[id]:!PCL[id].off;
 /* יומן הפנימייה: רק המנהל מוסיף. מדריכים מוסיפים רק ליומן הקבוצה שלהם (הכרעת יובל 27.11.2026) */
-const pcCanEdit=()=>typeof ME!=='undefined'&&ME&&(ME.mode==='admin'||(ME.mode==='edit'&&window.homeCalGroups&&homeCalGroups().length>0));
+/* מי מזין ישירות ל"🏠 יומן הפנימייה": הרכז, ופז (calPnim, 22.12.2026) */
+const pcPnim=()=>typeof ME!=='undefined'&&!!ME&&(ME.mode==='admin'||!!ME.calPnim);
+const pcCanEdit=()=>typeof ME!=='undefined'&&ME&&(pcPnim()||(ME.mode==='edit'&&window.homeCalGroups&&homeCalGroups().length>0));
 const pcSrcOf=x=>(x.grp?'יומן קבוצת '+x.grp:'נוסף בפורטל')+(x.by?' · ע"י '+x.by:'');
 
 /* "27-31.8" / "20.9-4.10" / "4.6" → [התחלה, סוף] */
@@ -5598,7 +5616,7 @@ function pcPanel(pf){
 }
 function pcDetails(k){
   const e=pcAll().find(x=>x.k===k); if(!e) return '';
-  const L=PCL[e.l]||PCL.mine, mine=e.l==='mine'||PC_GL(e.l), canDel=mine&&typeof ME!=='undefined'&&ME&&(ME.mode==='admin'||e.uid===ME.id);
+  const L=PCL[e.l]||PCL.mine, mine=e.l==='mine'||PC_GL(e.l), canDel=mine&&typeof ME!=='undefined'&&ME&&(ME.mode==='admin'||e.uid===ME.id||(ME.calPnim&&e.l==='mine'));
   const when=e.s===e.e?`יום ${PC_DAYS[pcDt(e.s).getDay()]}' ${pcShort(e.s)}.${pcDt(e.s).getFullYear()}`:`${pcShort(e.s)} – ${pcShort(e.e)}.${pcDt(e.e).getFullYear()} (${pcDays(e.s,e.e)+1} ימים)`;
   return `<div class="pc-ov" data-close="1"><div class="pc-pop" style="--c:${pcClr(e)}">
     <button class="pc-x" data-close="1">✕</button>
@@ -5626,7 +5644,7 @@ function pcForm(){
     <label>שם האירוע<input name="t" required maxlength="120" value="${pcEsc(f.t||'')}"></label>
     <div class="pc-row"><label>מתאריך<input type="date" name="s" required value="${f.s}"></label><label>עד תאריך<input type="date" name="e" value="${f.e||f.s}"></label></div>
     <div class="pc-row"><label>שעה (לא חובה)<input type="time" name="tm" value="${f.tm||''}"></label><label>עד שעה<input type="time" name="et" value="${f.et||''}"></label></div>
-    ${(()=>{ const G=window.homeCalGroups?homeCalGroups():[], adm=ME&&ME.mode==='admin'; if(!G.length&&adm) return '';
+    ${(()=>{ const G=window.homeCalGroups&&!(ME&&ME.calPnim)?homeCalGroups():[], adm=pcPnim(); if(!G.length&&adm) return ME&&ME.calPnim?'<div class="pc-note" style="font-weight:700">🏠 האירוע נשמר ביומן הפנימייה</div>':'';
       return `<label>באיזה יומן?<select name="grp">${adm?`<option value="" ${!f.grp?'selected':''}>🏠 יומן הפנימייה</option>`:''}${G.map(g=>`<option ${f.grp===g?'selected':''}>${pcEsc(g)}</option>`).join('')}</select></label>`; })()}
     <label>מקום<input name="p" maxlength="80" value="${pcEsc(f.p||'')}"></label>
     <label>הערה<input name="note" maxlength="200" value="${pcEsc(f.note||'')}"></label>
@@ -5639,7 +5657,7 @@ async function pcSave(fd){
   const o={t:fd.get('t').trim(), s:fd.get('s'), e:fd.get('e')||fd.get('s')};
   if(!o.t||!o.s) return; if(o.e<o.s) o.e=o.s;
   const g=(fd.get('grp')||'').trim(); if(g) o.grp=g;
-  if(!o.grp&&!(ME&&ME.mode==='admin')){ alert('מדריכים מוסיפים אירועים ליומן הקבוצה בלבד — בחרו קבוצה.'); return; }
+  if(!o.grp&&!pcPnim()){ alert('מדריכים מוסיפים אירועים ליומן הקבוצה בלבד — בחרו קבוצה.'); return; }
   ['tm','et','p','note'].forEach(k=>{ const v=(fd.get(k)||'').trim(); if(v) o[k]=v; });
   if(!o.tm) delete o.et;
   if(!fd.get('par')) o.np=1;   /* 19.12.2026: אירוע שלא מוצג להורים (למשל פעילות צוות) */
@@ -6160,7 +6178,7 @@ window.hpLoad=async function(n){ n=n||0;
   try{ const {dbm,rdb}=await secureDb();
     dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/hugim_paz'),snap=>{ const v=snap.val(); if(!v) return;
       try{ const P=JSON.parse(v); HP.items=P.items||[]; HP.at=P.at||''; }catch(e){ return; }
-      hpRender(); if(window.cmpRender) cmpRender(); });
+      hpRender(); if(window.cmpRender) cmpRender(); if(window.wkRender) wkRender(); });
   }catch(e){ if(n<5) setTimeout(()=>hpLoad(n+1),3000); }
 };
 window.hpRender=function(){
@@ -6193,6 +6211,68 @@ window.hpRender=function(){
   el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ HP.day=HP.day===b.dataset.d?'':b.dataset.d; hpRender(); });
   const qi=el.querySelector('.hp-q'); qi.oninput=()=>{ HP.q=qi.value; const p=qi.selectionStart; hpRender(); const n=el.querySelector('.hp-q'); n.focus(); n.setSelectionRange(p,p); };
 };
+/* ── 📅 פריסה שבועית (תוכנית מלווה, בקשת יובל 22.12.2026, בשביל פז) ──
+   כל החוגים מהלוח של פז (HP.items) + מפגשי גופי המנהיגות, לפי ימים ושעות.
+   זמני המפגש של הגופים לא קיימים בשום מקור, ולכן נשמרים כאן: secure/cmp_week = JSON {<מפתח גוף>:[{d:'ראשון',tm,et,p}]}.
+   עריכה: הרכז ופז (calPnim). במחשב — כל השבוע בעמודות; בטלפון — יום אחד, עם כפתורי ימים. */
+const WK={b:null,day:'',edit:false};
+const WK_PATH='portal/bogeret/secure/cmp_week';
+const wkCan=()=>typeof ME!=='undefined'&&!!ME&&(ME.mode==='admin'||!!ME.calPnim);
+const wkMin=t=>{ const m=String(t||'').match(/(\d{1,2})[:.](\d{2})/); return m?(+m[1])*60+(+m[2]):9999; };
+window.wkLoad=async function(n){ n=n||0;
+  try{ const {dbm,rdb}=await secureDb();
+    dbm.onValue(dbm.ref(rdb,WK_PATH),snap=>{ const v=snap.val(); try{ WK.b=v?JSON.parse(v):{}; }catch(e){ WK.b={}; } wkRender(); });
+  }catch(e){ if(n<5) setTimeout(()=>wkLoad(n+1),3000); else { WK.b=WK.b||{}; wkRender(); } }
+};
+async function wkSave(){ const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,WK_PATH),JSON.stringify(WK.b||{})); }
+function wkItems(){
+  const out=[];
+  (HP.items||[]).forEach(h=>{ const st=[]; const seen=new Set();
+    (h.st||[]).forEach(e=>{ const n=hpWho(e)||`${e.f} ${e.l||''}`.trim(); if(!seen.has(n)){ seen.add(n); st.push(n); } });
+    out.push({kind:'hug',day:h.day,tm:h.time||'',t:h.name,off:hpOff(h),notes:h.notes||[],st,c:'#FC5028',ic:'🎨'}); });
+  BODIES.forEach(b=>((WK.b||{})[b.k]||[]).forEach((x,i)=>{
+    const st=cmpMembers(b.src).map(m=>String(m).replace(/\s*\(.*$/,'').trim()).filter(Boolean);
+    out.push({kind:'body',bk:b.k,i,day:x.d,tm:x.tm?(x.tm+(x.et?'–'+x.et:'')):'',t:b.label,p:x.p||'',st,c:b.clr,ic:b.icon}); }));
+  return out.sort((a,b)=>wkMin(a.tm)-wkMin(b.tm));
+}
+window.wkRender=function(){
+  const el=document.getElementById('wkBody'); if(!el) return;
+  const E=lbEsc, all=STUDENTS_DATA.concat(typeof ACAD_STUDENTS!=='undefined'?ACAD_STUDENTS:[]);
+  const idx=n=>all.findIndex(s=>s.n===n);
+  const L=wkItems(), days=HP_DAYS.concat([...new Set(L.map(x=>x.day))].filter(d=>d&&!HP_DAYS.includes(d)));
+  const today=HP_DAYS[new Date().getDay()]||HP_DAYS[0];
+  if(!WK.day||!days.includes(WK.day)) WK.day=days.includes(today)?today:days[0];
+  const card=x=>{ const st=x.st.map(n=>{ const i=idx(n), s=i>=0?all[i]:null, c=s?(GRP_CLR[s.g]||'#8E033C'):'#94a3b8';
+      return i>=0?`<button style="--c:${c}" onclick="showStudentDetails(${i})">${E(n)}</button>`:`<span style="--c:${c}">${E(n)}</span>`; }).join('');
+    return `<details class="wk-it${x.off?' off':''}" style="--c:${x.c}"><summary><span class="wk-tm" dir="ltr">${E(x.tm||'—')}</span><b>${x.ic} ${E(x.t)}</b>${x.p?`<small>📍 ${E(x.p)}</small>`:''}<em>${x.st.length?x.st.length+' חניכים':''}</em></summary>
+      ${x.notes&&x.notes.length?x.notes.map(n=>`<div class="hp-note">📝 ${E(n)}</div>`).join(''):''}
+      <div class="hp-st">${st||'<em style="font-size:12px;color:#94a3b8">אין רשימת חניכים</em>'}</div></details>`; };
+  const nH=L.filter(x=>x.kind==='hug').length, nB=L.filter(x=>x.kind==='body').length;
+  const noTime=BODIES.filter(b=>!((WK.b||{})[b.k]||[]).length);
+  el.innerHTML=`<div class="wk-bar"><small>🎨 ${nH} מפגשי חוגים · 🧭 ${nB} מפגשי גופי מנהיגות בשבוע</small>
+      ${wkCan()?`<button class="btn" data-wke="1">${WK.edit?'✓ סיום עריכה':'✏️ זמני מפגש של הגופים'}</button>`:''}</div>
+    ${WK.edit?wkEditor():(noTime.length&&WK.b?`<div class="wk-miss">⏳ עוד אין יום ושעה ל: ${noTime.map(b=>b.icon+' '+E(b.label)).join(' · ')}${wkCan()?' — אפשר להוסיף ב"✏️ זמני מפגש של הגופים".':''}</div>`:'')}
+    ${HP.items?'':'<div class="wk-miss">החוגים מהלוח של פז עוד נטענים…</div>'}
+    <div class="wk-days">${days.map(d=>`<button class="cmp-chip${WK.day===d?' on':''}" data-wd="${E(d)}" style="--c:#FC5028">${E(d)} <b>${L.filter(x=>x.day===d).length}</b></button>`).join('')}</div>
+    <div class="wk-grid">${days.map(d=>{ const D_=L.filter(x=>x.day===d);
+      return `<div class="wk-col${WK.day===d?' on':''}"><h4>${E(d)}</h4>${D_.map(card).join('')||'<div class="wk-empty">אין פעילות</div>'}</div>`; }).join('')}</div>`;
+  el.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{ WK.day=b.dataset.wd; wkRender(); });
+  const eb=el.querySelector('[data-wke]'); if(eb) eb.onclick=()=>{ WK.edit=!WK.edit; wkRender(); };
+  el.querySelectorAll('[data-wadd]').forEach(b=>b.onclick=async()=>{ const k=b.dataset.wadd, f=b.closest('.wk-erow');
+    const o={d:f.querySelector('[name=d]').value, tm:f.querySelector('[name=tm]').value, et:f.querySelector('[name=et]').value, p:f.querySelector('[name=p]').value.trim()};
+    if(!o.d){ alert('בחרו יום'); return; } Object.keys(o).forEach(x=>{ if(!o[x]) delete o[x]; });
+    WK.b=WK.b||{}; (WK.b[k]=WK.b[k]||[]).push(o);
+    try{ await wkSave(); }catch(e){ WK.b[k].pop(); alert('השמירה נכשלה — אין הרשאה או אין חיבור'); } wkRender(); });
+  el.querySelectorAll('[data-wdel]').forEach(b=>b.onclick=async()=>{ const [k,i]=b.dataset.wdel.split('|'); if(!confirm('להסיר את המפגש?')) return;
+    const keep=(WK.b[k]||[]).slice(); WK.b[k].splice(+i,1); try{ await wkSave(); }catch(e){ WK.b[k]=keep; alert('השמירה נכשלה'); } wkRender(); });
+};
+function wkEditor(){ const E=lbEsc;
+  return `<div class="wk-ed">${BODIES.map(b=>`<div class="wk-eb" style="--c:${b.clr}"><b>${b.icon} ${E(b.label)}</b>
+    ${((WK.b||{})[b.k]||[]).map((x,i)=>`<div class="wk-ex">יום ${E(x.d)}${x.tm?` · <span dir="ltr">${E(x.tm)}${x.et?'–'+E(x.et):''}</span>`:''}${x.p?' · 📍 '+E(x.p):''} <button data-wdel="${b.k}|${i}" title="הסרה">✕</button></div>`).join('')}
+    <div class="wk-erow"><select name="d"><option value="">יום…</option>${HP_DAYS.map(d=>`<option>${d}</option>`).join('')}</select>
+      <input type="time" name="tm" title="משעה"><input type="time" name="et" title="עד שעה"><input name="p" maxlength="60" placeholder="מקום (לא חובה)">
+      <button class="btn" data-wadd="${b.k}">➕ הוספה</button></div></div>`).join('')}</div>`;
+}
 /* מעקב לימודי ← מעורבות חברתית (חניכי יב — מעמודת "מעורבות חברתית" + שיבוץ בגופים) */
 const SOC={q:'',f:''};
 window.socRender=function(){
@@ -7548,15 +7628,17 @@ function reorganize(){
   main.appendChild(pd);
   /* תוכנית מלווה — חוגי פנאי (עברו ממעקב לימודי) */
   const cp=mkSec('companion');
-  cp.appendChild(mkNav('cp',[{k:'student',label:'👤 לפי חניך'},{k:'hugim',label:'🎨 חוגי פנאי'}].concat(BODIES.map(b=>({k:'bd-'+b.k,label:`${b.icon} ${b.label}`}))),
-    k=>{ pickIn(cp,'cp')(k); if(k==='student') cmpRender(); }));
+  cp.appendChild(mkNav('cp',[{k:'student',label:'👤 לפי חניך'},{k:'week',label:'📅 פריסה שבועית'},{k:'hugim',label:'🎨 חוגי פנאי'}].concat(BODIES.map(b=>({k:'bd-'+b.k,label:`${b.icon} ${b.label}`}))),
+    k=>{ pickIn(cp,'cp')(k); if(k==='student') cmpRender(); if(k==='week') wkRender(); }));
   const cpSt=mkSub('cp-student',true);
   cpSt.innerHTML=info('👤','תוכנית מלווה — לפי חניך','לכל חניך/ה: הגופים שהוא/היא חבר/ה בהם, חוגי הפנאי והמעורבות החברתית. לחיצה על תגית מסננת, לחיצה על כרטיס פותחת את פרטי החניך/ה.')+'<div id="cmpBody"></div>';
   const cpHug=mkSub('cp-hugim');
   cpHug.innerHTML=info('🎨','חוגי פנאי','לוח החוגים השבועי של השכבה — מחובר לגיליון של פז ומתעדכן לבד. לחיצה על שם פותחת את פרטי החניך/ה.')
     +`<div class="panel"><div class="panel-h"><h2>🗓️ לוח החוגים של פז</h2></div><div class="panel-b" id="hpBody"></div></div>`;
   while(old.pedagogy.firstChild) cpHug.appendChild(old.pedagogy.firstChild);
-  cp.appendChild(cpSt); cp.appendChild(cpHug);
+  const cpWk=mkSub('cp-week');
+  cpWk.innerHTML=info('📅','פריסה שבועית','כל החוגים (מהלוח של פז) ומפגשי גופי המנהיגות, לפי ימים ושעות. לחיצה על פעילות פותחת את רשימת החניכים, ולחיצה על שם פותחת את פרטי החניך/ה.')+'<div class="panel"><div class="panel-b" id="wkBody"></div></div>';
+  cp.appendChild(cpSt); cp.appendChild(cpWk); cp.appendChild(cpHug);
   BODIES.forEach(b=>{ const d=mkSub('cp-bd-'+b.k); d.innerHTML=viewBody(b); cp.appendChild(d); });
   main.appendChild(cp);
   setTimeout(()=>{ try{ cmpRender(); hpRender(); }catch(e){ console.warn('cmp',e); } },0);
@@ -8114,6 +8196,7 @@ function initApp() {
   if (window.mgmtMount) mgmtMount();
   if (window.pazCalLoad) pazCalLoad();
   if (window.hpLoad) hpLoad();
+  if (window.wkLoad) wkLoad();
   if (window.rkLoad) rkLoad();
   if (window.afLoad) afLoad();
   if (window.lnkSecLoad) lnkSecLoad();
