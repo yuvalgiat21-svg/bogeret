@@ -2915,7 +2915,12 @@ function grpNav(id,items,onPick){
   const dd=w.querySelector('.gm-dd'); mi.forEach(x=>{ const b=n.querySelector(`:scope > button[data-k="${x.k}"]`); if(b) dd.appendChild(b); });
   n.appendChild(w);
   const sync=()=>{ const a=dd.querySelector('button.active'); w.querySelector('.gm-btn').classList.toggle('active',!!a); w.querySelector('.gm-cur').textContent=a?': '+a.textContent.trim():''; };
-  w.querySelector('.gm-btn').onclick=e=>{ e.stopPropagation(); document.querySelectorAll('.gm-wrap.open').forEach(x=>{ if(x!==w) x.classList.remove('open'); }); w.classList.toggle('open'); if(w.classList.contains('open')&&innerWidth>700){ const dd=w.querySelector('.gm-dd'); setTimeout(()=>{ const r=dd.getBoundingClientRect(); if(r.bottom>innerHeight-8) window.scrollBy({top:r.bottom-innerHeight+16,behavior:'smooth'}); },10); } };
+  w.querySelector('.gm-btn').onclick=e=>{ e.stopPropagation(); document.querySelectorAll('.gm-wrap.open').forEach(x=>{ if(x!==w) x.classList.remove('open'); }); w.classList.toggle('open'); if(innerWidth<=700) w.querySelector('.gm-dd').style.left=''; if(w.classList.contains('open')&&innerWidth>700){ const dd=w.querySelector('.gm-dd');
+    /* המיקום נקבע לפי הכפתור, כך שהתפריט תמיד בתוך המסך — גם כשהכפתור בצד ימין או שמאל */
+    const place=()=>{ dd.style.left='0px'; const wr=w.getBoundingClientRect(), W=dd.offsetWidth, vw=document.documentElement.clientWidth;
+      let x=wr.right-W; x=Math.max(8,Math.min(x,vw-W-8)); dd.style.left=(x-wr.left)+'px'; };
+    place(); requestAnimationFrame(place);
+    setTimeout(()=>{ const r=dd.getBoundingClientRect(); if(r.bottom>innerHeight-8) window.scrollBy({top:r.bottom-innerHeight+16,behavior:'smooth'}); },10); } };
   n.addEventListener('click',e=>{ if(e.target.closest('.gm-dd button')) w.classList.remove('open'); setTimeout(sync,0); });
   return n;
 }
