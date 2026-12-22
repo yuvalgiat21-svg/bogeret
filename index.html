@@ -238,6 +238,23 @@ body { font-family:'Heebo',sans-serif; background:var(--bg); color:var(--text); 
 .subnav button:hover{background:#FFF1EB;border-color:#FC5028;color:var(--text);}
 .subnav button.active{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 2px 8px rgba(37,99,235,.3);}
 .subsec{display:none;} .subsec.active{display:block;}
+/* ניהול קבוצה — סרגל ראשי + "☰ עוד" (22.12.2026) */
+.grp-nav button{flex:1 1 auto;min-width:0;padding:9px 12px;white-space:nowrap;}
+.grp-nav .gm-wrap{position:relative;flex:0 0 auto;display:flex;}
+.grp-nav .gm-btn{background:#FFF1EB;}
+.grp-nav .gm-dd{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:60;background:#fff;border:1px solid #F3C2B0;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.16);padding:6px;width:250px;max-height:70vh;overflow:auto;flex-direction:column;gap:4px;}
+.grp-nav .gm-wrap.open .gm-dd{display:flex;}
+.grp-nav .gm-dd button{flex:none;width:100%;text-align:right;justify-content:flex-start;border:0;padding:9px 10px;}
+.grp-nav .gm-dd button.active{background:var(--blue);color:#fff;}
+.grp-nav .gm-cur{font-weight:400;font-size:12px;}
+.gx-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;}
+.gx-tabs>button{border:1px solid #F3C2B0;background:#fff;border-radius:999px;padding:7px 14px;font:700 13px Heebo,sans-serif;color:#7A6A66;cursor:pointer;}
+.gx-tabs>button.on{background:#8E033C;border-color:#8E033C;color:#fff;}
+.gx-p{display:none;} .gx-p.on{display:block;}
+.gx-note{font-size:13px;color:#7A6A66;margin:0 0 10px;}
+.sec.sec-emb{animation:none;}
+.sec.sec-emb>.info-box:first-child{display:none;}
+@media(max-width:700px){ .grp-nav{gap:5px;padding:6px;} .grp-nav button{padding:8px 9px;font-size:12.5px;} .grp-nav .gm-dd{position:fixed;top:auto;left:10px;right:10px;bottom:10px;width:auto;max-height:65vh;z-index:9000;box-shadow:0 -6px 30px rgba(0,0,0,.25);} }
 
 /* EVENTS TABLE */
 .evt{width:100%;border-collapse:separate;border-spacing:0 4px;}
@@ -361,6 +378,7 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 .app-row>.main{flex:1;min-width:0}
 #lnkSide{display:none;width:210px;flex-shrink:0;position:sticky;top:12px;margin:20px 0 0 16px;background:#fff;border:1px solid #F3C2B0;border-radius:16px;padding:10px;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#F3C2B0 transparent;box-sizing:border-box}
 /* כשאין מספיק גובה (מסך נמוך / הרבה פריטים): קודם מצמצמים — בלי שורות התיאור ועם ריווח קטן; ואם עדיין לא נכנס — גלילה בתוך הסרגל */
+#lnkSide .lnk-map,.lnk-dr .lnk-map{background:#8E033C;color:#fff;border-radius:11px;margin-bottom:10px}#lnkSide .lnk-map small,.lnk-dr .lnk-map small{color:#fde7ef}#lnkSide .lnk-map b,.lnk-dr .lnk-map b{color:#fff}
 #lnkSide.tight .lnk-a{padding:4px 8px}#lnkSide.tight .lnk-a small{display:none}#lnkSide.tight .lnk-h{margin-bottom:4px}#lnkSide.tight .lnk-a .i{font-size:17px}
 #lnkSide.on{display:flex;flex-direction:column}
 /* עוד שתי דרגות צמצום, כדי שכל הכלים והלינקים ייכנסו בלי גלילה (בקשת יובל 7.12.2026) */
@@ -2366,6 +2384,7 @@ const NAV_GROUPS = { plan:{icon:'🎓', label:'תוכניות'}, mgmt:{icon:'�
 const NEW_TABS = [
   {id:'home',     icon:'🎛️', label:'חדר בקרה',       tier:'main', admin:true},
   {id:'mine',     icon:'🏠', label:'הקבוצה שלי',     tier:'main', staff:true},
+  {id:'team',     icon:'🧑‍🤝‍🧑', label:'צוות',         tier:'main', staff:true},   /* צוות (מתוך סקירה) — כפתור ראשי למדריכים, 22.12.2026 */
   {id:'overview', icon:'📊', label:'סקירה',          tier:'main'},
   {id:'tik',      icon:'🧑‍🎓', label:'חניכים',         tier:'main'},
   {id:'msg',      icon:'💬', label:'קשר ומעקב',      tier:'main'},
@@ -2852,26 +2871,74 @@ const MASTER_OWN={eran:['yb']};
 function masterCan(g){ if(!ME) return false; if(ME.mode==='admin') return true; return (MASTER_OWN[ME.id]||[]).includes(g); }
 function limCan(g){ if(!ME) return false; if(ME.mode==='admin') return true; if(ME.mode!=='edit') return false; return (LIM_OWN[ME.id]||[]).includes(g); }
 /* ניהול קבוצה — סדר הלשוניות (בקשת יובל 28.11.2026): יומן קבוצה · חניכי הקבוצה · בית ספר · תוכנית חינוכית · רמזור · מרכז למידה · הורים · ואחריהם השאר */
-const GRP_NEW={codes:'🔑 קודי אפליקציה',cal:'📅 יומן קבוצה',contact:'💬 שיחות אישיות',kn:'📋 סיכומים ותיעוד',crm:'📲 קשר ומשימות',school:'🏫 בית ספר',lc:'📖 מרכז למידה',parents:'👪 הורים',svy:'📊 סקרים',mb:'🏢 חזרה למבנה',home:'🏠 הגעה הביתה'};
+const GRP_NEW={ghome:'🧠 הקבוצה שלי',plan:'🎯 תוכניות אישיות',att:'✅ נוכחות',codes:'🔑 קודי אפליקציה',cal:'📅 יומן קבוצה',contact:'💬 שיחות אישיות',kn:'📋 סיכומים ותיעוד',crm:'📲 קשר ומשימות',school:'🏫 בית ספר',lc:'📖 מרכז למידה',parents:'👪 הורים',svy:'📊 סקרים',mb:'🏢 חזרה למבנה',home:'🏠 הגעה הביתה'};
 /* 🗺️ מיפוי לכל קבוצה (maps.js) — בשלב זה רק לרכז */
 /* מיפויים (maps.js): הרכז רואה הכל; מדריך/ה — את המיפוי של הקבוצה שלו/ה (mapsCanSee). בלי k = סקירת השכבה, לרכז בלבד */
 const MAPS_ON=k=>!!(ME&&(ME.mode==='admin'||(k&&window.mapsCanSee&&mapsCanSee(k))));
 const MAPS_BOX=k=>MAPS_ON(k)?`<div data-mapgrp="${String(k).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`:'';
+/* ניהול קבוצה — מבנה חדש (בקשת יובל 22.12.2026):
+   בשורה הראשית רק מה שעובדים איתו כל יום; כל המידע שלא יומיומי — תחת "☰ עוד".
+   נוכחות, קשר ומעקב וסיכומי שיחות הם המסכים הקיימים, שמוטמעים כאן (grpEmbed) — בלי שכפול קוד. */
+const GRP_MAIN=['ghome','cal','roster','contact','plan','kn','school','lc','crm','att'];
+const GRP_MORE=['ramzor','edu','rooms','visits','pocket','hug','aft','med','diet','parents','codes','maps','lp','kb','after','master'];
+const GRP_IN_CRM=['svy','mb','home'];
 function grpOrder(items,subs,key,famG){
   const lbl=Object.fromEntries(items.map(x=>[x.k,x]));
-  /* 📋 סיכומים ותיעוד — לשונית נפרדת אחרי שיחות אישיות (בקשת יובל 16.12.2026: ב-יב לא מצאו איפה מוסיפים שיחת משמעת ותיעוד אחר) */
-  const order=['cal','roster','contact'].concat(subs.kn?['kn']:[]).concat(['crm','school','edu','ramzor','lc','parents','svy','mb','home','codes']);   /* svy/mb/home — בקשת איתי 20.12.2026 (svy.js, where.js) */   /* codes = קודי הכניסה של הקבוצה לאפליקציית החניכים (chk.js, מ-14.12.2026) */
-  const rest=items.map(x=>x.k).filter(k=>!order.includes(k)&&k!=='limudi'&&k!=='kn');
-  const ks=order.concat(rest);
-  const it=ks.map(k=>Object.assign({},lbl[k]||{k,label:GRP_NEW[k]},{hl:false},k==='kn'?{label:GRP_NEW.kn}:{}));
-  const box=(kind)=>`<div data-grpx="${kind}" data-key="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`;
-  const add={cal:box('cal'),contact:`<div data-msggrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,crm:`<div data-crmgrp="${String(key).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,school:box('school'),lc:box('lc'),parents:`<div data-famgrp="${String(famG).replace(/"/g,'&quot;')}"></div>`,codes:`<div data-codesgrp="${String(famG).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,
-    svy:`<div data-svygrp="${String(famG).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,
-    mb:`<div data-mbgrp="${String(famG).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`,
-    home:`<div data-homegrp="${String(famG).replace(/"/g,'&quot;')}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`};
+  const q=v=>String(v).replace(/"/g,'&quot;'), K=q(key), F=q(famG);
+  const have=k=>lbl[k]||GRP_NEW[k]||k==='ghome'||k==='plan'||k==='att';
+  const more=GRP_MORE.filter(k=>lbl[k]||(k==='parents'||k==='codes'));
+  const rest=items.map(x=>x.k).filter(k=>!GRP_MAIN.includes(k)&&!more.includes(k)&&!GRP_IN_CRM.includes(k)&&k!=='limudi');
+  const ks=GRP_MAIN.filter(have).concat(more,rest);
+  const it=ks.map(k=>Object.assign({},lbl[k]||{k,label:GRP_NEW[k]},{hl:false},GRP_NEW[k]?{label:GRP_NEW[k]}:{},GRP_MAIN.includes(k)?{}:{more:true}));
+  const box=(kind)=>`<div data-grpx="${kind}" data-key="${K}"><div style="color:var(--text3);padding:14px">טוען…</div></div>`;
+  const wait='<div style="color:var(--text3);padding:14px">טוען…</div>';
+  const gx=(tabs)=>`<div class="gx"><div class="gx-tabs">${tabs.map((t,i)=>`<button class="${i?'':'on'}" data-gx="${t[0]}">${t[1]}</button>`).join('')}</div>${tabs.map((t,i)=>`<div class="gx-p${i?'':' on'}" data-gxp="${t[0]}">${t[2]}</div>`).join('')}</div>`;
+  const add={ghome:`<div data-grphome="${K}">${wait}</div>`,
+    plan:`<div data-grpplan="${K}">${wait}</div>`,
+    att:`<div class="gx-note">✅ הנוכחות ואישורי היציאה של הקבוצות שלך. זה אותו מסך כמו בלשונית "נוכחות".</div><div data-embsec="attendance">${wait}</div>`,
+    cal:box('cal'),contact:`<div data-msggrp="${K}">${wait}</div>`,school:box('school'),lc:box('lc'),parents:`<div data-famgrp="${F}"></div>`,codes:`<div data-codesgrp="${F}">${wait}</div>`,
+    kn:gx([['kn','📋 סיכומים ותיעוד של הקבוצה',subs.kn||''],['sums','🧠 ספריית סיכומי שיחות',`<div data-embsec="sums">${wait}</div>`]]),
+    crm:gx([['stu','📲 הודעות ומשימות לחניכים',`<div data-crmgrp="${K}">${wait}</div>`],
+      ['team','💼 משימות והודעות צוות',`<div data-embsec="msg">${wait}</div>`],
+      ['svy','📊 סקרים',`<div data-svygrp="${F}">${wait}</div>`],
+      ['mb','🏢 בקשה לחזרה למבנה',`<div data-mbgrp="${F}">${wait}</div>`],
+      ['home','🏠 הגעה הביתה',`<div data-homegrp="${F}">${wait}</div>`]])};
   const sb={}; ks.forEach(k=>{ sb[k]=add[k]!==undefined?add[k]:subs[k]; });
   return {items:it,subs:sb};
 }
+/* סרגל הקבוצה: הכפתורים הראשיים בשורה, והשאר בתפריט "☰ עוד" (הכפתורים עצמם נשארים — קוד אחר לוחץ עליהם) */
+function grpNav(id,items,onPick){
+  const n=mkNav(id,items,onPick); n.classList.add('grp-nav');
+  const mi=items.filter(x=>x.more); if(!mi.length) return n;
+  const w=document.createElement('div'); w.className='gm-wrap';
+  w.innerHTML='<button type="button" class="gm-btn">☰ עוד <span class="gm-cur"></span>▾</button><div class="gm-dd"></div>';
+  const dd=w.querySelector('.gm-dd'); mi.forEach(x=>{ const b=n.querySelector(`:scope > button[data-k="${x.k}"]`); if(b) dd.appendChild(b); });
+  n.appendChild(w);
+  const sync=()=>{ const a=dd.querySelector('button.active'); w.querySelector('.gm-btn').classList.toggle('active',!!a); w.querySelector('.gm-cur').textContent=a?': '+a.textContent.trim():''; };
+  w.querySelector('.gm-btn').onclick=e=>{ e.stopPropagation(); document.querySelectorAll('.gm-wrap.open').forEach(x=>{ if(x!==w) x.classList.remove('open'); }); w.classList.toggle('open'); };
+  n.addEventListener('click',e=>{ if(e.target.closest('.gm-dd button')) w.classList.remove('open'); setTimeout(sync,0); });
+  return n;
+}
+document.addEventListener('click',e=>{ if(!e.target.closest('.gm-wrap')) document.querySelectorAll('.gm-wrap.open').forEach(x=>x.classList.remove('open')); });
+/* לשוניות פנימיות קטנות (קשר ומשימות, סיכומים ותיעוד) */
+document.addEventListener('click',e=>{ const b=e.target.closest('.gx-tabs > button[data-gx]'); if(!b) return; const g=b.closest('.gx');
+  g.querySelectorAll(':scope > .gx-tabs > button').forEach(x=>x.classList.toggle('on',x===b));
+  g.querySelectorAll(':scope > .gx-p').forEach(p=>p.classList.toggle('on',p.dataset.gxp===b.dataset.gx)); });
+/* הטמעת מסך קיים (נוכחות / קשר ומעקב / סיכומי שיחות) בתוך לשונית בקבוצה: מעבירים את הסקשן עצמו לכאן,
+   ו-show() מחזיר אותו למקומו לפני כל מעבר מסך. כך אין שני עותקים, וכל מה שעובד שם עובד גם כאן. */
+window.grpEmbedBack=function(){ document.querySelectorAll('.sec.sec-emb').forEach(s=>{ s.classList.remove('sec-emb','active'); const h=s.__home; if(h&&h.p){ if(h.n&&h.n.parentNode===h.p) h.p.insertBefore(s,h.n); else h.p.appendChild(s); } }); };
+function grpEmbedScan(){
+  document.querySelectorAll('[data-embsec]').forEach(host=>{ if(!host.offsetParent) return;
+    const id=host.dataset.embsec; if(id==='msg'&&!document.getElementById('sec-msg')&&window.msgMount) try{ msgMount(); }catch(e){}
+    const s=document.getElementById('sec-'+id); if(!s||s.parentNode===host) return;
+    if(!s.classList.contains('sec-emb')) s.__home={p:s.parentNode,n:s.nextSibling};
+    host.innerHTML=''; host.appendChild(s); s.classList.add('sec-emb','active');
+    try{ if(id==='attendance'){ if(window.chkRender) chkRender(); if(window.attExitsSync) attExitsSync(); }
+      else if(id==='msg'){ if(window.msgRender) msgRender(); }
+      else if(id==='sums'){ if(window.renderSumLib) renderSumLib(); } }catch(e){ console.warn('emb',e); } });
+}
+document.addEventListener('click',()=>setTimeout(grpEmbedScan,30));
+window.grpEmbedScan=grpEmbedScan;
 function limItem(g){ return limCan(g)?[{k:'limudi',label:'📚 מצב לימודי',hl:true}]:[]; }
 function limTok(n){ return String(n||'').replace(/[׳'`"״\-]/g,' ').split(/\s+/).filter(Boolean).map(t=>t.replace(/[וי]/g,'')); }
 function limFind(name){
@@ -6372,7 +6439,12 @@ window.guidesOpen=function(){ let m=document.getElementById('guidesDlg');
 /* שינוי גודל החלון — היומן מתאים את עצמו לגובה המסך */
 let _pcRz=null; window.addEventListener('resize',()=>{ clearTimeout(_pcRz); _pcRz=setTimeout(()=>{ const b=document.getElementById('cal-board'); if(b&&b.classList.contains('active')&&b.offsetParent&&window.pcalRender) pcalRender(); },250); });
 window.calTool=function(k){ show('calendar'); document.querySelectorAll('#sec-calendar .subsec').forEach(x=>x.classList.remove('active')); const e=document.getElementById('cal-'+k); if(e) e.classList.add('active'); if(k==='board'&&window.pcalRender) pcalRender(); };
-function lnkHtml(){ return `<div class="lnk-h">🧰 כלים</div>`+TOOLS.map(x=>`<a class="lnk-a lnk-tool" href="#" onclick="lnkDrawer(false);${x.go};return false;"><span class="i">${x.ic}</span><span><b>${x.t}</b><small>${x.d}</small></span></a>`).join('')+`
+/* 🗺️ מיפוי — כפתור בסרגל הצדי (לא יומיומי, בקשת יובל 22.12.2026). רכז → הנהלה ← מיפויים; מדריך/ה → המיפוי של הקבוצה */
+function lnkMapBtn(){ if(!ME) return ''; const adm=ME.mode==='admin', k=!adm&&window.homeMyGroupKey?homeMyGroupKey():null;
+  if(!adm&&!(k&&k!=='ya'&&MAPS_ON(k))) return '';
+  const go=adm?"show('maps')":`grpGoTab('${String(k).replace(/'/g,"\\'")}','maps')`;
+  return `<a class="lnk-a lnk-tool lnk-map" href="#" onclick="lnkDrawer(false);${go};return false;"><span class="i">🗺️</span><span><b>${adm?'מיפויים':'מיפוי הקבוצה'}</b><small>${adm?'כל הקבוצות ומצב ההגשה':'מצגת המיפוי של הקבוצה שלך'}</small></span></a>`; }
+function lnkHtml(){ return lnkMapBtn()+`<div class="lnk-h">🧰 כלים</div>`+TOOLS.map(x=>`<a class="lnk-a lnk-tool" href="#" onclick="lnkDrawer(false);${x.go};return false;"><span class="i">${x.ic}</span><span><b>${x.t}</b><small>${x.d}</small></span></a>`).join('')+`
   <div class="lnk-h" style="margin-top:12px">🔗 לינקים שימושיים</div>`+LINKS.filter(x=>x.u||x.go).map(x=>x.go?`<a class="lnk-a lnk-tool" href="#" onclick="lnkDrawer(false);${x.go};return false;"><span class="i">${x.ic}</span><span><b>${x.t}</b><small>${x.d}</small></span></a>`
     :`<a class="lnk-a lnk-tool" href="${x.u}" target="_blank" rel="noopener"><span class="i">${lnkIco(x)}</span><span><b>${x.t}</b><small>${x.d}</small>${lnkSec(x)}</span></a>`).join(''); }
 /* מאגרי המידע של הספרייה */
@@ -7515,8 +7587,9 @@ function reorganize(){
                 hug:viewHugim(names,'hug-'+g),aft:viewAfter(names,'aft-'+g),
                 med:viewMed(names,'med-'+g),diet:viewDiet(names,'diet-'+g),
                 kn:viewKnowledge(g,g),lp:GRP_LP[g]?viewGrpLP(g):'',maps:MAPS_BOX(g)};
+    (window.GRP_NAMES=window.GRP_NAMES||{})[g]=names.map(s=>s.n);
     const {items:items2,subs}=grpOrder(items,subs0,g,g);
-    const nav=mkNav('gr'+g,items2,pickIn(inner,'gr'+g),{grid:true}); sec.appendChild(nav);
+    const nav=grpNav('gr'+g,items2,pickIn(inner,'gr'+g)); sec.appendChild(nav);
     Object.entries(subs).forEach(([k,html],n)=>{ const d=mkSub('gr'+g+'-'+k,n===0); d.innerHTML=html; inner.appendChild(d); });
     sec.appendChild(inner); gr.appendChild(sec); knWire(g);
   });
@@ -7541,9 +7614,10 @@ function reorganize(){
                 kn:viewKnowledge('yb',"קהילת יב'"),kb:viewKB('yb',"קהילת יב'"),master:masterCan('yb')?masterFrame('&only=yb'):'',
                 after:info('🎖️','היום שאחרי — קהילת יב','לכל חניך/ה: צו ראשון, יום המאה, שאלון העדפות, מיונים, לאן רוצה להתגייס, מכינה או שנת שירות — והערות ובקשות עזרה. לחיצה על משבצת מסננת.')+'<div class="panel"><div class="panel-b" id="afBody">טוען…</div></div>'};
   ybSubs0.maps=MAPS_BOX('yb');
+  (window.GRP_NAMES=window.GRP_NAMES||{}).yb=yb.map(s=>s.n);
   const {items:ybItems2,subs:ybSubs}=grpOrder(ybItems.filter(x=>x.k!=='siyum'),ybSubs0,'yb','קהילת יב');
-  const siyumIt=Object.assign({},ybItems.find(x=>x.k==='siyum'),{hl:false});
-  secYB.appendChild(mkNav('gryb',[ybItems2[0],siyumIt].concat(ybItems2.slice(1)),pickIn(innerYB,'gryb'),{grid:true}));
+  const siyumIt=Object.assign({},ybItems.find(x=>x.k==='siyum'),{hl:false,more:true});
+  secYB.appendChild(grpNav('gryb',ybItems2.concat([siyumIt]),pickIn(innerYB,'gryb')));
   Object.entries(ybSubs).forEach(([k,html],n)=>{ const d=mkSub('gryb-'+k,n===0); d.innerHTML=html; innerYB.appendChild(d); });
   const dSiyum=mkSub('gryb-siyum'); while(old.siyum.firstChild) dSiyum.appendChild(old.siyum.firstChild);
   innerYB.appendChild(dSiyum);
@@ -7567,8 +7641,9 @@ function reorganize(){
     hug:viewHugim(acN,'hug-acad'), aft:viewAfter(acN,'aft-acad'),
     med:viewMed(acN,'med-acad'), diet:viewDiet(acN,'diet-acad'),
     kn:viewKnowledge('acad','אקדמיה לכדורסל')};
+  (window.GRP_NAMES=window.GRP_NAMES||{}).academy=acN.map(s=>s.n);
   const {items:acItems2,subs:acSubs}=grpOrder(acItems,acSubs0,'academy','אקדמיה');
-  secAc.appendChild(mkNav('grac',acItems2,pickIn(innerAc,'grac'),{grid:true}));
+  secAc.appendChild(grpNav('grac',acItems2,pickIn(innerAc,'grac')));
   Object.entries(acSubs).forEach(([k,html],n)=>{
     const d=mkSub('grac-'+k,n===0); d.innerHTML=html; innerAc.appendChild(d); });
   window.aggViews['grac-ramzor']={names:acN,title:'אקדמיה לכדורסל'};
@@ -7576,7 +7651,7 @@ function reorganize(){
 
 
   main.appendChild(gr);
-  setTimeout(()=>{ if(window.grpRefresh) grpRefresh(); if(window.famRender) famRender(); if(window.chkCodesPaint) chkCodesPaint(); if(window.whereRender) whereRender(); if(window.svyRender) svyRender(); },0);
+  setTimeout(()=>{ if(window.grpRefresh) grpRefresh(); if(window.famRender) famRender(); if(window.chkCodesPaint) chkCodesPaint(); if(window.whereRender) whereRender(); if(window.svyRender) svyRender(); if(window.grpHomePaint) grpHomePaint(); if(window.planPaint) planPaint(); },0);
 
   /* ---------- 3.5 גופי מנהיגות ---------- */
   /* גופי המנהיגות עברו לתוכנית מלווה (ראו למטה) */
@@ -8232,6 +8307,8 @@ function initApp() {
   if (window.homeMount) homeMount();
   navRender();
   show(navLanding());
+  /* מדריך/ה נוחת/ת ישר בקבוצה שלו/ה (22.12.2026) */
+  if(navLanding()==='groups'&&ME&&ME.mode!=='admin'&&window.homeGoGroup) setTimeout(()=>homeGoGroup(),250);
   navLoadMode();
   if(window.pushAfterLogin) pushAfterLogin();
 }
@@ -8305,7 +8382,8 @@ function lcMount(){
 /* סרגל לפי תפקיד: מה בשורה הראשית ומה תחת "עוד" */
 const NAV_LAYOUT={
   admin:['home','overview','calendar','teudot','fprot','maps','msg','attendance','groups','pedagogy','lc','eduplan','companion','rakaz','nfl','tik','parents','graduates','evacplan','sums','users','privacy'],
-  staff:['mine','tik','groups','msg','sums','calendar','attendance','parents','privacy']
+  /* בקשת יובל 22.12.2026: למדריך/ה — ניהול קבוצה, יומן, צוות והורים. נוכחות, קשר ומעקב וסיכומי שיחות נכנסו לתוך ניהול קבוצה; השאר תחת "עוד" */
+  staff:['groups','calendar','team','parents']
 };
 const navRole=()=>ME&&ME.mode==='admin'?'admin':'staff';
 function navVisible(){
@@ -8320,7 +8398,7 @@ function navVisible(){
     .sort((a,b)=>{ const ia=main.indexOf(a.id), ib=main.indexOf(b.id); return (ia<0?99:ia)-(ib<0?99:ib); });
 }
 /* דף הנחיתה אחרי הכניסה */
-const navLanding=()=>staffLocked()?'groups':ME&&ME.lcOnly?'lc':isLimited()?(ME.tabs||['msg'])[0]:NAV_MODE==='classic'?'overview':(ME&&ME.mode==='admin'?'home':'mine');
+const navLanding=()=>staffLocked()?'groups':ME&&ME.lcOnly?'lc':isLimited()?(ME.tabs||['msg'])[0]:NAV_MODE==='classic'?'overview':(ME&&ME.mode==='admin'?'home':'groups');
 function navBuild(list){
   const B=x=>`<button onclick="show('${x.id}')" id="tab-${x.id}"${x.danger?' class="nv-danger"':''}>${x.icon} ${x.label}</button>`;
   const isAdm=ME&&ME.mode==='admin';
@@ -8435,6 +8513,8 @@ function navSync(){
 }
 function show(id) {
   if(staffLocked()&&id!=='groups'&&id!=='tik') id='groups';
+  if(window.grpEmbedBack) grpEmbedBack();
+  if(id==='team'){ show('overview'); setTimeout(()=>{ const b=document.querySelector('#ovSubnav button[data-k="team"]'); if(b) b.click(); },30); const t=document.getElementById('tab-team'); if(t) t.classList.add('active'); return; }
   if (id==='calendar'){ document.querySelectorAll('#sec-calendar .subsec').forEach(x=>x.classList.toggle('active',x.id==='cal-board')); setTimeout(()=>{ if(window.pcalRender) pcalRender(); },60); }
   if (id==='sums' && window.renderSumLib) setTimeout(renderSumLib,0);
   if (id==='privacy' && window.privRender) setTimeout(privRender,0);
@@ -8450,6 +8530,7 @@ function show(id) {
   navSync();
   window.scrollTo({top:0,behavior:'smooth'});
   setTimeout(()=>{ if(window.lnkFit) lnkFit(); },120); setTimeout(()=>{ if(window.lnkFit) lnkFit(); },900);
+  if(id==='groups') setTimeout(()=>{ if(window.grpEmbedScan) grpEmbedScan(); },60);
 }
 
 const staffHTML = s => `<div class="staff-c">
@@ -10213,10 +10294,11 @@ window.syncRamzorFromSheet = async function() {
 </script>
 <script src="school.js?v=1"></script>
 <script src="msg.js?v=18"></script>
-<script src="tik.js?v=39"></script>
+<script src="tik.js?v=40"></script>
 <script src="forum.js?v=6"></script>
 <script src="weather.js?v=1"></script>
-<script src="home.js?v=12"></script>
+<script src="home.js?v=13"></script>
+<script src="grp.js?v=1"></script>
 <script src="chk.js?v=10"></script>
 <script src="fam.js?v=6"></script>
 <script src="rooms.js?v=1"></script>

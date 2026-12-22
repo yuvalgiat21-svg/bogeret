@@ -40,6 +40,7 @@ function myStudents(u){ u=u||me(); if(!u) return [];
 /* מפתח הקבוצה בלשונית "ניהול קבוצה" */
 function myGroupKey(u){ u=u||me(); if(!u) return null; if(u.scope==='academy') return 'academy'; if(u.scope==='yb') return 'yb';
   const g=myGroupNames(u); return g.length===1?g[0]:(u.scope==='ya'?'ya':null); }
+window.homeMyGroupKey=u=>myGroupKey(u);
 window.homeGoGroup=function(){ show('groups'); const k=myGroupKey(); setTimeout(()=>{ const b=document.querySelector(`#grSubnav button[data-k="${k}"]`); if(b) b.click(); },50); };
 /* יומן הקבוצה — שם היומן לאירועים שהמדריך/ה מוסיף/ה */
 window.homeCalGroups=function(u){ u=u||me(); if(!u) return [];
@@ -369,6 +370,80 @@ function vMine(){
    ${card(`🧑‍🎓 החניכים שלי <small>(${S.length})</small>`,`<div class="hm-stus">${cards||'<div class="hm-empty">אין חניכים משויכים</div>'}</div>`)}`;
 }
 window.homeNewGroupEvent=function(g,d){ const L=homeCalGroups(); g=(g&&L.find(x=>x.replace(/['׳]/g,'')===String(g).replace(/['׳]/g,'')))||L[0]||''; show('calendar'); setTimeout(()=>{ if(typeof PC!=='undefined'){ PC.form={s:d||today(),grp:g}; if(window.pcalRender) pcalRender(); } },60); };
+
+/* ═══════════ 🧠 הקבוצה שלי — מבט על לכל קבוצה בניהול קבוצה (בקשת יובל 22.12.2026) ═══════════
+   העוזר החכם: מה מחכה לטיפול היום, למי לשים לב (ולמה), מגמות, תוכניות אישיות וקשר. מחושב לבד מהנתונים שכבר בפורטל.
+   בדף: <div data-grphome="<מפתח קבוצה>">; שמות החניכים מ-window.GRP_NAMES[key]. */
+const GPFX=k=>k==='yb'?'gryb':k==='academy'?'grac':'gr'+k;
+window.grpGoTab=function(key,tab,inner){ show('groups');
+  setTimeout(()=>{ const gb=document.querySelector(`#grSubnav button[data-k="${key}"]`); if(gb) gb.click();
+    setTimeout(()=>{ const tb=document.querySelector(`#${GPFX(key)}Subnav button[data-k="${tab}"]`); if(tb) tb.click();
+      if(inner) setTimeout(()=>{ const sub=document.getElementById(GPFX(key)+'-'+tab), ib=sub&&sub.querySelector(`.gx-tabs > button[data-gx="${inner}"]`); if(ib) ib.click(); },40); },60); },40); };
+const gq=k=>String(k).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
+const goG=(key,tab,inner)=>`grpGoTab('${gq(key)}','${tab}'${inner?`,'${inner}'`:''})`;
+function grpPct(names,from,to){ let p=0,a=0; if(typeof ATTD==='undefined'||!ATTD.days) return null;
+  Object.entries(ATTD.days).forEach(([d,rows])=>{ if(d<from||d>to) return; (rows||[]).forEach(r=>{ if(!names.has(r[2])) return; if(r[3]===1) p++; else if(r[3]===0&&!(ATTD_OK_REASONS||[]).includes(r[4])) a++; }); });
+  return p+a>=5?Math.round(p/(p+a)*100):null; }
+function vGroup(key){
+  const u=me(), list=(window.GRP_NAMES||{})[key]||[], names=new Set(list);
+  const S=allStu().filter(x=>names.has(x.s.n)); if(!S.length) return '<div class="hm-empty">אין חניכים בקבוצה.</div>';
+  const G14=attGrid(14), lc=lastContact(), msgOk=!!(window.MSG&&MSG.ok);
+  /* 📌 מחכה לטיפול */
+  const todo=[];
+  const exits=(lcCol('exits')||[]).filter(e=>names.has(e.sid)), exPend=exits.filter(exLive);
+  if(exPend.length) todo.push(item('warn','🚪',`<b>${exPend.length} בקשות יציאה</b> ממתינות: ${names_(exPend.map(e=>e.sid),4)}`,goG(key,'att'),'לאישור'));
+  const m=curMonth(), schoolM=R_MONTHS.includes(m)&&new Date().getDate()>=3;
+  const rzMiss=schoolM?S.filter(x=>{ const r=(typeof RAMZOR_DATA_NEW!=='undefined'?RAMZOR_DATA_NEW:[]).find(y=>y.n===x.s.n); return !r||!r.s||!r.s[m]||r.s[m]==='none'; }):[];
+  if(rzMiss.length) todo.push(item('info','🚦',`<b>רמזור ${m}:</b> עוד לא סומן ל-${rzMiss.length} חניכים`,goG(key,'ramzor'),'לסימון'));
+  let talkTxt='';
+  if(window.tikPersonal&&window.tikPhOfDate&&window.TIK_PH){ const ph=tikPhOfDate(iso(new Date())), done=S.filter(x=>tikPersonal(x.s.n).some(t=>t.ph===ph)).length;
+    talkTxt=`שיחות ${TIK_PH[ph]}: <b>${done} מתוך ${S.length}</b>`;
+    if(done<S.length) todo.push(item(ph==='start'?'warn':'info','💬',`<b>שיחה אישית (${E(TIK_PH[ph])}):</b> חסרה ל-${S.length-done} מתוך ${S.length}`,goG(key,'contact'),'לרשימה')); }
+  if(u){ const T=msgTasks().filter(t=>(t.who||[]).includes(u.id)&&t.st!=='done'), late=T.filter(lateT);
+    if(T.length) todo.push(item(late.length?'err':'info','✅',`<b>${T.length} משימות פתוחות שלך</b>${late.length?` · ${late.length} באיחור`:''}`,goG(key,'crm','team'),'למשימות'));
+    const P=msgPosts().filter(p=>p.ack!==false&&inAud(p,u)&&!(p.acks||{})[u.id]);
+    if(P.length) todo.push(item('warn','📢',`<b>${P.length} הודעות צוות</b> מחכות לאישור הקריאה שלך`,goG(key,'crm','team'),'לקריאה')); }
+  /* ⚠️ למי לשים לב */
+  const att=S.map(x=>{ const n=x.s.n, r=ramzorOf(n), l=limOf(n), a=((G14.out[n]||{}).bad)||0, gap=window.tikTutorGap?tikTutorGap(n):null, ct=lc[n], days=ct?ageDays(ct):null;
+    let sc=0; const why=[], rec=[];
+    if(r.cur==='red'){ sc+=3; why.push('🔴 אדום ברמזור'); } else if(r.cur==='orange'){ sc+=2; why.push('🟠 כתום ברמזור'); }
+    if(r.prev&&r.prev!=='none'&&r.cur!=='none'&&['green','yellow'].includes(r.prev)&&['red','orange'].includes(r.cur)){ sc+=1; why.push('ירידה מהחודש הקודם'); }
+    if(a>=2){ sc+=a>=4?2:1; why.push(`${a} ימי היעדרות מדאיגה בשבועיים`); rec.push('לברר את ההיעדרויות'); }
+    if(l&&(l['רמה']==='אדום'||l['רמה']==='כתום')){ sc+=1; why.push(`מצב לימודי ${l['רמה']}`); }
+    if(gap&&gap.missing.length){ sc+=1; why.push(`חלש/ה ב${gap.missing.map(w=>w.s).slice(0,2).join(', ')} בלי תגבור`); rec.push('לבקש תגבור במרכז הלמידה'); }
+    if(msgOk&&(days==null||days>=14)&&sc>=2){ sc+=1; why.push(days==null?'אין קשר מתועד':`${days} ימים בלי קשר מתועד`); }
+    if(r.cur==='red'||(sc>=3&&!rec.length)) rec.unshift('שיחה אישית השבוע');
+    return {x,sc,why,rec}; }).filter(o=>o.sc>=2).sort((a,b)=>b.sc-a.sc);
+  const attHtml=att.length?att.slice(0,6).map(o=>item(o.sc>=4?'err':'warn','👤',`<b>${E(o.x.s.n)}</b> · ${o.why.map(E).join(' · ')}${o.rec.length?`<br><small><b>מומלץ:</b> ${o.rec.map(E).join(', ')}</small>`:''}`,openTik(o.x.s.n),'לתיק')).join('')+(att.length>6?`<div class="hm-empty">ועוד ${att.length-6}</div>`:'')
+    :'<div class="hm-empty">אין כרגע חניכים שדורשים תשומת לב מיוחדת 🙌</div>';
+  /* 📈 מגמות */
+  const tr=[], t0=iso(new Date());
+  const w1=grpPct(names,addD(t0,-6),t0), w0=grpPct(names,addD(t0,-13),addD(t0,-7));
+  if(w1!=null) tr.push(item(w0!=null&&w1<w0-2?'warn':w0!=null&&w1>w0+2?'ok':'info',w0!=null&&w1<w0?'🔻':'🔺',`<b>נוכחות השבוע: ${w1}%</b>${w0!=null?` (בשבוע שלפני: ${w0}%)`:''}`));
+  const rzc=mm=>S.filter(x=>{ const r=(typeof RAMZOR_DATA_NEW!=='undefined'?RAMZOR_DATA_NEW:[]).find(y=>y.n===x.s.n); return r&&r.s&&(r.s[mm]==='red'||r.s[mm]==='orange'); }).length;
+  let ci=R_MONTHS.indexOf(m); if(ci>=0&&!rzc(R_MONTHS[ci])) ci--;
+  if(ci>=1){ const a=rzc(R_MONTHS[ci]), b=rzc(R_MONTHS[ci-1]); tr.push(item(a>b?'warn':a<b?'ok':'info','🚦',`<b>רמזור:</b> ${a} באדום/כתום ב${R_MONTHS[ci]} (ב${R_MONTHS[ci-1]}: ${b})`)); }
+  const lv=S.map(x=>limOf(x.s.n)).filter(Boolean); if(lv.length){ const bad=lv.filter(l=>l['רמה']==='אדום'||l['רמה']==='כתום').length; tr.push(item(bad?'warn':'ok','📚',`<b>לימודים:</b> ${bad} מתוך ${lv.length} באדום/כתום בסמרט סקול`,goG(key,'school'),'לבית ספר')); }
+  /* 🎯 תוכניות אישיות */
+  const ps=window.planStats?planStats(list):null;
+  const plan=ps?[item(ps.none?'info':'ok','🎯',`<b>${ps.with} מתוך ${S.length}</b> עם תוכנית אישית · ${ps.goals} יעדים, ${ps.done} הושגו`,goG(key,'plan'),'לתוכניות')]
+    .concat(ps.late?[item('warn','⏰',`<b>${ps.late} יעדים</b> שעבר תאריך היעד שלהם בלי עדכון`,goG(key,'plan'),'לעדכון')]:[]).join(''):'<div class="hm-empty">טוען…</div>';
+  /* 💬 קשר */
+  const noC=msgOk?S.filter(x=>{ const t=lc[x.s.n]; return !t||ageDays(t)>=14; }):[];
+  const contact=(talkTxt?item('info','💬',talkTxt,goG(key,'contact'),'לשיחות'):'')+(msgOk?item(noC.length?'warn':'ok','📞',noC.length?`<b>${noC.length} חניכים</b> בלי קשר מתועד 14 יום: ${names_(noC.map(x=>x.s.n),5)}`:'יש קשר מתועד עם כולם בשבועיים האחרונים ✓',noC.length?goG(key,'crm','stu'):'', 'לקשר'):'');
+  return `<div class="hm-hello" style="font-size:19px">🧠 מבט על <small>מתעדכן לבד מהרמזור, הנוכחות, הלימודים, התגבורים והקשר · ${S.length} חניכים</small><button class="hm-ref" onclick="grpHomePaint(true)">🔄 רענון</button></div>
+   ${card('📌 מחכה לטיפול',todo.join('')||item('ok','✅','אין כרגע משהו שמחכה לטיפול. יום טוב!'))}
+   <div class="hm-grid">${card('⚠️ למי לשים לב',attHtml)}<div class="hm-col">${card('📈 מגמות',tr.join('')||'<div class="hm-empty">אין עדיין מספיק נתונים.</div>')}${card('🎯 תוכניות אישיות',plan)}${card('💬 קשר',contact||'<div class="hm-empty">טוען…</div>')}</div></div>`;
+}
+const names_=(a,mx)=>names(a,mx);
+window.grpHomePaint=async function(force){
+  const boxes=[...document.querySelectorAll('[data-grphome]')]; if(!boxes.length||!me()) return;
+  if(force){ H.loaded=0; if(typeof ATTD!=='undefined') ATTD.days=null; }
+  if(!H.loaded) await loadAll();
+  boxes.forEach(el=>{ try{ el.innerHTML=vGroup(el.dataset.grphome); }catch(e){ console.warn('grpHome',e); el.innerHTML='<div class="hm-empty">⚠️ לא הצלחנו להציג את המבט על. נסו לרענן.</div>'; } });
+};
+/* מתעדכן כשמגיעים נתונים חדשים (קשר, תיק, תוכניות) — רק כשהלשונית פתוחה */
+setInterval(()=>{ const v=[...document.querySelectorAll('[data-grphome]')].some(el=>el.offsetParent); if(v&&H.loaded&&!document.querySelector('.hm-card:hover')) grpHomePaint(); },60000);
 
 /* ---------- הרכבה ---------- */
 window.homeRender=async function(which){

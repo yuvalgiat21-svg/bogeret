@@ -219,7 +219,7 @@ window.tikGap=function(){ T.gap=!T.gap; render(); };
 window.tikConn=function(v){ T.conn=v; render(); };
 
 /* ═══════════ התיק האישי ═══════════ */
-const TABS=[['info','📇 פרטים'],['diary','📅 יומן אישי'],['talks','💬 שיחות ותיעוד'],['events','📊 מונה אירועים'],['clubs','🎨 חוגים ומלווה'],['home','🏡 ביקורים ודמי כיס'],['health','🏥 בריאות'],['study','🏫 בית ספר'],['lc','📖 מרכז למידה'],['exits','🚪 יציאות'],['ramzor','🚦 רמזור']];
+const TABS=[['info','📇 פרטים'],['diary','📅 יומן אישי'],['talks','💬 שיחות ותיעוד'],['plan','🎯 תוכנית אישית'],['events','📊 מונה אירועים'],['clubs','🎨 חוגים ומלווה'],['home','🏡 ביקורים ודמי כיס'],['health','🏥 בריאות'],['study','🏫 בית ספר'],['lc','📖 מרכז למידה'],['exits','🚪 יציאות'],['ramzor','🚦 רמזור']];
 window.tikOpen=function(n,tab){ if(!stuBy(n)) return; const sm=document.getElementById('student-modal'); if(sm) sm.style.display='none';
   T.stu=n; T.tab=tab||(lite()?'diary':'info'); if(lite()&&!LITE.includes(T.tab)) T.tab='diary'; if(window.auditLog) auditLog('tik',n); if(!active()) show('tik'); else render(); window.scrollTo({top:0}); };
 window.tikBack=function(){ T.stu=null; render(); };
@@ -231,7 +231,7 @@ function fileView(){
   const XD=(LC.exits||[]).filter(e=>e&&e.sid===s.n&&e.status!=='pending');
   const cnt={exits:XD.length,talks:R.filter(r=>TYPES[r.t].priv||r.t==='contracts').length+ML,events:R.filter(r=>r.t==='events').length,contracts:R.filter(r=>r.t==='contracts').length};
   let body=''; if(lite()&&!LITE.includes(T.tab)) T.tab='diary';
-  if(T.tab==='info') body=infoTab(s); else if(T.tab==='diary') body=diaryTab(s); else if(T.tab==='talks') body=talksTab(s);
+  if(T.tab==='info') body=infoTab(s); else if(T.tab==='diary') body=diaryTab(s); else if(T.tab==='talks') body=talksTab(s); else if(T.tab==='plan') body=window.planTikHtml?planTikHtml(s.n):'';
   else if(T.tab==='events') body=eventsTab(s); else if(T.tab==='contracts') body=recTab(s,['contracts']); else if(T.tab==='clubs') body=clubsTab(s); else if(T.tab==='home') body=homeTab(s); else if(T.tab==='health') body=healthTab(s); else if(T.tab==='lc') body=lcTab(s); else if(T.tab==='exits') body=exitsTab(s,XD); else if(T.tab==='ramzor') body=ramzorTab(s); else body=studyTab(s);
   return `<div class="tk-head" style="--g:${clr}"><button class="tk-back" onclick="tikBack()">→ כל החניכים</button>
     <div class="tk-hm">${typeof avatar==='function'?avatar(s,64,clr):''}<div><h2>${E(s.n)}</h2><div class="tk-sub">${E(s.g||'')}${s.cls?' · '+E(s.cls):''}${roomTxt(s)?' · '+E(roomTxt(s)):''}</div>${window.stuConnBadge?`<div style="margin-top:5px">${stuConnBadge(s.n,1)}</div>`:''}</div></div></div>
