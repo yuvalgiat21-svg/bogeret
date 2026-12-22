@@ -211,11 +211,11 @@ function render(){
    :TAB==='lc'?`${lcCard()}${crsCard()}${marCard()}`
    :TAB==='cal'?stuCalCard()
    :TAB==='rk'?(rkCard()||'<div class="card mut" style="text-align:center">עוד לא נפתחו שיחות רכז לצפייה</div>')
-   :TAB==='army'?armyCard():TAB==='gcal'?calCard():TAB==='push'?pushCard()
+   :TAB==='army'?armyCard():TAB==='mech'?mechCard():TAB==='gcal'?calCard():TAB==='push'?pushCard()
    :`${chkCard()}${homeCard()}${todayCard(B)}${supported()&&pushOnState()?'':pushCard()}`;
   $('#app').innerHTML=`<div class="top"><h1>שלום ${esc(first)} 👋</h1><small>${esc(P.g||'')} · השכבה הבוגרת, מבואות ים</small></div>
    <nav class="tabs">${tb('home','🏠','ראשי')}${tb('msg','📩','הודעות',B.msg)}${tb('out','🚪','יציאות',B.out)}${tb('sch','🏫','בית ספר')}${tb('lc','📚','מרכז למידה')}${tb('cal','📅','יומן')}<button class="tb" id="menuOpen" title="עוד" aria-label="עוד"><span class="ti">☰</span><span class="tl">עוד</span></button></nav>
-   ${['army','gcal','push','rk'].includes(TAB)?'<a href="#" data-tab="home" class="mut" style="display:inline-block;margin-bottom:10px;font-weight:700;text-decoration:none">→ חזרה לראשי</a>':''}
+   ${['army','mech','gcal','push','rk'].includes(TAB)?'<a href="#" data-tab="home" class="mut" style="display:inline-block;margin-bottom:10px;font-weight:700;text-decoration:none">→ חזרה לראשי</a>':''}
    ${body}
    ${MENU?menuHtml(B):''}`;
   if(keep&&$('#dt')){ $('#rs').value=keep.r; $('#dt').value=keep.d; }
@@ -225,7 +225,20 @@ function render(){
 /* הכנה לצבא — קישורים לתרגול (נוסף 14.12.2026; אותם קישורים בפורטל, גוף "הכנה לצבא") */
 const ARMY_LINKS=[{icon:'🧠',t:'תרגול לדפ"ר',d:'מבחן הפסיכוטכני של צה"ל: תרגול וסימולציות. נכנסים עם חשבון גוגל, ההרשמה בחינם',u:'https://dpr.co.il/'}];
 function armyCard(){
-  return `<div class="card"><h2>🪖 הכנה לצבא</h2>${ARMY_LINKS.map(l=>`<a class="btn sec" href="${l.u}" target="_blank" rel="noopener" style="text-decoration:none;text-align:right;display:flex;gap:10px;align-items:center"><span style="font-size:24px">${l.icon}</span><span style="flex:1"><span style="display:block">${esc(l.t)}</span><span class="mut" style="display:block;font:400 13px/1.35 Assistant,sans-serif;margin-top:2px">${esc(l.d)}</span></span><span>↗</span></a>`).join('')}</div>`;
+  const TOP=[['#interview','🗣️','הראיון האישי','מה שואלים ואיך מתכוננים'],['#data','📊','הנתונים שלי','דפ"ר, קב"א, פרופיל — מה כל מספר אומר'],['#profile','🩺','הפרופיל הרפואי','מה כל פרופיל מאפשר, ומה מביאים לצו'],['#units','🎖️','יחידות ותפקידים','לחימה, מודיעין, טכנולוגיה, חינוך ועוד'],['#gibush','💪','גיבושים וכושר','איך מתאמנים ומה בודקים']];
+  const a=(u,i,t,d)=>`<a class="btn sec" href="${u}" target="_blank" rel="noopener" style="text-decoration:none;text-align:right;display:flex;gap:10px;align-items:center"><span style="font-size:24px">${i}</span><span style="flex:1"><span style="display:block">${esc(t)}</span><span class="mut" style="display:block;font:400 13px/1.35 Assistant,sans-serif;margin-top:2px">${esc(d)}</span></span><span>↗</span></a>`;
+  return `<div class="card"><h2>🪖 הכנה לצבא</h2><div class="mut">מכיתה יא ועד הגיוס: הצו הראשון, הראיון, הפרופיל, הנתונים שלך והיחידות.</div>
+   <a class="btn pri" href="docs/tzava.html" target="_blank" rel="noopener" style="text-decoration:none">📖 המדריך המלא להכנה לצבא</a>
+   ${TOP.map(x=>a('docs/tzava.html'+x[0],x[1],x[2],x[3])).join('')}
+   ${ARMY_LINKS.map(l=>a(l.u,l.icon,l.t,l.d)).join('')}
+   ${a('https://www.mitgaisim.idf.il/','🪖','מתגייסים — האתר של צה"ל','הנתונים שלך, המנילה והזימונים')}</div>
+   <div class="card"><h2>🧭 שנה לפני הצבא?</h2><div class="mut">מכינה קדם-צבאית או שנת שירות — מה ההבדל ואיך מתחילים.</div><button class="btn sec" data-tab="mech">למכינות ולשנות שירות ←</button></div>`;
+}
+function mechCard(){
+  const L=[['#mechina','🎒','מכינות קדם-צבאיות','שנה של למידה ומנהיגות לפני הצבא'],['#shana','🤲','שנת שירות','שנה של נתינה, הדרכה וקהילה'],['#compare','⚖️','השוואה מהירה','מה ההבדל, כמה עולה, מתי נרשמים'],['#steps','👣','איך מתחילים','צעד אחר צעד, עד דחיית השירות']];
+  return `<div class="card"><h2>🧭 מכינות ושנות שירות</h2><div class="mut">אחרי יב אפשר להתגייס מיד, או לדחות בשנה ולעשות קודם מכינה או שנת שירות. כאן כל המידע — ואנחנו נעזור בהרשמה ובהכנה למיונים.</div>
+   <a class="btn pri" href="docs/mechinot.html" target="_blank" rel="noopener" style="text-decoration:none">📖 המדריך המלא</a>
+   ${L.map(x=>`<a class="btn sec" href="docs/mechinot.html${x[0]}" target="_blank" rel="noopener" style="text-decoration:none;text-align:right;display:flex;gap:10px;align-items:center"><span style="font-size:24px">${x[1]}</span><span style="flex:1"><span style="display:block">${esc(x[2])}</span><span class="mut" style="display:block;font:400 13px/1.35 Assistant,sans-serif;margin-top:2px">${esc(x[3])}</span></span><span>↗</span></a>`).join('')}</div>`;
 }
 function chkCard(){
   if(!CFG.on) return '';
@@ -294,7 +307,7 @@ function menuHtml(B){
    ${it('rk','🎤','שיחות רכז — מצגות ודפי עבודה')}
    <a class="mi" href="docs/bagrut.html" target="_blank" rel="noopener"><span>📘</span><span style="flex:1">מסלול הבגרות — מורה נבוכים</span></a>
    <a class="mi" href="docs/study/index.html" target="_blank" rel="noopener"><span>📖</span><span style="flex:1">מאגר ידע ללמידה עצמאית</span></a>
-   <div class="mh">עוד</div>${it('cal','📅','היומן שלי')}${it('army','🪖','הכנה לצבא')}${it('gcal','🔗','חיבור ליומן הגוגל שלי')}${it('push','🔔','התראות לטלפון')}
+   <div class="mh">עוד</div>${it('cal','📅','היומן שלי')}${it('army','🪖','הכנה לצבא — צו ראשון, ראיון, פרופיל ויחידות')}${it('mech','🧭','מכינות ושנות שירות')}${it('gcal','🔗','חיבור ליומן הגוגל שלי')}${it('push','🔔','התראות לטלפון')}
    <a class="mi" href="docs/demos/student.html" target="_blank" rel="noopener"><span>🎬</span><span style="flex:1">איך זה עובד? לומדה קצרה</span></a>
    <a class="mi" href="docs/guides/privacy.html" target="_blank" rel="noopener"><span>🛡️</span><span style="flex:1">איך שומרים על המידע שלך</span></a>
    <button class="mi" id="lo" style="color:var(--err)"><span>↩️</span><span style="flex:1">יציאה מהחשבון</span></button></aside>`;

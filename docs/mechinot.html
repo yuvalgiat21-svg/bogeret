@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מכינות ושנות שירות — השכבה הבוגרת</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@500;700;800;900&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--or:#FC5028;--bd:#8E033C;--bg:#FFF1EB;--ln:#F3C2B0;--tx:#2b1f1c;--t2:#7A6A66;--gr:#1f8a4c;--bl:#1d5fa8;--pu:#6b3fa0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Assistant,Arial,sans-serif;color:var(--tx);background:#fff;line-height:1.6;font-size:17px}
+h1,h2,h3{font-family:Heebo,Arial,sans-serif;line-height:1.25;margin:0}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px 50px}
+header{background:linear-gradient(135deg,var(--or),var(--bd));color:#fff;padding:34px 18px 30px;text-align:center}
+header h1{font-size:clamp(28px,6vw,44px);font-weight:900}
+header p{margin:8px auto 0;max-width:640px;font-size:clamp(16px,3.6vw,19px);opacity:.95}
+.pill{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);border-radius:30px;padding:3px 14px;font-size:14px;margin-bottom:10px}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px 0 6px}
+nav.toc a{background:var(--bg);border:1px solid var(--ln);color:var(--bd);text-decoration:none;border-radius:30px;padding:6px 14px;font-weight:700;font-size:15px}
+nav.toc a:hover{background:var(--or);color:#fff;border-color:var(--or)}
+section{margin-top:38px}
+h2{font-size:clamp(22px,4.6vw,30px);color:var(--bd);display:flex;align-items:center;gap:10px;margin-bottom:14px}
+h2 .n{background:var(--or);color:#fff;border-radius:50%;width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.lead{font-size:18px;color:var(--t2);margin:-6px 0 16px}
+.formula{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.fbox{background:var(--bg);border:2px solid var(--ln);border-radius:18px;padding:18px 14px;text-align:center}
+.fbox .big{font-family:Heebo;font-weight:900;font-size:clamp(34px,7vw,46px);color:var(--or);line-height:1}
+.fbox b{display:block;font-family:Heebo;font-size:19px;margin:6px 0 4px;color:var(--bd)}
+.fbox span{color:var(--t2);font-size:15px}
+.plus{text-align:center;font-family:Heebo;font-weight:900;color:var(--bd);font-size:20px;margin:12px 0 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:12px}
+.card{min-width:0;border:1px solid var(--ln);border-radius:16px;padding:14px 15px;background:#fff;box-shadow:0 2px 0 var(--ln)}
+.card h3{font-size:18px;color:var(--bd);margin-bottom:4px}
+.card .u{display:inline-block;background:var(--or);color:#fff;border-radius:8px;padding:1px 9px;font-size:13px;font-weight:700;margin-bottom:6px}
+.card p{margin:0;font-size:15.5px}
+.bar{display:flex;height:26px;border-radius:8px;overflow:hidden;margin:8px 0 4px;font-size:12.5px;font-weight:700;color:#fff}
+.bar i{min-width:0;text-overflow:ellipsis;font-style:normal;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.c1{background:var(--or)}.c2{background:var(--bd)}.c3{background:var(--bl)}.c4{background:var(--gr)}
+.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.yr{border-radius:18px;padding:16px;color:#fff}
+.yr h3{font-size:24px;font-weight:900}
+.yr .s{opacity:.9;font-size:14.5px;margin-bottom:8px}
+.yr ul{margin:0;padding-inline-start:18px}
+.yr li{margin:3px 0}
+.y10{background:linear-gradient(160deg,#ff8a64,var(--or))}.y11{background:linear-gradient(160deg,var(--or),#c93a1f)}.y12{background:linear-gradient(160deg,#b3184f,var(--bd))}
+.season{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sea{border-radius:18px;padding:16px;border:2px solid}
+.sea.w{border-color:#9cc3ec;background:#f1f7fd}.sea.s{border-color:#f7c46a;background:#fff8ea}
+.sea h3{font-size:22px;margin-bottom:4px}
+.grade{background:var(--bg);border:2px solid var(--ln);border-radius:20px;padding:18px}
+.flow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.fl{background:#fff;border:2px solid var(--ln);border-radius:14px;padding:10px 14px;text-align:center;min-width:150px;flex:1}
+.fl b{display:block;font-family:Heebo;color:var(--bd);font-size:17px}
+.fl .p{font-family:Heebo;font-weight:900;font-size:28px;color:var(--or)}
+.arr{align-self:center;font-family:Heebo;font-weight:900;font-size:24px;color:var(--bd)}
+.note{background:#fff;border-right:5px solid var(--or);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:16px}
+.note.blue{border-color:var(--bl)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:10px}
+.gl{background:var(--bg);border-radius:14px;padding:11px 14px}
+.gl b{color:var(--bd);font-family:Heebo}
+.lvl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:12px}
+.lv{border-radius:16px;padding:14px;border:2px solid var(--ln);background:#fff}
+.lv h3{font-size:19px}
+.lv .t{font-size:13px;font-weight:700;border-radius:20px;padding:2px 10px;display:inline-block;margin:4px 0 6px;color:#fff}
+.chk{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.chk li{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:10px 14px 10px 14px;display:flex;gap:10px;align-items:flex-start}
+.chk li::before{content:"✓";background:var(--gr);color:#fff;border-radius:50%;width:24px;height:24px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-weight:900}
+.faq details{border:1px solid var(--ln);border-radius:12px;padding:10px 14px;margin-bottom:8px;background:#fff}
+.faq summary{cursor:pointer;font-weight:700;font-family:Heebo;color:var(--bd)}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tags span{background:#fff;border:1px solid var(--ln);border-radius:20px;padding:3px 12px;font-size:15px}
+footer{margin-top:40px;text-align:center;color:var(--t2);font-size:14px;border-top:1px solid var(--ln);padding-top:16px}
+@media (max-width:720px){
+  .formula,.tl,.season{grid-template-columns:1fr}
+  .arr{transform:rotate(90deg);width:100%;text-align:center}
+  body{font-size:16px}
+}
+@media print{nav.toc{display:none}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}section{break-inside:avoid}}
+.src{font-size:14px;color:var(--t2)}
+a.lnk{display:flex;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--ln);border-radius:14px;padding:11px 14px;text-decoration:none;color:var(--tx);margin-bottom:8px}
+a.lnk b{color:var(--bd);font-family:Heebo}a.lnk span.i{font-size:24px}a.lnk small{display:block;color:var(--t2)}
+table.t{width:100%;border-collapse:collapse;font-size:15.5px}table.t th,table.t td{border:1px solid var(--ln);padding:8px 10px;text-align:right;vertical-align:top}table.t th{background:var(--bg);font-family:Heebo;color:var(--bd)}
+.tw{overflow-x:auto}
+@media (max-width:720px){.arr{transform:rotate(-90deg)!important}}
+</style>
+</head>
+<body>
+<header><div class="pill">🧭 מבואות ים · תשפ"ז</div><h1>מכינות ושנות שירות</h1><p>שנה לפני הצבא: מה ההבדל, איך זה נראה, כמה זה עולה, ואיך מתחילים.</p></header>
+<div class="wrap">
+<nav class="toc"><a href="#why">למה שנה לפני</a><a href="#mechina">מכינות</a><a href="#shana">שנת שירות</a><a href="#compare">השוואה</a><a href="#steps">איך מתחילים</a><a href="#links">קישורים</a></nav>
+
+<section id="why"><h2><span class="n">1</span>שנה לפני הצבא — למה?</h2>
+<p class="lead">אחרי יב אפשר להתגייס מיד, או לדחות את השירות בשנה ולעשות קודם מכינה קדם-צבאית או שנת שירות. שתי הדרכים טובות — זה תלוי במה שאתם מחפשים.</p>
+<div class="formula">
+ <div class="fbox"><div class="big">🎒</div><b>מכינה קדם-צבאית</b><span>שנה של למידה, הכנה למנהיגות ולשירות משמעותי, חיים בקבוצה</span></div>
+ <div class="fbox"><div class="big">🤲</div><b>שנת שירות</b><span>שנה של נתינה: הדרכה, חינוך ועבודה בקהילה, לרוב בקומונה</span></div>
+ <div class="fbox"><div class="big">🪖</div><b>גיוס ישר</b><span>מתחילים את השירות מיד אחרי יב — גם זו בחירה מצוינת</span></div>
+</div>
+<div class="note">💡 שנה כזו נותנת בגרות, חברים לחיים, ביטחון עצמי והכנה לשירות. היא גם נחשבת יתרון במיונים לתפקידים רבים. אבל היא לא חובה — מה שחשוב הוא לבחור מתוך מחשבה.</div>
+</section>
+
+<section id="mechina"><h2><span class="n">2</span>מכינות קדם-צבאיות</h2>
+<div class="gloss">
+ <div class="gl"><b>⏳ כמה זמן</b><br>רוב המכינות — שנה (בערך מספטמבר עד יוני–יולי). יש גם מכינות קצרות של חצי שנה.</div>
+ <div class="gl"><b>🏡 איך זה נראה</b><br>גרים יחד בקבוצה, לומדים (זהות, ציונות, פילוסופיה, מנהיגות), מתנדבים בקהילה, טיולים ומסעות, ואימון גופני לקראת השירות.</div>
+ <div class="gl"><b>🧩 סוגים</b><br>ממלכתיות (חילוניות), דתיות, ומעורבות (חילונים ודתיים יחד). יש מכינות עם דגש על פריפריה, ספורט, אומנות או קהילה.</div>
+ <div class="gl"><b>🪖 והצבא?</b><br>במכינה מוכרת מקבלים דחיית שירות של שנה. מתגייסים אחריה — רבים לתפקידי פיקוד ולחימה.</div>
+ <div class="gl"><b>💸 עלות</b><br>יש דמי השתתפות, ורוב המכינות נותנות מלגות והנחות לפי מצב. לא מוותרים בגלל כסף לפני שבודקים.</div>
+ <div class="gl"><b>📝 מיונים</b><br>יום מיון או גיבוש: שיחה אישית, משימות בקבוצה, לפעמים כתיבה. מתחילים כבר מסוף יא ובמהלך יב.</div>
+</div>
+</section>
+
+<section id="shana"><h2><span class="n">3</span>שנת שירות</h2>
+<div class="gloss">
+ <div class="gl"><b>🤲 מה עושים</b><br>הדרכה בתנועות נוער, עבודה עם ילדים ונוער בסיכון, בכפרי נוער ופנימיות, בבתי ספר ובקהילות בפריפריה.</div>
+ <div class="gl"><b>🏠 איפה גרים</b><br>לרוב בקומונה — דירה משותפת עם עוד בני ובנות שנת שירות, באזור שבו עובדים.</div>
+ <div class="gl"><b>🧭 מי מארגן</b><br>תנועות הנוער (למשל הצופים, הנוער העובד והלומד, בני עקיבא ועוד) ועמותות חינוך וקהילה.</div>
+ <div class="gl"><b>🪖 והצבא?</b><br>גם כאן מקבלים דחיית שירות של שנה במסגרת מוכרת, ומתגייסים אחריה.</div>
+ <div class="gl"><b>💸 כסף</b><br>בדרך כלל לא משלמים: מקבלים מגורים ודמי כיס קטנים.</div>
+ <div class="gl"><b>📝 מיונים</b><br>יום מיון וראיון, בדרך כלל בחורף של יב. כל תנועה ועמותה עם המועדים שלה.</div>
+</div>
+<div class="note blue">🏡 <b>בוגרי/ות פנימייה ושנת שירות:</b> יש לכם ניסיון אמיתי בחיים בקבוצה, אחריות והדרכה — וזה בדיוק מה שמחפשים. הרבה שנתי"שים חוזרים לעבוד בכפרי נוער כמו מבואות ים.</div>
+</section>
+
+<section id="compare"><h2><span class="n">4</span>השוואה מהירה</h2>
+<div class="tw"><table class="t">
+<tr><th></th><th>🎒 מכינה</th><th>🤲 שנת שירות</th></tr>
+<tr><td><b>העיקר</b></td><td>למידה, העמקה, הכנה למנהיגות</td><td>נתינה, הדרכה, עבודה בשטח</td></tr>
+<tr><td><b>היום שלי</b></td><td>שיעורים, שיחות, התנדבות, כושר</td><td>עבודה עם ילדים ונוער, הדרכה, קהילה</td></tr>
+<tr><td><b>מגורים</b></td><td>בתוך המכינה, עם כל הקבוצה</td><td>בקומונה ליד מקום העבודה</td></tr>
+<tr><td><b>כסף</b></td><td>דמי השתתפות (יש מלגות)</td><td>בדרך כלל חינם + דמי כיס</td></tr>
+<tr><td><b>מתי נרשמים</b></td><td>מסוף יא ובמהלך יב</td><td>בעיקר בחורף של יב</td></tr>
+</table></div>
+</section>
+
+<section id="steps"><h2><span class="n">5</span>איך מתחילים — צעד אחר צעד</h2>
+<div class="flow">
+ <div class="fl"><b>בודקים</b>מה מעניין אותי: למידה או נתינה? איזה אזור? דתי, חילוני, מעורב?</div><div class="arr">←</div>
+ <div class="fl"><b>מבקרים</b>ימים פתוחים, שיחה עם בוגרים, קישור באתר המכינה או התנועה</div><div class="arr">←</div>
+ <div class="fl"><b>נרשמים</b>לכמה מקומות, לא רק לאחד — יש תחרות על המקומות</div><div class="arr">←</div>
+ <div class="fl"><b>מיונים</b>מתכוננים כמו לראיון בצו: אמת, דוגמאות, מוטיבציה</div><div class="arr">←</div>
+ <div class="fl"><b>דחיית שירות</b>המסגרת מגישה, ובודקים באתר מתגייסים שהיא אושרה</div>
+</div>
+<ul class="chk" style="margin-top:16px">
+ <li>מעדכנים את המדריך/ה ואת צוות השכבה — נעזור עם מכתב המלצה, הכנה למיון ומלגות.</li>
+ <li>מסיימים את הבגרויות ואת יב כמו שצריך — זה עדיין חשוב גם במכינה ובצבא.</li>
+ <li>לא מחכים לרגע האחרון: מקומות טובים מתמלאים מוקדם.</li>
+</ul>
+</section>
+
+<section id="links"><h2><span class="n">6</span>קישורים</h2>
+<a class="lnk" href="https://www.mitgaisim.idf.il/" target="_blank" rel="noopener"><span class="i">🪖</span><span><b>מתגייסים — צה"ל</b><small>מידע רשמי על דחיית שירות למכינות ולשנת שירות</small></span></a>
+<a class="lnk" href="https://www.kolzchut.org.il/" target="_blank" rel="noopener"><span class="i">⚖️</span><span><b>כל זכות</b><small>מחפשים "מכינה קדם צבאית" ו"שנת שירות" — זכויות ותנאים</small></span></a>
+<a class="lnk" href="https://www.google.com/search?q=%D7%9E%D7%9B%D7%99%D7%A0%D7%95%D7%AA+%D7%A7%D7%93%D7%9D+%D7%A6%D7%91%D7%90%D7%99%D7%95%D7%AA+%D7%A8%D7%A9%D7%99%D7%9E%D7%94" target="_blank" rel="noopener"><span class="i">🔎</span><span><b>רשימת המכינות הקדם-צבאיות</b><small>חיפוש של כל המכינות המוכרות ואתרי ההרשמה שלהן</small></span></a>
+</section>
+
+<footer>מידע כללי מאת צוות השכבה הבוגרת · מבואות ים, רשת עתיד · תשפ"ז · עודכן בדצמבר 2026<br>הכללים, המועדים והמספרים משתנים מדי פעם — את המידע המעודכן והרשמי בודקים תמיד באתר מתגייסים של צה"ל ומול הגורם עצמו. יש שאלה? פונים למדריך/ה או ליובל.</footer>
+</div>
+</body>
+</html>
