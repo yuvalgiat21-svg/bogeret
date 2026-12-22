@@ -493,6 +493,27 @@ for (const [k, u] of Object.entries(stu)) {
   if (Object.keys(upR).length) { if (DRY) console.log('DRY track', Object.keys(upR).length); else { await db.ref(ROOT).update(upR); console.log('track synced', Object.keys(upR).length); } }
 }
 
+/* ── 🚪 מצב בקשות היציאה בטלפון של החניך/ה (תיקון 22.12.2026, בקשת יובל) ──
+   עד היום רק מרכז הלמידה (lc.html, stuPublish) עדכן את stu/<k>/xs, וזה קרה רק כשהדף היה פתוח אצל מי שיכול לכתוב — ולכן אישורים לא תמיד הגיעו לחניך/ה.
+   מעכשיו השרת משלים כל 5 דקות: לכל בקשה ב-secure/lc/exits עם k ו-rid, אם המצב בטלפון שונה (st/mad/par/no/by/mb) — מעדכן אותם, ושומר שדות אחרים שמרכז הלמידה כתב (need, cf, ovr). */
+{
+  let ex = []; try { const raw = (await db.ref(`${ROOT}/lc/exits`).once('value')).val(); ex = raw ? JSON.parse(raw) : []; } catch (e) { console.warn('lc exits', e.message); }
+  const upX = {}, since = new Date(now - 14 * 864e5).toISOString().slice(0, 10);
+  for (const e of Array.isArray(ex) ? ex : []) {
+    if (!e || !e.k || !e.rid || !/^[0-9a-f]{12}$/.test(e.k) || !/^[A-Za-z0-9_-]{1,40}$/.test(String(e.rid)) || !stu[e.k]) continue;
+    if (String(e.rdate || e.date || '') < since) continue;
+    const cur = ((stu[e.k] || {}).xs || {})[e.rid] || null;
+    const base = { st: e.status || 'pending', mad: e.madOk ? 1 : 0, par: e.parOk ? 1 : 0, no: String(e.id || '').slice(-6).toUpperCase(),
+      by: e.status === 'rejected' ? String(e.decidedBy || '') : '', mb: e.madOk ? String(e.madOk.by || '') : '', ma: e.madOk ? (e.madOk.at || 0) : 0, pa: e.parOk ? (e.parOk.at || 0) : 0, asg: e.asg ? String(e.asg.id || '') : '' };
+    const diff = !cur || Object.keys(base).some(f => String(cur[f] ?? (typeof base[f] === 'number' ? 0 : '')) !== String(base[f]));
+    if (!diff) continue;
+    const v = Object.assign({ need: [], ovr: [], cf: [] }, cur || {}, base);
+    if (v.st !== 'pending') { v.need = []; v.cf = []; }
+    upX[`stu/${e.k}/xs/${e.rid}`] = v;
+  }
+  if (Object.keys(upX).length) { if (DRY) console.log('DRY exits to phones', Object.keys(upX).length); else { await db.ref(ROOT).update(upX); console.log('exits to phones', Object.keys(upX).length); } }
+}
+
 /* ── 🏫 בית הספר שלי (בקשת יובל, 22.12.2026) ──
    מסמרט סקול (secure/limudi/latest, הרכז מעדכן כל שבוע) לכל חניך/ה רק את הנתונים שלו/ה: stu/<k>/sch =
    {date, cls, meg, avg, ab, abp, sj:[[מקצוע,יח"ל,ציון,שיעורים,חיסורים]], bg:[[שאלון,ציון]], tt:[[יום,שעה,מקצוע,מורה,חדר]]}.
