@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מאגר ידע ללמידה עצמאית — בוגרת מבואות ים</title>
+<meta name="description" content="חומרי למידה פתוחים לבגרות לפי מקצוע ושכבה: סילבוס, בחינות קודמות, דפי תרגול, סיכומים ושיעורים מוקלטים.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Heebo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--or:#FC5028;--bo:#8E033C;--bg:#FFF1EB;--ln:#F3C2B0;--mut:#7A6A66;--ink:#2B1B17;--card:#fff}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Assistant,Arial,sans-serif;font-size:17px;line-height:1.55}
+h1,h2,h3,h4{font-family:Heebo,Arial,sans-serif;margin:0;line-height:1.25}
+a{color:var(--bo)}
+button{font-family:inherit;font-size:inherit;cursor:pointer}
+.wrap{max-width:1080px;margin:0 auto;padding:0 14px 48px}
+header.top{background:linear-gradient(135deg,var(--or),var(--bo));color:#fff;padding:22px 14px 26px}
+header.top .in{max-width:1080px;margin:0 auto}
+header.top h1{font-size:clamp(22px,4.6vw,32px);font-weight:800}
+header.top p{margin:6px 0 0;font-size:16px;opacity:.95;max-width:720px}
+.tools{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:12px;margin:-16px 0 16px;position:relative;box-shadow:0 4px 14px rgba(142,3,60,.07)}
+.srch{display:flex;gap:8px;align-items:center}
+.srch input{flex:1;min-width:0;border:1.5px solid var(--ln);border-radius:12px;padding:11px 14px;font:inherit;background:#fff;color:inherit}
+.srch input:focus{outline:2px solid var(--or);outline-offset:1px}
+.frow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.frow .lb{font-weight:700;color:var(--mut);font-size:14px;min-width:52px}
+.chip{border:1.5px solid var(--ln);background:#fff;color:var(--ink);border-radius:999px;padding:6px 14px;font-weight:600;font-size:15px;min-height:38px}
+.chip.on{background:var(--or);border-color:var(--or);color:#fff}
+.chip:focus-visible,.card:focus-visible,.back:focus-visible{outline:2px solid var(--bo);outline-offset:2px}
+select.sel{border:1.5px solid var(--ln);border-radius:12px;padding:8px 10px;font:inherit;background:#fff;color:inherit;max-width:100%;min-height:40px}
+h2.sec{font-size:20px;color:var(--bo);margin:22px 2px 10px;display:flex;align-items:center;gap:8px}
+h2.sec small{font-family:Assistant;font-weight:600;color:var(--mut);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.card{display:block;width:100%;text-align:right;background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:14px;color:inherit;transition:transform .12s,box-shadow .12s}
+.card:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(142,3,60,.10)}
+.card .ic{font-size:26px;line-height:1}
+.card b{display:block;font-family:Heebo;font-size:18px;margin-top:6px}
+.card .meta{color:var(--mut);font-size:14px;margin-top:2px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.tag{background:var(--bg);border:1px solid var(--ln);border-radius:999px;padding:1px 9px;font-size:13px;font-weight:600;color:var(--bo);white-space:nowrap}
+.tag.g{background:#fff;color:var(--mut)}
+.back{border:1.5px solid var(--ln);background:#fff;border-radius:999px;padding:7px 16px;font-weight:700;color:var(--bo);margin:4px 0 12px;min-height:40px}
+.hero{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:16px;border-inline-start:6px solid var(--or)}
+.hero h2{font-size:clamp(22px,4.4vw,28px);color:var(--bo)}
+.hero p{margin:8px 0 0}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.jump a{background:#fff;border:1.5px solid var(--ln);border-radius:999px;padding:5px 12px;text-decoration:none;font-weight:600;font-size:15px}
+.blk{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:14px;margin-top:14px;scroll-margin-top:10px}
+.blk h3{font-size:19px;color:var(--bo);margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.blk h3 .n{font-family:Assistant;font-size:13px;font-weight:700;background:var(--bg);border:1px solid var(--ln);border-radius:999px;padding:0 9px;color:var(--mut)}
+.tblw{overflow-x:auto;margin:10px 0;border:1px solid var(--ln);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:330px;font-size:16px}
+th,td{padding:8px 9px;text-align:right;border-bottom:1px solid var(--ln);vertical-align:top}
+th{background:var(--bg);font-family:Heebo;font-size:14px;color:var(--bo);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+ul.tp{margin:6px 0;padding:0 20px 0 0;columns:2;column-gap:28px}
+ul.tp li{break-inside:avoid;margin-bottom:3px}
+ol.tips{margin:4px 0;padding:0 22px 0 0}
+ol.tips li{margin-bottom:6px}
+.note{background:var(--bg);border-radius:10px;padding:8px 12px;font-size:15px;margin-top:8px}
+.srcs{font-size:14px;color:var(--mut);margin-top:8px}
+.it{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--ln)}
+.it:last-child{border-bottom:0;padding-bottom:2px}
+.it .b{flex:1;min-width:0}
+.it a.t{font-weight:700;font-size:17px;text-decoration:none;overflow-wrap:anywhere}
+.it a.t:hover{text-decoration:underline}
+.it .d{font-size:15.5px;margin-top:1px}
+.it .m{font-size:13.5px;color:var(--mut);margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.it .go{flex:none;background:var(--or);color:#fff;border-radius:10px;padding:7px 12px;font-weight:700;text-decoration:none;font-size:15px;white-space:nowrap}
+.it .go.sec{background:#fff;color:var(--bo);border:1.5px solid var(--ln)}
+.btns{display:flex;flex-direction:column;gap:6px;flex:none}
+.empty{color:var(--mut);padding:18px;text-align:center;background:#fff;border:1px dashed var(--ln);border-radius:14px}
+.soon{display:flex;flex-wrap:wrap;gap:6px}
+.soon span{background:#fff;border:1px dashed var(--ln);border-radius:999px;padding:3px 12px;color:var(--mut);font-size:15px}
+footer{margin-top:26px;font-size:14px;color:var(--mut);text-align:center}
+mark{background:#FFE0D4;color:inherit;border-radius:3px;padding:0 1px}
+@media (max-width:600px){
+ body{font-size:16.5px}
+ .wrap{padding:0 10px 40px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .card{padding:11px}
+ .card b{font-size:16.5px}
+ ul.tp{columns:1}
+ .it{flex-direction:column;gap:6px}
+ .btns{flex-direction:row;flex-wrap:wrap}
+ .frow .lb{min-width:0;width:100%}
+}
+@media (max-width:340px){.grid{grid-template-columns:1fr}}
+@media print{header.top{background:none;color:#000;padding:0}.tools,.back,.jump,.it .go{display:none!important}.blk,.hero{break-inside:avoid;border-color:#bbb}body{background:#fff}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+ <h1>📚 מאגר ידע ללמידה עצמאית</h1>
+ <p>כל מה שצריך כדי ללמוד לבד לבגרות: מה בחומר, בחינות קודמות עם פתרונות, דפי תרגול, סיכומים ושיעורים מוקלטים. הכול ממקורות פתוחים ורשמיים.</p>
+</div></header>
+<div class="wrap">
+ <div class="tools" id="tools">
+  <div class="srch"><input id="q" type="search" placeholder="🔎 חיפוש מקצוע, נושא או חומר…" aria-label="חיפוש במאגר" autocomplete="off"></div>
+  <div class="frow" role="group" aria-label="סינון לפי שכבה"><span class="lb">שכבה</span><span id="fG"></span></div>
+  <div class="frow" role="group" aria-label="סינון לפי רמה"><span class="lb">רמה</span><span id="fL"></span></div>
+  <div class="frow"><span class="lb">מקצוע</span><select id="fS" class="sel" aria-label="בחירת מקצוע"></select></div>
+ </div>
+ <main id="app" aria-live="polite"><div class="empty">טוען את המאגר…</div></main>
+ <footer id="foot"></footer>
+</div>
+<script>
+(function(){
+'use strict';
+var D=null, ST={g:'',l:'',q:'',s:''};
+var KINDS=[['syllabus','📋','סילבוס ומסמכים רשמיים'],['exams','📝','בחינות בגרות קודמות ופתרונות'],['practice','✏️','דפי תרגול עצמאיים'],['slides','📊','מצגות וסיכומים'],['video','🎬','שיעורים מוקלטים']];
+var GN={ya:'יא',yb:'יב'};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function hl(s){s=esc(s);var q=ST.q.trim();if(q.length<2)return s;var i=s.toLowerCase().indexOf(esc(q).toLowerCase());if(i<0)return s;return s.slice(0,i)+'<mark>'+s.slice(i,i+esc(q).length)+'</mark>'+s.slice(i+esc(q).length)}
+function okUrl(u){return /^https?:\/\//i.test(u)||/^practice\/[\w\-./]+\.html$/.test(u)}
+function dmy(d){var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?(+m[3])+'.'+(+m[2])+'.'+m[1]:''}
+function lvlOf(s){return s.level||s.units||null}
+function subjOk(s){
+  if(ST.g && (s.grades||[]).indexOf(ST.g)<0) return false;
+  if(ST.l && String(lvlOf(s))!==ST.l) return false;
+  return true;
+}
+function itemOk(it){return !ST.g || !it.g || !it.g.length || it.g.indexOf(ST.g)>=0}
+function chips(el,opts,key){
+  el.innerHTML=opts.map(function(o){return '<button type="button" class="chip'+(ST[key]===o[0]?' on':'')+'" aria-pressed="'+(ST[key]===o[0])+'" data-v="'+o[0]+'">'+o[1]+'</button>'}).join(' ');
+  el.onclick=function(e){var b=e.target.closest('button');if(!b)return;ST[key]=b.dataset.v;if(ST.s){var s=find(ST.s);if(s&&!subjOk(s))ST.s=''}paint()};
+}
+function find(id){for(var i=0;i<D.subjects.length;i++)if(D.subjects[i].id===id)return D.subjects[i];return null}
+function tagsOf(s){
+  var t=[];var lv=lvlOf(s);
+  if(lv)t.push('<span class="tag">'+lv+' יח"ל</span>');
+  (s.grades||[]).forEach(function(g){t.push('<span class="tag g">'+GN[g]+'</span>')});
+  return t.join('');
+}
+function card(s){
+  var n=(s.items||[]).filter(itemOk).length;
+  return '<button type="button" class="card" data-s="'+esc(s.id)+'"><span class="ic" aria-hidden="true">'+esc(s.icon||'📘')+'</span><b>'+hl(s.name)+'</b><div class="meta">'+n+' חומרים</div><div class="tags">'+tagsOf(s)+'</div></button>';
+}
+function itemHtml(it,withSubj){
+  if(!okUrl(it.u))return '';
+  var ext=/^https?:/i.test(it.u);
+  var at=ext?' target="_blank" rel="noopener noreferrer"':' target="_blank"';
+  var m=[];
+  if(withSubj)m.push('<span class="tag">'+esc(withSubj)+'</span>');
+  if(it.src)m.push('<span>מקור: '+esc(it.src)+'</span>');
+  if(it.g&&it.g.length&&it.g.length<2)m.push('<span>שכבה '+GN[it.g[0]]+'</span>');
+  if(it.chk)m.push('<span>נבדק '+dmy(it.chk)+'</span>');
+  var btn='<a class="go" href="'+esc(it.u)+'"'+at+' aria-label="פתיחה: '+esc(it.t)+'">פתיחה ↗</a>';
+  if(it.ans&&okUrl(it.ans))btn+='<a class="go sec" href="'+esc(it.ans)+'" target="_blank">תשובון</a>';
+  return '<div class="it"><div class="b"><a class="t" href="'+esc(it.u)+'"'+at+'>'+hl(it.t)+'</a>'+(it.d?'<div class="d">'+hl(it.d)+'</div>':'')+'<div class="m">'+m.join('')+'</div></div><div class="btns">'+btn+'</div></div>';
+}
+function home(){
+  var h='', q=ST.q.trim().toLowerCase();
+  var list=D.subjects.filter(subjOk);
+  if(q.length>=2){
+    var subs=list.filter(function(s){return (s.name+' '+((s.syllabus||{}).topics||[]).join(' ')).toLowerCase().indexOf(q)>=0});
+    var hits=[];
+    list.forEach(function(s){(s.items||[]).filter(itemOk).forEach(function(it){if((it.t+' '+(it.d||'')+' '+(it.src||'')).toLowerCase().indexOf(q)>=0)hits.push([s,it])})});
+    h+='<h2 class="sec">תוצאות חיפוש <small>'+subs.length+' מקצועות · '+hits.length+' חומרים</small></h2>';
+    if(!subs.length&&!hits.length)return h+'<div class="empty">לא נמצא דבר. אפשר לנסות מילה אחרת או להסיר סינון.</div>';
+    if(subs.length)h+='<div class="grid">'+subs.map(card).join('')+'</div>';
+    if(hits.length)h+='<div class="blk">'+hits.slice(0,60).map(function(x){return itemHtml(x[1],x[0].name)}).join('')+(hits.length>60?'<div class="note">מוצגים 60 הראשונים. כדאי לחדד את החיפוש.</div>':'')+'</div>';
+    return h;
+  }
+  [['חובה','מקצועות חובה'],['מגמה','מגמות']].forEach(function(gr){
+    var l=list.filter(function(s){return s.group===gr[0]});
+    if(!l.length)return;
+    h+='<h2 class="sec">'+gr[1]+' <small>'+l.length+' מקצועות</small></h2><div class="grid">'+l.map(card).join('')+'</div>';
+  });
+  if(!h)h='<div class="empty">אין מקצועות שמתאימים לסינון הזה. אפשר לבחור "הכול".</div>';
+  if(D.soon&&D.soon.length&&!ST.l)h+='<h2 class="sec">בהכנה <small>יתווספו בהמשך</small></h2><div class="soon">'+D.soon.map(function(x){return '<span>'+esc(x)+'</span>'}).join('')+'</div>';
+  return h;
+}
+function subject(s){
+  var sy=s.syllabus||{}, h='<button type="button" class="back" id="bk">→ חזרה לכל המקצועות</button>';
+  h+='<div class="hero"><h2>'+esc(s.icon||'📘')+' '+esc(s.name)+'</h2><div class="tags">'+tagsOf(s)+'<span class="tag g">'+(s.group==='חובה'?'מקצוע חובה':'מגמה')+'</span></div>'+(sy.summary?'<p>'+esc(sy.summary)+'</p>':'')+'</div>';
+  var its=(s.items||[]).filter(itemOk), by={};
+  its.forEach(function(it){(by[it.k]=by[it.k]||[]).push(it)});
+  var jump=['<a href="#b-syl">📋 מה בחומר</a>'];
+  KINDS.forEach(function(k){if(by[k[0]])jump.push('<a href="#b-'+k[0]+'">'+k[1]+' '+k[2].split(' ').slice(0,2).join(' ')+'</a>')});
+  if((s.tips||[]).length)jump.push('<a href="#b-tips">💡 איך מתכוננים</a>');
+  h+='<nav class="jump" aria-label="קפיצה לחלק">'+jump.join('')+'</nav>';
+  h+='<section class="blk" id="b-syl"><h3>📋 הסילבוס לקראת הבגרות</h3>';
+  if((sy.exams||[]).length){
+    h+='<div class="tblw"><table><thead><tr><th>שאלון</th><th>מה זה</th><th>משקל</th><th>מתי</th></tr></thead><tbody>'+sy.exams.map(function(e){return '<tr><td><b>'+esc(e.code||'—')+'</b></td><td>'+esc(e.name||'')+(e.notes?'<div style="font-size:14px;color:var(--mut)">'+esc(e.notes)+'</div>':'')+'</td><td>'+(e.pct!=null&&e.pct!==''?esc(e.pct)+'%':'')+'</td><td>'+esc(e.when||'')+'</td></tr>'}).join('')+'</tbody></table></div>';
+  }
+  if((sy.topics||[]).length)h+='<b>הנושאים המרכזיים</b><ul class="tp">'+sy.topics.map(function(t){return '<li>'+hl(t)+'</li>'}).join('')+'</ul>';
+  if(sy.notes)h+='<div class="note">'+esc(sy.notes)+'</div>';
+  h+='<div class="note">⚠️ המבנה והמיקוד משתנים משנה לשנה. לפני בחינה בודקים עם המורה למקצוע מה בדיוק בחומר.</div>';
+  var sr=(sy.src||[]).filter(function(x){return okUrl(x.u)});
+  if(sr.length)h+='<div class="srcs">מקורות: '+sr.map(function(x){return '<a href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+'</a>'}).join(' · ')+'</div>';
+  h+='</section>';
+  KINDS.forEach(function(k){
+    var l=by[k[0]];if(!l)return;
+    h+='<section class="blk" id="b-'+k[0]+'"><h3>'+k[1]+' '+k[2]+' <span class="n">'+l.length+'</span></h3>'+l.map(function(it){return itemHtml(it)}).join('')+'</section>';
+  });
+  if((s.tips||[]).length)h+='<section class="blk" id="b-tips"><h3>💡 איך מתכוננים</h3><ol class="tips">'+s.tips.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ol></section>';
+  return h;
+}
+function paint(){
+  if(!D)return;
+  chips(document.getElementById('fG'),[['','הכול'],['ya','יא'],['yb','יב']],'g');
+  chips(document.getElementById('fL'),[['','הכול'],['3','3 יח"ל'],['4','4 יח"ל'],['5','5 יח"ל']],'l');
+  var sel=document.getElementById('fS'), vis=D.subjects.filter(subjOk);
+  sel.innerHTML='<option value="">כל המקצועות</option>'+['חובה','מגמה'].map(function(g){var l=vis.filter(function(s){return s.group===g});return l.length?'<optgroup label="'+(g==='חובה'?'מקצועות חובה':'מגמות')+'">'+l.map(function(s){return '<option value="'+esc(s.id)+'"'+(ST.s===s.id?' selected':'')+'>'+esc(s.name)+'</option>'}).join('')+'</optgroup>':''}).join('');
+  var s=ST.s&&find(ST.s), app=document.getElementById('app');
+  app.innerHTML=(s&&!ST.q.trim())?subject(s):home();
+  var want=s&&!ST.q.trim()?'#s='+s.id:'#';
+  if(location.hash!==want&&!(want==='#'&&!location.hash)){try{history.replaceState(null,'',want==='#'?location.pathname+location.search:want)}catch(e){}}
+}
+function open(id){ST.s=id;ST.q='';document.getElementById('q').value='';try{history.pushState(null,'','#s='+id)}catch(e){}paint();window.scrollTo(0,0);var h=document.querySelector('.hero h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
+document.getElementById('app').addEventListener('click',function(e){
+  var c=e.target.closest('[data-s]');if(c){open(c.dataset.s);return}
+  if(e.target.id==='bk'){ST.s='';try{history.pushState(null,'','#')}catch(x){}paint();window.scrollTo(0,0);return}
+  var j=e.target.closest('.jump a');if(j){e.preventDefault();var t=document.getElementById(j.getAttribute('href').slice(1));if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}
+});
+document.getElementById('fS').addEventListener('change',function(){if(this.value)open(this.value);else{ST.s='';paint()}});
+var tm;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(tm);tm=setTimeout(function(){ST.q=v;paint()},160)});
+function fromHash(){var m=/^#s=([\w-]+)/.exec(location.hash);ST.s=m&&D&&find(m[1])?m[1]:'';paint()}
+window.addEventListener('popstate',fromHash);
+fetch('../../study.json?v='+Date.now()).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+  D=j;D.subjects=D.subjects||[];
+  var n=0;D.subjects.forEach(function(s){n+=(s.items||[]).length});
+  document.getElementById('foot').innerHTML=D.subjects.length+' מקצועות · '+n+' חומרים · עודכן '+dmy(D.updated)+'<br>הקישורים מובילים לאתרים חיצוניים פתוחים (משרד החינוך, כאן חינוכית ועוד). קישור שלא נפתח? ספרו למדריך/ה או למרכז הלמידה.';
+  fromHash();
+}).catch(function(){document.getElementById('app').innerHTML='<div class="empty">לא הצלחנו לטעון את המאגר. בדקו את החיבור לאינטרנט ונסו שוב.</div>'});
+})();
+</script>
+</body>
+</html>
