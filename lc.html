@@ -611,15 +611,17 @@ function aiInsights(){
     lowNo.map(s=>({n:s.id,d:L[s.id].low.filter(x=>x.g>0&&!inLc(s.id,x.s)).map(x=>`${x.s} ${x.g}`).join(' · ')})),[['📥 פנייה חדשה','newReqModal()']]);
   /* 5. המלצות לקורסים — מקצוע שיש בו 3+ חניכים חלשים בלי קורס */
   const bySub={};studs.forEach(s=>{const l=L[s.id];if(!l)return;[...l.low,...l.bag].forEach(x=>{const k=aiSub(x.s);if(!k)return;(bySub[k]=bySub[k]||new Set()).add(s.id)})});
+  const crsG=[],addG=[];
   Object.entries(bySub).sort((a,b)=>b[1].size-a[1].size).forEach(([sub,set])=>{const ns=[...set];
     const crs=(S.courses||[]).find(c=>c.end>=today&&aiSame(c.sub,sub));
-    if(crs){const miss=ns.filter(n=>!(crs.sids||[]).includes(n));if(miss.length)add('crsadd_'+sub,2,'🎓',`להוסיף לקורס "${crs.title}"`,`חלשים ב${sub} שעוד לא רשומים לקורס שכבר פתוח במקצוע.`,miss.map(n=>({n,d:''})),[['לקורסים',"go('crs')"]]);return}
-    if(ns.length>=3)add('crs_'+sub,ns.length>=6?1:2,'🎓',`לפתוח קורס ב${sub}`,`${ns.length} חניכים עם ציון מתחת ל-55 (בבית הספר או בבגרות) ב${sub}, ואין קורס פתוח. קורס קבוע של כמה שבועות עדיף על תגבורים בודדים.`,ns.map(n=>({n,d:''})),[['🎓 לפתיחת קורס',"go('crs')"]])});
+    if(crs){const miss=ns.filter(n=>!(crs.sids||[]).includes(n));if(miss.length)addG.push({sub:`להוסיף לקורס "${crs.title}"`,ns:miss});return}
+    if(ns.length>=3)crsG.push({sub,ns})});
+  if(addG.length)out.push({id:'crsadd',p:2,ic:'🎓',t:'להוסיף לקורסים שכבר פתוחים',why:'חלשים במקצוע של קורס פתוח, שעוד לא רשומים אליו.',n:addG.flatMap(g=>g.ns),g:addG,a:[['לקורסים',"go('crs')"]]});
+  if(crsG.length)out.push({id:'crs',p:crsG.some(g=>g.ns.length>=6)?1:2,ic:'🎓',t:`המלצות לקורסים (${crsG.length} מקצועות)`,why:'מקצועות שיש בהם 3 חניכים ומעלה עם ציון מתחת ל-55 (בבית הספר או בבגרות) ואין להם קורס פתוח. קורס קבוע של כמה שבועות עדיף על תגבורים בודדים. מהגדול לקטן:',n:crsG.flatMap(g=>g.ns),g:crsG,a:[['🎓 לפתיחת קורס',"go('crs')"]]});
   /* 6. המלצות למרתונים — לפני בחינות ובגרויות */
-  const ex=(()=>{try{return (P&&P.events?P.events():[]).filter(e=>/בגרות|מתכונת|מבחן/.test(e.t||e.title||''))}catch(e){return []}})();
   const bagSub={};studs.forEach(s=>{const l=L[s.id];if(!l)return;l.bag.forEach(x=>{const k=aiSub(x.s);(bagSub[k]=bagSub[k]||new Set()).add(s.id)})});
-  Object.entries(bagSub).filter(([k,v])=>v.size>=2).forEach(([sub,set])=>{const mar=(S.marathons||[]).find(m=>m.date>=today&&aiSame(m.sub,sub));if(mar)return;
-    add('mar_'+sub,2,'🏃',`מרתון ב${sub} לקראת המועד הבא`,`${set.size} חניכים קיבלו בבגרות ב${sub} פחות מ-55 ויצטרכו לגשת שוב. מרתון של יום אחד לפני המועד עוזר לסגור את הפער.${ex.length?' יש מבחנים קרובים בלוח השנה.':''}`,[...set].map(n=>({n,d:''})),[['🏃 למרתונים',"go('mar')"]])});
+  const marG=Object.entries(bagSub).filter(([k,v])=>v.size>=2&&!(S.marathons||[]).some(m=>m.date>=today&&aiSame(m.sub,k))).sort((a,b)=>b[1].size-a[1].size).map(([sub,set])=>({sub,ns:[...set]}));
+  if(marG.length)out.push({id:'mar',p:2,ic:'🏃',t:`המלצות למרתונים (${marG.length} מקצועות)`,why:'מקצועות שבהם 2 חניכים ומעלה קיבלו בבגרות פחות מ-55 ויצטרכו לגשת שוב. מרתון של יום אחד לפני המועד הבא עוזר לסגור את הפער.',n:marG.flatMap(g=>g.ns),g:marG,a:[['🏃 למרתונים',"go('mar')"]]});
   /* 7. חיוב הגעה למרכז הלמידה — אדום/כתום + חלשים + בלי שום מענה */
   const must=studs.filter(s=>{const l=L[s.id];if(!l)return false;const red=/אדום|כתום/.test(l.lvl),weak=l.low.length+l.bag.length;return (red&&weak>=1||weak>=3)&&!inLc(s.id)});
   add('must',1,'📌','מומלץ לחייב הגעה למרכז הלמידה',`ברמזור הלימודי באדום או בכתום, או חלשים ב-3 מקצועות ומעלה, ואין להם שום מסגרת במרכז הלמידה (תגבור, קורס או פנייה). כדאי לתאם עם המדריך/ה ולקבוע להם שעה קבועה.`,
@@ -640,8 +642,8 @@ function aiPanel(){
   const R=aiInsights(),hid=aiHid(),vis=R.items.filter(x=>!hid[x.id]),nh=R.items.length-vis.length;
   const PC={1:['#dc2626','דחוף'],2:['#ea580c','חשוב'],3:['#2563eb','כדאי']};
   const nm=x=>`<a href="#" onclick="aiStu('${esc(x.n).replace(/'/g,"\\'")}');return false" title="${esc(x.d)}" style="white-space:nowrap">${esc(x.n)}</a>${x.d?`<small class="muted"> (${esc(x.d)})</small>`:''}`;
-  const card=x=>{const [c,l]=PC[x.p],more=x.n.length>8;return `<details class="ai-c" style="--c:${c}" ${x.p===1?'open':''}><summary><span class="ai-p">${l}</span> ${x.ic} <b>${esc(x.t)}</b> <span class="ai-n">${x.n.length}</span></summary>
-    <div class="ai-w">${esc(x.why)}</div><div class="ai-l">${x.n.slice(0,more?8:99).map(nm).join(' · ')}${more?`<details style="display:inline"><summary class="muted" style="display:inline;cursor:pointer"> ועוד ${x.n.length-8}…</summary> ${x.n.slice(8).map(nm).join(' · ')}</details>`:''}</div>
+  const card=x=>{const [c,l]=PC[x.p],more=x.n.length>8;return `<details class="ai-c" style="--c:${c}" ${x.p===1?'open':''}><summary><span class="ai-p">${l}</span> ${x.ic} <b>${esc(x.t)}</b> <span class="ai-n">${x.g?new Set(x.n).size:x.n.length}</span></summary>
+    <div class="ai-w">${esc(x.why)}</div><div class="ai-l">${x.g?x.g.map(g=>`<div><b>${esc(g.sub)}</b> <span class="ai-n" style="margin:0">${g.ns.length}</span> <details style="display:inline"><summary class="muted" style="display:inline;cursor:pointer">מי?</summary> ${g.ns.map(n=>nm({n,d:''})).join(' · ')}</details></div>`).join(''):x.n.slice(0,more?8:99).map(nm).join(' · ')}${more&&!x.g?`<details style="display:inline"><summary class="muted" style="display:inline;cursor:pointer"> ועוד ${x.n.length-8}…</summary> ${x.n.slice(8).map(nm).join(' · ')}</details>`:''}</div>
     <div class="ai-a">${x.a.map(([b,f])=>`<button class="btn" onclick="${f.includes('(')?f:f+'()'}">${b}</button>`).join('')}<button class="btn" onclick="aiHide('${esc(x.id)}')" title="יוסתר במכשיר הזה ל-7 ימים">✓ טופל / להסתיר</button></div></details>`};
   const n1=vis.filter(x=>x.p===1).length;
   return `<style>.ai-box{border:2px solid var(--o);border-radius:var(--r);background:linear-gradient(135deg,#fff,#FFF1EB);padding:14px;margin-bottom:14px;box-shadow:var(--sh)}
