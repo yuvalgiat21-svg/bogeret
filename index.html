@@ -8132,7 +8132,14 @@ function initApp() {
    הוא משתמש בכניסה של הפורטל, ברשימת החניכים ובאזור המוגן portal/bogeret/secure/lc.
    תפקידים: מנהל/ת הפורטל רואה הכל · ME.lc = 'manager' | 'coord' | 'mahat' · אנשי צוות במצב עריכה = מדריכים (אישורי יציאה). */
 window.LC_BRIDGE = { lim:n=>{ try{ return typeof limFind==='function'&&window.LIMUDI?limFind(n):null; }catch(e){ return null; } }, events:()=>(typeof EVENTS_5787!=='undefined'?EVENTS_5787:[]), me:()=>ME, users:()=>USERS.map(u=>({id:u.id,n:u.n,r:u.r,mode:u.mode,scope:u.scope})), students:()=>[...STUDENTS_DATA, ...ACAD_STUDENTS], db:()=>secureDb(), key:n=>sha256hex('stu:'+n).slice(0,12),
-  bar:(items,cur)=>{ LCB.items=items||[]; LCB.cur=cur; lcBarPaint(); } };
+  bar:(items,cur)=>{ LCB.items=items||[]; LCB.cur=cur; lcBarPaint(); },
+  /* העוזר החכם של מרכז הלמידה (22.12.2026): היעדרויות מדאיגות ב-14 הימים האחרונים לכל חניך/ה — {a:ימים, st:רצף אחרון, last} */
+  att:()=>{ try{ if(typeof ATTD==='undefined') return null;
+      if(!ATTD.days){ if(!window._lcAttT&&typeof attdLoad==='function'){ window._lcAttT=1; attdLoad().then(()=>{ try{ const f=document.getElementById('lcFrame'); f&&f.contentWindow&&f.contentWindow.aiRefresh&&f.contentWindow.aiRefresh(); }catch(e){} }); } return null; }
+      const ks=Object.keys(ATTD.days).sort().slice(-14), out={};
+      ks.forEach(k=>{ const day={}; (ATTD.days[k]||[]).forEach(x=>{ const st=adSt(x); if(st==='u') return; const n=x[2]; day[n]=day[n]==='a'||st==='a'?'a':'p'; });
+        Object.entries(day).forEach(([n,v])=>{ const o=out[n]=out[n]||{a:0,st:0,last:''}; if(v==='a'){ o.a++; o.st++; o.last=k; } else o.st=0; }); });
+      return out; }catch(e){ return null; } } };
 /* הסרגל של מרכז הלמידה בפורטל: lc.html שולח את הלשוניות (k,l,n) ואת הלשונית הפעילה */
 const LCB={items:[],cur:'',pane:'center'};
 const LC_OUT={ins:1,rl:1,msg:1,data:1,calendars:1,students:1};
@@ -8241,7 +8248,7 @@ function navRender(){
   const lf=document.getElementById('lcFrame'); if(lf&&lf.getAttribute('src')&&lf.dataset.mode!==NAV_MODE){ lf.dataset.mode=NAV_MODE; lf.setAttribute('src',lcSrc()); }
   if(window.msgBadgeRefresh) msgBadgeRefresh();
 }
-const lcSrc=()=>'lc.html?v=26'+(NAV_MODE==='classic'?'':'&nav=new');
+const lcSrc=()=>'lc.html?v=27'+(NAV_MODE==='classic'?'':'&nav=new');
 /* המנהל מחליף סרגל — נשמר בענן לכל הצוות, ומקומית למעבר מהיר */
 window.navSetMode=async function(m){
   navClose();
@@ -8288,7 +8295,7 @@ function attExitsSync(){
   items.push({k:'sc',label:'📊 נוכחות סמרט קמפוס'});
   bar=mkNav('at',items,k=>{
     at.querySelectorAll(':scope > .subsec').forEach(s=>s.classList.toggle('active',s.id==='at-'+k));
-    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=26&only=exits'); }
+    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=27&only=exits'); }
     if((k==='mb'||k==='home')&&window.whereRender) whereRender();
   });
   bar.dataset.lc=String(lcOk);

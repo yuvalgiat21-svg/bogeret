@@ -556,12 +556,103 @@ function render(){
   if(tabs&&!ext)tabs=tabs.filter(k=>VIEWS[k]);
   if(tabs){
     if(!tabs.includes(UI.tab)||!VIEWS[UI.tab])UI.tab=tabs.find(k=>VIEWS[k]);
-    const bd=k=>k==='req'?pend:k==='exits'?pex:k==='exok'?exitsFor(UI.role).length:0;
+    const bd=k=>k==='dash'?(()=>{try{const h=aiHid();return aiInsights().items.filter(x=>x.p===1&&!h[x.id]).length}catch(e){return 0}})():k==='req'?pend:k==='exits'?pex:k==='exok'?exitsFor(UI.role).length:0;
     if(ext){nav.style.display='none';try{P.bar(tabs.map(k=>({k,l:TAB_L[k],n:bd(k)})),UI.tab)}catch(e){}}
     else{nav.style.display=tabs.length>1?'flex':'none';
     nav.innerHTML=tabs.map(k=>`<button class="${UI.tab===k?'on':''}" onclick="go('${k}')">${TAB_L[k]}${bd(k)?`<span class="n">${bd(k)}</span>`:''}</button>`).join('');}
     $('#app').innerHTML=bar+VIEWS[UI.tab]();
   }else{nav.style.display='none';$('#app').innerHTML=bar+(UI.role==='teacher'?vTeacher():vStudent())}
+}
+
+/* ============ 🤖 העוזר החכם של מרכז הלמידה (בקשת יובל 22.12.2026) ============
+   מנוע כללים שרץ בכל פתיחה של לוח הבקרה, על הנתונים שכבר בדפדפן: סמרט סקול (LC_BRIDGE.lim), נוכחות 14 יום (LC_BRIDGE.att),
+   והמצב של מרכז הלמידה (קורסים, מרתונים, תגבורים, פניות, התנגשויות). שום נתון לא נשלח החוצה.
+   כל המלצה = {p:1 דחוף|2 חשוב|3 כדאי, ic, t כותרת, why, n:[שמות], a:[[כפתור,פעולה]]}. ההסתרה ("טופל") נשמרת במכשיר בלבד, ל-7 ימים. */
+const AI_HIDE_K='lc_ai_hide_v1';
+function aiHid(){try{const o=JSON.parse(localStorage.getItem(AI_HIDE_K)||'{}'),now=Date.now();Object.keys(o).forEach(k=>{if(now-o[k]>7*864e5)delete o[k]});return o}catch(e){return {}}}
+function aiHide(id){const o=aiHid();o[id]=Date.now();try{localStorage.setItem(AI_HIDE_K,JSON.stringify(o))}catch(e){}render()}
+function aiShowAll(){try{localStorage.removeItem(AI_HIDE_K)}catch(e){}render()}
+window.aiRefresh=()=>{try{if(UI.tab==='dash')render()}catch(e){}};
+function aiLim(n){let r=null;try{r=P&&P.lim?P.lim(n):(window.LIM_DEMO||{})[n]||null}catch(e){}if(!r)return null;
+  const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isNaN(x)?null:x};
+  const split=v=>String(v||'').split('·').map(x=>x.trim()).filter(Boolean);
+  let low=[],abs=[];const t=trkLim(n);
+  if(t&&t.subs.length){low=t.low.map(x=>({s:x.s,g:x.g}));abs=t.subs.filter(x=>x.ls>=8&&x.abp>=30).map(x=>({s:x.s,ab:x.ab,ls:x.ls,p:x.abp}))}
+  else{low=split(r['ציונים_נמוכים']).map(x=>{const m=x.match(/^(.+?):\s*(\d+(?:\.\d+)?)/);return m?{s:m[1].trim(),g:+m[2]}:null}).filter(x=>x&&x.g<55);
+    abs=split(r['היעדרות_במקצוע']).map(x=>{const m=x.match(/^(.+?)\s+(\d+)\/(\d+)/);return m?{s:m[1].trim(),ab:+m[2],ls:+m[3],p:Math.round(+m[2]/+m[3]*100)}:null}).filter(x=>x&&x.ls>=8&&x.p>=30)}
+  const bag=split(r['בגרות_מתחת_55']).map(x=>{const m=x.match(/^(.+?):\s*(\d+)/);return m?{s:m[1].trim(),g:+m[2]}:null}).filter(Boolean);
+  return {lvl:r['רמה']||'',absP:num(r['אחוז_חיסור']),zero:+r['ציוני_אפס']||0,low,abs,bag,grade:r['שכבה']||''};
+}
+const aiSub=s=>String(s||'').replace(/["׳']/g,'').replace(/^הסטוריה$/,'היסטוריה').replace(/\s+/g,' ').trim();
+const aiSame=(a,b)=>{a=aiSub(a);b=aiSub(b);return !!a&&!!b&&(a===b||a.includes(b)||b.includes(a))};
+function aiInsights(){
+  const out=[],today=todayIso(),w=weekOf(),att=(()=>{try{return P&&P.att?P.att():null}catch(e){return null}})();
+  const studs=S.students.filter(s=>s&&s.id),L={};studs.forEach(s=>{L[s.id]=aiLim(s.id)});
+  const has=Object.values(L).some(Boolean);
+  const inLc=(n,sub)=>(S.fixedGroups||[]).some(g=>(g.sids||[]).includes(n)&&(!sub||aiSame(g.subject,sub)))||(S.courses||[]).some(c=>(c.sids||[]).includes(n)&&c.end>=today&&(!sub||aiSame(c.sub,sub)))
+    ||Object.entries(S.sessions||{}).some(([k,x])=>k>=w&&x.students.includes(n)&&(!sub||aiSame(x.subject,sub)))||(S.requests||[]).some(r=>r.sid===n&&r.status!=='closed'&&(!sub||aiSame(r.subject,sub)));
+  const add=(id,p,ic,t,why,n,a)=>{if(n&&!n.length)return;out.push({id,p,ic,t,why,n:n||[],a:a||[]})};
+  /* 1. עבודות שלא הוגשו (ציון 0) */
+  const zero=studs.filter(s=>L[s.id]&&(L[s.id].zero||L[s.id].low.some(x=>x.g===0)));
+  add('zero',zero.length>=5?1:2,'📭','לא הגישו מטלות',`ציון 0 בסמרט סקול — בדרך כלל עבודה או מטלה שלא הוגשה. כדאי לבדוק מול המורה ולקבוע זמן השלמה במרכז הלמידה.`,
+    zero.map(s=>({n:s.id,d:L[s.id].low.filter(x=>x.g===0).map(x=>x.s).join(', ')||'ציון 0'})),[['💬 הודעה לחניכים','aiMsg']]);
+  /* 2. נעדרו כמה ימים ברצף / הרבה ימים ב-14 האחרונים */
+  if(att){const st=studs.filter(s=>att[s.id]&&att[s.id].st>=2),many=studs.filter(s=>att[s.id]&&att[s.id].a>=4&&att[s.id].st<2);
+    add('streak',1,'🏠','נעדרו כמה ימים ברצף',`לא נמצאו בבדיקת הנוכחות בימים האחרונים (היעדרות לא מוצדקת). לפני שמשבצים תגבור — לברר עם המדריך/ה מה קורה.`,
+      st.map(s=>({n:s.id,d:`${att[s.id].st} ימים ברצף`})));
+    add('many',2,'📉','נעדרו הרבה ב-14 הימים האחרונים',`4 ימים או יותר עם היעדרות לא מוצדקת בשבועיים האחרונים.`,many.map(s=>({n:s.id,d:`${att[s.id].a} ימים`})))}
+  /* 3. מבריזים — חיסור גבוה בבית הספר */
+  const brz=studs.filter(s=>L[s.id]&&((L[s.id].absP||0)>=20||L[s.id].abs.length>=2)).sort((a,b)=>(L[b.id].absP||0)-(L[a.id].absP||0));
+  add('brz',brz.some(s=>(L[s.id].absP||0)>=30)?1:2,'🚪','מבריזים מהשיעורים',`חיסור של 20% ומעלה בבית הספר, או 30%+ מהשיעורים בשני מקצועות לפחות. חיסור גבוה הוא הסיבה הראשונה לציון נמוך ולאי-זכאות לגשת לבגרות.`,
+    brz.map(s=>({n:s.id,d:[(L[s.id].absP!=null?L[s.id].absP+'% כללי':''),...L[s.id].abs.slice(0,3).map(x=>`${x.s} ${x.p}%`)].filter(Boolean).join(' · ')})));
+  /* 4. ציון נמוך במקצוע — ובלי שום מענה במרכז הלמידה */
+  const lowNo=studs.filter(s=>L[s.id]&&L[s.id].low.some(x=>x.g>0&&!inLc(s.id,x.s)));
+  add('low',2,'📚','ציון נמוך במקצוע — ואין להם מענה',`ציון מתחת ל-55, ואין להם תגבור, קורס או פנייה פתוחה באותו מקצוע.`,
+    lowNo.map(s=>({n:s.id,d:L[s.id].low.filter(x=>x.g>0&&!inLc(s.id,x.s)).map(x=>`${x.s} ${x.g}`).join(' · ')})),[['📥 פנייה חדשה','newReqModal()']]);
+  /* 5. המלצות לקורסים — מקצוע שיש בו 3+ חניכים חלשים בלי קורס */
+  const bySub={};studs.forEach(s=>{const l=L[s.id];if(!l)return;[...l.low,...l.bag].forEach(x=>{const k=aiSub(x.s);if(!k)return;(bySub[k]=bySub[k]||new Set()).add(s.id)})});
+  Object.entries(bySub).sort((a,b)=>b[1].size-a[1].size).forEach(([sub,set])=>{const ns=[...set];
+    const crs=(S.courses||[]).find(c=>c.end>=today&&aiSame(c.sub,sub));
+    if(crs){const miss=ns.filter(n=>!(crs.sids||[]).includes(n));if(miss.length)add('crsadd_'+sub,2,'🎓',`להוסיף לקורס "${crs.title}"`,`חלשים ב${sub} שעוד לא רשומים לקורס שכבר פתוח במקצוע.`,miss.map(n=>({n,d:''})),[['לקורסים',"go('crs')"]]);return}
+    if(ns.length>=3)add('crs_'+sub,ns.length>=6?1:2,'🎓',`לפתוח קורס ב${sub}`,`${ns.length} חניכים עם ציון מתחת ל-55 (בבית הספר או בבגרות) ב${sub}, ואין קורס פתוח. קורס קבוע של כמה שבועות עדיף על תגבורים בודדים.`,ns.map(n=>({n,d:''})),[['🎓 לפתיחת קורס',"go('crs')"]])});
+  /* 6. המלצות למרתונים — לפני בחינות ובגרויות */
+  const ex=(()=>{try{return (P&&P.events?P.events():[]).filter(e=>/בגרות|מתכונת|מבחן/.test(e.t||e.title||''))}catch(e){return []}})();
+  const bagSub={};studs.forEach(s=>{const l=L[s.id];if(!l)return;l.bag.forEach(x=>{const k=aiSub(x.s);(bagSub[k]=bagSub[k]||new Set()).add(s.id)})});
+  Object.entries(bagSub).filter(([k,v])=>v.size>=2).forEach(([sub,set])=>{const mar=(S.marathons||[]).find(m=>m.date>=today&&aiSame(m.sub,sub));if(mar)return;
+    add('mar_'+sub,2,'🏃',`מרתון ב${sub} לקראת המועד הבא`,`${set.size} חניכים קיבלו בבגרות ב${sub} פחות מ-55 ויצטרכו לגשת שוב. מרתון של יום אחד לפני המועד עוזר לסגור את הפער.${ex.length?' יש מבחנים קרובים בלוח השנה.':''}`,[...set].map(n=>({n,d:''})),[['🏃 למרתונים',"go('mar')"]])});
+  /* 7. חיוב הגעה למרכז הלמידה — אדום/כתום + חלשים + בלי שום מענה */
+  const must=studs.filter(s=>{const l=L[s.id];if(!l)return false;const red=/אדום|כתום/.test(l.lvl),weak=l.low.length+l.bag.length;return (red&&weak>=1||weak>=3)&&!inLc(s.id)});
+  add('must',1,'📌','מומלץ לחייב הגעה למרכז הלמידה',`ברמזור הלימודי באדום או בכתום, או חלשים ב-3 מקצועות ומעלה, ואין להם שום מסגרת במרכז הלמידה (תגבור, קורס או פנייה). כדאי לתאם עם המדריך/ה ולקבוע להם שעה קבועה.`,
+    must.map(s=>({n:s.id,d:[L[s.id].lvl,...L[s.id].low.map(x=>x.s),...L[s.id].bag.map(x=>'בגרות '+x.s)].filter(Boolean).slice(0,4).join(' · ')})),[['🗓️ ללוח השיבוצים',"go('cal')"]]);
+  /* 8. התנגשויות בין היומנים לשיעורים ולתגבורים */
+  try{const cf=allConflicts(w).filter(c=>!isPast(c.w,c.d,c.h)),by={};cf.forEach(c=>{(by[c.sid]=by[c.sid]||[]).push(`${DAYS[c.d]} ${hh(c.h)}: ${c.items.filter(x=>x.type!=='meal').map(x=>x.label).join(' / ')}`)});
+    add('cf',1,'⚠️','התנגשויות ביומנים השבוע',`חניכים ששובצו לתגבור או לפעילות בזמן שיעור, חוג או יציאה. צריך להזיז אחד מהם.`,Object.keys(by).map(n=>({n,d:by[n].slice(0,2).join(' · ')})),[['📅 ליומנים',"go('calendars')"]])}catch(e){}
+  try{const px=(S.exits||[]).filter(e=>e.status==='pending'&&exitConflicts(e).some(c=>c.type==='tutor'));
+    add('exc',2,'🚪','בקשת יציאה שמתנגשת בתגבור',`החניך/ה ביקש/ה לצאת בזמן תגבור. כדאי להחליט אם להזיז את התגבור.`,px.map(e=>({n:e.sid,d:fmt(e.date)})))}catch(e){}
+  /* 9. נוכחות נמוכה בקורס */
+  (S.courses||[]).filter(c=>c.end>=today).forEach(c=>{try{const st=crsStat(c).per,bad=Object.keys(st).filter(n=>st[n].pct!==null&&st[n].pct<CRS_MIN);
+    add('crsatt_'+c.id,2,'⏬',`נוכחות נמוכה בקורס "${c.title}"`,`מתחת ל-${CRS_MIN}% נוכחות — לא עומדים במחויבות של הקורס.`,bad.map(n=>({n,d:st[n].pct+'%'})))}catch(e){}});
+  return {items:out.sort((a,b)=>a.p-b.p||b.n.length-a.n.length),has,att:!!att};
+}
+function aiStu(n){try{if(window.parent&&window.parent.tikOpen){window.parent.tikOpen(n,'lc');return}}catch(e){}}
+function aiMsg(){try{if(P&&window.parent.lcBarGo){window.parent.lcBarGo('msg');return}}catch(e){}go('dash')}
+function aiPanel(){
+  const R=aiInsights(),hid=aiHid(),vis=R.items.filter(x=>!hid[x.id]),nh=R.items.length-vis.length;
+  const PC={1:['#dc2626','דחוף'],2:['#ea580c','חשוב'],3:['#2563eb','כדאי']};
+  const nm=x=>`<a href="#" onclick="aiStu('${esc(x.n).replace(/'/g,"\\'")}');return false" title="${esc(x.d)}" style="white-space:nowrap">${esc(x.n)}</a>${x.d?`<small class="muted"> (${esc(x.d)})</small>`:''}`;
+  const card=x=>{const [c,l]=PC[x.p],more=x.n.length>8;return `<details class="ai-c" style="--c:${c}" ${x.p===1?'open':''}><summary><span class="ai-p">${l}</span> ${x.ic} <b>${esc(x.t)}</b> <span class="ai-n">${x.n.length}</span></summary>
+    <div class="ai-w">${esc(x.why)}</div><div class="ai-l">${x.n.slice(0,more?8:99).map(nm).join(' · ')}${more?`<details style="display:inline"><summary class="muted" style="display:inline;cursor:pointer"> ועוד ${x.n.length-8}…</summary> ${x.n.slice(8).map(nm).join(' · ')}</details>`:''}</div>
+    <div class="ai-a">${x.a.map(([b,f])=>`<button class="btn" onclick="${f.includes('(')?f:f+'()'}">${b}</button>`).join('')}<button class="btn" onclick="aiHide('${esc(x.id)}')" title="יוסתר במכשיר הזה ל-7 ימים">✓ טופל / להסתיר</button></div></details>`};
+  const n1=vis.filter(x=>x.p===1).length;
+  return `<style>.ai-box{border:2px solid var(--o);border-radius:var(--r);background:linear-gradient(135deg,#fff,#FFF1EB);padding:14px;margin-bottom:14px;box-shadow:var(--sh)}
+  .ai-box h3{margin:0 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ai-c{border:1px solid var(--ln);border-inline-start:5px solid var(--c);border-radius:10px;background:#fff;padding:8px 10px;margin-top:8px}
+  .ai-c summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.ai-c summary::-webkit-details-marker{display:none}
+  .ai-p{background:var(--c);color:#fff;border-radius:99px;padding:1px 8px;font-size:11.5px;font-weight:800}.ai-n{margin-inline-start:auto;background:#FFF1EB;color:#8E033C;border-radius:99px;padding:1px 9px;font-weight:800}
+  .ai-w{font-size:13px;color:var(--mut,#7A6A66);margin:6px 0}.ai-l{font-size:13.5px;line-height:1.9;overflow-wrap:anywhere}.ai-a{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ai-a .btn{font-size:12.5px;padding:4px 10px}</style>
+  <div class="ai-box"><h3>🤖 העוזר החכם <span class="muted" style="font-size:13px;font-weight:400">${vis.length?`${vis.length} נושאים לטיפול${n1?` · ${n1} דחופים`:''}`:'אין כרגע נושאים פתוחים'}</span></h3>
+  <div class="muted" style="font-size:12.5px">מתעדכן לבד בכל כניסה: ציונים וחיסורים מסמרט סקול, נוכחות 14 הימים האחרונים, והתגבורים, הקורסים והמרתונים של המרכז. לחיצה על שם פותחת את תיק החניך/ה.
+  ${R.has?'':' <b>הציונים מסמרט סקול עוד לא נטענו.</b>'}${R.att?'':' (נתוני הנוכחות נטענים…)'}${nh?` · <a href="#" onclick="aiShowAll();return false">להציג גם ${nh} שהוסתרו</a>`:''}</div>
+  ${vis.map(card).join('')}</div>`;
 }
 
 /* ============ לוח בקרה ============ */
@@ -607,7 +698,8 @@ function vDash(){
   // היום
   const td=new Date().getDay();
   const today=td<=4?Object.entries(S.sessions).filter(([k,s])=>k.startsWith(`${w}|${td}|`)&&s.students.length).sort((a,b)=>pk(a[0]).h-pk(b[0]).h):[];
-  return `<div class="title"><h2>בוקר טוב 👋</h2><span class="muted">שבוע ${fmt(w)}–${fmt(addDays(w,4))}</span><span class="sp"></span><button class="btn pri" onclick="runAuto()">⚡ שיבוץ אוטומטי</button><button class="btn" onclick="newReqModal()">➕ פנייה חדשה</button></div>
+  const aiBox=(()=>{try{return UI.role==='manager'?aiPanel():''}catch(e){console.warn('ai',e);return ''}})();
+  return aiBox+`<div class="title"><h2>בוקר טוב 👋</h2><span class="muted">שבוע ${fmt(w)}–${fmt(addDays(w,4))}</span><span class="sp"></span><button class="btn pri" onclick="runAuto()">⚡ שיבוץ אוטומטי</button><button class="btn" onclick="newReqModal()">➕ פנייה חדשה</button></div>
   ${start}
   <div class="grid kpis" style="margin-bottom:14px">
     <div class="kpi"><div class="l">פניות ממתינות</div><div class="v" style="color:${pend.length?'var(--o)':'var(--ok)'}">${pend.length}</div><div class="s">${urgent.length} דחופות</div></div>
