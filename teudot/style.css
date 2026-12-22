@@ -144,3 +144,18 @@ h1,h2,h3{font-family:'Frank Ruhl Libre',serif;font-weight:500;color:var(--nv);ma
 .tp-pe textarea{width:100%;min-height:130px;border:1px solid var(--ln);padding:8px;font-size:16px;line-height:1.7;text-align:justify;background:#fff}
 .tp-pe.ap textarea{background:transparent}
 .tp-pe-o{color:var(--bad);font-weight:700;font-size:14px;margin-top:4px}
+
+/* תיבת הערות לשיפור */
+.tp-fbb{position:fixed;bottom:16px;left:16px;z-index:900;background:var(--nv);color:var(--iv);border:1px solid var(--gd);padding:10px 16px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(20,33,61,.25)}
+.tp-fbb b{background:var(--gd);color:var(--nv);border-radius:9px;padding:0 7px;margin-inline-start:4px}
+.tp-fbm{position:fixed;inset:0;background:rgba(20,33,61,.45);z-index:1000;display:flex;align-items:center;justify-content:center;padding:12px}
+.tp-fbp{background:var(--iv);border:1px solid var(--gd);outline:1px solid var(--gd);outline-offset:-6px;padding:20px 22px;width:min(560px,100%);max-height:calc(100vh - 24px);overflow:auto}
+.tp-fbh{display:flex;justify-content:space-between;align-items:center}.tp-fbh .x{background:none;border:0;font-size:20px;cursor:pointer;color:var(--nv)}
+.tp-fbp textarea{width:100%;border:1px solid var(--ln);padding:8px;background:#fff;resize:vertical}
+.tp-fbr{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 10px;flex-wrap:wrap}.tp-fbr small{color:var(--mu)}
+.tp-fbp button{border:1px solid var(--ln);background:#fff;color:var(--nv);padding:7px 12px;font-weight:700;cursor:pointer}.tp-fbp button.p{background:var(--nv);color:#fff;border-color:var(--nv)}
+.tp-fbl{padding-inline-start:20px;margin:6px 0}.tp-fbl li{border-bottom:1px solid #EEE7D6;padding:6px 0;position:relative;padding-inline-end:34px}
+.tp-fbl li small{color:var(--mu);font-size:12px}.tp-fbl li button{position:absolute;left:0;top:4px;border:0;background:none;padding:2px}
+.tp-fbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+@media(max-width:600px){.tp-fbb{bottom:10px;left:10px;padding:8px 12px;font-size:14px}}
+.tp-main{padding-bottom:70px!important}

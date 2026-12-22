@@ -100,7 +100,7 @@ function seed(){ const P={}; DU.forEach(([e,n,x])=>P[ekey(e)]=Object.assign({n},
   const T=['משקיע/ה בלמידה ומגיע/ה מוכן/ה לשיעורים.','שותף/ה פעיל/ה בקבוצה וקשוב/ה לאחרים.','מכיר/ה בחוזקות ומציב/ה יעדים אישיים.','גאים בך וממשיכים איתך הלאה.'];
   const c={'תשפז-א':{'b_שלדג':{}}};
   ['ליאור דוגמה','מאיה לדוגמה'].forEach((n,i)=>c['תשפז-א']['b_שלדג'][skey(n)]={n,t:T,ok:[1,1,1,1],st:5,src:'bog',sig:{1:{x:'demo',n:'רכז/ת',at:now()},2:{x:'demo',n:'מדריך/ה',at:now()},3:{x:'demo',n:'ש"ש',at:now()},4:{x:'demo',n:'עו"ס',at:now()}},h:[{at:now(),t:'הגיעה מפורטל בוגרת אחרי חתימות הצוות'}]});
-  return {[ROOT]:{cfg:{people:P,grp,per:DEF_PER},roster,c,sig:{},sigx:{}}}; }
+  return {[ROOT]:{cfg:{people:P,grp,per:DEF_PER,fbmail:'yuval@example.com'},roster,c,sig:{},sigx:{}}}; }
 
 /* ═════════════ הרשאות ═════════════ */
 const P=()=>S.cfg.people||{};
@@ -151,7 +151,7 @@ function listen(){ unsub(); S.data={}; S.roster={};
     S.subs.push(DB.on(`${ROOT}/c/${S.per}/${gid}`,v=>{ S.data[gid]=v||{}; paintSoon(); }));
     S.subs.push(DB.on(`${ROOT}/roster/${gid}`,v=>{ S.roster[gid]=v||{}; paintSoon(); })); }); }
 let PS=null; function paintSoon(){ clearTimeout(PS); PS=setTimeout(paint,60); }
-async function loadCfg(){ const c=await DB.get(`${ROOT}/cfg`)||{}; S.cfg={people:c.people||{},grp:c.grp||{},per:c.per||{}}; }
+async function loadCfg(){ const c=await DB.get(`${ROOT}/cfg`)||{}; S.cfg={people:c.people||{},grp:c.grp||{},per:c.per||{},fbmail:c.fbmail||''}; }
 async function loadSigs(){ try{ S.sig=await DB.get(`${ROOT}/sig`)||{}; }catch(e){} try{ S.sigx=await DB.get(`${ROOT}/sigx`)||{}; }catch(e){} }
 async function start(){
   try{ await loadCfg(); }catch(e){ S.cfg={people:{},grp:{},per:{}}; }
@@ -207,8 +207,36 @@ function shell(body){ const P1=myP(), role=isAdmin()?'ניהול האתר':GROLE
    <select aria-label="תקופה" onchange="tpPer(this.value)">${pers().map(([k,v])=>`<option value="${E(k)}" ${S.per===k?'selected':''}>${E(v.n)}</option>`).join('')}</select>
    <span class="who">${E(P1.n||S.me.n)} · ${E(role)}</span><button onclick="tpOut()">יציאה</button></header>
   <nav class="tp-nav">${tabs().map(([k,l])=>`<button class="${S.tab===k?'on':''}" onclick="tpTab('${k}')">${l}</button>`).join('')}</nav>
-  <main class="tp-main">${S.err?`<div class="tp-note red">${E(S.err)}</div>`:''}${body}</main>`; }
+  <main class="tp-main">${S.err?`<div class="tp-note red">${E(S.err)}</div>`:''}${body}</main>
+  <button class="tp-fbb" onclick="tpFb()">💬 הערות לשיפור${fbList().length?` <b>${fbList().length}</b>`:''}</button>`; }
 window.tpTab=function(k){ S.tab=k; paint(); scrollTo(0,0); };
+
+/* ═════════════ 💬 תיבת הערות לשיפור (בשלב ההרצה עם ההנהלה) ═════════════
+   ההערות נשמרות רק בדפדפן של הכותב/ת, ונשלחות ליובל במייל מתוך תוכנת המייל שלהם.
+   כתובת המייל לא בקוד: היא נקראת מ-cfg/fbmail בענן (גלוי רק לצוות האתר). */
+const FBK=()=>'teudot_fb_v1_'+(S.me&&S.me.k||'x');
+function fbList(){ try{ return JSON.parse(localStorage.getItem(FBK())||'[]'); }catch(e){ return []; } }
+function fbSave(L){ localStorage.setItem(FBK(),JSON.stringify(L)); }
+function fbWhere(){ const t=(tabs().find(x=>x[0]===S.tab)||[,''])[1].replace(/^\S+\s/,'');
+  return t+(S.tab==='work'&&S.gid?' · '+gName(S.gid)+' · '+('תחנה: '+((ST[S.view]||{}).r||'')):''); }
+function fbPaint(){ const m=$('tpFbM'); if(!m) return; const L=fbList(), to=S.cfg.fbmail||'';
+  m.innerHTML=`<div class="tp-fbp" role="dialog" aria-label="הערות לשיפור"><div class="tp-fbh"><h2>💬 הערות לשיפור</h2><button class="x" onclick="tpFbX()" aria-label="סגירה">✕</button></div>
+   <p class="tp-why">כל דבר שמפריע, לא ברור או חסר באתר. כותבים הערה, ממשיכים לעבוד, ומוסיפים עוד. בסוף שולחים את כולן ליובל במייל בלחיצה אחת.</p>
+   <textarea id="tpFbT" rows="3" placeholder="מה הפריע? איפה? מה היה עדיף?"></textarea>
+   <div class="tp-fbr"><small>נרשם גם המסך: ${E(fbWhere())}</small><button class="p" onclick="tpFbAdd()">➕ הוספת הערה</button></div>
+   ${L.length?`<ol class="tp-fbl">${L.map((x,i)=>`<li><div>${E(x.t)}</div><small>${E(x.w)} · ${E(x.d)}</small><button onclick="tpFbDel(${i})" aria-label="מחיקת ההערה">🗑️</button></li>`).join('')}</ol>
+   <div class="tp-fbs">${to?`<button class="p" onclick="tpFbSend()">📧 שליחת ${L.length} ההערות ליובל במייל</button>`:''}<button onclick="tpFbCopy()">📋 העתקה</button><button onclick="tpFbClr()">ניקוי הרשימה</button></div>
+   <p class="tp-why">${to?'הלחיצה פותחת את המייל שלכם עם ההערות מוכנות. נשאר רק ללחוץ "שליחה". אחרי השליחה אפשר לנקות את הרשימה.':'מעתיקים ושולחים ליובל בווטסאפ או במייל.'}</p>`:'<p class="tp-why">עוד אין הערות.</p>'}</div>`; }
+function fbText(){ const L=fbList(); return `הערות לשיפור אתר התעודות\nמאת: ${myP().n||S.me.n}\n\n`+L.map((x,i)=>`${i+1}. ${x.t}\n   (מסך: ${x.w} · ${x.d})`).join('\n\n'); }
+window.tpFb=function(){ let m=$('tpFbM'); if(!m){ m=document.createElement('div'); m.id='tpFbM'; m.className='tp-fbm'; m.onclick=e=>{ if(e.target===m) tpFbX(); }; document.body.appendChild(m); } fbPaint(); setTimeout(()=>{ const t=$('tpFbT'); if(t) t.focus(); },50); };
+window.tpFbX=function(){ const m=$('tpFbM'); if(m) m.remove(); paint(); };
+window.tpFbAdd=function(){ const t=($('tpFbT').value||'').trim(); if(!t){ toast('כותבים הערה ואז מוסיפים'); return; }
+  const L=fbList(); L.push({t:t.slice(0,1500),w:fbWhere(),d:new Date().toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}); fbSave(L); fbPaint(); toast('✓ ההערה נשמרה'); };
+window.tpFbDel=function(i){ const L=fbList(); L.splice(i,1); fbSave(L); fbPaint(); };
+window.tpFbClr=function(){ if(!confirm('לנקות את כל ההערות מהרשימה? (רק אחרי שנשלחו)')) return; fbSave([]); fbPaint(); };
+window.tpFbCopy=async function(){ try{ await navigator.clipboard.writeText(fbText()); toast('✓ ההערות הועתקו'); }catch(e){ toast('ההעתקה נכשלה'); } };
+window.tpFbSend=function(){ const to=S.cfg.fbmail; if(!to) return; let b=fbText(); if(b.length>1800){ b=b.slice(0,1800)+'\n…(ההמשך הועתק, מדביקים כאן)'; navigator.clipboard&&navigator.clipboard.writeText(fbText()).catch(()=>{}); }
+  location.href=`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent('הערות לשיפור אתר התעודות · '+(myP().n||S.me.n))}&body=${encodeURIComponent(b)}`; };
 window.tpPer=function(p){ S.per=p; S.sel=null; listen(); paint(); };
 
 function paint(){ const app=$('app'); if(!app) return;
