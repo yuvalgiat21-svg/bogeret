@@ -203,6 +203,30 @@ async function askModel(env, role, history, question) {
   return { answer: answer || 'לא הצלחתי לנסח תשובה. אפשר לנסות לשאול שוב במילים אחרות.' };
 }
 
+/* ───────── סיכום שבועי למרכז הלמידה (22.12.2026, צוות בלבד) ─────────
+   מקבל רק מספרים ושמות מקצועות — בלי שמות חניכים. כותב 3–5 שורות: על מה להתמקד השבוע. */
+async function lcSummary(env, stats) {
+  const sys = `את/ה עוזר/ת למנהלת מרכז הלמידה בפנימיית מבואות ים (שכבה בוגרת, י"א–י"ב).
+תקבל/י סיכום מספרי של הממצאים השבוע (בלי שמות). כתוב/כתבי סיכום קצר בעברית פשוטה:
+- 3 עד 5 שורות, כל שורה מתחילה ב-"• ".
+- מה הכי דחוף, על אילו מקצועות להתמקד, ומה הצעד הראשון שכדאי לעשות השבוע (למשל לפתוח קורס, לקבוע שעה קבועה, לדבר עם המדריכים).
+- להשתמש רק במספרים שקיבלת. לא להמציא שמות, תאריכים או נתונים.
+- בלי כותרות, בלי טבלאות, בלי פתיח ובלי סיום.`;
+  let out;
+  try {
+    out = await env.AI.run(MODEL, { messages: [{ role: 'system', content: sys }, { role: 'user', content: stats }], max_completion_tokens: 600, temperature: 0.3, chat_template_kwargs: { enable_thinking: false } });
+  } catch (e) {
+    const t = String(e && (e.message || e));
+    if (/4006|allocation|neurons/i.test(t)) return { error: 'quota' };
+    if (/429|3040|capacity/i.test(t)) return { error: 'busy' };
+    return { error: 'upstream' };
+  }
+  const c = out && out.choices && out.choices[0];
+  let a = (c && c.message && c.message.content) || (out && out.response) || '';
+  a = String(a || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+  return a ? { answer: a } : { error: 'upstream' };
+}
+
 /* ───────── נקודת הכניסה ───────── */
 export default {
   async fetch(request, env) {
@@ -220,6 +244,14 @@ export default {
 
     let payload;
     try { payload = await request.json(); } catch (e) { return json({ error: 'bad_request' }, 400, origin); }
+    if (payload.mode === 'lc_sum') {
+      if (role !== 'staff') return json({ error: 'forbidden' }, 403, origin);
+      const st = String(payload.stats || '').slice(0, 2500);
+      if (!st) return json({ error: 'bad_request' }, 400, origin);
+      if (await overLimit(claims.sub, role, env)) return json({ error: 'limit', limit: DAILY_LIMIT[role] }, 429, origin);
+      const r = await lcSummary(env, st);
+      return json(r, r.error ? 502 : 200, origin);
+    }
     const q = String(payload.q || '').trim();
     if (!q) return json({ error: 'bad_request' }, 400, origin);
     if (q.length > MAX_Q_CHARS) return json({ error: 'too_long' }, 400, origin);

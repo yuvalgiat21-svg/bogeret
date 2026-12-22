@@ -636,6 +636,30 @@ function aiInsights(){
     add('crsatt_'+c.id,2,'⏬',`נוכחות נמוכה בקורס "${c.title}"`,`מתחת ל-${CRS_MIN}% נוכחות — לא עומדים במחויבות של הקורס.`,bad.map(n=>({n,d:st[n].pct+'%'})))}catch(e){}});
   return {items:out.sort((a,b)=>a.p-b.p||b.n.length-a.n.length),has,att:!!att};
 }
+/* ✨ סיכום במילים (בקשת יובל 22.12.2026): מודל Gemma בשרת bogeret-ai (Cloudflare) — נשלחים רק מספרים ושמות מקצועות, בלי שמות חניכים.
+   פעם ביום לכל מכשיר (נשמר ב-lc_ai_sum_v1), או בלחיצה על "לכתוב מחדש". */
+const AI_SUM_URL='https://bogeret-ai.yuvalgiat21.workers.dev/',AI_SUM_K='lc_ai_sum_v1';
+function aiStats(items){return items.map(x=>`${x.p===1?'דחוף':'חשוב'} — ${x.t}: ${x.g?x.g.map(g=>`${g.sub} (${g.ns.length})`).join(', '):x.n.length+' חניכים'}`).join('\n')}
+function aiSumGet(){try{return JSON.parse(localStorage.getItem(AI_SUM_K)||'null')}catch(e){return null}}
+let AI_SUM_BUSY=0;
+async function aiSumRun(force){
+  const el=document.getElementById('aiSum');if(!el||AI_SUM_BUSY)return;
+  const R=aiInsights();if(!R.has||!R.items.length){el.innerHTML='';return}
+  const st=aiStats(R.items),c=aiSumGet(),today=todayIso();
+  if(!force&&c&&c.d===today&&c.s===st){aiSumShow(c);return}
+  if(!force&&c&&c.d===today){aiSumShow(c,1);return}
+  if(!P||!P.tok){el.innerHTML='';return}
+  AI_SUM_BUSY=1;el.innerHTML='<div class="muted">✨ כותב סיכום…</div>';
+  try{const t=await P.tok(),r=await fetch(AI_SUM_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({mode:'lc_sum',stats:st})});
+    const j=await r.json().catch(()=>({error:'other'}));
+    if(j.answer){const o={d:today,s:st,t:j.answer,at:Date.now()};try{localStorage.setItem(AI_SUM_K,JSON.stringify(o))}catch(e){}aiSumShow(o)}
+    else el.innerHTML=`<div class="muted">✨ ${j.error==='limit'||j.error==='quota'?'המכסה היומית של הסיכום נגמרה, אפשר לנסות שוב מחר.':'הסיכום לא זמין כרגע.'}${c?' מוצג הסיכום האחרון.':''}</div>${c?aiSumHtml(c,1):''}`}
+  catch(e){el.innerHTML='<div class="muted">✨ הסיכום לא זמין כרגע (אין חיבור).</div>'}
+  AI_SUM_BUSY=0;
+}
+function aiSumHtml(o,old){return `<div class="ai-sum"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>✨ על מה להתמקד השבוע</b><span class="muted" style="font-size:12px">${old?'מהבוקר — ':''}נכתב ע"י בינה מלאכותית, ${new Date(o.at).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}</span><button class="btn" style="font-size:12px;padding:2px 9px;margin-inline-start:auto" onclick="aiSumRun(1)">🔄 לכתוב מחדש</button></div>
+  <div style="white-space:pre-line;line-height:1.7;margin-top:4px">${esc(o.t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</div></div>`}
+function aiSumShow(o,old){const el=document.getElementById('aiSum');if(el)el.innerHTML=aiSumHtml(o,old)}
 function aiStu(n){try{if(window.parent&&window.parent.tikOpen){window.parent.tikOpen(n,'lc');return}}catch(e){}}
 function aiMsg(){try{if(P&&window.parent.lcBarGo){window.parent.lcBarGo('msg');return}}catch(e){}go('dash')}
 function aiPanel(){
@@ -650,10 +674,11 @@ function aiPanel(){
   .ai-box h3{margin:0 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ai-c{border:1px solid var(--ln);border-inline-start:5px solid var(--c);border-radius:10px;background:#fff;padding:8px 10px;margin-top:8px}
   .ai-c summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.ai-c summary::-webkit-details-marker{display:none}
   .ai-p{background:var(--c);color:#fff;border-radius:99px;padding:1px 8px;font-size:11.5px;font-weight:800}.ai-n{margin-inline-start:auto;background:#FFF1EB;color:#8E033C;border-radius:99px;padding:1px 9px;font-weight:800}
-  .ai-w{font-size:13px;color:var(--mut,#7A6A66);margin:6px 0}.ai-l{font-size:13.5px;line-height:1.9;overflow-wrap:anywhere}.ai-a{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ai-a .btn{font-size:12.5px;padding:4px 10px}</style>
+  .ai-w{font-size:13px;color:var(--mut,#7A6A66);margin:6px 0}.ai-l{font-size:13.5px;line-height:1.9;overflow-wrap:anywhere}.ai-a{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ai-a .btn{font-size:12.5px;padding:4px 10px}.ai-sum{background:#fff;border:1px solid #F3C2B0;border-radius:10px;padding:10px 12px;font-size:14px}</style>
   <div class="ai-box"><h3>🤖 העוזר החכם <span class="muted" style="font-size:13px;font-weight:400">${vis.length?`${vis.length} נושאים לטיפול${n1?` · ${n1} דחופים`:''}`:'אין כרגע נושאים פתוחים'}</span></h3>
   <div class="muted" style="font-size:12.5px">מתעדכן לבד בכל כניסה: ציונים וחיסורים מסמרט סקול, נוכחות 14 הימים האחרונים, והתגבורים, הקורסים והמרתונים של המרכז. לחיצה על שם פותחת את תיק החניך/ה.
   ${R.has?'':' <b>הציונים מסמרט סקול עוד לא נטענו.</b>'}${R.att?'':' (נתוני הנוכחות נטענים…)'}${nh?` · <a href="#" onclick="aiShowAll();return false">להציג גם ${nh} שהוסתרו</a>`:''}</div>
+  <div id="aiSum" style="margin-top:8px"></div>
   ${vis.map(card).join('')}</div>`;
 }
 
@@ -701,6 +726,7 @@ function vDash(){
   const td=new Date().getDay();
   const today=td<=4?Object.entries(S.sessions).filter(([k,s])=>k.startsWith(`${w}|${td}|`)&&s.students.length).sort((a,b)=>pk(a[0]).h-pk(b[0]).h):[];
   const aiBox=(()=>{try{return UI.role==='manager'?aiPanel():''}catch(e){console.warn('ai',e);return ''}})();
+  if(aiBox)setTimeout(()=>aiSumRun(0),50);
   return aiBox+`<div class="title"><h2>בוקר טוב 👋</h2><span class="muted">שבוע ${fmt(w)}–${fmt(addDays(w,4))}</span><span class="sp"></span><button class="btn pri" onclick="runAuto()">⚡ שיבוץ אוטומטי</button><button class="btn" onclick="newReqModal()">➕ פנייה חדשה</button></div>
   ${start}
   <div class="grid kpis" style="margin-bottom:14px">
