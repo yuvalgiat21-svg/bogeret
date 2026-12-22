@@ -2374,7 +2374,7 @@ const NEW_TABS = [
   {id:'users',    icon:'🔐', label:'משתמשים',        tier:'more', admin:true},
 ];
 /* סדר הסרגל הקודם (כפי שהיה באוויר לפני השינוי) */
-const CLASSIC_ORDER = ['overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','tik','parents','graduates','evacplan','sums','teudot','fprot','maps','users'];
+const CLASSIC_ORDER = ['overview','calendar','teudot','fprot','maps','msg','attendance','groups','pedagogy','lc','eduplan','companion','tik','parents','graduates','evacplan','sums','users'];
 const NAV_MODE_KEY='bogeret_nav_mode', NAV_MODE_PATH='portal/bogeret/secure/settings/nav_mode';
 let NAV_MODE=(()=>{ try{ return localStorage.getItem(NAV_MODE_KEY)==='classic'?'classic':'new'; }catch(e){ return 'new'; } })();
 
@@ -8193,7 +8193,7 @@ function lcMount(){
 /* ── סרגל לשוניות עם לשוניות אב ותפריט נפתח ── */
 /* סרגל לפי תפקיד: מה בשורה הראשית ומה תחת "עוד" */
 const NAV_LAYOUT={
-  admin:['home','overview','calendar','msg','attendance','groups','pedagogy','lc','eduplan','companion','rakaz','nfl','tik','parents','graduates','evacplan','sums','teudot','fprot','maps','users','privacy'],
+  admin:['home','overview','calendar','teudot','fprot','maps','msg','attendance','groups','pedagogy','lc','eduplan','companion','rakaz','nfl','tik','parents','graduates','evacplan','sums','users','privacy'],
   staff:['mine','tik','groups','msg','sums','calendar','attendance','parents','privacy']
 };
 const navRole=()=>ME&&ME.mode==='admin'?'admin':'staff';
