@@ -53,7 +53,8 @@ async function listen(){
   try{
     const {dbm,rdb}=await secureDb();
     const on=(p,k)=>W.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/${p}`),s=>{W[k]=s.val()||{};W.err=0;paint();},e=>{console.warn('where',p,e);W[k]=W[k]||{};W.err=1;paint();}));
-    on('stu','stu'); on('fam_ix','ix'); on('fam','fam');
+    on('stu','stu'); on('fam_ix','ix');
+    W.unsub.push(famOn(dbm,rdb,`${ROOT}/fam`,()=>W.ix,v=>{W.fam=v;W.err=0;paint();},e=>{console.warn('where','fam',e);W.fam=W.fam||{};W.err=1;paint();}));   /* בלי תמונות הפרסומים (23.12.2026) */
   }catch(e){ console.warn('where listen',e); W.on=false; }
   if(!W.nights) fetch('tools/push/nights.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{W.nights=j;paint();}).catch(()=>{W.nights={home:[]};paint();});
 }

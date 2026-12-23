@@ -13,6 +13,7 @@ import admin from 'firebase-admin';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { due, mark, famNoImg } from './due.mjs';
 
 const BASE = 'https://yuvalgiat21-svg.github.io/bogeret/';
 const ROOT = 'portal/bogeret/secure';
@@ -30,6 +31,16 @@ const get = async p => (await db.ref(`${ROOT}/${p}`).get()).val() || {};
 const getLc = async () => { const r = db.ref(`${ROOT}/lc`).orderByKey(); const [a, b] = await Promise.all([r.endAt('filer').get(), r.startAt('filet').get()]); return Object.assign({}, a.val() || {}, b.val() || {}); };
 
 const now = Date.now();
+/* 💾 חיסכון בהורדות מ-Firebase (23.12.2026, אחרי חריגה ממכסת התוכנית החינמית):
+   • כל 5 דקות ביום, ופעם ב-15 דקות בלילה (23:00–06:00).
+   • מרכז הלמידה (מרתונים, מורים, קורסים): פעם ב-15 דקות ביום, פעם בשעה בלילה.
+   • מסלול הבגרות ובית הספר שלי (מאסטר ומצב לימודי, מתעדכנים פעם ביום-שבוע): פעם בשעה ביום, פעם ב-4 שעות בלילה.
+   • התיקים נקראים פעם אחת בכל ריצה, ואזור ההורים בלי התמונות של הפרסומים.
+   הרצה ידנית של הכול: node send.mjs --all */
+if (!(await due(db, 'send', 0, 15))) { console.log('send: not due yet (night)'); process.exit(0); }
+await mark(db, 'send');
+const LC_DUE = await due(db, 'send_lc', 15, 60), MASTER_DUE = await due(db, 'send_master', 60, 240);
+console.log(`due: lc=${LC_DUE} master=${MASTER_DUE}`);
 const sha = x => createHash('sha256').update(x).digest('hex');
 /* השוואה כמו שהמסד שומר: מפתחות לפי סדר האלף-בית, בלי ערכים ריקים (null, מערך או אובייקט ריק) — אחרת כל ריצה "רואה שינוי" וכותבת שוב */
 const canon = x => { if (x === null || x === undefined) return undefined; if (Array.isArray(x)) { const a = x.map(canon); return a.length ? a : undefined; }
@@ -61,7 +72,8 @@ for (const [k, c] of Object.entries(codes)) {
   } catch (e) { console.warn('account failed', uid, e.code || e.message); await db.ref(`${ROOT}/st_codes/${k}/err`).set(String(e.code || e.message).slice(0, 80)); }
 }
 
-const [tasks, posts, push, sent, stu, par, cfg, famIx, fam] = await Promise.all(['msg/tasks', 'msg/posts', 'push', 'push_sent', 'stu', 'par', 'chk_cfg', 'fam_ix', 'fam'].map(get));
+const [tasks, posts, push, sent, stu, par, cfg, famIx] = await Promise.all(['msg/tasks', 'msg/posts', 'push', 'push_sent', 'stu', 'par', 'chk_cfg', 'fam_ix'].map(get));
+const fam = await famNoImg(db, ROOT, famIx);
 /* בהפעלה הראשונה: מתחילים מעכשיו, בלי לשלוח על כל מה שכבר קיים */
 const START = sent._start || now;
 if (!sent._start && !DRY) await db.ref(`${ROOT}/push_sent/_start`).set(now);
@@ -338,7 +350,7 @@ for (const [k, u] of Object.entries(stu)) {
    מרכז הלמידה (lc.html) שומר את המרתונים ב-secure/lc/marathons (JSON) ואת ההרשמות ב-secure/lc/mreg/<id>/<k> = {n,g,on,at,by}.
    החניך/ה נרשם/ת או מבטל/ת ב-me.html: stu/<k>/rep/_mar/<id> = {t: JSON {j:1|0}, at}. כאן: מעדכנים את mreg, מחשבים מי בפנים (הראשונים עד cap) ומי ברשימת המתנה,
    וכותבים לכל חניך/ה בשכבה המתאימה את המרתונים הפתוחים ב-stu/<k>/mar/<id>. התראות: מרתון חדש לשכבה, ו"התפנה לך מקום" כשעוברים מהמתנה פנימה. */
-{
+if (LC_DUE) {
   const lc2 = await getLc(), mreg = lc2.mreg || {}, upM = {};
   let mars = [], tch = []; try { mars = JSON.parse(lc2.marathons || '[]') || []; } catch (e) { } try { tch = JSON.parse(lc2.teachers || '[]') || []; } catch (e) { }
   const live = mars.filter(m => m && /^[a-z0-9]{4,40}$/.test(m.id) && /^\d{4}-\d{2}-\d{2}$/.test(m.date) && m.date >= today);
@@ -385,7 +397,7 @@ for (const [k, u] of Object.entries(stu)) {
    קוד שנמחק → החשבון מושבת. המורה שולח/ת מ-teach.html עדכוני מפגש ל-secure/tch/<id>/in/<r> = {t:JSON{k:c|p,id,d,t,n,done,att},at};
    כאן הם נכנסים לקורס (lc/courses) או לשיעור הפרטני (lc/fixedGroups, kind:'priv') — רק אם הם של אותו/ה מורה — ונמחקים.
    בסוף: secure/tch/<id>/v = מה שהמורה רואה (הקורסים והפרטניים שלו/ה). */
-{
+if (LC_DUE) {
   const lcT = await getLc(), tcs = lcT.tcs || {}, upT = {};
   let teachers = [], courses = [], groups = [], sess = {}; try { sess = JSON.parse(lcT.sessions || '{}') || {}; } catch (e) { } 
   try { teachers = JSON.parse(lcT.teachers || '[]') || []; } catch (e) { } try { courses = JSON.parse(lcT.courses || '[]') || []; } catch (e) { } try { groups = JSON.parse(lcT.fixedGroups || '[]') || []; } catch (e) { }
@@ -464,10 +476,10 @@ for (const [k, u] of Object.entries(stu)) {
    מהמאסטר בגרויות (secure/master/<yb|ya>, מחושב ב-master/engine.js — אותו מנוע של מערכת המעקב ושל מרכז הלמידה)
    ומהצעדים שמרכז הלמידה קבע (secure/lc/track[שם]) → stu/<k>/trk, לקריאה בלבד באפליקציה.
    בכוונה בלי "תחזית" ובלי רמזור — רק מה עבר, מה נשאר, כמה צריך בשאלונים שנשארו, והצעדים. */
-{
+if (MASTER_DUE) {
   let E = null;
   try { const ctx = {}; vm.runInNewContext(readFileSync(new URL('../../master/engine.js', import.meta.url), 'utf8'), ctx); E = ctx.Engine; } catch (e) { console.warn('engine not loaded', e.message); }
-  const stuT = await get('stu'), lcR = await getLc(); let track = {}; try { track = JSON.parse(lcR.track || '{}') || {}; } catch (e) { }
+  const stuT = stu, lcR = await getLc(); let track = {}; try { track = JSON.parse(lcR.track || '{}') || {}; } catch (e) { }
   const upR = {}, mine = {};
   if (E) for (const g of ['yb', 'ya']) {
     let d = null; try { const raw = (await db.ref(`${ROOT}/master/${g}`).once('value')).val(); d = raw ? JSON.parse(raw) : null; } catch (e) { }
@@ -518,7 +530,7 @@ for (const [k, u] of Object.entries(stu)) {
    מסמרט סקול (secure/limudi/latest, הרכז מעדכן כל שבוע) לכל חניך/ה רק את הנתונים שלו/ה: stu/<k>/sch =
    {date, cls, meg, avg, ab, abp, sj:[[מקצוע,יח"ל,ציון,שיעורים,חיסורים]], bg:[[שאלון,ציון]], tt:[[יום,שעה,מקצוע,מורה,חדר]]}.
    בכוונה בלי רמת סיכון, הפרעות, סלולרי והערות צוות. ההתאמה לשם כמו limFind בפורטל. */
-{
+if (MASTER_DUE) {
   let L = null; try { const raw = (await db.ref(`${ROOT}/limudi/latest`).once('value')).val(); L = raw ? JSON.parse(raw) : null; } catch (e) { console.warn('limudi', e.message); }
   if (L && Array.isArray(L.students)) {
     const tok = n => String(n || '').replace(/[׳'`"״\-]/g, ' ').split(/\s+/).filter(Boolean).map(t => t.replace(/[וי]/g, ''));
@@ -529,7 +541,7 @@ for (const [k, u] of Object.entries(stu)) {
         if (sc > bs) { bs = sc; best = r; } }
       return bs >= 1.5 || (bs === 1 && a.length === 1) ? best : null; };
     const cut = (A, n) => Array.isArray(A) ? A.filter(Array.isArray).map(x => x.slice(0, n).map(v => v == null ? '' : (typeof v === 'number' ? v : String(v).slice(0, 60)))) : [];
-    const stuS = await get('stu'), upS = {};
+    const stuS = stu, upS = {};
     for (const [k, u] of Object.entries(stuS)) {
       if (!u || !u.p || !u.p.n || !/^[0-9a-f]{12}$/.test(k)) continue;
       const r = find(u.p.n);
@@ -545,7 +557,7 @@ for (const [k, u] of Object.entries(stu)) {
 /* ── 🎓 קורסים לפני בגרות (בקשת יובל, 21.12.2026) ──
    מרכז הלמידה שומר ב-secure/lc/courses (JSON). כאן מעתיקים לכל משתתף/ת את מה שצריך לראות באפליקציה: stu/<k>/crs/<id> =
    {t,sub,lvl,tn,room,dy,f,u,st,en,de,bank:[{t,u}],nx:{d,t},up:[{d,t}],y,of,min}. המשתתפים מזוהים לפי השם (u.p.n). התראה כשמצטרפים לקורס. */
-{
+if (LC_DUE) {
   const lc3 = await getLc(), upC = {};
   let crs = [], tch = []; try { crs = JSON.parse(lc3.courses || '[]') || []; } catch (e) { } try { tch = JSON.parse(lc3.teachers || '[]') || []; } catch (e) { }
   const byName = {}; for (const [k, u] of Object.entries(stu)) if (u && u.p && u.p.n && /^[0-9a-f]{12}$/.test(k)) byName[u.p.n] = k;
@@ -608,5 +620,7 @@ for (const q of queue) {
 /* ניקוי סימונים ישנים */
 for (const [k, v] of Object.entries(sent)) if (k !== '_start' && typeof v === 'number' && now - v > 14 * 864e5) upd[`push_sent/${k}`] = null;
 if (!DRY && Object.keys(upd).length) await db.ref(ROOT).update(upd);
+if (LC_DUE) await mark(db, 'send_lc');
+if (MASTER_DUE) await mark(db, 'send_master');
 console.log(`queue=${queue.length} sent=${ok} failed=${bad} users=${Object.keys(push).length}`);
 process.exit(0);

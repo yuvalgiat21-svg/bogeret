@@ -287,7 +287,10 @@ function stuKeys(){N2K={};K2N={};if(!P||!P.key)return;S.students.forEach(s=>{con
 function stuInit(){
   if(!P||!P.key)return;stuKeys();
   const on=(p,f)=>DB.dbm.onValue(DB.dbm.ref(DB.rdb,`${SROOT}/${p}`),sn=>{f(sn.val()||{});stuBridge()},e=>console.warn('stu bridge',p,e&&e.code));
-  on('stu',v=>STU=v);on('par',v=>PAR=v);on('fam_ix',v=>FIX=v);on('fam',v=>FAM=v);
+  on('stu',v=>STU=v);on('par',v=>PAR=v);on('fam_ix',v=>FIX=v);
+  /* אזור ההורים בלי תמונות הפרסומים (23.12.2026) — דרך famOn של הפורטל; לבד (בלי הפורטל) — האזנה רגילה */
+  let fo=null;try{fo=window.parent&&window.parent!==window&&window.parent.famOn}catch(e){}
+  if(fo)fo(DB.dbm,DB.rdb,`${SROOT}/fam`,()=>FIX,v=>{FAM=v;stuBridge()},e=>console.warn('stu bridge','fam',e&&e.code));else on('fam',v=>FAM=v);
   const t=todayIso();['m','e'].forEach(sl=>{on(`chk/${t}_${sl}`,v=>CHK['a'+sl]=v);on(`chkv/${t}_${sl}`,v=>CHK['v'+sl]=v)});
 }
 function stuBridge(){

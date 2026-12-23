@@ -16,6 +16,7 @@
 import admin from 'firebase-admin';
 import { JWT } from 'google-auth-library';
 import crypto from 'node:crypto';
+import { due, mark, isNight, famNoImg } from './due.mjs';
 
 const ROOT = 'portal/bogeret/secure';
 const API = 'https://www.googleapis.com/calendar/v3/calendars/';
@@ -154,6 +155,9 @@ if (process.argv[1]?.endsWith('gcal.mjs')) {
   const SA = JSON.parse(process.env.FIREBASE_SA);
   if (!admin.apps.length) admin.initializeApp({ credential: admin.credential.cert(SA), databaseURL: 'https://yudbet-almog-default-rtdb.europe-west1.firebasedatabase.app' });
   const db = admin.database(), get = async p => (await db.ref(`${ROOT}/${p}`).get()).val();
+  /* 💾 חיסכון בהורדות (23.12.2026): פעם ב-15 דקות ביום ופעם בשעה בלילה, ולא כל 5 דקות */
+  if (!(await due(db, 'gcal', 15, 60))) { console.log('gcal: not due yet'); process.exit(0); }
+  await mark(db, 'gcal');
   const stu = (await get('stu')) || {};
   const linked = Object.entries(stu).filter(([, u]) => u && u.p && u.gc && u.gc.em);
   const [custom, paz, hugim, tikCal, lcS, lcF, lcX] = await Promise.all(['cal_custom', 'cal_paz', 'hugim_paz', 'tik/cal', 'lc/sessions', 'lc/fixedGroups', 'lc/exits'].map(get));
@@ -165,7 +169,7 @@ if (process.argv[1]?.endsWith('gcal.mjs')) {
      (פנימייה, בוגרת, קבוצה, בית ספר, תגבורים, חוגים, יציאות מאושרות) ל-fam/<קוד>/cal = JSON {at, ev:[{t,s,e,tm,et,p,rr}]}.
      נכתב רק כשמשהו השתנה. אזור ההורים (parent.html) קורא משם. */
   try {
-    const famIx = (await get('fam_ix')) || {}, fam = (await get('fam')) || {}; let nFam = 0;
+    const famIx = (await get('fam_ix')) || {}, fam = (await famNoImg(db, ROOT, famIx)) || {}; let nFam = 0;
     for (const [k, ix] of Object.entries(famIx)) {
       const u = stu[k]; if (!ix || !ix.t || !fam[ix.t] || !u || !u.p) continue;
       const ev = portalEvents(u.p, { ...base, me: { x: u.x, xs: u.xs } }, today)
@@ -213,7 +217,8 @@ if (process.argv[1]?.endsWith('gcal.mjs')) {
   };
   const listAll = async (cal, qs) => { let out = [], pt = ''; do { const j = await g('GET', `${API}${encodeURIComponent(cal)}/events?${qs}&maxResults=250${pt ? '&pageToken=' + pt : ''}`); out = out.concat(j.items || []); pt = j.nextPageToken || ''; } while (pt && out.length < 2000); return out; };
 
-  const slot = Math.floor(new Date().getUTCMinutes() / 5) % 6;
+  /* כל ריצה (פעם ב-15 דקות) קוראת את היומנים של חצי מהחניכים, כך שכל יומן נקרא בערך פעם בחצי שעה. בלילה (ריצה בשעה) — כולם. */
+  const slot = Math.round(Date.now() / (15 * 60e3)) % 2, allTurn = isNight();
   const sync = (await get('gsync')) || {};
   let nOk = 0, nErr = 0, nSkip = 0;
 
@@ -240,7 +245,7 @@ if (process.argv[1]?.endsWith('gcal.mjs')) {
       }
       const want = portalEvents(u.p, { ...base, me: { x: u.x, xs: u.xs } }, today).map(toGoogle);
       const fp = h8(em + JSON.stringify(want.map(e => e.extendedProperties.private.bid + e.extendedProperties.private.h).sort()));
-      const s0 = sync[k] || {}, turn = (parseInt(k.slice(0, 4), 16) % 6) === slot || !u.gc.ok || s0.em !== em;
+      const s0 = sync[k] || {}, turn = allTurn || (parseInt(k.slice(0, 4), 16) % 2) === slot || !u.gc.ok || s0.em !== em;
       if (s0.fp === fp && !turn) continue;
 
       /* מהפורטל ליומן */
@@ -275,7 +280,9 @@ if (process.argv[1]?.endsWith('gcal.mjs')) {
           return timed ? { s: loc(s.dateTime).slice(0, 10), tm: loc(s.dateTime).slice(11, 16), e: loc(en.dateTime || s.dateTime).slice(0, 10), et: loc(en.dateTime || s.dateTime).slice(11, 16), t: T(e.summary || 'תפוס/ה').slice(0, 120) }
             : { s: s.date, e: addD(en.date || s.date, -1), t: T(e.summary || 'תפוס/ה').slice(0, 120) };
         });
-        if (!DRY) await db.ref(`${ROOT}/stu/${k}/gev`).set(JSON.stringify({ at: Date.now(), ev }));
+        /* נכתב רק כשמשהו השתנה — כל כתיבה יורדת לכל מסך פתוח שמאזין לתיקים */
+        const oldEv = (J(u.gev) || {}).ev;
+        if (!DRY && JSON.stringify(oldEv || null) !== JSON.stringify(ev)) await db.ref(`${ROOT}/stu/${k}/gev`).set(JSON.stringify({ at: Date.now(), ev }));
       }
       if (!DRY) {
         await db.ref(`${ROOT}/gsync/${k}`).set({ fp, em, at: Date.now() });

@@ -36,7 +36,9 @@ async function listen(){
   if(S.on) return; S.on=true;
   try{ const {dbm,rdb}=await secureDb();
     const on=(p,k)=>dbm.onValue(dbm.ref(rdb,`${ROOT}/${p}`),s=>{S[k]=s.val()||{};paint();},e=>{console.warn('svy',p,e);S[k]=S[k]||{};paint();});
-    on('famit','items'); on('fam_ix','ix'); on('fam','fam'); on('msg/smsg','smsg'); on('stu','stu');
+    on('famit','items'); on('fam_ix','ix');
+    famOn(dbm,rdb,`${ROOT}/fam`,()=>S.ix,v=>{S.fam=v;paint();},e=>{console.warn('svy','fam',e);S.fam=S.fam||{};paint();});   /* בלי תמונות הפרסומים (23.12.2026) */
+    on('msg/smsg','smsg'); on('stu','stu');
   }catch(e){ console.warn('svy listen',e); S.on=false; }
 }
 const visible=el=>!!(el&&el.offsetParent);

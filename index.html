@@ -1970,6 +1970,20 @@ async function secureDb(){
   const dbm=await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js');
   return {dbm, rdb: dbm.getDatabase(appMod.getApp())};
 }
+/* 💾 אזור ההורים בלי התמונות של הפרסומים (23.12.2026, חיסכון בהורדות מ-Firebase):
+   התמונות (fam/img…, עד 300KB כל אחת) נטענות רק כשפותחים פרסום. מסך שלא מציג תמונות מאזין לשני חלקים — לפני "img" ואחריו.
+   קוד משפחה שבמקרה מתחיל ב-img (לפי fam_ix) מקבל האזנה נפרדת. מחזיר פונקציה לביטול ההאזנה. */
+function famOn(dbm,rdb,path,ixGet,cb,err){
+  const r=dbm.ref(rdb,path), P={}, X={}, offs=[];
+  const emit=()=>{ if(!P.a||!P.b) return;
+    Object.values((ixGet&&ixGet())||{}).forEach(ix=>{ const t=ix&&ix.t;
+      if(typeof t==='string'&&t.startsWith('img')&&!(t in X)){ X[t]=null; offs.push(dbm.onValue(dbm.ref(rdb,path+'/'+t),s=>{ X[t]=s.val(); emit(); },err)); } });
+    const o=Object.assign({},P.a,P.b); Object.entries(X).forEach(([t,v])=>{ if(v) o[t]=v; }); cb(o); };
+  offs.push(dbm.onValue(dbm.query(r,dbm.orderByKey(),dbm.endAt('img')),s=>{ P.a=s.val()||{}; emit(); },err));
+  offs.push(dbm.onValue(dbm.query(r,dbm.orderByKey(),dbm.startAt('imh')),s=>{ P.b=s.val()||{}; emit(); },err));
+  return ()=>offs.forEach(f=>{ try{ f(); }catch(e){} });
+}
+window.famOn=famOn;
 /* בקשת יובל 28.11.2026: בכל הפורטל אין הבחנה בין חוף לצוק — כל חניכי י"ב רשומים תחת "קהילת יב".
    הנתונים בענן לא משתנים; ההמרה נעשית בטעינה (הקבוצה המקורית נשמרת ב-g0). */
 function ybMerge(g){ return (g==='חוף'||g==='צוק')?'קהילת יב':g; }
@@ -7983,7 +7997,12 @@ const SYNC = (() => {
       if(mergeCloud(s.val(), fromLyr)){
         baseline();
         /* לא לטעון מחדש באמצע עבודה: חלון פתוח או הקלדה בשדה (תיקון 14.12.2026 — ארבל איבד הערכת רמזור) */
-        if(Date.now()-lastTouch > 15000 && !uiBusy()){ location.reload(); }
+        /* 💾 (23.12.2026, חיסכון בהורדות מ-Firebase): כל טעינה מחדש מורידה שוב את כל הנתונים, ולכן טוענים מחדש לבד
+           לכל היותר פעם ב-10 דקות. בין לבין — פס "הפורטל עודכן" עם כפתור רענון. */
+        let lastAuto=0; try{ lastAuto=+sessionStorage.getItem('sync_auto_reload')||0; }catch(e){}
+        if(Date.now()-lastTouch > 15000 && !uiBusy() && Date.now()-lastAuto > 10*60e3){
+          try{ sessionStorage.setItem('sync_auto_reload', String(Date.now())); }catch(e){}
+          location.reload(); }
         else banner('הפורטל עודכן על ידי מדריך אחר', true);
       }
   }
@@ -8009,9 +8028,15 @@ const SYNC = (() => {
     try{
       if(Object.keys(upd).length) await fb.update(fb.ref(rdb, ROOT), upd);
       for(const [l,o] of Object.entries(lupd)) await fb.update(fb.ref(rdb, LYR_ROOT+'/'+l), o);
-      const vst={}; Object.entries(st).forEach(([k,raw])=>{ if(!isLyr(k)) vst[k]=raw; });
-      await fb.set(fb.ref(rdb, ROOT+'/versions/'+now),
-        { state: JSON.stringify(vst), by:user(), at:now, note: note||'שמירה אוטומטית' });
+      /* 💾 גרסת גיבוי בענן (עותק מלא של הכול): לכל היותר פעם בחצי שעה מכל מכשיר, או כששמירה עם הערה (שחזור וכו').
+         עד 23.12.2026 נשמרה אחרי כל שינוי, וכל כניסה לפורטל הורידה את כולן. הגיבוי במכשיר (pushLocal) נשאר כמו שהיה. */
+      let lastV=0; try{ lastV=+localStorage.getItem('sync_cloud_ver_at')||0; }catch(e){}
+      if(note || now-lastV >= 30*60e3){
+        const vst={}; Object.entries(st).forEach(([k,raw])=>{ if(!isLyr(k)) vst[k]=raw; });
+        await fb.set(fb.ref(rdb, ROOT+'/versions/'+now),
+          { state: JSON.stringify(vst), by:user(), at:now, note: note||'שמירה אוטומטית' });
+        try{ localStorage.setItem('sync_cloud_ver_at', String(now)); }catch(e){}
+      }
       Object.assign(lastSent, sent); metaSave();
       status('נשמר ✓ ('+n+')'); setTimeout(()=>status(), 2500);
     }catch(e){ status('השמירה נכשלה'); console.warn(e); }
@@ -8027,8 +8052,14 @@ const SYNC = (() => {
   }
   async function cleanupCloud(){
     try{
+      /* 💾 (23.12.2026) רק אצל הרכז, פעם ביום, ומורידים רק את הגרסאות הישנות שצריך למחוק (המפתח = זמן השמירה).
+         עד היום כל כניסה של כל איש צוות הורידה את כל גרסאות הגיבוי של 14 הימים. */
+      if(!(window.ME && ME.mode==='admin')) return;
+      let last=0; try{ last=+localStorage.getItem('sync_ver_clean_at')||0; }catch(e){}
+      if(Date.now()-last < 20*3600e3) return;
+      try{ localStorage.setItem('sync_ver_clean_at', String(Date.now())); }catch(e){}
       const cut=Date.now()-RETAIN_DAYS*864e5;
-      const s = await fb.get(fb.ref(rdb, ROOT+'/versions'));
+      const s = await fb.get(fb.query(fb.ref(rdb, ROOT+'/versions'), fb.orderByKey(), fb.endAt(String(cut))));
       if(!s.exists()) return;
       for(const [id,v] of Object.entries(s.val()))
         if((v.at||0) < cut) await fb.remove(fb.ref(rdb, ROOT+'/versions/'+id));
