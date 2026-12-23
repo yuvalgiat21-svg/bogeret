@@ -150,12 +150,12 @@ function homeHtml(gs,st){
     const nMe=R.filter(r=>r.me).length, nPa=R.filter(r=>r.pa).length, ok=R.filter(r=>r.me||r.pa||r.chk).length;
     const rows=R.map(r=>{ const first=String(r.s.n).split(' ')[0];
       const txt=`שלום, כאן צוות השכבה הבוגרת במבואות ים 🙂 רצינו לוודא ש${first} הגיע/ה הביתה בשלום.${r.ix?`\nאפשר לאשר בלחיצה באזור ההורים: ${location.origin+location.pathname.replace(/[^/]*$/,'')}parent.html?f=${r.ix.t}`:''}`;
-      const wa=[['אבא',r.s.fp],['אמא',r.s.mp]].filter(([,p])=>waPh(p)).map(([l,p])=>`<a class="btn" target="_blank" rel="noopener" href="${waUrl(txt,p)}">📲 ל${l}</a>`).join(' ');
+      const no=(r.ix||{}).no, wa=[['אבא',r.s.fp,'fa'],['אמא',r.s.mp,'mo']].filter(([,p,w])=>w!==no&&waPh(p)).map(([l,p])=>`<a class="btn" target="_blank" rel="noopener" href="${waUrl(txt,p)}">📲 ל${l}</a>`).join(' ');
       return `<tr class="${r.me||r.pa||r.chk?'wh-done':''}"><td><b>${nm(r.s.n)}</b></td>
         <td data-l="🧑 החניך/ה: ">${r.me?`<span class="wh-y">✓ הגיע/ה</span> <small>${dt(r.me.at)}</small>`:'<span style="color:var(--text3)">—</span>'}</td>
         <td data-l="👪 ההורים: ">${r.pa?`<span class="wh-y">✓ אישרו</span> <small>${esc(r.pa.pn||'')} · ${dt(r.pa.at)}</small>`:!r.ix?'<small style="color:var(--text3)">אין קישור הורים</small>':!r.fam?'<small style="color:var(--text3)">ההורים עוד לא נכנסו לאזור ההורים</small>':'<span style="color:var(--text3)">—</span>'}</td>
         <td data-l="☎️ המדריך/ה: ">${r.chk?`<span class="wh-y">☎️ ${esc(r.chk.by||'')}</span> <small>${dt(r.chk.at)}</small>${act?` <button class="btn" data-hmun="${r.k}" title="ביטול הסימון">✕</button>`:''}`:act&&!future?`<button class="btn" data-hmok="${r.k}">☎️ וידאתי</button>`:''}</td>
-        <td>${!r.me&&!r.pa&&!r.chk&&!future?(wa||`<a class="btn" target="_blank" rel="noopener" href="${waUrl(txt)}">📲 להורה</a>`):''}</td></tr>`; }).join('');
+        <td>${!r.me&&!r.pa&&!r.chk&&!future?(wa||`<a class="btn" target="_blank" rel="noopener" href="${waUrl(txt)}">📲 להורה</a>`)+(no==='mo'?' <small>לאבא בלבד</small>':no==='fa'?' <small>לאמא בלבד</small>':''):''}</td></tr>`; }).join('');
     return `<div class="panel" style="margin-bottom:12px"><div class="panel-h"><h2>${esc(g)} — ${ok}/${R.length} ✓</h2><span style="color:var(--text3);font-size:13px">🧑 סימנו באפליקציה: <b>${nMe}</b> · 👪 הורים אישרו: <b>${nPa}</b></span></div><div class="panel-b">
       <div style="overflow-x:auto"><table class="tbl wh-t wh-hm"><thead><tr><th>חניך/ה</th><th>🧑 החניך/ה</th><th>👪 ההורים</th><th>☎️ המדריך/ה</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="5">אין חניכים בקבוצה</td></tr>'}</tbody></table></div></div></div>`;
   }).join('');

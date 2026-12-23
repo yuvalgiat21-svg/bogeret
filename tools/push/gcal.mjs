@@ -183,6 +183,9 @@ if (process.argv[1]?.endsWith('gcal.mjs')) {
       if (famFp[ix.t] === fp && !hadOld) continue;
       upF[`fam_cal/${ix.t}`] = JSON.stringify({ at: Date.now(), fp, ev }); upF[`fam_calfp/${ix.t}`] = fp; nFam++;
     }
+    /* קישור שהוחלף (🔄): היומן של הקוד הישן נמחק, כדי שמי שמחזיק/ה בו לא יראה כלום (גרסה 68) */
+    const live = new Set(Object.values(famIx).map(x => x && x.t).filter(Boolean));
+    if (live.size) for (const t of Object.keys(famFp)) if (!live.has(t)) { upF[`fam_cal/${t}`] = null; upF[`fam_calfp/${t}`] = null; }
     if (Object.keys(upF).length && !DRY) await db.ref(ROOT).update(upF);
     console.log(`gcal: family calendars updated ${nFam}`);
   } catch (e) { console.warn('fam cal', e.message); }

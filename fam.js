@@ -49,8 +49,10 @@ const famLink=t=>BASEURL()+'parent.html?f='+t;
    עוברים לכתובת הרשמית api.whatsapp.com/send, ואם יש מספר של הורה — ישר לצ'אט שלו/ה */
 const waPh=p=>{ let d=String(p||'').replace(/\D/g,''); if(d.startsWith('00')) d=d.slice(2); if(d.startsWith('0')) d='972'+d.slice(1); return /^9725\d{8}$/.test(d)?d:''; };
 const waUrl=(txt,ph)=>'https://api.whatsapp.com/send?'+(waPh(ph)?'phone='+waPh(ph)+'&':'')+'text='+encodeURIComponent(txt);
-const waBtns=(txt,s,lbl)=>{ const b=[['אבא',s.fp],['אמא',s.mp]].filter(([,p])=>waPh(p)).map(([l,p])=>`<a class="btn" target="_blank" rel="noopener" href="${waUrl(txt,p)}">📲 ל${l}</a>`).join(' ');
-  return b||`<a class="btn" target="_blank" rel="noopener" href="${waUrl(txt)}">📲 ${lbl||'שליחה להורה'}</a>`; };
+/* ⛔ הורה שאסור לשלוח אליו/ה (גרסה 68): fam_ix/<k>/no = 'fa' או 'mo'. הכפתור שלו/ה לא מופיע, והסימון נשמר גם כשיוצרים קישור חדש */
+const noNote=no=>no==='mo'?' <small class="ad-mut">לאבא בלבד</small>':no==='fa'?' <small class="ad-mut">לאמא בלבד</small>':'';
+const waBtns=(txt,s,lbl,no)=>{ const b=[['אבא',s.fp,'fa'],['אמא',s.mp,'mo']].filter(([,p,w])=>w!==no&&waPh(p)).map(([l,p])=>`<a class="btn" target="_blank" rel="noopener" href="${waUrl(txt,p)}">📲 ל${l}</a>`).join(' ');
+  return (b||`<a class="btn" target="_blank" rel="noopener" href="${waUrl(txt)}">📲 ${lbl||'שליחה להורה'}</a>`)+noNote(no); };
 
 const F={ix:null, items:null, fam:null, st:{}, unsub:[]};   /* st = מצב תצוגה לכל מקום שבו האזור מוצג (לשונית הורים / הורי הקבוצה בניהול קבוצה) */
 function students(){ return [...(typeof STUDENTS_DATA!=='undefined'?STUDENTS_DATA:[]), ...(typeof ACAD_STUDENTS!=='undefined'?ACAD_STUDENTS:[])].filter(s=>s&&s.n); }
@@ -117,7 +119,7 @@ function listHtml(gs,st){
         ${need?`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>חניך/ה</th><th>תשובת ההורים</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.s.n)} <small class="ad-mut">${esc(r.s.g)}</small></td>
           <td>${!r.ix?'<span class="ad-mut">אין קישור הורים</span>':!r.a?'<span class="ad-mut">— עוד לא ענו</span>':
             `${it.type==='trip'?(r.a.ok?'<b style="color:#15803d">✓ מאשרים</b>':'<b style="color:#b91c1c">✕ לא מאשרים</b>'):'<b style="color:#15803d">✓ ענו</b>'} <small class="ad-mut">${esc(r.a.pn||'')} · ${dt(r.a.at)}</small>${r.a.note?`<div style="font-size:12.5px">${esc(r.a.note)}</div>`:''}`}</td>
-          <td>${r.ix&&!r.a?`${waBtns(`שלום, מחכה לתשובתכם באזור ההורים של ${String(r.s.n).split(' ')[0]}: "${it.title}"\n${famLink(r.ix.t)}`,r.s,'תזכורת')}`:''}</td></tr>`).join('')}</tbody></table></div>`:''}
+          <td>${r.ix&&!r.a?`${waBtns(`שלום, מחכה לתשובתכם באזור ההורים של ${String(r.s.n).split(' ')[0]}: "${it.title}"\n${famLink(r.ix.t)}`,r.s,'תזכורת',r.ix.no)}`:''}</td></tr>`).join('')}</tbody></table></div>`:''}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" data-wa="${id}">📋 הודעה לקבוצת ההורים בוואטסאפ</button>
         ${canEdit()?`<button class="btn" data-del="${id}" style="color:#b91c1c">🗑️ מחיקה</button>`:''}</div></div>`:''}</div>`;
   }).join('');
@@ -160,7 +162,7 @@ function linksHtml(gs,st){
    <table class="tbl"><thead><tr><th>חניך/ה</th><th>קישור</th><th>ההורים</th><th></th></tr></thead><tbody>
    ${list.map(r=>`<tr><td>${esc(r.s.n)}</td><td>${r.ix?`<span dir="ltr" style="font-size:12px">…${esc(r.ix.t.slice(-6))}</span>`:'<span class="ad-mut">אין עדיין</span>'}</td>
      <td>${!r.ix?'':(F.fam[r.ix.t]||{}).on?'<span style="color:#1a7f37;font-weight:600">✓ נכנסו</span>':'<span class="ad-mut">עוד לא נכנסו</span>'}</td>
-     <td>${r.ix?waBtns(`שלום! זה הקישור האישי שלכם לאזור ההורים של ${String(r.s.n).split(' ')[0]} בשכבה הבוגרת במבואות ים — סיכומי שבוע, אישורים לטיולים וסקרים:\n${famLink(r.ix.t)}\n(הקישור אישי — לא להעביר הלאה)`,r.s):''}
+     <td>${r.ix?waBtns(`שלום! זה הקישור האישי שלכם לאזור ההורים של ${String(r.s.n).split(' ')[0]} בשכבה הבוגרת במבואות ים — סיכומי שבוע, אישורים לטיולים וסקרים:\n${famLink(r.ix.t)}\n(הקישור אישי — לא להעביר הלאה)`,r.s,'',r.ix.no):''}
      ${r.ix&&admin?` <button class="btn" data-reset="${kOf(r.s.n)}" title="הקישור הישן יפסיק לעבוד">🔄</button>`:''}</td></tr>`).join('')}
    </tbody></table></div></div>`;
 }
@@ -170,11 +172,11 @@ async function genLinks(list){
   const {dbm,rdb}=await secureDb(), up={}, now=Date.now();
   const active=Object.entries(F.items).filter(([,it])=>it&&now-it.at<60*864e5);
   for(const s of list){
-    const k=kOf(s.n), old=F.ix[k], t=rnd(24);
+    const k=kOf(s.n), old=F.ix[k], t=rnd(24), no=old&&old.no;
     if(old) up[`fam/${old.t}`]=null;
     const inb={}; active.forEach(([id,it])=>{ if((it.groups||[]).includes(s.g)) inb[id]=copyOf(it); });
-    up[`fam/${t}`]=Object.assign({k,n:s.n,g:s.g||'',at:now},Object.keys(inb).length?{in:inb}:{});
-    up[`fam_ix/${k}`]={t,n:s.n,g:s.g||''};
+    up[`fam/${t}`]=Object.assign({k,n:s.n,g:s.g||'',at:now},no?{on:now}:{},Object.keys(inb).length?{in:inb}:{});
+    up[`fam_ix/${k}`]=Object.assign({t,n:s.n,g:s.g||''},no?{no}:{});   /* no?{on}: כדי שאי אפשר יהיה לאשר יציאה בקישור שעובר דרך החניך/ה */
   }
   await dbm.update(dbm.ref(rdb,ROOT),up);
 }
