@@ -120,7 +120,7 @@ for (const [id, t] of Object.entries(tasks)) {
   if (!t || typeof t !== 'object' || !fresh(t.at)) continue;
   for (const u of t.who || []) {
     if (u === t.by || (t.seen || {})[u] || t.st === 'done') continue;
-    add(u, `t_${id}_${u}`, `📋 משימה חדשה מ${nameOf(t.by)}`, String(t.t || '').slice(0, 120), `${BASE}?open=task:${id}`);
+    add(u, `t_${id}_${u}`, `📋 משימה חדשה מ${nameOf(t.by)}`, String(t.t || '').slice(0, 120), `${BASE}msgv.html?t=${id}`);
   }
 }
 /* הודעות לצוות */
@@ -133,7 +133,7 @@ for (const [id, p] of Object.entries(posts)) {
   if (!p || typeof p !== 'object' || !fresh(p.at)) continue;
   for (const u of Object.keys(push).filter(u => !u.startsWith('st_'))) {   /* הודעות צוות — לא לחניכים */
     if (u === p.by || (p.acks || {})[u] || !inAud(p, u, info(u))) continue;
-    add(u, `p_${id}_${u}`, `📢 ${p.urgent ? 'דחוף — ' : ''}הודעה מ${nameOf(p.by)}`, String(p.title || '').slice(0, 120), `${BASE}?open=post:${id}`);
+    add(u, `p_${id}_${u}`, `📢 ${p.urgent ? 'דחוף — ' : ''}הודעה מ${nameOf(p.by)}`, String(p.title || '').slice(0, 120), `${BASE}msgv.html?p=${id}`);
   }
 }
 /* תזכורת בוקר: משימות להיום ובאיחור */

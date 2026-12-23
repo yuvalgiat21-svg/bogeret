@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FC5028">
+<title>הודעה — פורטל בוגרת</title>
+<link rel="icon" href="favicon.ico">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@500;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<!--
+  📨 הודעה בודדת מתוך התראה (עדכון גרסה מס' 17, 23.12.2026 — בקשת ארבל דרך יובל).
+  לחיצה על התראה של הודעה לצוות / משימה חדשה פותחת את הדף הזה ולא את כל הפורטל.
+  ?p=<מזהה הודעה> או ?t=<מזהה משימה>. משתמש באותה כניסה של הפורטל (אותה אפליקציית Firebase, ברירת המחדל),
+  קורא רק את הפריט הזה מ-portal/bogeret/secure/msg, ומאפשר "✓ קראתי" ותגובה — בדיוק כמו בפורטל (msg.js).
+  שמות הצוות: STAFF למטה (העתק מ-USERS ב-index.html — מזהה, hash של המייל, שם ותפקיד בלבד). כשמוסיפים איש צוות — להוסיף גם כאן.
+-->
+<style>
+:root{--o:#FC5028;--b:#8E033C;--bg:#FFF1EB;--br:#F3C2B0;--mut:#7A6A66}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Assistant,Heebo,sans-serif;color:#2b1d1a;font-size:17px;line-height:1.55}
+.top{background:linear-gradient(135deg,var(--o),var(--b));color:#fff;padding:14px 16px calc(14px);display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2}
+.top b{font:800 17px Heebo,sans-serif;flex:1}
+.top a{color:#fff;font:700 14px Heebo,sans-serif;text-decoration:none;border:1px solid rgba(255,255,255,.6);border-radius:999px;padding:5px 12px;white-space:nowrap}
+.wrap{max-width:640px;margin:0 auto;padding:14px 12px 40px}
+.card{background:#fff;border:1px solid var(--br);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(142,3,60,.06)}
+.card.urg{border-color:#dc2626;box-shadow:0 0 0 2px #fecaca}
+.h{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.av{width:40px;height:40px;border-radius:50%;background:var(--bg);border:1px solid var(--br);display:flex;align-items:center;justify-content:center;font:800 16px Heebo,sans-serif;color:var(--b);flex:none}
+.who b{font-family:Heebo,sans-serif}.who small,.mut{color:var(--mut);font-size:14px}
+.t{font:800 20px Heebo,sans-serif;color:var(--b);margin:4px 0 8px}
+.body{white-space:pre-wrap;word-wrap:break-word}
+.tag{display:inline-block;border-radius:999px;padding:2px 10px;font:700 13px Heebo,sans-serif;margin:2px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font:800 17px Heebo,sans-serif;cursor:pointer;margin-top:10px}
+.pri{background:var(--o);color:#fff}.ok{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;text-align:center}
+.sec{background:#fff;color:var(--b);border:1px solid var(--br)}
+textarea{width:100%;min-height:80px;border:1px solid var(--br);border-radius:12px;padding:10px;font:inherit;resize:vertical}
+.rep{border-top:1px solid #f5e1d8;padding:8px 0;display:flex;gap:8px}
+.rep .av{width:28px;height:28px;font-size:12px}
+.load{text-align:center;padding:50px 10px;color:var(--mut)}
+a.lnk{color:var(--b);font-weight:700}
+</style>
+</head>
+<body>
+<div class="top"><b>📨 פורטל בוגרת</b><a href="./" id="toPortal">לפורטל המלא</a></div>
+<div class="wrap" id="app"><div class="load">טוען את ההודעה…</div></div>
+<script type="module">
+const FB_CONFIG={apiKey:"AIzaSyDytvmAX1Sm8KEKINOreUeRutDbnxinVXA",authDomain:"yudbet-almog.firebaseapp.com",databaseURL:"https://yudbet-almog-default-rtdb.europe-west1.firebasedatabase.app",projectId:"yudbet-almog",storageBucket:"yudbet-almog.firebasestorage.app",messagingSenderId:"933488998542",appId:"1:933488998542:web:c3a36396573c808ba071df"};
+const MSG='portal/bogeret/secure/msg';
+/* צוות: [מזהה, hash של המייל, שם, תפקיד] — כמו USERS ב-index.html */
+const STAFF=[
+ ["yuval", "2fee9bcc2839b552901a66c4c8e162e97abb7da4e1fa91dbd9f1a7463bd62a45", "יובל גיאת", "רכז שכבה בוגרת", "c3ba6e271bb3392903edfc88fad0a89283fa50a41994018369987b12a302da78"],
+ ["sharon", "8fe38a7844137b2e7e42494c3b630224df3bcad90c730551c5208f2e55dafcad", "שרון חסון", "מדריכת קהילת יב'"],
+ ["eran", "16aa4e4a1015bbbc8ba6ec513140165ab7dcd23d2e7b894f682a63ac0de0ef3f", "ערן כרמלי", "מדריך צוק יב'"],
+ ["itai", "fdf6288bb204b87000cafd2744231f9aa5ba6b0cc0bc87ee9ab4cc4b9a43edc3", "איתי קלדרון", "מדריך חוף יב'"],
+ ["eden", "44d947217f57288c020b0703545c54d92ebe8a252af20f21846d067e0d80ee16", "עדן שריר", "עו\"סית יב'"],
+ ["ariel", "9832cb930ffd23782a997f9d72c4d2fa5e11f52565df019bbd22bdd0030f092e", "אריאל דולב", "שינשין יב'"],
+ ["eili", "036ef8f5c25194f261b18a373e4dfaf6a7543fc510d26996a2d5f730459d33aa", "עילי בלוססקי", "מדריך שחף יא'"],
+ ["arbel", "8b300e90b61cff55929fe2f177abada2e6f8c17592d441f9792d9639ebd95498", "ארבל בנדלר", "מדריך שיר יא'"],
+ ["udi", "8f5ee3a3da2499ed8d1271c248baf023721be9f2da5915b7729e565e10f3ea43", "אודי מעבי", "מדריך שלדג יא'"],
+ ["yaara", "7daf1cb7bd5eaf9cd0fa1f95e29ad0aeee020e57edb5ed61d24cfe31630a58a0", "יערה נזר", "עו\"סית יא'"],
+ ["noam", "62bddedc82ae4716bc1c46f7331e78d39a43cebf982d5f53588d6124201c0e31", "נעם אוחיון", "שינשינית שלדג"],
+ ["noa", "01759b10ad2161b6fa2bd42fd0c3f46818be1d452709f0b08ea24d935276cb14", "נעה רוזנברג", "שינשינית שיר"],
+ ["ido", "166a5fee68c21c3a87e35091a2e19fafbdddeb2ea223de8c8897c91c1544d1f4", "עידו ניסן", "שינשין שחף"],
+ ["ami", "54d4ed0cdec59959340a6fba5e5578059c8844db7d6db8559aa31450d7bfa67d", "עמי גרינגרס", "מדריך אקדמיה לכדורסל"],
+ ["hani", "5d116c0f8ce104a73a546fb51592ea47890a732eecee336af129e84a8af95de7", "חני מירו", "מנהלת מרכז הלמידה"],
+ ["paz", "43777b91a952fe59bb7dbafe512127fee073cbc3e52c9e9925a4d5e5b55781c6", "פז רוזן", "רכזת המח\"מ וההדרכה"],
+];
+const $=s=>document.querySelector(s), app=$('#app');
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nm=id=>(STAFF.find(s=>s[0]===id)||[,,id])[2], rl=id=>(STAFF.find(s=>s[0]===id)||[])[3]||'';
+const av=id=>`<span class="av">${E((nm(id)||'?').trim()[0]||'?')}</span>`;
+const pad=n=>String(n).padStart(2,'0');
+const at=ts=>{ if(!ts) return ''; const d=new Date(ts); return `${d.getDate()}.${d.getMonth()+1} · ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const PRI={high:['חשוב','#b45309'],urgent:['דחוף','#b91c1c']}, STS={open:['פתוחה','#8496ab'],doing:['בעבודה','#c2410c'],done:['הושלמה','#047857']};
+const q=new URLSearchParams(location.search), kind=q.get('t')?'tasks':'posts', id=(q.get('t')||q.get('p')||'').replace(/[.#$\[\]\/]/g,'');
+$('#toPortal').href='./'+(id?`?open=${kind==='tasks'?'task':'post'}:${id}`:'');
+const msg=(h)=>{ app.innerHTML=`<div class="card" style="text-align:center">${h}</div>`; };
+async function sha(s){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+
+if(!id){ msg('לא נמצאה הודעה בקישור הזה. <a class="lnk" href="./">לפורטל</a>'); }
+else try{
+  const G='https://www.gstatic.com/firebasejs/10.12.0/';
+  const appM=await import(G+'firebase-app.js'), authM=await import(G+'firebase-auth.js'), dbM=await import(G+'firebase-database.js');
+  const fb=appM.getApps().find(a=>a.name==='[DEFAULT]')||appM.initializeApp(FB_CONFIG);   /* אותה כניסה כמו בפורטל */
+  const auth=authM.getAuth(fb), rdb=dbM.getDatabase(fb);
+  await authM.setPersistence(auth,authM.browserLocalPersistence).catch(()=>{});
+  authM.onAuthStateChanged(auth,async u=>{
+    if(!u||String(u.uid).startsWith('st_')){ msg(`כדי לקרוא את ההודעה צריך להיות מחובר/ת לפורטל בטלפון הזה.<br><br><a class="btn pri" style="text-decoration:none" href="${$('#toPortal').href}">כניסה לפורטל</a>`); return; }
+    const h=await sha(String(u.email||'').trim().toLowerCase()), st=STAFF.find(s=>s[1]===h||s[4]===h);
+    const ME=st?st[0]:'';
+    const put=(p,o)=>dbM.update(dbM.ref(rdb,`${MSG}/${kind}/${id}/${p}`),o);
+    let seenDone=false;
+    const ref=dbM.ref(rdb,`${MSG}/${kind}/${id}`);
+    dbM.onValue(ref,s=>{ const v=s.val(); if(!v){ msg('ההודעה לא נמצאה (אולי נמחקה). <a class="lnk" href="./">לפורטל</a>'); return; }
+      if(kind==='tasks') paintTask(v); else paintPost(v); },
+      e=>msg('אין הרשאה לקרוא את ההודעה מהחשבון הזה. <a class="lnk" href="./">לפורטל</a>'));
+
+    function reps(o){ const L=Object.values(o||{}).filter(r=>r&&r.x&&!r.sys).sort((a,b)=>a.at-b.at);
+      return L.length?`<div style="margin-top:12px">${L.map(r=>`<div class="rep">${av(r.u)}<div><b>${E(nm(r.u))}</b> <small class="mut">${at(r.at)}</small><div class="body">${E(r.x)}</div></div></div>`).join('')}</div>`:''; }
+    function replyBox(lbl){ return ME?`<div style="margin-top:12px"><textarea id="rx" placeholder="${lbl}"></textarea><button class="btn sec" id="rs">שליחת תגובה</button></div>`:''; }
+    function bindReply(path,after){ const b=$('#rs'); if(!b) return; const keep=sessionStorage.getItem('msgv_rx_'+id); if(keep) $('#rx').value=keep;
+      $('#rx').oninput=e=>sessionStorage.setItem('msgv_rx_'+id,e.target.value);
+      b.onclick=async()=>{ const x=$('#rx').value.trim(); if(!x) return; b.disabled=true;
+        sessionStorage.removeItem('msgv_rx_'+id);
+        try{ await dbM.set(dbM.ref(rdb,`${MSG}/${kind}/${id}/${path}/${rid()}`),{u:ME,at:Date.now(),x}); if(after) await after(); }
+        catch(e){ sessionStorage.setItem('msgv_rx_'+id,x); const r=$('#rx'); if(r) r.value=x; alert('התגובה לא נשלחה. נסו שוב או פתחו את הפורטל.'); const bb=$('#rs'); if(bb) bb.disabled=false; } }; }
+
+    function paintPost(p){
+      const acked=!!(p.acks||{})[ME], need=ME&&p.ack!==false&&p.by!==ME&&!acked;
+      app.innerHTML=`<div class="card${p.urgent?' urg':''}">
+        <div class="h">${av(p.by)}<div class="who"><b>${E(nm(p.by))}</b> <small>${E(rl(p.by))}</small><div class="mut">${at(p.at)}</div></div></div>
+        ${p.urgent?'<span class="tag" style="background:#fee2e2;color:#b91c1c">🔴 דחוף</span>':''}
+        ${p.title?`<div class="t">${E(p.title)}</div>`:''}<div class="body">${E(p.body)}</div>
+        ${need?'<button class="btn pri" id="ack">✓ קראתי</button>':acked?'<div class="btn ok">✓ אישרת קריאה</div>':''}
+        ${reps(p.rep)}${replyBox('תגובה לכל מי שקיבל את ההודעה…')}</div>`;
+      const a=$('#ack'); if(a) a.onclick=async()=>{ a.disabled=true; try{ await put('acks',{[ME]:Date.now()}); }catch(e){ a.disabled=false; alert('לא נשמר. נסו שוב.'); } };
+      bindReply('rep',()=>need?put('acks',{[ME]:Date.now()}):null);
+    }
+    function paintTask(t){
+      if(!seenDone&&ME&&(t.who||[]).includes(ME)&&!(t.seen||{})[ME]){ seenDone=true; put('seen',{[ME]:Date.now()}).catch(()=>{}); }
+      const pr=PRI[t.pri], s=STS[t.st]||STS.open, mine=ME&&(t.who||[]).includes(ME);
+      const due=t.due?(()=>{ const [y,m,d]=t.due.split('-'); return `עד ${+d}.${+m}`; })():'';
+      app.innerHTML=`<div class="card${t.pri==='urgent'?' urg':''}">
+        <div class="h">${av(t.by)}<div class="who"><b>📋 משימה מ${E(nm(t.by))}</b><div class="mut">${at(t.at)}</div></div></div>
+        <div class="t">${E(t.t)}</div>${t.d?`<div class="body">${E(t.d)}</div>`:''}
+        <div style="margin-top:8px">${pr?`<span class="tag" style="background:#fff7ed;color:${pr[1]}">${pr[0]}</span>`:''}${due?`<span class="tag" style="background:#FFF1EB;color:#8E033C">⏰ ${due}</span>`:''}
+          ${t.stu?`<span class="tag" style="background:#ecfeff;color:#0e7490">🧑‍🎓 ${E(t.stu)}</span>`:''}<span class="tag" style="background:#f1f5f9;color:${s[1]}">${s[0]}</span></div>
+        <div class="mut" style="margin-top:6px">אחראים: ${E((t.who||[]).map(nm).join(', '))}</div>
+        ${mine&&t.st!=='done'&&!t.ck&&!t.rep?'<button class="btn pri" id="done">✓ ביצעתי</button>':''}
+        ${reps(t.cm)}${replyBox('הערה למשימה…')}</div>`;
+      const d=$('#done'); if(d) d.onclick=async()=>{ if(!confirm('לסמן שהמשימה הושלמה?')) return; d.disabled=true;
+        try{ await dbM.update(dbM.ref(rdb,`${MSG}/tasks/${id}`),{st:'done',upd:Date.now(),doneAt:Date.now(),doneBy:ME});
+          await dbM.set(dbM.ref(rdb,`${MSG}/tasks/${id}/cm/${rid()}`),{u:ME,at:Date.now(),sys:1,x:'שינה/תה סטטוס ל"הושלמה"'}); }
+        catch(e){ d.disabled=false; alert('לא נשמר. נסו מהפורטל.'); } };
+      bindReply('cm');
+    }
+  });
+}catch(e){ msg('לא הצלחתי לטעון את ההודעה. <a class="lnk" href="./">לפורטל</a>'); }
+</script>
+</body>
+</html>
