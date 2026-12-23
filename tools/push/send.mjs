@@ -617,6 +617,23 @@ for (const q of queue) {
   }
   if (delivered) upd[`push_sent/${q.key}`] = now;
 }
+/* ── 🖼️ תמונות הפרסומים להורים (גרסה 67, 23.12.2026) ──
+   פעם ביום: תמונות ישנות שנשמרו ב-fam/img… עוברות ל-secure/fam_img/<אותו קוד> (כך אזור ההורים נשאר קטן),
+   ותמונות בנות יותר מ-30 יום נמחקות. קוד תמונה חדש = "imt" + זמן הפרסום (בסיס 36) + אקראי, ולכן מוצאים את הישנות לפי סדר המפתחות. */
+if (await due(db, 'img_job', 1440, 1440)) {
+  const cut = now - 30 * 864e5, upI = {};
+  const legacy = (await db.ref(`${ROOT}/fam`).orderByKey().startAt('img').endAt('img\uf8ff').get()).val() || {};
+  for (const [id, x] of Object.entries(legacy)) {
+    if (!x || x.k || !x.img || typeof x.img.d !== 'string') continue;   /* קוד משפחה שבמקרה מתחיל ב-img — לא נוגעים */
+    upI[`fam/${id}`] = null;
+    if ((x.img.at || 0) >= cut) upI[`fam_img/${id}`] = { d: x.img.d, at: x.img.at || now };
+  }
+  const fi = db.ref(`${ROOT}/fam_img`).orderByKey();
+  for (const id of Object.keys((await fi.startAt('imt').endAt('imt' + cut.toString(36)).get()).val() || {})) upI[`fam_img/${id}`] = null;
+  for (const [id, x] of Object.entries((await fi.startAt('img').endAt('img\uf8ff').get()).val() || {})) if (!x || (x.at || 0) < cut) upI[`fam_img/${id}`] = null;
+  if (Object.keys(upI).length) { if (DRY) console.log('DRY images', Object.keys(upI)); else { await db.ref(ROOT).update(upI); console.log('images moved/removed', Object.keys(upI).length); } }
+  await mark(db, 'img_job');
+}
 /* ניקוי סימונים ישנים */
 for (const [k, v] of Object.entries(sent)) if (k !== '_start' && typeof v === 'number' && now - v > 14 * 864e5) upd[`push_sent/${k}`] = null;
 if (!DRY && Object.keys(upd).length) await db.ref(ROOT).update(upd);

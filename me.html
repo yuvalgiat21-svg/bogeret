@@ -178,7 +178,10 @@ authM.onAuthStateChanged(auth,async u=>{
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/trk`),s=>{TRK=s.val();render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/rk`),s=>{RKO=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/sch`),s=>{SCH=s.val();render()},()=>{}));
-  unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/cal`),s=>{ let v=s.val(); try{ v=typeof v==='string'?JSON.parse(v):v; }catch(e){ v=null; } SCAL=v; render(); },()=>{}));
+  /* 💾 מ-23.12.2026 (גרסה 67): היומן נשמר ב-secure/stu_cal/<k>; עד שהשרת מעביר — מ-stu/<k>/cal */
+  { const pj=v=>{ try{ return typeof v==='string'?JSON.parse(v):v; }catch(e){ return null; } }; let cN=null, cO=null; const cSet=()=>{ SCAL=cN||cO; render(); };
+    unsub.push(onValue(ref(rdb,`${ROOT}/stu_cal/${K}`),s=>{ cN=pj(s.val()); cSet(); },()=>{}));
+    unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/cal`),s=>{ cO=pj(s.val()); cSet(); },()=>{})); }
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/gev`),s=>{ let v=s.val(); try{ v=typeof v==='string'?JSON.parse(v):v; }catch(e){ v=null; } GEV=v; render(); },()=>{}));
   if(!EXAMS) fetch('school_cal.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{EXAMS=j;render()}).catch(()=>{});
   if(!NIGHTS) fetch('tools/push/nights.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{NIGHTS=j;render()}).catch(()=>{});

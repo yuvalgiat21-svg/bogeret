@@ -15,7 +15,9 @@ const TYPES={week:['📰','סיכום שבוע'],shabbat:['🕯️','לו"ז ש�
    📰 וגם 🕯️ — בלי תשובה מההורים. */
 const NOANS=t=>t==='week'||t==='shabbat';
 /* 🖼️ תמונה לפרסום (22.12.2026, בקשת יובל: לו"ז השבת מגיע כתמונה). התמונה מוקטנת בדפדפן ונשמרת פעם אחת ב-fam/<קוד תמונה>/img = {d,at}
-   (ההורים יכולים לקרוא רק תחת fam/<קוד ארוך>, ולכן לא צריך לשנות חוקי Firebase). בפרסום נשמר רק הקוד: it.img. תמונות ישנות מ-30 יום נמחקות בפרסום הבא. */
+   (ההורים יכולים לקרוא רק תחת fam/<קוד ארוך>, ולכן לא צריך לשנות חוקי Firebase). בפרסום נשמר רק הקוד: it.img. תמונות ישנות מ-30 יום נמחקות בפרסום הבא.
+   💾 מ-23.12.2026 (גרסה 67, חיסכון בהורדות): תמונה חדשה נשמרת ב-secure/fam_img/<קוד> = {d,at}, הקוד = "imt" + זמן הפרסום + אקראי.
+   המסך הזה טוען את אזור ההורים בלי תמונות (famOn), ותמונה נטענת רק כשמציגים אותה. השרת (send.mjs) מעביר תמונות ישנות מ-fam ומוחק תמונות בנות 30 יום. */
 const IMG_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/, IMG_MAX=300000, IMG_DAYS=30;
 async function shrinkImg(file){
   const url=URL.createObjectURL(file);
@@ -28,7 +30,13 @@ async function shrinkImg(file){
     if(out.length>IMG_MAX*2) throw new Error('התמונה גדולה מדי');
     return out;
   } finally { URL.revokeObjectURL(url); } }
-const imgOf=it=>{ const f=it&&it.img&&F.fam&&F.fam[it.img], d=f&&f.img&&f.img.d; return IMG_RE.test(d||'')?d:''; };
+const IMGS={};
+const imgOf=it=>{ const c=it&&it.img; if(!/^im[gt][a-z0-9]{20,}$/.test(c||'')) return '';
+  if(IMGS[c]===undefined){ IMGS[c]='';
+    secureDb().then(async({dbm,rdb})=>{ let d=(await dbm.get(dbm.ref(rdb,`${ROOT}/fam_img/${c}/d`))).val();
+      if(!d&&c.startsWith('img')) d=(await dbm.get(dbm.ref(rdb,`${ROOT}/fam/${c}/img/d`))).val();
+      if(IMG_RE.test(d||'')){ IMGS[c]=d; paint(); } }).catch(e=>console.warn('fam img',e)); }
+  return IMGS[c]; };
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kOf=n=>sha256hex('stu:'+n).slice(0,12);
 const toast=m=>{ let t=document.getElementById('famToast'); if(!t){ t=document.createElement('div'); t.id='famToast'; t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#8E033C;color:#fff;padding:10px 18px;border-radius:999px;font:700 14px Heebo,sans-serif;z-index:9999;box-shadow:0 4px 14px rgba(0,0,0,.2);transition:opacity .3s'; document.body.appendChild(t); } t.textContent=m; t.style.opacity='1'; clearTimeout(t._h); t._h=setTimeout(()=>{t.style.opacity='0'},2600); };
@@ -62,7 +70,8 @@ async function listen(){
   F.unsub.forEach(f=>{try{f()}catch(e){}}); F.unsub=[];
   const {dbm,rdb}=await secureDb();
   const on=(p,k)=>F.unsub.push(dbm.onValue(dbm.ref(rdb,`${ROOT}/${p}`),s=>{F[k]=s.val()||{};paint();},e=>{console.warn('fam',p,e);F[k]=F[k]||{};paint();}));
-  on('fam_ix','ix'); on('famit','items'); on('fam','fam');
+  on('fam_ix','ix'); on('famit','items');
+  F.unsub.push(famOn(dbm,rdb,`${ROOT}/fam`,()=>F.ix,v=>{F.fam=v;paint();},e=>{console.warn('fam','fam',e);F.fam=F.fam||{};paint();}));   /* בלי תמונות (23.12.2026) */
 }
 
 /* אחרי שמירה שהצליחה: מעדכנים מיד גם את הנתונים שבמסך, בלי להמתין לרענון מהענן (22.12.2026: הרשימה נשארה ריקה אחרי פרסום, ונראה כאילו הפרסום נכשל) */
@@ -183,8 +192,7 @@ async function publish(el,st){
   const targets=students().filter(s=>groups.includes(s.g)), noLink=targets.filter(s=>!F.ix[kOf(s.n)]);
   if(noLink.length&&!confirm(`ל-${noLink.length} משפחות בקבוצות האלה אין עדיין קישור הורים, והן לא יראו את הפרסום עד שייווצר להן קישור. לפרסם בכל זאת?`)) return;
   const id=Date.now().toString(36)+rnd(4), up={};
-  if(st.img){ it.img='img'+rnd(25); up[`fam/${it.img}/img`]={d:st.img,at:it.at}; }
-  Object.entries(F.fam).forEach(([t,f])=>{ if(/^img/.test(t)&&f&&f.img&&!f.k&&f.img.at<Date.now()-IMG_DAYS*864e5) up[`fam/${t}`]=null; });
+  if(st.img){ it.img='imt'+it.at.toString(36)+rnd(20); up[`fam_img/${it.img}`]={d:st.img,at:it.at}; IMGS[it.img]=st.img; }
   up[`famit/${id}`]=it; const c=copyOf(it);
   targets.forEach(s=>{const ix=F.ix[kOf(s.n)]; if(ix) up[`fam/${ix.t}/in/${id}`]=c;});
   const {dbm,rdb}=await secureDb();
@@ -208,7 +216,7 @@ function bind(el,st){
     const txt=`הורים יקרים, ${it.type==='week'?'פורסם סיכום השבוע':it.type==='shabbat'?'פורסם הלו"ז של שבת הפנימייה':it.type==='trip'?'מחכה לאישורכם: '+it.title:'נשמח שתענו על סקר קצר'} באזור ההורים${it.type==='week'?': '+it.title:''}.\nנכנסים דרך הקישור האישי שקיבלתם מאיתנו 🙏`;
     window.open(waUrl(txt),'_blank');});
   qa('[data-del]').forEach(b=>b.onclick=async()=>{const id=b.dataset.del;if(!confirm('למחוק את הפרסום? הוא ייעלם גם אצל ההורים, יחד עם התשובות.'))return;
-    const up={[`famit/${id}`]:null}, im=(F.items[id]||{}).img; if(im&&/^img[a-z0-9]{20,}$/.test(im)) up[`fam/${im}`]=null; Object.entries(F.fam).forEach(([t,f])=>{if(f&&f.in&&f.in[id])up[`fam/${t}/in/${id}`]=null;if(f&&f.ans&&f.ans[id])up[`fam/${t}/ans/${id}`]=null;});
+    const up={[`famit/${id}`]:null}, im=(F.items[id]||{}).img; if(im&&/^im[gt][a-z0-9]{20,}$/.test(im)){ up[`fam_img/${im}`]=null; if(im.startsWith('img')) up[`fam/${im}`]=null; } Object.entries(F.fam).forEach(([t,f])=>{if(f&&f.in&&f.in[id])up[`fam/${t}/in/${id}`]=null;if(f&&f.ans&&f.ans[id])up[`fam/${t}/ans/${id}`]=null;});
     const {dbm,rdb}=await secureDb(); try{ await dbm.update(dbm.ref(rdb,ROOT),up); applyLocal(up); toast('נמחק'); paint(); }catch(e){ alert('המחיקה נכשלה: '+(e.message||e)); }});
   const lg=q('[data-lg]'); if(lg) lg.onchange=()=>{st.grp=lg.value;paint();};
   const gn=q('[data-gen]'); if(gn) gn.onclick=async()=>{const list=famsOf(st.grp).filter(r=>!r.ix).map(r=>r.s);if(!confirm(`ליצור קישורי הורים ל-${list.length} משפחות ב${st.grp}?`))return;

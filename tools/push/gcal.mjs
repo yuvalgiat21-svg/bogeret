@@ -169,17 +169,21 @@ if (process.argv[1]?.endsWith('gcal.mjs')) {
      (פנימייה, בוגרת, קבוצה, בית ספר, תגבורים, חוגים, יציאות מאושרות) ל-fam/<קוד>/cal = JSON {at, ev:[{t,s,e,tm,et,p,rr}]}.
      נכתב רק כשמשהו השתנה. אזור ההורים (parent.html) קורא משם. */
   try {
-    const famIx = (await get('fam_ix')) || {}, fam = (await famNoImg(db, ROOT, famIx)) || {}; let nFam = 0;
+    /* 💾 מ-23.12.2026 (גרסה 67): היומן נכתב ל-fam_cal/<קוד> (ההורים קוראים משם), והטביעה ל-fam_calfp/<קוד> — כדי שאזור ההורים (fam) יישאר קטן.
+       עותק ישן ב-fam/<קוד>/cal נמחק. */
+    const famIx = (await get('fam_ix')) || {}, fam = (await famNoImg(db, ROOT, famIx)) || {}, famFp = (await get('fam_calfp')) || {}; let nFam = 0; const upF = {};
     for (const [k, ix] of Object.entries(famIx)) {
       const u = stu[k]; if (!ix || !ix.t || !fam[ix.t] || !u || !u.p) continue;
       const ev = portalEvents(u.p, { ...base, me: { x: u.x, xs: u.xs } }, today)
         .filter(o => famShow(o, base.custom, base.tikCal))
         .map(o => ({ t: o.t, s: o.s, ...(o.e ? { e: o.e } : {}), ...(o.tm ? { tm: o.tm } : {}), ...(o.et ? { et: o.et } : {}), ...(o.p ? { p: o.p } : {}), ...(o.rr ? { rr: 1 } : {}) }))
         .sort((a, b) => (a.s + (a.tm || '')).localeCompare(b.s + (b.tm || '')));
-      const fp = h8(JSON.stringify(ev)), old = J(fam[ix.t].cal);
-      if (old && old.fp === fp) continue;
-      if (!DRY) await db.ref(`${ROOT}/fam/${ix.t}/cal`).set(JSON.stringify({ at: Date.now(), fp, ev })); nFam++;
+      const fp = h8(JSON.stringify(ev)), hadOld = fam[ix.t].cal != null;
+      if (hadOld) upF[`fam/${ix.t}/cal`] = null;
+      if (famFp[ix.t] === fp && !hadOld) continue;
+      upF[`fam_cal/${ix.t}`] = JSON.stringify({ at: Date.now(), fp, ev }); upF[`fam_calfp/${ix.t}`] = fp; nFam++;
     }
+    if (Object.keys(upF).length && !DRY) await db.ref(ROOT).update(upF);
     console.log(`gcal: family calendars updated ${nFam}`);
   } catch (e) { console.warn('fam cal', e.message); }
 
@@ -187,18 +191,20 @@ if (process.argv[1]?.endsWith('gcal.mjs')) {
      לכל חניך/ה ב-stu/<k>/cal = JSON {at, fp, ev:[{t,s,e,tm,et,p,rr}]} — חוץ מאירועי צוות בלו"ז של פז. נכתב רק כשמשהו השתנה.
      me.html (לשונית 📅 יומן) קורא משם. */
   try {
-    let nStu = 0; const upC = {};
+    /* 💾 מ-23.12.2026 (גרסה 67): stu_cal/<k> (me.html קורא משם) + טביעה ב-stu_calfp/<k>; העותק הישן ב-stu/<k>/cal נמחק */
+    let nStu = 0; const upC = {}, stuFp = (await get('stu_calfp')) || {};
     for (const [k, u] of Object.entries(stu)) {
       if (!u || !u.p || !/^[0-9a-f]{12}$/.test(k)) continue;
       const ev = portalEvents(u.p, { ...base, me: { x: u.x, xs: u.xs } }, today)
         .filter(o => !(String(o.id || '').startsWith('pz') && STAFF_RE.test(T(o.t).replace(/^\S+\s/, ''))))
         .map(o => ({ t: o.t, s: o.s, ...(o.e ? { e: o.e } : {}), ...(o.tm ? { tm: o.tm } : {}), ...(o.et ? { et: o.et } : {}), ...(o.p ? { p: o.p } : {}), ...(o.rr ? { rr: 1 } : {}) }))
         .sort((a, b) => (a.s + (a.tm || '')).localeCompare(b.s + (b.tm || '')));
-      const fp = h8(JSON.stringify(ev)), old = J(u.cal);
-      if (old && old.fp === fp) continue;
-      upC[`${k}/cal`] = JSON.stringify({ at: Date.now(), fp, ev }); nStu++;
+      const fp = h8(JSON.stringify(ev)), hadOld = u.cal != null;
+      if (hadOld) upC[`stu/${k}/cal`] = null;
+      if (stuFp[k] === fp && !hadOld) continue;
+      upC[`stu_cal/${k}`] = JSON.stringify({ at: Date.now(), fp, ev }); upC[`stu_calfp/${k}`] = fp; nStu++;
     }
-    if (nStu && !DRY) await db.ref(`${ROOT}/stu`).update(upC);
+    if (Object.keys(upC).length && !DRY) await db.ref(ROOT).update(upC);
     console.log(`gcal: student calendars updated ${nStu}`);
   } catch (e) { console.warn('stu cal', e.message); }
 
