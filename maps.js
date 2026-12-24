@@ -28,7 +28,7 @@ const BG={r:'#FDE8E6',o:'#FFEDE0',y:'#FEF6D8',g:'#E3F5EC','':'#F1F4F8'};
 const LBL={r:'אדום',o:'כתום',y:'צהוב',g:'ירוק','':'אין מידע'};
 const RANK={r:4,o:3,y:2,g:1,'':0};
 const worst=a=>a.reduce((m,x)=>RANK[x||'']>RANK[m]?x:m,'');
-const TAGS=[['lead','⭐','מוביל/ה'],['chal','⚡','מאתגר/ת'],['risk','🚨','בסכנת נשירה'],['succ','🌱','הצלחה השנה'],['regr','📉','נסיגה']];
+const TAGS=[['lead','⭐','מוביל/ה'],['chal','⚡','מאתגר/ת'],['risk','🚨','בסכנת נשירה'],['succ','🌱','הצלחה השנה'],['regr','📉','נסיגה'],['stay','⚓','שומר/ת על סטטוס']];
 
 /* ---------- חניכי הקבוצה ---------- */
 function namesOf(k){ const S=typeof STUDENTS_DATA!=='undefined'?STUDENTS_DATA:[];
@@ -48,9 +48,13 @@ const LIMC={'אדום':'r','כתום':'o','צהוב':'y','ירוק':'g'};
 const limOf=n=>{ try{ return typeof limFind==='function'&&window.LIMUDI?limFind(n):null; }catch(e){ return null; } };
 function dLim(n){ const l=limOf(n); if(!l) return {c:'',t:'אין נתוני סמרט סקול'};
   const low=String(l['ציונים_נמוכים']||'').split(' · ').filter(Boolean), ab=+l['אחוז_חיסור']||0;
-  let c=LIMC[l['רמה']]||''; if(low.length>=3) c=worst([c,'r']); else if(low.length) c=worst([c,'o']); if(ab>=30) c=worst([c,'o']);
+  let c=LIMC[l['רמה']]||''; if(l.__lv){} else if(low.length>=3) c=worst([c,'r']); else if(low.length) c=worst([c,'o']); if(!l.__lv&&ab>=30) c=worst([c,'o']);
   const bits=[]; if(low.length) bits.push(`${low.length} ציונים מתחת ל-55`); if(ab) bits.push(`${ab}% חיסור`); if(l['ממוצע']) bits.push('ממוצע '+l['ממוצע']);
   return {c,t:bits.join(' · ')||LBL[c],x:low.join(' · '),in:1,sc:low.length*10+ab}; }
+/* הטבלה של ערן (מעקב מצב לימודי יב) — מוצגת במיפוי, לא משנה את המצב הכללי */
+function dEl(n){ const r=window.tikEl?tikEl(n):null; if(!r) return {c:'',t:'לא מופיע/ה בטבלה'};
+  const nf=+r.nf||0, av=+r.avg||0, c=nf>=3||(av&&av<55)?'r':nf>=1?'y':av?'g':'', bits=[]; if(r.avg) bits.push('ממוצע '+r.avg); if(r.nf!=='') bits.push(nf?`${nf} נכשלים`:'בלי נכשלים'); if(r.risk) bits.push('סכנת בגרות: '+r.risk);
+  return {c,t:bits.join(' · ')||'אין נתונים בטבלה',x:r.note,in:1,sc:nf*10+(r.risk?5:0)}; }
 const ACT=r=>r&&!/reject|cancel|done|closed/.test(String(r.status||''));
 function dLc(n){ const req=MP.lc.req.filter(r=>r&&r.sid===n&&ACT(r)), grp=MP.lc.grp.filter(g=>g&&(g.sids||[]).includes(n));
   let gap=null; try{ gap=window.tikTutorGap?tikTutorGap(n):null; }catch(e){}
@@ -104,6 +108,7 @@ function dAf(n){ if(typeof AF==='undefined'||!AF.d||typeof afRows!=='function') 
 const DOM=[
  {k:'rz',  ic:'🚦',l:'רמזור נשירה',   kind:'risk', f:dRz,  s:(a,n,i)=>a?`${a} באדום או בכתום`:i?'אין חניכים באדום או בכתום':'הרמזור עוד לא סומן'},
  {k:'lim', ic:'📚',l:'לימודים',       kind:'risk', f:dLim, s:(a,n,i)=>a?`${a} במצב לימודי מדאיג`:i?'המצב הלימודי תקין':'אין נתוני סמרט סקול'},
+ {k:'el',  ic:'📋',l:'מעקב לימודי (טבלה)', kind:'risk', yb:1, f:dEl, s:(a,n,i)=>a?`${a} עם 3+ נכשלים או ממוצע מתחת ל-55`:i?'אין חניכים במצב מדאיג בטבלה':'הטבלה לא נטענה'},
  {k:'lc',  ic:'📖',l:'מרכז למידה',    kind:'inv',  f:dLc,  s:(a,n,i,x)=>`${i} פעילים${x.o?` · ${x.o} חלשים בלי תגבור`:''}${x.y?` · ${x.y} ממתינים`:''}`},
  {k:'trk', ic:'🧭',l:'תוכניות אישיות', kind:'inv',  f:dTrk, s:(a,n,i,x)=>i?`${i} עם מסלול${x.o?` · ${x.o} באיחור`:''}`:'עוד אין מסלולים אישיים'},
  {k:'att', ic:'✅',l:'נוכחות',        kind:'risk', f:dAtt, s:(a,n,i)=>a?`${a} עם 3+ היעדרויות מדאיגות`:i?'הנוכחות סדירה':'אין נתוני נוכחות'},
@@ -367,7 +372,8 @@ function deckSlides(k){ const rows=rowsOf([k]), doms=domsFor(k), d=MP.d[k]||{}, 
   const con=rows.filter(r=>RANK[r.all]>=3||r.tags.includes('risk')||r.tags.includes('chal')).sort((a,b)=>RANK[b.all]-RANK[a.all]||b.sc-a.sc);
   B.con=`${hdr('🚨 חניכים שמעסיקים אותנו')}${people(con,r=>r.why.slice(0,2).map(w=>w.v.t).join(' · ')||TAGS.filter(([t])=>r.tags.includes(t)&&(t==='risk'||t==='chal')).map(x=>x[2]).join(' · '))||empty('אין כרגע חניכים במצב מדאיג 🙌')}`;
   const su=rows.filter(r=>r.tags.includes('succ')), re=rows.filter(r=>r.tags.includes('regr'));
-  B.sv=su.length||re.length?`${hdr('ההצלחות והנסיגות של השנה')}<div class="dk-two"><div><h3>🌱 הצלחות</h3>${people(su)||empty('—')}</div><div><h3>📉 נסיגות</h3>${people(re)||empty('—')}</div></div>`:ce?`${hdr('ההצלחות והנסיגות של השנה')}${empty('מסמנים 🌱 הצלחה השנה או 📉 נסיגה בכרטיס החניך/ה.')}`:'';
+  const sy=rows.filter(r=>r.tags.includes('stay')), stay=sy.length?`<div class="dk-note" style="margin-top:14px"><b>⚓ שומרים על סטטוס (${sy.length}):</b> ${sy.map(r=>E(r.n)).join(' · ')}</div>`:'';
+  B.sv=su.length||re.length?`${hdr('ההצלחות והנסיגות של השנה')}<div class="dk-two"><div><h3>🌱 הצלחות</h3>${people(su)||empty('—')}</div><div><h3>📉 נסיגות</h3>${people(re)||empty('—')}</div></div>${stay}`:stay?`${hdr('ההצלחות והנסיגות של השנה')}${stay}`:ce?`${hdr('ההצלחות והנסיגות של השנה')}${empty('מסמנים 🌱 הצלחה השנה או 📉 נסיגה בכרטיס החניך/ה.')}`:'';
   const ap=attPct(rows.map(r=>r.n)), big=(ic,l,num,txt,c,cc)=>`<div class="dk-n" style="--c:${CLR[c]||c}"><div class="dk-nt">${ic} ${l}</div><div class="dk-nn">${num}</div><div class="dk-ns">${E(txt)}</div>${cc?bar(cc,n):''}</div>`;
   const ts=x=>{ const D=doms.find(q=>q.k===x); return D?tileSum(D,rows):null; }, all=allSum(rows);
   const nums=[big('👥','חניכים',n,all.txt,all.tone,all.c)];
@@ -432,7 +438,7 @@ function drawModal(){ let m=document.getElementById('mpModal');
    <div class="mp-cap">💛 רגשי ו-🤝 חברתי — הסימון שלך</div>
    <div class="mp-dd">${[['emo','💛 רגשי'],['soc','🤝 חברתי']].map(([f,l])=>`<div class="mp-dom" style="--c:${CLR[M[f]||'']};--b:${BG[M[f]||'']}"><div class="mp-domh"><b>${l}</b><span>${LBL[M[f]||'']}</span></div>${pick(f)}<textarea rows="2" placeholder="הערה קצרה (מה רואים, מה עוזר)" oninput="mapNote('${J(k)}','${J(n)}','${f}N',this)" ${ad?'':'disabled'}>${E(M[f+'N']||'')}</textarea></div>`).join('')}</div>
    <div class="mp-cap">מהנתונים בפורטל</div>
-   <div class="mp-dd">${auto.map(D=>{ const x=r.d[D.k]; return `<div class="mp-dom" style="--c:${CLR[x.c]};--b:${BG[x.c]}"><div class="mp-domh"><b>${D.ic} ${D.l}</b><span>${D.kind==='inv'&&x.c==='g'?'✓':LBL[x.c]}</span></div><div class="mp-dt">${E(x.t)}</div>${x.x?`<div class="mp-dx">${E(String(x.x).slice(0,220))}</div>`:''}</div>`; }).join('')}</div>
+   <div class="mp-dd">${auto.map(D=>{ const x=r.d[D.k]; return `<div class="mp-dom" style="--c:${CLR[x.c]};--b:${BG[x.c]}"><div class="mp-domh"><b>${D.ic} ${D.l}</b><span>${D.kind==='inv'&&x.c==='g'?'✓':LBL[x.c]}</span></div><div class="mp-dt">${E(x.t)}</div>${x.x&&D.k!=='red'?`<div class="mp-dx">${E(String(x.x).slice(0,220))}</div>`:''}${D.k==='el'&&window.tikEl&&tikEl(n)?`<div class="mp-dx">${tikEl(n).grades}</div>`:''}${D.k==='lim'&&window.limFixBtn?`${limFixNote(n)}<div style="margin-top:8px">${limFixBtn(n)}</div>`:''}${D.k==='red'&&window.fixLamps?fixLamps(n):''}${D.k==='lead'&&window.bodBtn?`<div style="margin-top:8px">${bodBtn(n)}</div>`:''}</div>`; }).join('')}</div>
    <div class="mp-cap">תגיות</div><div class="mp-tg">${TAGS.map(([t,ic,l])=>`<button class="${r.tags.includes(t)?'on':''}" onclick="mapSet('${J(k)}','${J(n)}','tag','${t}')" ${ad?'':'disabled'}>${ic} ${l}</button>`).join('')}</div>
    <div class="mp-cap">הערה כללית למיפוי</div><textarea class="mp-gn" rows="3" placeholder="מה חשוב שהנהלה תדע" oninput="mapNote('${J(k)}','${J(n)}','note',this)" ${ad?'':'disabled'}>${E(M.note||'')}</textarea>
    <div class="mp-row2"><button class="mp-btn p" onclick="mapClose()">שמירה וסגירה</button>${window.tikOpen?`<button class="mp-btn" onclick="mapClose();tikOpen('${J(n)}')">📂 לתיק החניך/ה</button>`:''}</div>

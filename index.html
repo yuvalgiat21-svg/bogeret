@@ -6244,8 +6244,16 @@ function cmpResolve(entry){
   if(hit.length>1&&grp) hit=hit.filter(s=>s.g===grp);
   return CMP_RES[entry]=hit.length===1?hit[0].n:null;
 }
+/* חברי הגוף אחרי התיקונים של הצוות (fix.js) */
+function cmpMem(b){
+  const base=cmpMembers(b.src); if(!window.bodOvAll) return base;
+  const out=base.filter(e=>{ const n=cmpResolve(e), ov=n?bodOv(n):null; return !ov||ov.includes(b.k); }), has=new Set(out.map(e=>cmpResolve(e)).filter(Boolean));
+  bodOvAll().forEach(v=>{ if(has.has(v.n)||!(bodOv(v.n)||[]).includes(b.k)) return; const s=STUDENTS_DATA.concat(typeof ACAD_STUDENTS!=='undefined'?ACAD_STUDENTS:[]).find(x=>x.n===v.n); if(s) out.push(`${s.n} (${s.g||''})`); });
+  return out;
+}
 function cmpBodiesOf(name){
   const out=[];
+  const ov=window.bodOv?bodOv(name):null; if(ov) return BODIES.filter(b=>ov.includes(b.k));   /* תיקון ידני של הצוות (fix.js) */
   BODIES.forEach(b=>{ if(cmpMembers(b.src).some(e=>cmpResolve(e)===name)) out.push(b); });
   return out;
 }
@@ -6339,7 +6347,7 @@ function wkItems(){
     (h.st||[]).forEach(e=>{ const n=hpWho(e)||`${e.f} ${e.l||''}`.trim(); if(!seen.has(n)){ seen.add(n); st.push(n); } });
     out.push({kind:'hug',day:h.day,tm:h.time||'',t:h.name,off:hpOff(h),notes:h.notes||[],st,c:'#FC5028',ic:'🎨'}); });
   BODIES.forEach(b=>((WK.b||{})[b.k]||[]).forEach((x,i)=>{
-    const st=cmpMembers(b.src).map(m=>String(m).replace(/\s*\(.*$/,'').trim()).filter(Boolean);
+    const st=cmpMem(b).map(m=>String(m).replace(/\s*\(.*$/,'').trim()).filter(Boolean);
     out.push({kind:'body',bk:b.k,i,day:x.d,tm:x.tm?(x.tm+(x.et?'–'+x.et:'')):'',t:b.label,p:x.p||'',st,c:b.clr,ic:b.icon}); }));
   return out.sort((a,b)=>wkMin(a.tm)-wkMin(b.tm));
 }
@@ -7319,7 +7327,7 @@ function staffCard(nameFrag, clr){
 }
 
 function viewBody(b){
-  const members = cmpMembers(b.src);
+  const members = cmpMem(b);
   const deps=[];
   const uniq = a => [...new Set(a)];
   const mm = uniq(members), dd = [];
@@ -7336,7 +7344,8 @@ function viewBody(b){
       <div style="font-size:11.5px;color:var(--text3);margin-top:10px;">${b.staff.length?'מתוך שיבוץ הנע"ת של מדריכי הבוגרת, תשפ"ז.':'אין מדריך בוגרת משובץ לגוף זה בנע"ת תשפ"ז.'}</div>
     </div></div>
     <div class="panel"><div class="panel-h"><h2>${b.icon} חברי הגוף (${mm.length})</h2></div><div class="panel-b">
-      ${mm.length ? `<div class="lb-grid">${mm.map(m=>memberCard(m,b.clr)).join('')}</div>`
+      ${window.bodAddHtml?bodAddHtml(b):''}
+      ${mm.length ? `<div class="lb-grid">${mm.map(m=>{ const n=cmpResolve(m), c=memberCard(m,b.clr); return n&&window.fixCanBod&&fixCanBod(n)?`<div style="position:relative">${c}<button class="fx-btn" style="position:absolute;top:50%;left:6px;transform:translateY(-50%);padding:4px 10px" title="הסרה מהגוף" aria-label="הסרת ${lbEsc(n)} מהגוף" onclick="bodDrop('${b.k}','${lbEsc(n.replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}',this)">✕</button></div>`:c; }).join('')}</div>`
         : `<div style="background:var(--card-alt);border:2px dashed var(--border);border-radius:12px;padding:30px 20px;text-align:center;">
              <div style="font-size:34px;margin-bottom:6px;">📋</div>
              <div style="font-weight:700;color:var(--text);margin-bottom:3px;">ממתין לרשימת החברים</div>
@@ -7760,7 +7769,8 @@ function reorganize(){
   const cpWk=mkSub('cp-week');
   cpWk.innerHTML=info('📅','פריסה שבועית','כל החוגים (מהלוח של פז) ומפגשי גופי המנהיגות, לפי ימים ושעות. לחיצה על פעילות פותחת את רשימת החניכים, ולחיצה על שם פותחת את פרטי החניך/ה.')+'<div class="panel"><div class="panel-b" id="wkBody"></div></div>';
   cp.appendChild(cpSt); cp.appendChild(cpWk); cp.appendChild(cpHug);
-  BODIES.forEach(b=>{ const d=mkSub('cp-bd-'+b.k); d.innerHTML=viewBody(b); cp.appendChild(d); });
+  BODIES.forEach(b=>{ const d=mkSub('cp-bd-'+b.k); d.innerHTML=viewBody(b); d.dataset.body=b.k; cp.appendChild(d); });
+  window.bodPaint=()=>document.querySelectorAll('[data-body]').forEach(d=>{ const b=BODIES.find(x=>x.k===d.dataset.body); if(b) d.innerHTML=viewBody(b); });
   main.appendChild(cp);
   setTimeout(()=>{ try{ cmpRender(); hpRender(); }catch(e){ console.warn('cmp',e); } },0);
   const ep=mkSec('eduplan');
@@ -10330,7 +10340,8 @@ window.syncRamzorFromSheet = async function() {
 </script>
 <script src="school.js?v=1"></script>
 <script src="msg.js?v=18"></script>
-<script src="tik.js?v=40"></script>
+<script src="fix.js?v=1"></script>
+<script src="tik.js?v=41"></script>
 <script src="forum.js?v=6"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=13"></script>
@@ -10341,7 +10352,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="push.js?v=3"></script>
 <script src="where.js?v=2"></script>
 <script src="svy.js?v=1"></script>
-<script src="maps.js?v=4"></script>
+<script src="maps.js?v=5"></script>
 <script src="mgmt.js?v=3"></script>
 <script src="ai-chat.js?v=1"></script>
 </body>
