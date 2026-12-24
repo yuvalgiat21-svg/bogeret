@@ -4,6 +4,7 @@
       o = מה שהיה כתוב בסמרט סקול בזמן התיקון. כשהנתון בסמרט סקול משתנה, התיקון של אותו שדה כבר לא חל והנתון החדש מוצג.
       המקור (secure/limudi) לא משתנה. התיקון מולבש על LIMUDI בזיכרון בלבד.
    2. גופי מנהיגות לחניך/ה: bogeret_tik/<שכבה>/bod/<מפתח> = {n, on:'movilim,hagbara', by, at} — הרשימה המלאה של הגופים, גוברת על רשימות המקור.
+   3. חוגים לחניך/ה: bogeret_tik/<שכבה>/hug/<מפתח> = {n, j:JSON{add:[{name,day,time}],rm:['<שם>|<יום>']}, by, at} — תוספות והסרות על הלוח של פז (hpOf). הגיליון של פז לא משתנה.
    בלי שינוי בחוקי Firebase: כל צוות כותב רק לשכבה שלו. */
 (function(){
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -16,7 +17,7 @@ const mine=()=>window.piiMineL?piiMineL():[];
 const key=n=>sha256hex('stu:'+n).slice(0,12);
 const uName=id=>((typeof USERS!=='undefined'?USERS:[]).find(u=>u.id===id)||{}).n||'';
 const dt=t=>{ const d=new Date(t); return t?`${d.getDate()}.${d.getMonth()+1}`:''; };
-const X={lim:{},bod:{},obj:null,on:false};
+const X={lim:{},bod:{},hug:{},obj:null,on:false};
 window.FIXD=X;
 const canStu=n=>{ const u=me(); return !!(u&&(u.mode==='admin'||u.mode==='edit')&&!u.limited&&!u.limAll&&mine().includes(layer(n))); };
 const canLim=n=>{ if(!canStu(n)||typeof limCan!=='function') return false; const s=all().find(x=>x.n===n)||{}; return me().mode==='admin'||limCan(s.g==='אקדמיה'?'academy':s.g)||(layer(n)==='yb'&&limCan('yb')); };
@@ -109,15 +110,37 @@ window.bodDrop=async function(k,n,btn){ const b=bods().find(x=>x.k===k); if(!con
 window.bodAddHtml=function(b){ const L=all().filter(s=>canStu(s.n)&&!bodNow(s.n).includes(b.k)).sort((x,y)=>x.n.localeCompare(y.n,'he')); if(!L.length) return '';
   return `<label class="fx-add">➕ הוספת חניך/ה: <select onchange="bodAdd('${b.k}',this)"><option value="">בחירה מהרשימה</option>${L.map(s=>`<option value="${E(s.n)}">${E(s.n)}${s.g?' · '+E(s.g):''}</option>`).join('')}</select></label>`; };
 
+/* ---------- 3. חוגים ---------- */
+const hid2=h=>`${h.name||''}|${h.day||''}`, DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const hugD=n=>{ const v=X.hug[key(n)], d=(v&&v.d)||{}; return {add:Array.isArray(d.add)?d.add:[],rm:Array.isArray(d.rm)?d.rm:[]}; };
+window.hugOv=function(n,base){ if(!X.hug[key(n)]) return base; const d=hugD(n), has=new Set(base.map(hid2));
+  return base.filter(h=>!d.rm.includes(hid2(h))).concat(d.add.filter(a=>a&&a.name&&!has.has(hid2(a))).map(a=>({name:a.name,day:a.day||'',time:a.time||'',notes:[],st:[],fx:1}))); };
+window.hugBtn=n=>canStu(n)&&window.hpAll&&hpAll()?`<button class="fx-btn" onclick="hugOpen('${J(n)}')">✏️ עריכת חוגים</button>`:'';
+window.hugOpen=function(n){ if(!canStu(n)||!window.hpAll||!hpAll()) return;
+  const cur=hpOf(n), on=new Set(cur.map(hid2)), seen=new Set(), L=hpAll().concat(cur).filter(h=>h.name&&!seen.has(hid2(h))&&seen.add(hid2(h)));
+  L.sort((a,b)=>(on.has(hid2(b))-on.has(hid2(a)))||DAYS.indexOf(a.day)-DAYS.indexOf(b.day));
+  dlg('hugDlg',`<div class="tk-dlg"><div class="tk-dlh"><b>🎨 חוגים · ${E(n)}</b><button onclick="fxClose('hugDlg')" aria-label="סגירה">✕</button></div><div class="fx-b">
+    <div class="tk-note">מסמנים את החוגים של החניך/ה. השינוי נשמר בפורטל בלבד, הגיליון של פז לא משתנה.</div>
+    <div class="fx-g" style="margin-top:10px">${L.map(h=>`<label style="--c:#F3C2B0"><input type="checkbox" data-n="${E(h.name)}" data-d="${E(h.day||'')}" data-t="${E(h.time||'')}" ${on.has(hid2(h))?'checked':''}><span>${E(h.name)}<small style="display:block;font-weight:400;color:#7A6A66">${E([h.day,h.time].filter(Boolean).join(' · '))}</small></span></label>`).join('')}</div>
+    <h3>➕ חוג שלא ברשימה</h3><div class="fx-h"><input id="hugNew" maxlength="60" placeholder="שם החוג" aria-label="שם החוג"><select id="hugDay" aria-label="יום"><option value="">יום (לא חובה)</option>${DAYS.map(d=>`<option>${d}</option>`).join('')}</select></div></div>
+    <div class="fx-f"><button class="fx-btn p" onclick="hugSave('${J(n)}',this)">שמירה</button>${X.hug[key(n)]?`<button class="fx-btn" onclick="hugSave('${J(n)}',this,1)">חזרה ללוח של פז</button>`:''}<button class="fx-btn" onclick="fxClose('hugDlg')">סגירה</button></div></div>`); };
+window.hugSave=async function(n,btn,clear){ if(!canStu(n)) return; const base=(window.hpBase?hpBase(n):[]).map(hid2), add=[], rm=[];
+  if(!clear){ document.querySelectorAll('#hugDlg input[type=checkbox]').forEach(c=>{ const h={name:c.dataset.n,day:c.dataset.d,time:c.dataset.t}, i=hid2(h); if(c.checked&&!base.includes(i)) add.push(h); if(!c.checked&&base.includes(i)) rm.push(i); });
+    const nw=document.getElementById('hugNew').value.trim(), h={name:nw,day:document.getElementById('hugDay').value,time:''}; if(nw&&!base.includes(hid2(h))&&!add.some(a=>hid2(a)===hid2(h))) add.push(h); }
+  const d={add,rm}, v=add.length||rm.length?{n,j:JSON.stringify(d),by:me().id||'',at:Date.now()}:null;
+  if(!await write('hug',n,v,btn)) return;
+  if(v) X.hug[key(n)]=hid(Object.assign({d},v),'_l',layer(n)); else delete X.hug[key(n)];
+  fxClose('hugDlg'); repaint(); toast(clear?'↩︎ חזר ללוח של פז':'✓ החוגים נשמרו'); };
+
 /* ---------- טעינה ---------- */
 const TRY={};
-function listen(dbm,rdb,l,node){ const id=l+node; dbm.onValue(dbm.ref(rdb,`bogeret_tik/${l}/${node}`),sn=>{ const box=node==='limfix'?X.lim:X.bod, v=sn.val()||{};
+function listen(dbm,rdb,l,node){ const id=l+node; dbm.onValue(dbm.ref(rdb,`bogeret_tik/${l}/${node}`),sn=>{ const box=node==='limfix'?X.lim:X[node], v=sn.val()||{};
     Object.keys(box).forEach(k=>{ if(box[k]._l===l) delete box[k]; });
-    Object.entries(v).forEach(([k,o])=>{ if(!o||!o.n) return; const c=Object.assign({},o); hid(c,'_l',l); if(node==='limfix'){ try{ c.d=JSON.parse(o.j||'{}'); }catch(e){ c.d={}; } } box[k]=c; });
+    Object.entries(v).forEach(([k,o])=>{ if(!o||!o.n) return; const c=Object.assign({},o); hid(c,'_l',l); if(node!=='bod'){ try{ c.d=JSON.parse(o.j||'{}'); }catch(e){ c.d={}; } } box[k]=c; });
     if(node==='limfix') apply(); repaint(); },
   ()=>{ TRY[id]=(TRY[id]||0)+1; if(TRY[id]<6) setTimeout(()=>listen(dbm,rdb,l,node),3000*TRY[id]); }); }
 async function start(){ const u=me(); if(X.on||!u||u.limited||u.limAll||!mine().length||!all().length||typeof secureDb!=='function') return; X.on=true;
-  try{ const {dbm,rdb}=await secureDb(); mine().forEach(l=>['limfix','bod'].forEach(x=>listen(dbm,rdb,l,x))); }catch(e){ X.on=false; } }
+  try{ const {dbm,rdb}=await secureDb(); mine().forEach(l=>['limfix','bod','hug'].forEach(x=>listen(dbm,rdb,l,x))); }catch(e){ X.on=false; } }
 setInterval(()=>{ start(); if(window.LIMUDI&&X.obj!==window.LIMUDI&&Object.keys(X.lim).length){ apply(); repaint(); } },2500);
 
 const css=document.createElement('style'); css.textContent=`
@@ -127,6 +150,7 @@ const css=document.createElement('style'); css.textContent=`
 .fx-f{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px;border-top:1px solid #F3C2B0}
 .fx-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.tik-modal .tk-dlg .fx-g label{margin:0;font-size:15px;color:#241a18;display:flex;align-items:center;gap:8px;border:1.5px solid var(--c);border-radius:10px;padding:9px 11px;font-weight:700;cursor:pointer}
 .fx-l{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;border-inline-start:4px solid #C0261F;background:#FFF8F6;border-radius:8px;padding:8px 11px;margin:6px 0}.fx-l>div:first-child{flex:1 1 200px;min-width:0}.fx-l p{margin:3px 0 0;font-size:13px;color:#5b4b47;overflow-wrap:anywhere}.fx-la{display:flex;gap:6px}
+.fx-h{display:flex;gap:8px;flex-wrap:wrap}.tik-modal .tk-dlg .fx-h input,.tik-modal .tk-dlg .fx-h select{margin:0;flex:1 1 160px;min-width:0;width:auto;box-sizing:border-box;font:inherit;font-size:16px;border:1px solid #F3C2B0;border-radius:10px;padding:8px;min-height:42px;background:#fff}.fx-g label span{min-width:0;overflow-wrap:anywhere}
 .fx-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-weight:700}.fx-add select{font:inherit;font-size:16px;border:1px solid #F3C2B0;border-radius:10px;padding:8px;min-height:42px;max-width:100%}`;
 document.head.appendChild(css);
 })();

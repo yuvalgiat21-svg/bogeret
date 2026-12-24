@@ -6288,7 +6288,10 @@ const HP_DAYS=['ראשון','שני','שלישי','רביעי','חמישי'];
 const hpOff=h=>(h.notes||[]).some(n=>/לא מתקיים|בוטל/.test(n));
 function hpWho(e){ return cmpResolve(`${e.f} ${e.l||''}`.trim()); }
 /* לכל חניך/ה: החוגים שלו/ה בלוח של פז */
-function hpOf(name){ return (HP.items||[]).filter(h=>(h.st||[]).some(e=>hpWho(e)===name)); }
+function hpBase(name){ return (HP.items||[]).filter(h=>(h.st||[]).some(e=>hpWho(e)===name)); }
+window.hpBase=hpBase; window.hpAll=()=>HP.items;
+/* כולל התיקונים של הצוות (fix.js) */
+function hpOf(name){ const L=hpBase(name); return window.hugOv?hugOv(name,L):L; }
 window.hpOf=hpOf;
 window.hpLoad=async function(n){ n=n||0;
   try{ const {dbm,rdb}=await secureDb();
@@ -10340,8 +10343,8 @@ window.syncRamzorFromSheet = async function() {
 </script>
 <script src="school.js?v=1"></script>
 <script src="msg.js?v=18"></script>
-<script src="fix.js?v=1"></script>
-<script src="tik.js?v=41"></script>
+<script src="fix.js?v=2"></script>
+<script src="tik.js?v=42"></script>
 <script src="forum.js?v=6"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=13"></script>
@@ -10352,7 +10355,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="push.js?v=3"></script>
 <script src="where.js?v=3"></script>
 <script src="svy.js?v=1"></script>
-<script src="maps.js?v=5"></script>
+<script src="maps.js?v=6"></script>
 <script src="mgmt.js?v=3"></script>
 <script src="ai-chat.js?v=1"></script>
 </body>

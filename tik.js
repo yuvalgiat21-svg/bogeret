@@ -397,8 +397,8 @@ function clubsTab(s){
   const B=typeof cmpBodiesOf==='function'?cmpBodiesOf(s.n):[];
   const aft=typeof aftLoad==='function'?((aftLoad()[s.n]||{}).d||[]):[];
   const PZ=typeof window.hpOf==='function'?window.hpOf(s.n):[];
-  const pzBox=PZ.length?`<div class="tk-box"><h3>🗓️ בלוח החוגים של פז</h3>${PZ.map(h=>row(`${E(h.day)}${h.time?' · '+E(h.time):''}`,E(h.name))).join('')}</div>`:'';
-  return `${pzBox}<div class="tk-cols"><div class="tk-box"><h3>🎨 חוגי פנאי</h3>${row('חוג ראשון',E(p1))}${row('חוג שני',E(p2))}${!p1&&!p2?'<div class="tk-empty">לא משובץ/ת לחוג פנאי</div>':''}</div>
+  const pzBox=PZ.length?`<div class="tk-box"><h3>🗓️ בלוח החוגים של פז</h3>${PZ.map(h=>row(`${E(h.day)}${h.time?' · '+E(h.time):''}`,E(h.name)+(h.fx?' <small>✏️ נוסף ע"י הצוות</small>':''))).join('')}</div>`:'';
+  return `${pzBox}${window.hugBtn?`<div style="margin-bottom:10px">${hugBtn(s.n)}</div>`:''}<div class="tk-cols"><div class="tk-box"><h3>🎨 חוגי פנאי</h3>${row('חוג ראשון',E(p1))}${row('חוג שני',E(p2))}${!p1&&!p2?'<div class="tk-empty">לא משובץ/ת לחוג פנאי</div>':''}</div>
     <div class="tk-box"><h3>🤝 מעורבות חברתית</h3>${mev?`<div class="tk-row"><span>איפה</span><b>${E(mev)}</b></div>`:'<div class="tk-empty">לא רשום/ה</div>'}</div></div>
     <div class="tk-box"><h3>🧭 תוכנית מלווה — גופי מנהיגות</h3>${B.length?`<div class="tk-cnt">${B.map(b=>`<span style="border-color:${b.clr};color:${b.clr}">${b.icon} ${E(b.label)}</span>`).join('')}</div>`:'<div class="tk-empty">לא חבר/ה באף גוף</div>'}${window.bodBtn?`<div style="margin-top:10px">${bodBtn(s.n)}</div>`:''}</div>
     ${aft.length?`<div class="tk-box"><h3>📖 לימודי אחר הצהריים</h3><div class="tk-cnt">${aft.map(d=>`<span>${E(typeof d==='number'&&typeof DAYS5!=='undefined'?DAYS5[d]:d)}</span>`).join('')}</div></div>`:''}
