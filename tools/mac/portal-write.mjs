@@ -6,7 +6,9 @@
    שימוש:  node portal-write.mjs <פקודה> [ארגומנטים] [--dry] [--delete]
      wa-state                      ← waGetState()        מדפיס את secure/wa/state
      forum-dates                   ← forumDates()        מדפיס את תאריכי העדכונים ב-secure/forum/items
-     wa-import <file>              ← waImport(items,state)   הקובץ: {"items":[...],"state":{...}} (או רק מערך items)
+     wa-roster                     ← רשימת [שם, קבוצה, שכבה] לזיהוי חניכים. מודפסת למסך בלבד, לא ליומן
+     wa-route <file>               ← waRoute(items,state)    הקובץ: {"items":[...],"state":{...}}. כותב לתיק החניך ולניהול קבוצה
+     wa-import <file>              ← waImport(items,state)   ישן: הלשונית "עדכוני ווצאפ" הוסרה בגרסה 53
      forum-import <file>           ← forumImport(list)   הקובץ: מערך עדכונים (או עדכון אחד)
      paz-cal <file>                ← pazCalImport(P)     הקובץ: portal_cal.json של smart-campus
      master <ya|yb> <file>         ← masterImport(key,obj)   הקובץ: data/master-<key>.json של בגרויות-פנימייה
@@ -29,11 +31,11 @@ const argv = process.argv.slice(2);
 const DRY = argv.includes('--dry'), DEL = argv.includes('--delete');
 const [cmd, a1, a2] = argv.filter(x => !x.startsWith('--'));
 const log = m => { const l = new Date().toISOString() + ' ' + m; try { appendFileSync(LOG, l + '\n'); } catch (e) {} };
-const out = o => { console.log(JSON.stringify(o)); log((o.ok ? 'OK ' : 'ERROR ') + JSON.stringify({ ...o, dates: o.dates ? o.dates.length : undefined, state: undefined })); };
+const out = o => { console.log(JSON.stringify(o)); log((o.ok ? 'OK ' : 'ERROR ') + JSON.stringify({ ...o, dates: o.dates ? o.dates.length : undefined, state: undefined, roster: undefined, noStu: o.noStu ? o.noStu.length : undefined })); };
 const fail = msg => { out({ ok: false, cmd, error: msg }); process.exit(1); };
 const readJson = f => { if (!f || !existsSync(f)) fail('קובץ הקלט לא נמצא: ' + (f || '(חסר)')); try { return JSON.parse(readFileSync(f, 'utf8').replace(/^﻿/, '')); } catch (e) { fail('הקובץ אינו JSON תקין: ' + e.message); } };
 
-if (!cmd) fail('חסרה פקודה (wa-state, forum-dates, wa-import, forum-import, paz-cal, master, limudi, redl, mg)');
+if (!cmd) fail('חסרה פקודה (wa-state, forum-dates, wa-roster, wa-route, wa-import, forum-import, paz-cal, master, limudi, redl, mg)');
 if (!existsSync(KEY)) fail('מפתח השרת לא נמצא ב-' + KEY);
 admin.initializeApp({
   credential: admin.credential.cert(JSON.parse(readFileSync(KEY, 'utf8'))),
@@ -44,6 +46,7 @@ const ref = p => db.ref(`${ROOT}/${p}`);
 const get = async p => (await ref(p).get()).val();
 const writes = [];                                   /* [נתיב, ערך] — נכתבים בסוף, או רק מודפסים ב---dry */
 const put = (p, v) => writes.push([p, v]);
+const rootWrites = [];                               /* כמו writes, אבל בנתיב מלא (מחוץ ל-ROOT): רק bogeret_tik */
 
 /* אותו מזהה כמו idOf ב-forum.js */
 const idOf = (o, pre) => { const base = pre + '_' + String(o.date || '').replace(/-/g, '') + '_'; let h = 0; for (const c of JSON.stringify([o.title || '', o.group || '', o.text || '', o.file || ''])) h = (h * 31 + c.codePointAt(0)) >>> 0; return base + h.toString(36); };
@@ -63,10 +66,45 @@ function limFind(L, name) {
   return bs >= 1.5 || (bs === 1 && a.length === 1) ? best : null;
 }
 
+/* רשימת החניכים כמו students() ב-tik.js: STUDENTS_DATA + האקדמיה */
+async function waStudents() {
+  const B = (await get('blocks')) || {}, P = k => { try { return JSON.parse(B[k] || '[]') || []; } catch (e) { return []; } };
+  return P('STUDENTS_DATA').filter(s => s && s.n).map(s => ({ n: s.n, g: s.g || '', l: s.l || '', acad: s.g === 'אקדמיה' }))
+    .concat(P('ACADEMY_ROOMS').flatMap(r => (r.m || []).map(x => ({ n: x.n, g: 'אקדמיה', l: x.l || '', acad: true }))));
+}
+
 try {
   let res = { ok: true, cmd };
   if (cmd === 'wa-state') { res.state = (await get('wa/state')) || {}; }
   else if (cmd === 'forum-dates') { res.dates = Object.values((await get('forum/items')) || {}).map(x => x.date); }
+  else if (cmd === 'wa-roster') {
+    const S = await waStudents(); Object.assign(res, { n: S.length, roster: S.map(s => [s.n, s.g, s.l]) });
+  }
+  else if (cmd === 'wa-route') {                                   /* waRoute ב-tik.js: אותם נתיבים, אותם מזהים, אותו מבנה */
+    const J = readJson(a1), list = Array.isArray(J) ? J : (J.items || []), state = Array.isArray(J) ? null : J.state;
+    const S = await waStudents(); if (!S.length) fail('רשימת החניכים ריקה');
+    const gr = s => String(s.l || '').replace(/['׳"]/g, ''), clip = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 1200);
+    /* בלי האקדמיה: יש בה חניכי יא ויב, והיא קבוצה נפרדת ('acad') */
+    const yaG = [...new Set(S.filter(s => !s.acad && gr(s) === 'יא').map(s => s.g).filter(Boolean))];
+    const ybG = new Set(['yb', 'קהילת יב', "קהילת יב'", ...S.filter(s => !s.acad && gr(s) === 'יב').map(s => s.g).filter(Boolean)]);
+    const groupsOf = g => g === 'ya' ? yaG : g === 'all' ? [...yaG, 'yb'] : g === 'acad' || g === 'אקדמיה' ? ['acad'] : ybG.has(g) ? ['yb'] : yaG.includes(g) ? [g] : [];
+    const layer = s => s.acad ? 'acad' : gr(s) === 'יא' ? 'ya' : gr(s) === 'יב' ? 'yb' : 'other';
+    const isNew = async p => !rootWrites.some(w => w[0] === p) && !(await db.ref(p).get()).exists();
+    const by = 'yuval'; let stu = 0, grp = 0, dup = 0, noGrp = 0; const noStu = [];
+    for (const o of list) { if (!o || !o.text || !o.date) continue;
+      const txt = clip(o.text), src = [o.group, o.who].filter(Boolean).join(' · '), when = o.when && o.when !== o.date ? ' (מועד: ' + o.when + ')' : '';
+      if (o.stu) { const st = S.find(s => s.n === o.stu); if (!st) { noStu.push(o.stu); continue; }
+        const p = 'bogeret_tik/' + layer(st) + '/logs/wa_' + sha256hex('s|' + o.date + '|' + st.n + '|' + txt).slice(0, 16);
+        if (!await isNew(p)) { dup++; continue; }
+        rootWrites.push([p, { stu: st.n, k: 'note', x: '🤖 מהווצאפ' + (src ? ' (' + src + ')' : '') + ': ' + txt + when, on: o.date, by, at: Date.now(), wa: 1 }]); stu++; continue; }
+      const gs = groupsOf(o.g); if (!gs.length) { noGrp++; continue; }
+      for (const g of gs) { const l = g === 'yb' || g === 'acad' ? g : 'ya';
+        const p = 'bogeret_tik/' + l + '/r/wa_' + sha256hex('g|' + o.date + '|' + g + '|' + txt).slice(0, 16);
+        if (!await isNew(p)) { dup++; continue; }
+        rootWrites.push([p, { t: 'wa', g, d: o.date, f: { 'מה עלה': txt + when, 'מקור': src }, by, at: Date.now() }]); grp++; } }
+    if (state) put('wa/state', { ...state, last: Date.now() });
+    Object.assign(res, { stu, grp, dup, noStu, noGrp, state: !!state });
+  }
   else if (cmd === 'wa-import') {                                  /* waImport ב-forum.js */
     const J = readJson(a1), list = Array.isArray(J) ? J : (J.items || []), state = Array.isArray(J) ? null : J.state;
     let n = 0, skip = 0;
@@ -128,8 +166,9 @@ try {
   }
   else fail('פקודה לא מוכרת: ' + cmd);
 
-  if (DRY) res.dry = writes.map(([p, v]) => `${ROOT}/${p} (${typeof v === 'string' ? v.length + ' chars' : 'object'})`);
-  else { for (const [p, v] of writes) await ref(p).set(v); res.written = writes.length; }
+  if (DRY) res.dry = writes.map(([p, v]) => `${ROOT}/${p} (${typeof v === 'string' ? v.length + ' chars' : 'object'})`).concat(rootWrites.map(([p]) => p + ' (object)'));
+  else { for (const [p, v] of rootWrites) await db.ref(p).set(v);          /* קודם הפריטים, ורק אחריהם המצב השמור */
+    for (const [p, v] of writes) await ref(p).set(v); res.written = writes.length + rootWrites.length; }
   if (DEL && !DRY && (a2 || a1) && existsSync(a2 || a1)) { try { unlinkSync(a2 || a1); res.deleted = true; } catch (e) {} }
   out(res); process.exit(0);
 } catch (e) { fail(String(e && e.message || e)); }
