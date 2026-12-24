@@ -9,7 +9,9 @@
 |---|---|---|
 | `wa-state` | `waGetState()` | קריאה בלבד: `wa/state` |
 | `forum-dates` | `forumDates()` | קריאה בלבד: `forum/items/*/date` |
-| `wa-import <file>` | `waImport(items,state)` | `wa/items/<id>` + `wa/state`. הקובץ: `{"items":[...],"state":{...}}` |
+| `wa-roster` | הרשימה של `students()` | קריאה בלבד: שם, קבוצה ושכבה. מודפס למסך, לא ליומן |
+| `wa-route <file>` | `waRoute(items,state)` | **מחוץ ל-`secure`:** `bogeret_tik/<שכבה>/logs/wa_*` (תיק חניך), `bogeret_tik/<שכבה>/r/wa_*` (ניהול קבוצה), ואז `wa/state`. הקובץ: `{"items":[...],"state":{...}}` |
+| `wa-import <file>` | `waImport(items,state)` | ישן (הלשונית הוסרה בגרסה 53): `wa/items/<id>` + `wa/state` |
 | `forum-import <file>` | `forumImport(list)` | `forum/items/<id>` |
 | `paz-cal <file>` | `pazCalImport(P)` | `cal_paz` (מחרוזת JSON) |
 | `master <ya\|yb> <file>` | `masterImport(key,obj)` | `master/<key>` (בלי `student_id`/`debug`) |
