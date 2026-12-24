@@ -137,6 +137,8 @@ function homeRows(gs,dep){
   return students().filter(s=>gs.includes(s.g)).map(s=>{ const k=kOf(s.n), u=(W.stu||{})[k]||{}, ix=(W.ix||{})[k], f=ix&&(W.fam||{})[ix.t];
     return {s,k, me:((u.rep||{})._home||{})[hid]||null, chk:(u.hm||{})[hid]||null, fam:f&&f.on?f:null, ix, pa:f&&f.ans&&f.ans[fid]||null, sent:!!(f&&f.in&&f.in[fid])}; });
 }
+/* התשובה של החניך/ה: h = הגיע/ה הביתה · s = נשאר/ה בכפר · o = במקום אחר (24.12.2026) */
+const hK=m=>!m?'':String(m.t||'').startsWith('🛏️')?'s':String(m.t||'').startsWith('📍')?'o':'h';
 const waPh=p=>{ let d=String(p||'').replace(/\D/g,''); if(d.startsWith('00')) d=d.slice(2); if(d.startsWith('0')) d='972'+d.slice(1); return /^9725\d{8}$/.test(d)?d:''; };
 const waUrl=(txt,ph)=>'https://api.whatsapp.com/send?'+(waPh(ph)?'phone='+waPh(ph)+'&':'')+'text='+encodeURIComponent(txt);
 function homeHtml(gs,st){
@@ -146,21 +148,21 @@ function homeHtml(gs,st){
   const opts=L.filter((h,j)=>j>=i-6&&j<=i+3||h.d===dep.d).map(h=>`<option value="${h.d}" ${h.d===dep.d?'selected':''}>${dayLbl(h.d)} — ${esc(h.l==='בבית'?'שבת בבית':h.l)}${h.d>td?' (עוד לא)':''}</option>`).join('');
   const future=dep.d>td, act=canAct();
   const groups=gs.map(g=>{
-    const R=homeRows([g],dep).sort((a,b)=>(!!a.me+!!a.pa+!!a.chk)-(!!b.me+!!b.pa+!!b.chk)||a.s.n.localeCompare(b.s.n,'he'));
-    const nMe=R.filter(r=>r.me).length, nPa=R.filter(r=>r.pa).length, ok=R.filter(r=>r.me||r.pa||r.chk).length;
+    const R=homeRows([g],dep).map(r=>Object.assign(r,{ans:r.me,mk:hK(r.me),me:hK(r.me)==='h'?r.me:null})).sort((a,b)=>(!!a.ans+!!a.pa+!!a.chk)-(!!b.ans+!!b.pa+!!b.chk)||a.s.n.localeCompare(b.s.n,'he'));
+    const nMe=R.filter(r=>r.me).length, nPa=R.filter(r=>r.pa).length, ok=R.filter(r=>r.me||r.pa||r.chk).length, nS=R.filter(r=>r.mk==='s').length, nO=R.filter(r=>r.mk==='o').length;
     const rows=R.map(r=>{ const first=String(r.s.n).split(' ')[0];
       const txt=`שלום, כאן צוות השכבה הבוגרת במבואות ים 🙂 רצינו לוודא ש${first} הגיע/ה הביתה בשלום.${r.ix?`\nאפשר לאשר בלחיצה באזור ההורים: ${location.origin+location.pathname.replace(/[^/]*$/,'')}parent.html?f=${r.ix.t}`:''}`;
       const no=(r.ix||{}).no, wa=[['אבא',r.s.fp,'fa'],['אמא',r.s.mp,'mo']].filter(([,p,w])=>w!==no&&waPh(p)).map(([l,p])=>`<a class="btn" target="_blank" rel="noopener" href="${waUrl(txt,p)}">📲 ל${l}</a>`).join(' ');
       return `<tr class="${r.me||r.pa||r.chk?'wh-done':''}"><td><b>${nm(r.s.n)}</b></td>
-        <td data-l="🧑 החניך/ה: ">${r.me?`<span class="wh-y">✓ הגיע/ה</span> <small>${dt(r.me.at)}</small>`:'<span style="color:var(--text3)">—</span>'}</td>
+        <td data-l="🧑 החניך/ה: ">${r.me?`<span class="wh-y">✓ הגיע/ה</span> <small>${dt(r.me.at)}</small>`:r.ans?`<b style="color:#b45309">${r.mk==='s'?'🛏️ נשאר/ה בכפר':esc(r.ans.t)}</b> <small>${dt(r.ans.at)}</small>`:'<span style="color:var(--text3)">—</span>'}</td>
         <td data-l="👪 ההורים: ">${r.pa?`<span class="wh-y">✓ אישרו</span> <small>${esc(r.pa.pn||'')} · ${dt(r.pa.at)}</small>`:!r.ix?'<small style="color:var(--text3)">אין קישור הורים</small>':!r.fam?'<small style="color:var(--text3)">ההורים עוד לא נכנסו לאזור ההורים</small>':'<span style="color:var(--text3)">—</span>'}</td>
         <td data-l="☎️ המדריך/ה: ">${r.chk?`<span class="wh-y">☎️ ${esc(r.chk.by||'')}</span> <small>${dt(r.chk.at)}</small>${act?` <button class="btn" data-hmun="${r.k}" title="ביטול הסימון">✕</button>`:''}`:act&&!future?`<button class="btn" data-hmok="${r.k}">☎️ וידאתי</button>`:''}</td>
-        <td>${!r.me&&!r.pa&&!r.chk&&!future?(wa||`<a class="btn" target="_blank" rel="noopener" href="${waUrl(txt)}">📲 להורה</a>`)+(no==='mo'?' <small>לאבא בלבד</small>':no==='fa'?' <small>לאמא בלבד</small>':''):''}</td></tr>`; }).join('');
-    return `<div class="panel" style="margin-bottom:12px"><div class="panel-h"><h2>${esc(g)} — ${ok}/${R.length} ✓</h2><span style="color:var(--text3);font-size:13px">🧑 סימנו באפליקציה: <b>${nMe}</b> · 👪 הורים אישרו: <b>${nPa}</b></span></div><div class="panel-b">
+        <td>${!r.me&&!r.pa&&!r.chk&&!future&&r.mk!=='s'?(wa||`<a class="btn" target="_blank" rel="noopener" href="${waUrl(txt)}">📲 להורה</a>`)+(no==='mo'?' <small>לאבא בלבד</small>':no==='fa'?' <small>לאמא בלבד</small>':''):''}</td></tr>`; }).join('');
+    return `<div class="panel" style="margin-bottom:12px"><div class="panel-h"><h2>${esc(g)} — ${ok}/${R.length} ✓</h2><span style="color:var(--text3);font-size:13px">🧑 סימנו באפליקציה: <b>${nMe}</b> · 👪 הורים אישרו: <b>${nPa}</b>${nS?` · 🛏️ נשארו בכפר: <b>${nS}</b>`:''}${nO?` · 📍 במקום אחר: <b>${nO}</b>`:''}</span></div><div class="panel-b">
       <div style="overflow-x:auto"><table class="tbl wh-t wh-hm"><thead><tr><th>חניך/ה</th><th>🧑 החניך/ה</th><th>👪 ההורים</th><th>☎️ המדריך/ה</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="5">אין חניכים בקבוצה</td></tr>'}</tbody></table></div></div></div>`;
   }).join('');
   return `<div class="info-box" style="border-right:5px solid #15803d"><div class="icon">🏠</div><div style="flex:1"><b>הגעה הביתה ביציאה לשבת או לחופשה</b><br>
-      <span style="font-size:13px">ביום היציאה החניכים לוחצים באפליקציה "הגעתי הביתה", וההורים מאשרים באזור ההורים. מי שעוד לא סומן/ה מופיע/ה למעלה. בשעה 17:00 נשלחת תזכורת לחניכים שעוד לא סימנו, ובשעה 19:00 להורים שעוד לא אישרו. אפשר לסמן "☎️ וידאתי" אחרי שיחה טלפונית.</span></div></div>
+      <span style="font-size:13px">ביום היציאה החניכים לוחצים באפליקציה "הגעתי הביתה", "נשארתי בכפר" או "אני במקום אחר", וההורים מאשרים באזור ההורים. מי שעוד לא סומן/ה מופיע/ה למעלה. בשעה 17:00 נשלחת תזכורת לחניכים שעוד לא ענו, ובשעה 19:00 להורים שעוד לא אישרו. אפשר לסמן "☎️ וידאתי" אחרי שיחה טלפונית.</span></div></div>
     <div class="ad-filt wh-filt"><label style="font-weight:700">יציאה: <select class="ad-sel" data-hdep>${opts}</select></label>${future?'<small style="color:#b45309">היציאה הזו עוד לא הגיעה</small>':''}</div>
     ${groups}`;
 }

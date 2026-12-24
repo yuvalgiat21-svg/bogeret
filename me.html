@@ -110,7 +110,7 @@ const norm=c=>String(c||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
 /* חלון הבדיקה: בוקר 05:00–13:59 · ערב 17:00–23:59 */
 function curSlot(){const d=new Date(),h=d.getHours();if(h>=5&&h<14)return {c:iso(d)+'_m',l:'בוקר',t:'08:00'};if(h>=17)return {c:iso(d)+'_e',l:'ערב',t:'20:00'};return null}
 
-let RKO={}, SCH=null, SCAL=null, GEV=null, SCHDAY=null, SCHALL=false, EXAMS=null, CALALL=false, TRK=null, TRKOPEN=false, CRS={}, CRSOPEN=null, MAR={}, LCS={}, LCNEW=null, MBS={}, SVD={}, SVEDIT={}, NIGHTS=null, FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
+let RKO={}, SCH=null, SCAL=null, GEV=null, SCHDAY=null, SCHALL=false, EXAMS=null, CALALL=false, TRK=null, TRKOPEN=false, CRS={}, CRSOPEN=null, MAR={}, LCS={}, LCNEW=null, MBS={}, SVD={}, SVEDIT={}, NIGHTS=null, HMCHG=false, FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
 
 /* ── כניסה ── */
 function loginView(msg){
@@ -243,9 +243,13 @@ function mechCard(){
    <a class="btn pri" href="docs/mechinot.html" target="_blank" rel="noopener" style="text-decoration:none">📖 המדריך המלא</a>
    ${L.map(x=>`<a class="btn sec" href="docs/mechinot.html${x[0]}" target="_blank" rel="noopener" style="text-decoration:none;text-align:right;display:flex;gap:10px;align-items:center"><span style="font-size:24px">${x[1]}</span><span style="flex:1"><span style="display:block">${esc(x[2])}</span><span class="mut" style="display:block;font:400 13px/1.35 Assistant,sans-serif;margin-top:2px">${esc(x[3])}</span></span><span>↗</span></a>`).join('')}</div>`;
 }
+/* 🛏️ אותו כלל כמו בשרת (send.mjs): יש בדיקה רק אם הלילה בפנימייה לפי הלוח (nights.json → in). בוקר = הלילה הקודם. */
+const chkNight=(d,m)=>!NIGHTS||!Array.isArray(NIGHTS.in)||NIGHTS.in.includes(m?addD(d,-1):d);
+function nextChk(){ const now=new Date(), td=iso(now); for(let i=0;i<40;i++){ const d=addD(td,i); for(const m of [1,0]){ if(!i&&now.getHours()>=(m?8:20)) continue; if(chkNight(d,m)) return `${i===0?'היום':i===1?'מחר':'יום '+dayN(d)+' '+(+d.slice(8))+'.'+(+d.slice(5,7))} ב-${m?'08:00':'20:00'}`; } } return ''; }
 function chkCard(){
   if(!CFG.on) return '';
   const s=curSlot();
+  if(!MYCHK&&(s?!chkNight(s.c.slice(0,10),s.c.endsWith('m')):!chkNight(iso(new Date()),0))){ const nx=nextChk(); return `<div class="card"><h2>📍 בדיקת נוכחות</h2><div class="mut">${s&&s.c.endsWith('m')?'הבוקר':'הערב'} אין בדיקה, אין צורך לענות.${nx?` הבדיקה הבאה: ${nx}.`:''}</div></div>`; }
   if(!s) return `<div class="card"><h2>📍 בדיקת נוכחות</h2><div class="mut">הבדיקה הבאה ב-${new Date().getHours()<5?'08:00':'20:00'}. תקבלו הודעה לטלפון.</div></div>`;
   if(MYCHK&&!CHG) return `<div class="card done"><h2>📍 בדיקת ${s.l} — ענית ✓</h2>
     <div style="font-size:18px;font-weight:800;color:${MYCHK.h?'var(--ok)':'var(--err)'}">${MYCHK.h?'אני בכפר':'אני לא בכפר'}</div>
@@ -343,7 +347,8 @@ function bindHome(){
   document.querySelectorAll('[data-marj]').forEach(b=>b.onclick=()=>marJoin(b.dataset.marj,+b.dataset.j));
   document.querySelectorAll('[data-lccx]').forEach(b=>b.onclick=()=>lcCancel(b.dataset.lccx));
   document.querySelectorAll('[data-mbcx]').forEach(b=>b.onclick=()=>mbCancel(b.dataset.mbcx));
-  on('homeGo',homeMark);
+  on('homeGo',homeMark); on('homeStay',()=>homeMark(null,'🛏️ נשארתי בכפר')); on('homeChg',()=>{HMCHG=true;render();});
+  on('homeOther',()=>{ const w=prompt('איפה את/ה? (למשל: אצל סבתא בחיפה)',''); if(w===null) return; if(!w.trim()) return toast('צריך לכתוב איפה'); homeMark(null,'📍 במקום אחר: '+w.trim().slice(0,120)); });
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=e=>{ e.preventDefault(); goTab(b.dataset.tab); });
   on('menuOpen',()=>{ MENU=true; render(); });
   on('menuX',()=>{ MENU=false; render(); }); on('menuBg',()=>{ MENU=false; render(); });
@@ -454,13 +459,17 @@ function homeDep(){ if(!NIGHTS||!Array.isArray(NIGHTS.home)) return null; const 
 function homeCard(){
   const h=homeDep(); if(!h) return '';
   const id='h'+h.d.replace(/-/g,''), mk=((REP||{})._home||{})[id], lbl=h.l&&h.l!=='בבית'?h.l:'שבת בבית';
-  if(mk) return `<div class="card done"><h2>🏠 הגעת הביתה ✓</h2><div class="mut">נרשם ב-${new Date(mk.at).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}. הצוות וההורים רואים שהגעת בשלום. ${h.l==='בבית'?'סופ"ש נעים':'חג שמח'}! 🙂</div></div>`;
-  return `<div class="card" style="border:2px solid var(--o)"><h2>🏠 יציאה הביתה — ${esc(lbl)}</h2><div class="mut">כשמגיעים הביתה לוחצים כאן, כדי שהמדריך/ה וההורים יידעו שהגעת בשלום.</div>
-    <button class="btn yes" id="homeGo">✓ הגעתי הביתה</button></div>`;
+  /* מי שלא נסע/ה הביתה (הערה של ארבל, 24.12.2026): t מתחיל ב-🛏️ = נשאר/ה בכפר, ב-📍 = במקום אחר */
+  const chg=mk?'<button class="btn sec" id="homeChg" style="font-size:15px;padding:9px;margin-top:8px">שינוי התשובה</button>':'';
+  if(mk&&!HMCHG&&!String(mk.t||'').startsWith('🏠')) return `<div class="card done"><h2>${esc(mk.t)} ✓</h2><div class="mut">נרשם, והצוות רואה את זה. לא תישלח תזכורת.</div>${chg}</div>`;
+  if(mk&&!HMCHG) return `<div class="card done"><h2>🏠 הגעת הביתה ✓</h2><div class="mut">נרשם ב-${new Date(mk.at).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}. הצוות וההורים רואים שהגעת בשלום. ${h.l==='בבית'?'סופ"ש נעים':'חג שמח'}! 🙂</div>${chg}</div>`;
+  return `<div class="card" style="border:2px solid var(--o)"><h2>🏠 יציאה הביתה — ${esc(lbl)}</h2><div class="mut">כשמגיעים הביתה לוחצים כאן, כדי שהמדריך/ה וההורים יידעו שהגעת בשלום. לא נוסעים הביתה? בוחרים אחת מהאפשרויות למטה.</div>
+    <button class="btn yes" id="homeGo">✓ הגעתי הביתה</button>
+    <div class="row2" style="margin-top:8px"><button class="btn sec" id="homeStay" style="font-size:15px;padding:11px">🛏️ נשארתי בכפר</button><button class="btn sec" id="homeOther" style="font-size:15px;padding:11px">📍 אני במקום אחר</button></div></div>`;
 }
-async function homeMark(){
-  const h=homeDep(); if(!h) return; const b=$('#homeGo'); if(b) b.disabled=true;
-  try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_home/h${h.d.replace(/-/g,'')}`),{t:'🏠 הגעתי הביתה',at:Date.now()}); toast('✓ נרשם — הצוות וההורים יראו שהגעת'); }
+async function homeMark(ev,txt){
+  const h=homeDep(); if(!h) return; txt=typeof txt==='string'?txt:'🏠 הגעתי הביתה'; const b=$('#homeGo'); if(b) b.disabled=true;
+  try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_home/h${h.d.replace(/-/g,'')}`),{t:txt,at:Date.now()}); HMCHG=false; render(); toast(txt.startsWith('🏠')?'✓ נרשם — הצוות וההורים יראו שהגעת':'✓ נרשם — הצוות רואה את זה'); }
   catch(e){ if(b) b.disabled=false; alert('השליחה נכשלה — בדקו אינטרנט ונסו שוב'); }
 }
 

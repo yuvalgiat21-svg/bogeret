@@ -209,6 +209,8 @@ for (const [tk, x] of Object.entries(par)) {
    • מ-12:00 נוצר לכל משפחה שנכנסה לאזור ההורים פריט fam/<קוד>/in/hm_<YYYYMMDD> (type 'home'), וההורה מאשר/ת שם שהחניך/ה הגיע/ה.
    • החניך/ה מסמן/ת באפליקציה: stu/<k>/rep/_home/h<YYYYMMDD>. המדריך/ה יכול/ה לסמן "וידאתי": stu/<k>/hm/h<YYYYMMDD>.
    • תזכורת לחניך/ה ביום היציאה 17:00–22:00 ולהורים 19:00–22:00, רק אם עוד לא סומן. */
+/* 🛏️ נשאר/ה בכפר (24.12.2026): t מתחיל ב-🛏️ → בלי פריט ותזכורת להורים. תשובה 📍 "במקום אחר" → ההורים עדיין מתבקשים לאשר */
+const stayed = k => String(((((stu[k] || {}).rep || {})._home || {})[HM_SID] || {}).t || '').startsWith('🛏️');
 const addDay = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 const HOME = (NIGHTS.home || []).filter(h => h && /^\d{4}-\d{2}-\d{2}$/.test(String(h.d)) && today >= h.d && today <= addDay(h.d, 1)).pop() || null;
 const HM_D = HOME ? HOME.d.replace(/-/g, '') : '', HM_FID = 'hm_' + HM_D, HM_SID = 'h' + HM_D;
@@ -216,6 +218,7 @@ if (HOME && (today > HOME.d || ilHour >= 12)) {
   const lbl = HOME.l && HOME.l !== 'בבית' ? HOME.l : 'שבת בבית';
   for (const [k, ix] of Object.entries(famIx)) {
     const f = ix && ix.t && fam[ix.t];
+    if (f && stayed(k)) { if ((f.in || {})[HM_FID] && !(f.ans || {})[HM_FID]) famUpd[`fam/${ix.t}/in/${HM_FID}`] = null; continue; }
     if (!f || !f.on || (f.in || {})[HM_FID]) continue;
     famUpd[`fam/${ix.t}/in/${HM_FID}`] = { type: 'home', title: `הגעה הביתה — ${lbl}`, body: 'כשהגיע/ה הביתה בשלום — נשמח שתאשרו כאן בלחיצה אחת.', date: HOME.d, at: now, by: 'צוות השכבה הבוגרת' };
   }
@@ -279,8 +282,8 @@ if (HOME && today === HOME.d) {
   for (const [k, u] of Object.entries(stu)) {
     if (!u || !u.p) continue;
     const me_ = ((u.rep || {})._home || {})[HM_SID], chk = (u.hm || {})[HM_SID], ix = famIx[k], f = ix && ix.t && fam[ix.t], pa = f && (f.ans || {})[HM_FID];
-    if (ilHour >= 17 && ilHour < 22 && !me_ && !chk && !pa) add(`st_${k}`, `hs_${HM_D}_${k}`, `🏠 ${first(u.p.n)}, הגעת הביתה?`, 'לחיצה אחת באפליקציה "✓ הגעתי הביתה" — כדי שהצוות וההורים יהיו רגועים 🙂', ME_URL);
-    if (ilHour >= 19 && ilHour < 22 && f && f.on && f.tok && !pa && !chk) add(`fam:${ix.t}`, `hp_${HM_D}_${ix.t.slice(-10)}`, `🏠 ${first(u.p.n)} הגיע/ה הביתה?`, 'נשמח לאישור קצר באזור ההורים', `${BASE}parent.html?f=${ix.t}`);
+    if (ilHour >= 17 && ilHour < 22 && !me_ && !chk && !pa) add(`st_${k}`, `hs_${HM_D}_${k}`, `🏠 ${first(u.p.n)}, הגעת הביתה?`, 'לחיצה אחת: הגעתי הביתה / נשארתי בכפר / אני במקום אחר', ME_URL);
+    if (ilHour >= 19 && ilHour < 22 && f && f.on && f.tok && !pa && !chk && !stayed(k)) add(`fam:${ix.t}`, `hp_${HM_D}_${ix.t.slice(-10)}`, `🏠 ${first(u.p.n)} הגיע/ה הביתה?`, 'נשמח לאישור קצר באזור ההורים', `${BASE}parent.html?f=${ix.t}`);
   }
 }
 
