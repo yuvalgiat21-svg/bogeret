@@ -121,9 +121,19 @@ const DOM=[
 const domsFor=k=>DOM.filter(d=>(!d.yb||k==='yb'||k==='all')&&!(d.noyb&&k==='yb'));
 const CONCERN=['rz','lim','lc','trk','att','red','es','af'];
 
+/* הרמזור של יב (בקשת יובל, 25.12.2026). נספרים: רגשי, חברתי, לימודי ורמזור נשירה. היום שאחרי, חוגים, מרכז למידה ונורות אדומות לא נספרים.
+   ירוק = הכל תקין · צהוב = בשליטת הצוות · כתום = לפחות 2 תחומים בכתום · אדום = לפחות תחום אחד באדום ועוד אחד בכתום או באדום. */
+const YBC=['emo','soc','lim','rz'];
+const YBL={emo:'💛 רגשי',soc:'🤝 חברתי',lim:'📚 לימודים',rz:'🚦 רמזור נשירה'};
+function ybAll(cs){ const hi=cs.filter(c=>RANK[c||'']>=3).length;
+  if(hi>=2) return cs.includes('r')?'r':'o';
+  return hi||cs.includes('y')?'y':cs.includes('g')?'g':''; }
 function rowOf(s,AB){ const n=s.n, k=gOf(s), M=(MP.d[k]&&MP.d[k].st&&MP.d[k].st[n])||{}, d={};
   DOM.forEach(D=>{ if((D.yb&&k!=='yb')||(D.noyb&&k==='yb')) return; try{ d[D.k]=D.f(n,D.k==='es'?M:AB); }catch(e){ d[D.k]={c:'',t:''}; } });
   const tags=Array.isArray(M.tags)?M.tags:[];
+  if(k==='yb'){ const v={emo:{c:M.emo||'',t:M.emo?'רגשי: '+LBL[M.emo]:''},soc:{c:M.soc||'',t:M.soc?'חברתי: '+LBL[M.soc]:''},lim:d.lim||{c:'',t:''},rz:d.rz||{c:'',t:''}};
+    const why=YBC.filter(x=>RANK[v[x].c]>=3).map(x=>({D:{k:x,ic:YBL[x].split(' ')[0],l:YBL[x]},v:v[x]})).sort((a,b)=>RANK[b.v.c]-RANK[a.v.c]);
+    return {n,k,s,d,tags,note:M.note||'',all:ybAll(YBC.map(x=>v[x].c)),why,sc:YBC.reduce((t,x)=>t+RANK[v[x].c],0)}; }
   const cs=CONCERN.filter(x=>d[x]).map(x=>(x==='lc'||x==='trk')?(RANK[d[x].c]>=3?d[x].c:''):d[x].c);
   let all=worst(cs); if(tags.includes('risk')) all=worst([all,'o']);
   const why=DOM.filter(D=>d[D.k]&&RANK[d[D.k].c]>=3&&CONCERN.includes(D.k)).map(D=>({D,v:d[D.k]})).sort((a,b)=>RANK[b.v.c]-RANK[a.v.c]);
@@ -255,7 +265,11 @@ window.mapCover=async function(k,inp){ const f=inp.files&&inp.files[0]; if(!f||!
 /* ---------- מבנה המצגת: סדר, הסתרה, שקפים חדשים (cs), הערות של יובל לכל שקף (cm) ---------- */
 const ORD0=['cover','group','lead','con','sv','nums','STU','goals'];
 const SLT={cover:'🖼️ שער — תמונת הקבוצה',group:'🧩 הקבוצה במילים',lead:'⭐ חניכים מובילים',con:'🚨 חניכים שמעסיקים אותנו',sv:'🌱 הצלחות ונסיגות',nums:'📊 הקבוצה במספרים',STU:'🧑‍🎓 שקף לכל חניך/ה (מהטובים אל המדאיגים)',goals:'🎯 מטרות להמשך'};
-function ordOf(k){ const d=MP.d[k]||{}, cs=(d.cs||[]).map(c=>'c:'+c.id); const o=Array.isArray(d.ord)?d.ord.filter((x,i,a)=>(ORD0.includes(x)||cs.includes(x))&&a.indexOf(x)===i):[];
+/* סדר ברירת המחדל של יב (בקשת יובל, 25.12.2026): שער, מספרים, מצטיינים, מובילים, מעסיקים, חניכים מהאדומים אל הירוקים, ובסוף סיכום השנה, הקבוצה ומטרות */
+const ORDY=['cover','nums','exc','lead','con','STU','sv','group','goals'];
+const ordBase=k=>k==='yb'?ORDY:ORD0;
+const sltOf=(k,key)=>k!=='yb'?SLT[key]:({exc:'🏆 מצטיינים בלימודים (ממוצע 85 ומעלה)',STU:'🧑‍🎓 שקף לכל חניך/ה (אדומים, כתומים, צהובים, ירוקים)'})[key]||SLT[key];
+function ordOf(k){ const ORD0=ordBase(k), d=MP.d[k]||{}, cs=(d.cs||[]).map(c=>'c:'+c.id); const o=Array.isArray(d.ord)?d.ord.filter((x,i,a)=>(ORD0.includes(x)||cs.includes(x))&&a.indexOf(x)===i):[];
   ORD0.forEach((x,i)=>{ if(!o.includes(x)){ const nx=ORD0.slice(i+1).find(y=>o.includes(y)); o.splice(nx?o.indexOf(nx):o.length,0,x); } });
   cs.forEach(x=>{ if(!o.includes(x)) o.splice(o.indexOf('STU'),0,x); });
   return o; }
@@ -308,8 +322,8 @@ function wfBar(k){ const s=stOf(k), d=MP.d[k]||{}, n=openCm(k), ad=isAdmin(), mi
   return `<div class="mp-wf ${s==='changes'?'chg':''}"><div>${s==='changes'?`↩️ <b>יובל החזיר עם הערות</b> · ${n} פתוחות<small>ההערות מופיעות בשקפים (💬) ובמבנה המצגת. מתקנים, מסמנים "✓ טופל" ושולחים שוב.</small>`:`📅 <b>להגשה: ${DUE_TXT}</b><small>${ad?'המדריכים ממלאים ושולחים אליך לאישור.':'ממלאים, בודקים בהצגה ושולחים ליובל להערות ולאישור.'}</small>`}</div>
     ${mine||ad?`<button class="mp-btn p" onclick="mapSend('${J(k)}')">📤 ${ad&&!mine?'סימון כנשלח':'שליחה ליובל להערות ולאישור'}</button>`:''}</div>`; }
 function structHtml(k){ const d=MP.d[k]||{}, o=ordOf(k), h=d.hide||{}, cm=cmOf(k), ce=canEd(k), cs=d.cs||[];
-  const cnt=key=>{ const L=key==='STU'?Object.entries(cm).filter(([x])=>x.startsWith('st:')).flatMap(([,v])=>v):(cm[key]||[]); const n=L.filter(c=>!c.done).length; return n?` <em class="mp-cmn">💬 ${n}</em>`:''; };
-  return `<div class="mp-sx">${o.map((key,i)=>{ const c=key.startsWith('c:')?cs.find(x=>'c:'+x.id===key):null, t=c?'📝 '+(c.t||'שקף חדש'):SLT[key], edt=c&&MP.sedit&&MP.sedit.id===c.id;
+  const cnt=key=>{ const L=key==='STU'?Object.entries(cm).filter(([x])=>x.startsWith('st:')).flatMap(([,v])=>v):Object.entries(cm).filter(([x])=>x===key||x.startsWith(key+'~')).flatMap(([,v])=>v||[]); const n=L.filter(c=>!c.done).length; return n?` <em class="mp-cmn">💬 ${n}</em>`:''; };
+  return `<div class="mp-sx">${o.map((key,i)=>{ const c=key.startsWith('c:')?cs.find(x=>'c:'+x.id===key):null, t=c?'📝 '+(c.t||'שקף חדש'):sltOf(k,key), edt=c&&MP.sedit&&MP.sedit.id===c.id;
      return `<div class="mp-si ${h[key]?'off':''}"><div class="mp-sh"><span class="mp-sn">${i+1}</span><button class="mp-st" onclick="mapDeck('${J(k)}','${J(key)}')" title="פתיחה בהצגה">${E(t)}${h[key]?' <small>(מוסתר)</small>':''}${cnt(key)}</button>
        ${ce?`<span class="mp-sb"><button onclick="mapSlideMove('${J(k)}','${J(key)}',-1)" ${i?'':'disabled'} aria-label="למעלה">↑</button><button onclick="mapSlideMove('${J(k)}','${J(key)}',1)" ${i<o.length-1?'':'disabled'} aria-label="למטה">↓</button><button onclick="mapSlideHide('${J(k)}','${J(key)}')" aria-label="${h[key]?'הצגה':'הסתרה'}" title="${h[key]?'להחזיר למצגת':'להסתיר מהמצגת'}">${h[key]?'🙈':'👁️'}</button>${c?`<button onclick="mapSlideEdit('${J(k)}','${J(c.id)}')" aria-label="עריכה">✏️</button><button onclick="mapSlideDel('${J(k)}','${J(c.id)}')" aria-label="מחיקה">🗑️</button>`:''}</span>`:''}</div>
        ${edt?slideForm(k,c):''}</div>`; }).join('')}
@@ -331,7 +345,7 @@ function grpHtml(k){ if(!canSee(k)) return '';
    ${MP.err?`<div class="mp-err">${E(MP.err)}</div>`:''}
    ${wfBar(k)}
    <div class="mp-hero" style="${cv?`background-image:linear-gradient(90deg,rgba(20,8,6,.15),rgba(20,8,6,.7)),url('${cv}')`:''}">
-     <div><b>מצגת המיפוי של ${E(gName(k))}</b><small>${nSl} שקפים · שער · הקבוצה במילים · מובילים · מדאיגים · הצלחות ונסיגות · מספרים · שקף לכל חניך/ה · מטרות${n?` · 💬 ${n} הערות פתוחות`:''}</small></div>
+     <div><b>מצגת המיפוי של ${E(gName(k))}</b><small>${nSl} שקפים · ${k==='yb'?'שער · מספרים · מצטיינים · מובילים · מעסיקים · שקף לכל חניך/ה · הצלחות ונסיגות · הקבוצה במילים · מטרות':'שער · הקבוצה במילים · מובילים · מדאיגים · הצלחות ונסיגות · מספרים · שקף לכל חניך/ה · מטרות'}${n?` · 💬 ${n} הערות פתוחות`:''}</small></div>
      <div class="mp-hb"><button class="mp-btn p big" onclick="mapDeck('${J(k)}')">▶ הצגת המיפוי</button>
      ${ce?`<label class="mp-btn">📷 ${cv?'החלפת':'העלאת'} תמונת קבוצה<input type="file" accept="image/*" hidden onchange="mapCover('${J(k)}',this)"></label>`:''}</div></div>
    ${sumLine(rows)}
@@ -394,14 +408,72 @@ function deckSlides(k){ const rows=rowsOf([k]), doms=domsFor(k), d=MP.d[k]||{}, 
         <div class="dk-tags">${TAGS.filter(([t])=>r.tags.includes(t)).map(([t,ic,l])=>`<span>${ic} ${l}</span>`).join('')}</div>
         <small>${i+1} מתוך ${n}</small>${ce?`<button class="mp-btn" onclick="mapOpen('${J(k)}','${J(r.n)}')">✏️ עריכה</button>`:''}</div>
       <div class="dk-body"><div class="dk-ds">${dm.join('')}</div>${M.note?`<div class="dk-note">📝 ${E(M.note)}</div>`:ce?'<div class="dk-note dk-ph">📝 עוד אין הערה. ✏️ עריכה ← הערה כללית למיפוי.</div>':''}</div></div>`}; });
-  const out=[];
+  const out=[], Y=k==='yb'?ybSlides(rows,d,hdr,ce,doms):null;
   ordOf(k).forEach(key=>{ if(hide[key]) return;
+    if(Y&&Y[key]){ out.push(...Y[key]); return; }
     if(key==='STU'){ out.push(...STU); return; }
     if(key.startsWith('c:')){ const c=(d.cs||[]).find(x=>'c:'+x.id===key); if(!c) return; const imgs=(c.imgs||[]).map(i=>im[i]).filter(Boolean), L=lines(c.x);
       if(!imgs.length&&!L.length&&!c.t&&!ce) return;
       out.push({key,h:`${hdr(E(c.t||''))}<div class="dk-cs ${imgs.length&&L.length?'two':''}">${L.length?`<ul class="dk-goals">${L.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:''}${imgs.length?`<div class="dk-gal n${Math.min(imgs.length,4)}">${imgs.map(u=>`<img src="${u}" alt="">`).join('')}</div>`:''}${!imgs.length&&!L.length?empty('שקף ריק. עורכים ב"מבנה המצגת" ← ✏️.'):''}</div>`}); return; }
     if(B[key]) out.push({key,h:B[key]}); });
   return out; }
+/* ═════════ השקפים של יב — כל שקף נכנס במסך אחד (.dk-fit: הגדלים ב-em, ו-fitDeck מתאים את הגודל למסך) ═════════ */
+const splitN=(L,n)=>{ const out=[], z=Math.ceil(L.length/n); for(let i=0;i<L.length;i+=z) out.push(L.slice(i,i+z)); return out; };
+const fitS=h=>`<div class="dk-fit">${h}</div>`;
+function faces(L,why,nc){ const c=nc?nc:L.length<=4?Math.max(L.length,1):L.length<=10?Math.ceil(L.length/2):Math.min(7,Math.ceil(L.length/2));
+  return `<div class="yf-pp" style="--n:${c}">${L.map(r=>{ const w=why?why(r):''; return `<div class="yf-p" style="--c:${CLR[r.all]}">${avatar(r.s,96,CLR[r.all])}<b>${E(r.n)}</b>${w?`<small>${E(w)}</small>`:''}</div>`; }).join('')}</div>`; }
+function ybSlides(rows,d,hdr,ce,doms){ const n=rows.length, Y={}, p=d.prof||{}, byN=(a,b)=>a.n.localeCompare(b.n,'he');
+  const pages=(key,L,max,ttl,why)=>splitN(L,Math.max(1,Math.ceil(L.length/max))).map((P,i,A)=>({key:i?key+'~'+(i+1):key,h:fitS(hdr(ttl+(A.length>1?` <em>${i+1} מתוך ${A.length}</em>`:''))+faces(P,why))}));
+  /* מספרים — בלי נורות אדומות ובלי חוגים */
+  const all=allSum(rows), T=x=>{ const D=doms.find(q=>q.k===x); return D?tileSum(D,rows):null; };
+  const dist=c=>['r','o','y','g'].map(x=>`${c[x]} ${LBL[x]}`).join(' · ')+(c['']?` · ${c['']} אין מידע`:'');
+  const big=(ic,l,num,txt,c,cc)=>`<div class="yf-n" style="--c:${CLR[c]}"><div class="yf-nt">${ic} ${l}</div><div class="yf-nn">${num}</div><div class="yf-ns">${E(txt)}</div>${cc?bar(cc,n):''}</div>`;
+  const rz=T('rz'), lm=T('lim'), af=T('af'), lc=T('lc'), ld=T('lead'), nb=[big('👥','חניכים',n,dist(all.c),'',all.c).replace('--c:'+CLR[''],'--c:#8E033C')];
+  if(rz) nb.push(big('🚦','רמזור נשירה: אדום או כתום',rz.a,rz.has?dist(rz.c):'עוד לא סומן',rz.tone,rz.c));
+  if(lm) nb.push(big('📚','במצב לימודי מדאיג',lm.a,dist(lm.c),lm.tone,lm.c));
+  if(ld) nb.push(big('🏅','בגופי המנהיגות',ld.inv,`${n-ld.inv} עוד לא בגוף מנהיגות`,ld.inv?'g':'',{r:0,o:0,y:0,g:ld.inv}));
+  if(af) nb.push(big('🎖️','ביקשו עזרה ב"היום שאחרי"',af.a,af.txt,af.tone,af.c));
+  if(lc) nb.push(big('📖','פעילים במרכז הלמידה',lc.inv,lc.c.o?`${lc.c.o} חלשים במקצוע ובלי תגבור`:lc.txt,lc.inv?'g':'o',null));
+  Y.nums=[{key:'nums',h:fitS(`${hdr('📊 הקבוצה במספרים')}<div class="yf-nums">${nb.join('')}</div>`)}];
+  /* מצטיינים: ממוצע 85 ומעלה בסמרט סקול */
+  const avg=r=>{ const l=limOf(r.n); return l?+l['ממוצע']||0:0; }, ex=rows.filter(r=>avg(r)>=85).sort((a,b)=>avg(b)-avg(a)||byN(a,b));
+  Y.exc=ex.length?pages('exc',ex,14,'🏆 מצטיינים בלימודים',r=>'ממוצע '+Math.round(avg(r)*10)/10):[{key:'exc',h:fitS(hdr('🏆 מצטיינים בלימודים')+empty('אין כרגע ממוצע של 85 ומעלה'))}];
+  const lead=rows.filter(r=>r.tags.includes('lead')).sort(byN);
+  Y.lead=lead.length?pages('lead',lead,14,'⭐ חניכים מובילים',r=>r.d.lead&&r.d.lead.in?r.d.lead.t:''):[{key:'lead',h:fitS(hdr('⭐ חניכים מובילים')+empty('עוד לא סומנו. מסמנים ⭐ מוביל/ה בכרטיס החניך/ה.'))}];
+  /* מעסיקים אותנו: אדומים ואז כתומים, כל צבע בשקף שלו */
+  const wh=r=>r.why.map(w=>`${w.D.l.split(' ').slice(1).join(' ')}: ${LBL[w.v.c]}`).join(' · '), srt=(a,b)=>b.sc-a.sc||byN(a,b), con=[];
+  [['r','אדום'],['o','כתום']].forEach(([c,l])=>{ const L=rows.filter(r=>r.all===c).sort(srt); if(L.length) con.push(...pages(con.length?'con~'+c:'con',L,14,`🚨 חניכים שמעסיקים אותנו: ${l}`,wh)); });
+  Y.con=con.length?con:[{key:'con',h:fitS(hdr('🚨 חניכים שמעסיקים אותנו')+empty('אין כרגע חניכים באדום או בכתום 🙌'))}];
+  /* הצלחות ונסיגות */
+  const tg=t=>rows.filter(r=>r.tags.includes(t)).sort(byN), su=tg('succ'), re=tg('regr'), sy=tg('stay');
+  Y.sv=su.length||re.length||sy.length?[{key:'sv',h:fitS(`${hdr('ההצלחות והנסיגות של השנה')}<div class="yf-two" style="--gc:minmax(0,${Math.max(2,Math.ceil(su.length/2))}fr) minmax(0,${Math.max(2,Math.ceil(re.length/2))}fr)"><div><h3>🌱 הצלחות</h3>${su.length?faces(su,null,Math.max(2,Math.ceil(su.length/2))):empty('עוד לא סומנו')}</div><div><h3>📉 נסיגות</h3>${re.length?faces(re,null,Math.max(2,Math.ceil(re.length/2))):empty('עוד לא סומנו')}</div></div>${sy.length?`<div class="yf-stay"><b>⚓ שומרים על סטטוס (${sy.length})</b> ${sy.map(r=>E(r.n)).join(' · ')}</div>`:''}`)}]
+    :ce?[{key:'sv',h:fitS(hdr('ההצלחות והנסיגות של השנה')+empty('מסמנים 🌱 הצלחה השנה או 📉 נסיגה בכרטיס החניך/ה.'))}]:[];
+  const W=[['char','🧩 מאפייני הקבוצה'],['proc','🔄 תהליכים'],['chal','⛰️ אתגרים מרכזיים']].filter(([f])=>lines(p[f]).length);
+  Y.group=W.length?[{key:'group',h:fitS(`${hdr('הקבוצה')}<div class="yf-cols" style="--n:${W.length}">${W.map(([f,l])=>`<div class="yf-col"><h3>${l}</h3><ul>${lines(p[f]).map(x=>`<li>${E(x)}</li>`).join('')}</ul></div>`).join('')}</div>`)}]:ce?[{key:'group',h:fitS(hdr('הקבוצה')+empty('עוד לא מולא. ממלאים ב"הקבוצה במילים" במסך המיפוי.'))}]:[];
+  /* שקף לכל חניך/ה: אדומים, כתומים, צהובים, ירוקים */
+  const ord=rows.slice().sort((a,b)=>RANK[b.all]-RANK[a.all]||b.sc-a.sc||byN(a,b));
+  Y.STU=ord.map((r,i)=>{ const M=(d.st&&d.st[r.n])||{}, v=x=>r.d[x]||{c:'',t:''};
+    const main=(ic,l,c,t)=>`<div class="ys-m" style="--c:${CLR[c]};--b:${BG[c]}"><div class="ys-mh"><span>${ic}</span><b>${l}</b><em>${c?LBL[c]:'עוד לא מופה'}</em></div>${t?`<p>${E(t)}</p>`:''}</div>`;
+    const inf=(ic,l,t,off)=>`<div class="ys-i ${off?'off':''}"><span>${ic}</span><div><b>${l}</b><p>${E(t)}</p></div></div>`;
+    const rzv=v('rz'), le=v('lead'), a=v('af'), h=v('hug');
+    return {key:'st:'+r.n,h:fitS(`<div class="ys" style="--c:${CLR[r.all]}"><div class="ys-id">${avatar(r.s,180,CLR[r.all])}<h1>${E(r.n)}</h1>
+        <div class="ys-bd" style="background:${r.all?CLR[r.all]:'#7A6A66'}">${r.all?'מצב כללי: '+LBL[r.all]:'אין עדיין מספיק מידע'}</div>
+        <div class="ys-tg">${TAGS.filter(([t])=>r.tags.includes(t)).map(([t,ic,l])=>`<span>${ic} ${l}</span>`).join('')}</div>
+        <small>${i+1} מתוך ${n}</small>${ce?`<button class="mp-btn" onclick="mapOpen('${J(r.k)}','${J(r.n)}')">✏️ עריכה</button>`:''}</div>
+      <div class="ys-b"><div class="ys-ms">${main('💛','רגשי',M.emo||'',M.emoN)}${main('🤝','חברתי',M.soc||'',M.socN)}${main('📚','לימודים',v('lim').c,v('lim').t)}${main('🚦','רמזור נשירה',rzv.c,rzv.x||'')}</div>
+        <div class="ys-nt"><h3>📝 מה חשוב לדעת</h3>${M.note?`<p>${E(M.note)}</p>`:`<p class="dk-ph">${ce?'עוד אין הערה. ✏️ עריכה ← הערה כללית למיפוי.':'אין הערה'}</p>`}</div>
+        <div class="ys-is">${inf('🏅','גופי מנהיגות',le.t,!le.in)}${inf('🎖️','היום שאחרי',a.t+(a.x&&a.x!==a.t?`: ${a.x}`:''),!a.in)}${inf('🎨','חוגים',h.t,!h.in)}</div></div></div>`)}; });
+  Y.goals=lines(p.goals).length?[{key:'goals',h:fitS(`${hdr('🎯 מטרות להמשך')}<ol class="yf-goals">${lines(p.goals).map(x=>`<li>${E(x.replace(/^\d+[.)]\s*/,''))}</li>`).join('')}</ol>`)}]:ce?[{key:'goals',h:fitS(hdr('🎯 מטרות להמשך')+empty('עוד לא מולא. ממלאים ב"הקבוצה במילים".'))}]:[];
+  return Y; }
+/* מקטין את הגופן של השקף עד שהכל נכנס בלי גלילה. במסך צר (טלפון) השקף נגלל כרגיל. */
+function fitDeck(){ const f=document.querySelector('#mpDeck .dk-fit'); if(!f) return; const b=f.parentElement;
+  f.style.fontSize=''; if(innerWidth<=760) return;
+  const c=getComputedStyle(b), W=b.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight), H=b.clientHeight-parseFloat(c.paddingTop)-parseFloat(c.paddingBottom);
+  let z=Math.min(W/66,H/33); f.style.height=H+'px';
+  for(let i=0;i<30;i++){ f.style.fontSize=z+'px'; if(f.scrollHeight<=f.clientHeight+1&&f.scrollWidth<=f.clientWidth+1) break; z*=.96; } }
+window.addEventListener('resize',()=>{ if(MP.deck) fitDeck(); });
+document.addEventListener('fullscreenchange',()=>{ if(MP.deck) setTimeout(fitDeck,60); });
+if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',()=>{ if(MP.deck) fitDeck(); });
 function drawDeck(){ let dd=document.getElementById('mpDeck');
   if(!MP.deck){ if(dd){ dd.remove(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); } return; }
   if(!dd){ dd=document.createElement('div'); dd.id='mpDeck'; dd.setAttribute('role','dialog'); dd.setAttribute('aria-modal','true'); document.body.appendChild(dd);
@@ -416,7 +488,7 @@ function drawDeck(){ let dd=document.getElementById('mpDeck');
   dd.innerHTML=`<div class="dk-sl">${cur.h}</div>${cmBox}
     <div class="dk-bar"><button onclick="mapDeckGo(-1)" ${i?'':'disabled'} aria-label="הקודם">→</button><span>${i+1} / ${N}</span><button onclick="mapDeckGo(1)" ${i<N-1?'':'disabled'} aria-label="הבא">←</button>
     ${isAdmin()||L.length?`<button onclick="mapDeckCm()" class="${showCm?'on':''}" aria-label="הערות">💬${nOpen?`<sup>${nOpen}</sup>`:''}</button>`:''}<button onclick="mapDeckFs()" aria-label="מסך מלא">⛶</button><button onclick="mapDeckClose()" aria-label="סגירה">✕</button></div>
-    <div class="dk-prog"><i style="width:${(i+1)/N*100}%"></i></div>`; }
+    <div class="dk-prog"><i style="width:${(i+1)/N*100}%"></i></div>`; fitDeck(); }
 window.mapDeck=function(k,key){ if(!canSee(k)) return; MP.deck={k,i:0,key:key||null,cm:false}; drawDeck(); const dd=document.getElementById('mpDeck'); if(dd&&dd.requestFullscreen&&innerWidth>700) dd.requestFullscreen().catch(()=>{}); };
 window.mapDeckGo=function(s){ if(!MP.deck) return; MP.deck.i+=s; drawDeck(); };
 window.mapDeckCm=function(){ if(!MP.deck) return; MP.deck.cm=!MP.deck.cm; drawDeck(); if(MP.deck.cm) setTimeout(()=>{ const x=document.getElementById('dkCm'); if(x) x.focus(); },50); };
@@ -603,5 +675,32 @@ const css=document.createElement('style'); css.textContent=`
 .dk-cmf{display:flex;gap:6px}.dk-cmf input{flex:1;min-width:0;font:inherit;font-size:15px;border:1px solid #F5DC8A;border-radius:10px;padding:7px 10px}
 .dk-bar button.on{background:#FFF1EB}.dk-bar sup{color:#C0261F;font-weight:800;font-size:12px}
 @media(max-width:760px){.dk-cs.two{grid-template-columns:1fr}.mp-sb button{min-width:30px;height:32px}}
+.dk-sl:has(.dk-fit){padding:clamp(12px,2.2vw,32px) clamp(14px,3vw,48px)!important}
+.dk-fit{display:flex;flex-direction:column;gap:1em;min-height:0;font-size:17px}
+.dk-fit .dk-h{margin:0;display:flex;flex-direction:column}.dk-fit .dk-h span{font-size:1em}.dk-fit .dk-h h2{font-size:2.5em}.dk-fit .dk-h em{font-style:normal;font-size:.45em;color:#7A6A66;font-weight:600}
+.dk-fit>.dk-h+*{flex:1 1 auto}
+.yf-pp{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-rows:1fr;gap:.9em}
+.yf-p{background:#fff;border-radius:1em;border-bottom:.35em solid var(--c);padding:.8em .5em;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.35em;min-width:0}
+.yf-p [data-av]{width:5.6em!important;height:5.6em!important;border-width:.22em!important}.yf-p div[data-av]{font-size:1em!important}
+.yf-p b{font-size:1.2em;line-height:1.15}.yf-p small{font-size:.92em;color:#5c4a46;line-height:1.25}
+.yf-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:1.1em}
+.yf-n{background:#fff;border-radius:1.2em;border-top:.45em solid var(--c);padding:1.1em 1.4em;display:flex;flex-direction:column;justify-content:center;gap:.35em}
+.yf-nt{font-weight:700;color:#8E033C;font-size:1.3em}.yf-nn{font-family:Heebo;font-weight:900;font-size:4.6em;line-height:1;color:var(--c)}.yf-ns{font-size:1.1em;color:#5c4a46}.yf-n .mp-bar{height:.75em;margin-top:.3em;flex:none}
+.yf-two{display:grid;grid-template-columns:var(--gc);gap:2em}.yf-two>div{display:flex;flex-direction:column;gap:.6em;min-width:0}.yf-two h3{font-family:Heebo;color:#8E033C;font-size:1.6em;margin:0;text-align:center}.yf-two .yf-pp{flex:1}
+.yf-stay{background:#fff;border-radius:1em;padding:.7em 1.1em;font-size:1.05em;line-height:1.5}.yf-stay b{color:#8E033C}
+.yf-cols{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:1.2em}.yf-col{background:#fff;border-radius:1.2em;border-top:.4em solid #FC5028;padding:1.1em 1.3em}.yf-col h3{font-family:Heebo;color:#8E033C;font-size:1.6em;margin:0 0 .4em}.yf-col ul{margin:0;padding-inline-start:1.1em;font-size:1.25em;line-height:1.5}
+.yf-goals{list-style:none;margin:0;padding:0;counter-reset:g;display:flex;flex-direction:column;gap:1em;justify-content:center}.yf-goals li{counter-increment:g;display:flex;gap:1em;align-items:center;background:#fff;border-radius:1em;padding:1em 1.3em;font-size:1.5em;line-height:1.4}.yf-goals li:before{content:counter(g);flex:none;width:1.9em;height:1.9em;border-radius:50%;background:#FC5028;color:#fff;font-family:Heebo;font-weight:800;display:flex;align-items:center;justify-content:center}
+.ys{flex:1;display:grid;grid-template-columns:18em minmax(0,1fr);gap:1.4em;min-height:0}
+.ys-id{background:#fff;border-radius:1.5em;border-top:.55em solid var(--c);padding:1.4em 1em;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.8em}
+.ys-id [data-av]{width:12.5em!important;height:12.5em!important;border-width:.45em!important}.ys-id div[data-av]{font-size:1em!important}
+.ys-id h1{font-family:Heebo;font-weight:900;color:#8E033C;font-size:2.5em;margin:0;line-height:1.1}.ys-bd{color:#fff;font-weight:800;border-radius:99px;padding:.3em 1.1em;font-size:1.2em}
+.ys-tg{display:flex;flex-wrap:wrap;gap:.4em;justify-content:center}.ys-tg span{background:#FFF1EB;color:#8E033C;font-weight:700;border-radius:99px;padding:.2em .8em;font-size:1em}.ys-id small{color:#7A6A66;font-size:.9em}
+.ys-b{display:flex;flex-direction:column;gap:1em;min-width:0}
+.ys-ms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8em}
+.ys-m{background:var(--b);border-radius:1.1em;border-top:.4em solid var(--c);padding:.9em 1em;text-align:center}.ys-mh span{display:block;font-size:1.9em;line-height:1.2}.ys-mh b{display:block;font-size:1.15em;color:#3d2f2b}.ys-mh em{display:block;font-style:normal;font-family:Heebo;font-weight:900;font-size:1.7em;line-height:1.2;color:var(--c)}
+.ys-m[style*="${'#CBD5E1'}"] em{color:#7A6A66;font-size:1.15em;line-height:1.8}.ys-m p{margin:.3em 0 0;font-size:.98em;line-height:1.3;color:#3d2f2b}
+.ys-nt{flex:1;background:#fff;border-radius:1.2em;padding:1.1em 1.5em;display:flex;flex-direction:column;justify-content:center}.ys-nt h3{font-family:Heebo;color:#FC5028;font-size:1.25em;margin:0 0 .3em}.ys-nt p{margin:0;font-size:1.55em;line-height:1.5;color:#241a18}
+.ys-is{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8em}.ys-i{background:#fff;border:1px solid #F3C2B0;border-radius:1.1em;padding:.8em 1em;display:flex;gap:.7em;align-items:flex-start;min-width:0}.ys-i>span{font-size:1.7em;line-height:1.1}.ys-i>div{min-width:0}.ys-i b{font-size:1.1em;color:#8E033C}.ys-i p{margin:.1em 0 0;font-size:1.02em;line-height:1.35;overflow-wrap:anywhere}.ys-i.off p{color:#7A6A66}
+@media(max-width:760px){.dk-fit{font-size:14px}.yf-pp{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.yf-nums,.yf-two,.yf-cols,.ys,.ys-is{grid-template-columns:minmax(0,1fr)}.ys-ms{grid-template-columns:repeat(2,minmax(0,1fr))}.yf-nn{font-size:3em}.ys-id [data-av]{width:9em!important;height:9em!important}.ys-nt p{font-size:1.25em}.yf-goals li{font-size:1.2em}}
 `; document.head.appendChild(css);
 })();
