@@ -386,7 +386,10 @@ function deckSlides(k){ const rows=rowsOf([k]), doms=domsFor(k), d=MP.d[k]||{}, 
   const lead=rows.filter(r=>r.tags.includes('lead'));
   B.lead=`${hdr('⭐ חניכים מובילים')}${people(lead,r=>r.d.lead&&r.d.lead.in?r.d.lead.t:'')||empty('עוד לא סומנו. מסמנים ⭐ מוביל/ה בכרטיס החניך/ה.')}`;
   const con=rows.filter(r=>RANK[r.all]>=3||r.tags.includes('risk')||r.tags.includes('chal')).sort((a,b)=>RANK[b.all]-RANK[a.all]||b.sc-a.sc);
-  B.con=`${hdr('🚨 חניכים שמעסיקים אותנו')}${people(con,r=>r.why.slice(0,2).map(w=>w.v.t).join(' · ')||TAGS.filter(([t])=>r.tags.includes(t)&&(t==='risk'||t==='chal')).map(x=>x[2]).join(' · '))||empty('אין כרגע חניכים במצב מדאיג 🙌')}`;
+  /* עד 7 חניכים: שקף אחד. יותר: שקף לכל צבע (אדום, כתום, ומי שסומנו בתגית), עד 14 בשקף, וכל שקף נכנס במסך */
+  const cw=r=>r.why.slice(0,2).map(w=>w.v.t).join(' · ')||TAGS.filter(([t])=>r.tags.includes(t)&&(t==='risk'||t==='chal')).map(x=>x[2]).join(' · '), CT='🚨 חניכים שמעסיקים אותנו';
+  const cg=con.length<=7?[['',con]]:[[': אדום',con.filter(r=>r.all==='r')],[': כתום',con.filter(r=>r.all==='o')],[': סומנו בתגית',con.filter(r=>RANK[r.all]<3)]].filter(g=>g[1].length);
+  B.con=con.length?cg.flatMap(([t,L])=>splitN(L,Math.ceil(L.length/14)).map((P,j,A)=>fitS(hdr(CT+t+(A.length>1?` <em>${j+1} מתוך ${A.length}</em>`:''))+faces(P,cw)))).map((h,j)=>({key:j?'con~'+(j+1):'con',h})):`${hdr(CT)}${empty('אין כרגע חניכים במצב מדאיג 🙌')}`;
   const su=rows.filter(r=>r.tags.includes('succ')), re=rows.filter(r=>r.tags.includes('regr'));
   const sy=rows.filter(r=>r.tags.includes('stay')), stay=sy.length?`<div class="dk-note" style="margin-top:14px"><b>⚓ שומרים על סטטוס (${sy.length}):</b> ${sy.map(r=>E(r.n)).join(' · ')}</div>`:'';
   B.sv=su.length||re.length?`${hdr('ההצלחות והנסיגות של השנה')}<div class="dk-two"><div><h3>🌱 הצלחות</h3>${people(su)||empty('—')}</div><div><h3>📉 נסיגות</h3>${people(re)||empty('—')}</div></div>${stay}`:stay?`${hdr('ההצלחות והנסיגות של השנה')}${stay}`:ce?`${hdr('ההצלחות והנסיגות של השנה')}${empty('מסמנים 🌱 הצלחה השנה או 📉 נסיגה בכרטיס החניך/ה.')}`:'';
@@ -415,7 +418,7 @@ function deckSlides(k){ const rows=rowsOf([k]), doms=domsFor(k), d=MP.d[k]||{}, 
     if(key.startsWith('c:')){ const c=(d.cs||[]).find(x=>'c:'+x.id===key); if(!c) return; const imgs=(c.imgs||[]).map(i=>im[i]).filter(Boolean), L=lines(c.x);
       if(!imgs.length&&!L.length&&!c.t&&!ce) return;
       out.push({key,h:`${hdr(E(c.t||''))}<div class="dk-cs ${imgs.length&&L.length?'two':''}">${L.length?`<ul class="dk-goals">${L.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:''}${imgs.length?`<div class="dk-gal n${Math.min(imgs.length,4)}">${imgs.map(u=>`<img src="${u}" alt="">`).join('')}</div>`:''}${!imgs.length&&!L.length?empty('שקף ריק. עורכים ב"מבנה המצגת" ← ✏️.'):''}</div>`}); return; }
-    if(B[key]) out.push({key,h:B[key]}); });
+    if(Array.isArray(B[key])) out.push(...B[key]); else if(B[key]) out.push({key,h:B[key]}); });
   return out; }
 /* ═════════ השקפים של יב — כל שקף נכנס במסך אחד (.dk-fit: הגדלים ב-em, ו-fitDeck מתאים את הגודל למסך) ═════════ */
 const splitN=(L,n)=>{ const out=[], z=Math.ceil(L.length/n); for(let i=0;i<L.length;i+=z) out.push(L.slice(i,i+z)); return out; };
