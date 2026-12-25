@@ -51,7 +51,7 @@ function allGroups(){ return [...new Set(students().map(s=>s.g).filter(Boolean))
 function myGroups(){
   const all=allGroups(); if(!ME) return [];
   if(ME.mode==='admin'||ME.scope==='all') return all;
-  const named=all.filter(g=>String(ME.r||'').includes(g)); if(named.length) return named;
+  const named=all.filter(g=>String(ME.r||'').includes(g)); if(named.length) return grpWiden(named);
   if(ME.scope==='academy') return all.filter(g=>g==='אקדמיה');
   if(ME.scope==='ya') return all.filter(g=>students().some(s=>s.g===g&&grade(s)==='יא'));
   if(ME.scope==='yb') return all.filter(g=>students().some(s=>s.g===g&&grade(s)==='יב'));
@@ -90,8 +90,8 @@ function rowHtml(s){
   const st=f?(f.h?'1':'0'):'';
   return `<tr data-k="${k}"><td><b>${esc(s.n)}</b>${ME.mode==='admin'&&C.codes&&!code?'<div class="ad-mut" style="font-size:11px">אין קוד כניסה</div>':''}</td>
    <td>${ansCell(a)}</td>
-   <td style="min-width:230px"><select data-h class="ad-sel" style="${ch?'border-color:#FC5028':''}"><option value="" ${st===''?'selected':''}>בחרו…</option><option value="1" ${st==='1'?'selected':''}>✓ בכפר</option><option value="0" ${st==='0'?'selected':''}>✕ לא בכפר</option></select>
-     ${st==='0'?`<select data-r class="ad-sel">${REASONS.map(r=>`<option ${f&&f.r===r?'selected':''}>${r}</option>`).join('')}</select><input data-d class="ad-sel" placeholder="פירוט" value="${esc(f&&f.d||'')}" style="width:120px">`:''}</td></tr>`;
+   <td style="min-width:230px"><select data-h class="ad-sel" ${grpRO(s.g)?'disabled':''} style="${ch?'border-color:#FC5028':''}"><option value="" ${st===''?'selected':''}>בחרו…</option><option value="1" ${st==='1'?'selected':''}>✓ בכפר</option><option value="0" ${st==='0'?'selected':''}>✕ לא בכפר</option></select>
+     ${st==='0'?`<select data-r class="ad-sel" ${grpRO(s.g)?'disabled':''}>${REASONS.map(r=>`<option ${f&&f.r===r?'selected':''}>${r}</option>`).join('')}</select><input data-d class="ad-sel" ${grpRO(s.g)?'disabled':''} placeholder="פירוט" value="${esc(f&&f.d||'')}" style="width:120px">`:''}</td></tr>`;
 }
 /* ═══ לשונית נוכחות (מ-14.12.2026, בקשת יובל): ═══
    1. 🏠 מונה חי — כמה חניכים בכפר עכשיו: כולם, פחות מי שביציאה מאושרת ברגע זה (לפי שעות היציאה והחזרה שאושרו — בשלב הבא סריקה בשער),
@@ -159,7 +159,7 @@ function boardHtml(gs){
       <div style="display:flex;justify-content:space-between;gap:6px;align-items:center"><b style="font-size:16px">${esc(g)}</b><span class="ad-mut" style="font-size:12.5px">${ks.length} חניכים</span></div>
       <div style="margin:6px 0">${st}</div>
       <div style="font-size:13.5px">✓ בכפר <b>${inn}</b> · ✕ לא בכפר <b style="color:${out?'#b91c1c':'inherit'}">${out}</b>${none?` · בלי סטטוס <b>${none}</b>`:''}</div>
-      <button class="btn" data-opengrp="${esc(g)}" style="margin-top:8px;width:100%">${C.open&&C.grp===g?'▾ הרשימה פתוחה למטה':(ME.mode!=='view'&&!ME.limited)&&!gv?'📝 לאישור הרשימה':'👀 לרשימה'}</button></div>`;
+      <button class="btn" data-opengrp="${esc(g)}" style="margin-top:8px;width:100%">${C.open&&C.grp===g?'▾ הרשימה פתוחה למטה':(ME.mode!=='view'&&!ME.limited)&&!grpRO(g)&&!gv?'📝 לאישור הרשימה':'👀 לרשימה'}</button></div>`;
   }).join('');
   return `<div class="panel" style="margin-bottom:14px"><div class="panel-h"><h2>✅ נוכחות לפי קבוצות — הסימון של המדריכים</h2></div><div class="panel-b">
     <div class="ad-filt"><input type="date" class="ad-sel" data-date value="${C.date}" max="${isoToday()}">
@@ -178,7 +178,7 @@ function paint(){
   if(!C.grp||!gs.includes(C.grp)) C.grp=gs[0];
   const list=students().filter(s=>s.g===C.grp).sort((a,b)=>a.n.localeCompare(b.n,'he'));
   const ks=list.map(s=>kOf(s.n)), away=ks.filter(k=>{const f=finalOf(k);return f&&!f.h}).length;
-  const done=(C.ver._g||{})[C.grp], canEdit=(ME.mode!=='view'&&!ME.limited);
+  const done=(C.ver._g||{})[C.grp], canEdit=(ME.mode!=='view'&&!ME.limited)&&!grpRO(C.grp);
   let panel='';
   if(C.open){
     const tbl=`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>חניך/ה</th><th>מה ענה/תה בטלפון</th><th>הסטטוס הסופי (אפשר לתקן)</th></tr></thead><tbody>${list.map(rowHtml).join('')||'<tr><td colspan="3" class="ad-mut">אין חניכים בקבוצה</td></tr>'}</tbody></table></div>`;
@@ -204,7 +204,7 @@ function paintAdmin(){
 function paintGrpCodes(){
   document.querySelectorAll('[data-codesgrp]').forEach(el=>{
     const g=el.dataset.codesgrp;
-    if(!myGroups().includes(g)){ el.innerHTML='<div class="ad-mut" style="padding:14px">אין לך הרשאה לקבוצה הזו.</div>'; return; }
+    if(!myGroups().includes(g)||grpRO(g)){ el.innerHTML='<div class="ad-mut" style="padding:14px">אין לך הרשאה לקבוצה הזו.</div>'; return; }
     const list=students().filter(s=>s.g===g).sort((a,b)=>a.n.localeCompare(b.n,'he'));
     el.innerHTML=staffCodesHtml(list,g)||'<div class="ad-mut" style="padding:14px">טוען…</div>'; bind(el);
   });
@@ -304,6 +304,7 @@ function bind(el){
   };
 }
 async function approve(){
+  if(grpRO(C.grp)) return;
   const list=students().filter(s=>s.g===C.grp), miss=list.filter(s=>!finalOf(kOf(s.n)));
   if(miss.length) return alert(`חסר סטטוס ל-${miss.length} חניכים: ${miss.slice(0,6).map(s=>s.n).join(', ')}${miss.length>6?'…':''}\nבחרו להם "בכפר" או "לא בכפר".`);
   const {dbm,rdb}=await db(), c=`${C.date}_${C.slot}`, up={}, now=Date.now();

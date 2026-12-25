@@ -61,7 +61,7 @@ function allGroups(){ return [...new Set(students().map(s=>s.g).filter(Boolean))
 function myGroups(){
   const all=allGroups(); if(!ME) return [];
   if(ME.mode==='admin'||ME.scope==='all') return all;
-  const named=all.filter(g=>String(ME.r||'').includes(g)); if(named.length) return named;
+  const named=all.filter(g=>String(ME.r||'').includes(g)); if(named.length) return grpWiden(named);
   if(ME.scope==='academy') return all.filter(g=>g==='אקדמיה');
   if(ME.scope==='ya') return all.filter(g=>students().some(s=>s.g===g&&grade(s)==='יא'));
   if(ME.scope==='yb') return all.filter(g=>students().some(s=>s.g===g&&grade(s)==='יב'));
@@ -92,13 +92,14 @@ function paint(){ if(!ME) return;
 function paintOne(el,key,gs){
   const st=F.st[key]=F.st[key]||{view:'list',open:{},grp:''};
   if(!gs.length){ el.innerHTML='<div class="panel"><div class="panel-b ad-mut">אין לך גישה להורי הקבוצה הזו.</div></div>'; return; }
+  const own=gs.filter(g=>!grpRO(g)); if(!own.length) st.view='list';   /* קבוצה אחרת בשכבה: רק צפייה בפרסומים ובתשובות */
   if(F.ix==null||F.items==null||F.fam==null){ el.innerHTML='<div class="panel"><div class="panel-b ad-mut">טוען את אזור ההורים…</div></div>'; return; }
   const head=`<div class="info-box" style="border-right:5px solid #8E033C"><div class="icon">👪</div><div style="flex:1"><b>אזור ההורים</b><br>
     <span style="font-size:13px">לכל משפחה קישור אישי קבוע (בלי סיסמה). מה שמפרסמים כאן מופיע אצל ההורים של הקבוצות שבחרתם, וההורים עונים בלחיצה.
     כשמפרסמים משהו חדש — שולחים לקבוצת ההורים בוואטסאפ הודעה קצרה (יש כפתור שמכין אותה).</span></div>
-    <div class="ad-btns">${canEdit()?`<button class="btn" data-v="new" style="background:#FC5028;color:#fff;border-color:#FC5028">➕ פרסום חדש</button>`:''}<button class="btn" data-v="list">📬 הפרסומים</button><button class="btn" data-v="links">🔗 קישורי הורים</button></div></div>`;
+    <div class="ad-btns">${canEdit()&&own.length?`<button class="btn" data-v="new" style="background:#FC5028;color:#fff;border-color:#FC5028">➕ פרסום חדש</button>`:''}<button class="btn" data-v="list">📬 הפרסומים</button>${own.length?'<button class="btn" data-v="links">🔗 קישורי הורים</button>':''}</div></div>`;
   if(st.view==='new'&&el.querySelector('[data-pub]')) return;   /* טופס פתוח — רענון מהענן לא מוחק את מה שנכתב */
-  el.innerHTML=head+(st.view==='new'?newHtml(gs):st.view==='links'?linksHtml(gs,st):listHtml(gs,st));
+  el.innerHTML=head+(st.view==='new'?newHtml(own):st.view==='links'?linksHtml(own,st):listHtml(gs,st));
   bind(el,st);
 }
 /* הפרסומים */
@@ -110,7 +111,7 @@ function listHtml(gs,st){
     const targets=students().filter(s=>(it.groups||[]).includes(s.g)&&gs.includes(s.g));
     const rows=targets.map(s=>{const ix=F.ix[kOf(s.n)],f=ix&&F.fam[ix.t],a=f&&f.ans&&f.ans[id],got=f&&f.in&&f.in[id];return {s,ix,a,got}});
     const ans=rows.filter(r=>r.a), yes=ans.filter(r=>r.a.ok===true).length, no=ans.filter(r=>r.a.ok===false).length, need=!NOANS(it.type);
-    const open=st.open[id];
+    const open=st.open[id], mine=(it.groups||[]).some(g=>gs.includes(g)&&!grpRO(g));
     return `<div class="panel" style="margin-bottom:12px"><div class="panel-h" style="cursor:pointer" data-open="${id}"><h2>${TYPES[it.type][0]} ${esc(it.title)}</h2>
       <span class="ad-mut" style="font-size:12.5px">${esc((it.groups||[]).join(', '))} · ${dt(it.at)} · ${esc(it.by||'')}${need?` · <b>ענו ${ans.length}/${rows.length}</b>${it.type==='trip'?` (✓${yes} ✕${no})`:''}`:` · נשלח ל-${rows.filter(r=>r.got).length} משפחות`} ${open?'▾':'◂'}</span></div>
       ${open?`<div class="panel-b">${it.date?`<div><b>${it.type==='shabbat'?'מתאריך:':'מתי:'}</b> ${fmtD(it.date)}${it.type==='shabbat'&&it.due?' עד '+fmtD(it.due):''}${it.place?' · '+esc(it.place):''}</div>`:''}${it.due&&it.type!=='shabbat'?`<div><b>לאשר עד:</b> ${fmtD(it.due)}</div>`:''}
@@ -119,9 +120,9 @@ function listHtml(gs,st){
         ${need?`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>חניך/ה</th><th>תשובת ההורים</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.s.n)} <small class="ad-mut">${esc(r.s.g)}</small></td>
           <td>${!r.ix?'<span class="ad-mut">אין קישור הורים</span>':!r.a?'<span class="ad-mut">— עוד לא ענו</span>':
             `${it.type==='trip'?(r.a.ok?'<b style="color:#15803d">✓ מאשרים</b>':'<b style="color:#b91c1c">✕ לא מאשרים</b>'):'<b style="color:#15803d">✓ ענו</b>'} <small class="ad-mut">${esc(r.a.pn||'')} · ${dt(r.a.at)}</small>${r.a.note?`<div style="font-size:12.5px">${esc(r.a.note)}</div>`:''}`}</td>
-          <td>${r.ix&&!r.a?`${waBtns(`שלום, מחכה לתשובתכם באזור ההורים של ${String(r.s.n).split(' ')[0]}: "${it.title}"\n${famLink(r.ix.t)}`,r.s,'תזכורת',r.ix.no)}`:''}</td></tr>`).join('')}</tbody></table></div>`:''}
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" data-wa="${id}">📋 הודעה לקבוצת ההורים בוואטסאפ</button>
-        ${canEdit()?`<button class="btn" data-del="${id}" style="color:#b91c1c">🗑️ מחיקה</button>`:''}</div></div>`:''}</div>`;
+          <td>${r.ix&&!r.a&&!grpRO(r.s.g)?`${waBtns(`שלום, מחכה לתשובתכם באזור ההורים של ${String(r.s.n).split(' ')[0]}: "${it.title}"\n${famLink(r.ix.t)}`,r.s,'תזכורת',r.ix.no)}`:''}</td></tr>`).join('')}</tbody></table></div>`:''}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${mine?`<button class="btn" data-wa="${id}">📋 הודעה לקבוצת ההורים בוואטסאפ</button>`:''}
+        ${canEdit()&&mine?`<button class="btn" data-del="${id}" style="color:#b91c1c">🗑️ מחיקה</button>`:''}</div></div>`:''}</div>`;
   }).join('');
 }
 function surveyResults(it,rows){

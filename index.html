@@ -1504,6 +1504,11 @@ window.staffLocked=staffLocked;
 const SCOPE_GROUPS ={ all:null, ya:['שלדג','שחף','שיר'], yb:['yb'], academy:['academy'] };
 
 var ME=null;
+/* מדריכי י"א (25.12.2026, בקשת יובל): כל מדריך/ה רואה גם את שתי הקבוצות האחרות בשכבה, בצפייה בלבד. אישורי יציאה — פעולה מלאה בכל קבוצות השכבה (lc.html).
+   grpWiden = הקבוצה שלו/ה ואחריה שאר קבוצות י"א · grpRO(g) = קבוצה בצפייה בלבד. ההתראות נשארות רק למדריך/ה של הקבוצה. */
+const yaOwn=()=>ME&&ME.mode==='edit'&&ME.scope==='ya'?SCOPE_GROUPS.ya.filter(g=>String(ME.r||'').includes(g)):[];
+window.grpWiden=named=>yaOwn().length?[...named,...SCOPE_GROUPS.ya.filter(g=>!named.includes(g))]:named;
+window.grpRO=g=>{ const o=yaOwn(); return o.length>0&&!o.includes(g); };
 async function sha(s){
   const b=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -8486,7 +8491,7 @@ function navRender(){
   const lf=document.getElementById('lcFrame'); if(lf&&lf.getAttribute('src')&&lf.dataset.mode!==NAV_MODE){ lf.dataset.mode=NAV_MODE; lf.setAttribute('src',lcSrc()); }
   if(window.msgBadgeRefresh) msgBadgeRefresh();
 }
-const lcSrc=()=>'lc.html?v=30'+(NAV_MODE==='classic'?'':'&nav=new');
+const lcSrc=()=>'lc.html?v=31'+(NAV_MODE==='classic'?'':'&nav=new');
 /* המנהל מחליף סרגל — נשמר בענן לכל הצוות, ומקומית למעבר מהיר */
 window.navSetMode=async function(m){
   navClose();
@@ -8533,7 +8538,7 @@ function attExitsSync(){
   items.push({k:'sc',label:'📊 נוכחות סמרט קמפוס'});
   bar=mkNav('at',items,k=>{
     at.querySelectorAll(':scope > .subsec').forEach(s=>s.classList.toggle('active',s.id==='at-'+k));
-    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=30&only=exits'); }
+    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=31&only=exits'); }
     if((k==='mb'||k==='home')&&window.whereRender) whereRender();
   });
   bar.dataset.lc=String(lcOk);
@@ -10350,12 +10355,12 @@ window.syncRamzorFromSheet = async function() {
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=13"></script>
 <script src="grp.js?v=1"></script>
-<script src="chk.js?v=10"></script>
-<script src="fam.js?v=9"></script>
+<script src="chk.js?v=11"></script>
+<script src="fam.js?v=10"></script>
 <script src="rooms.js?v=1"></script>
 <script src="push.js?v=3"></script>
-<script src="where.js?v=3"></script>
-<script src="svy.js?v=1"></script>
+<script src="where.js?v=4"></script>
+<script src="svy.js?v=2"></script>
 <script src="maps.js?v=7"></script>
 <script src="mgmt.js?v=3"></script>
 <script src="ai-chat.js?v=1"></script>

@@ -38,7 +38,7 @@ function allGroups(){ return [...new Set(students().map(s=>s.g).filter(Boolean))
 function myGroups(){
   const all=allGroups(); if(!window.ME) return [];
   if(ME.mode==='admin'||ME.scope==='all') return all;
-  const named=all.filter(g=>String(ME.r||'').includes(g)); if(named.length) return named;
+  const named=all.filter(g=>String(ME.r||'').includes(g)); if(named.length) return grpWiden(named);
   if(ME.scope==='academy') return all.filter(g=>g==='אקדמיה');
   if(ME.scope==='ya') return all.filter(g=>students().some(s=>s.g===g&&grade(s)==='יא'));
   if(ME.scope==='yb') return all.filter(g=>students().some(s=>s.g===g&&grade(s)==='יב'));
@@ -103,7 +103,7 @@ function mbHtml(gs,st){
   const by=s=>all.filter(q=>q.state===s);
   const wait=by('wait').sort((a,b)=>(a.x.d+a.x.f).localeCompare(b.x.d+b.x.f)), now=by('now').sort((a,b)=>a.x.u.localeCompare(b.x.u)), later=by('later').sort((a,b)=>(a.x.d+a.x.f).localeCompare(b.x.d+b.x.f));
   const old=all.filter(q=>['done','no','cx','late'].includes(q.state)&&q.x.d>=addD(today(),-7)).sort((a,b)=>(b.x.d+b.x.f).localeCompare(a.x.d+a.x.f));
-  const multi=gs.length>1, act=canAct();
+  const multi=gs.length>1, can=canAct();
   const when=q=>`${dayLbl(q.x.d)} · <bdi>${esc(q.x.f)}–${esc(q.x.u)}</bdi>`;
   const why=q=>`${esc(q.x.c||'')}${q.x.r?` <span style="color:var(--text3)">— ${esc(q.x.r)}</span>`:''}`;
   const row=(q,extra)=>`<tr><td><b>${nm(q.s.n)}</b>${multi?` <small style="color:var(--text3)">${esc(q.s.g)}</small>`:''}</td><td style="white-space:nowrap" data-l="מתי: ">${when(q)}</td><td data-l="סיבה: ">${why(q)}</td><td>${extra}</td></tr>`;
@@ -113,12 +113,12 @@ function mbHtml(gs,st){
       <span style="font-size:13px">חניכים מבקשים באפליקציה לחזור לפנימייה (למשל בשיעור חופשי), עם סיבה ושעות. מאשרים או דוחים כאן, והחניך/ה רואה את התשובה באפליקציה. אין צורך באישור הורים.</span></div></div>
     <div class="wh-tiles"><div class="wh-tile" style="--c:#0e7490"><b>${now.length}</b><small>🏢 במבנה עכשיו</small></div><div class="wh-tile" style="--c:#b45309"><b>${wait.length}</b><small>⏳ מחכות לאישור</small></div><div class="wh-tile" style="--c:#15803d"><b>${later.length}</b><small>🕒 מאושרות בהמשך</small></div></div>
     <div class="panel" style="margin-bottom:12px;${wait.length?'border:2px solid #FC5028':''}"><div class="panel-h"><h2>⏳ בקשות שמחכות לאישור (${wait.length})</h2></div><div class="panel-b">
-      ${wait.length?tbl(wait.map(q=>row(q,act?`<div class="wh-btns"><button class="btn wh-ok" data-mbok="${q.k}|${q.id}">✓ אישור</button><button class="btn wh-no" data-mbno="${q.k}|${q.id}">✕ לא לאשר</button></div><small style="color:var(--text3)">נשלח ${dt(q.at)}</small>`:`<small style="color:var(--text3)">נשלח ${dt(q.at)}</small>`)).join(''),'')
+      ${wait.length?tbl(wait.map(q=>row(q,can&&!grpRO(q.s.g)?`<div class="wh-btns"><button class="btn wh-ok" data-mbok="${q.k}|${q.id}">✓ אישור</button><button class="btn wh-no" data-mbno="${q.k}|${q.id}">✕ לא לאשר</button></div><small style="color:var(--text3)">נשלח ${dt(q.at)}</small>`:`<small style="color:var(--text3)">נשלח ${dt(q.at)}</small>`)).join(''),'')
         :'<div style="color:var(--text3)">אין בקשות פתוחות.</div>'}</div></div>
     <div class="panel" style="margin-bottom:12px"><div class="panel-h"><h2>🏢 במבנה עכשיו (${now.length})</h2></div><div class="panel-b">
-      ${now.length?tbl(now.map(q=>row(q,`<b>עד <bdi>${esc(q.x.u)}</bdi></b> <small style="color:var(--text3)">· אישר/ה ${esc(q.d.by||'')}</small>${act?`<div><button class="btn" data-mbend="${q.k}|${q.id}" style="margin-top:4px">🏫 חזר/ה לבית הספר</button></div>`:''}`)).join(''),'עד מתי')
+      ${now.length?tbl(now.map(q=>row(q,`<b>עד <bdi>${esc(q.x.u)}</bdi></b> <small style="color:var(--text3)">· אישר/ה ${esc(q.d.by||'')}</small>${can&&!grpRO(q.s.g)?`<div><button class="btn" data-mbend="${q.k}|${q.id}" style="margin-top:4px">🏫 חזר/ה לבית הספר</button></div>`:''}`)).join(''),'עד מתי')
         :'<div style="color:var(--text3)">אף אחד לא במבנה כרגע באישור.</div>'}</div></div>
-    ${later.length?`<div class="panel" style="margin-bottom:12px"><div class="panel-h"><h2>🕒 מאושרות בהמשך (${later.length})</h2></div><div class="panel-b">${tbl(later.map(q=>row(q,`✓ ${esc(q.d.by||'')}${act?` <button class="btn" data-mbcan="${q.k}|${q.id}">✕ ביטול האישור</button>`:''}`)).join(''),'אישור')}</div></div>`:''}
+    ${later.length?`<div class="panel" style="margin-bottom:12px"><div class="panel-h"><h2>🕒 מאושרות בהמשך (${later.length})</h2></div><div class="panel-b">${tbl(later.map(q=>row(q,`✓ ${esc(q.d.by||'')}${can&&!grpRO(q.s.g)?` <button class="btn" data-mbcan="${q.k}|${q.id}">✕ ביטול האישור</button>`:''}`)).join(''),'אישור')}</div></div>`:''}
     <div class="panel"><div class="panel-h" style="cursor:pointer" data-mbold><h2>🗂️ שבוע אחרון (${old.length}) ${st.old?'▾':'◂'}</h2></div>
       ${st.old?`<div class="panel-b">${old.length?tbl(old.map(q=>row(q,`${STL[q.state]}${q.d.by?` <small style="color:var(--text3)">· ${esc(q.d.by)}</small>`:''}${q.d.note?`<div style="font-size:12.5px">${esc(q.d.note)}</div>`:''}`)).join(''),'מה היה'):'<div style="color:var(--text3)">אין.</div>'}</div>`:''}</div>`;
 }
@@ -146,8 +146,8 @@ function homeHtml(gs,st){
   if(!st.dep||!L.some(h=>h.d===st.dep)) st.dep=(defDep()||L[0]).d;
   const dep=L.find(h=>h.d===st.dep), td=today(), i=L.indexOf(dep);
   const opts=L.filter((h,j)=>j>=i-6&&j<=i+3||h.d===dep.d).map(h=>`<option value="${h.d}" ${h.d===dep.d?'selected':''}>${dayLbl(h.d)} — ${esc(h.l==='בבית'?'שבת בבית':h.l)}${h.d>td?' (עוד לא)':''}</option>`).join('');
-  const future=dep.d>td, act=canAct();
-  const groups=gs.map(g=>{
+  const future=dep.d>td;
+  const groups=gs.map(g=>{ const ro=grpRO(g), act=canAct()&&!ro;
     const R=homeRows([g],dep).map(r=>Object.assign(r,{ans:r.me,mk:hK(r.me),me:hK(r.me)==='h'?r.me:null})).sort((a,b)=>(!!a.ans+!!a.pa+!!a.chk)-(!!b.ans+!!b.pa+!!b.chk)||a.s.n.localeCompare(b.s.n,'he'));
     const nMe=R.filter(r=>r.me).length, nPa=R.filter(r=>r.pa).length, ok=R.filter(r=>r.me||r.pa||r.chk).length, nS=R.filter(r=>r.mk==='s').length, nO=R.filter(r=>r.mk==='o').length;
     const rows=R.map(r=>{ const first=String(r.s.n).split(' ')[0];
@@ -157,7 +157,7 @@ function homeHtml(gs,st){
         <td data-l="🧑 החניך/ה: ">${r.me?`<span class="wh-y">✓ הגיע/ה</span> <small>${dt(r.me.at)}</small>`:r.ans?`<b style="color:#b45309">${r.mk==='s'?'🛏️ נשאר/ה בכפר':esc(r.ans.t)}</b> <small>${dt(r.ans.at)}</small>`:'<span style="color:var(--text3)">—</span>'}</td>
         <td data-l="👪 ההורים: ">${r.pa?`<span class="wh-y">✓ אישרו</span> <small>${esc(r.pa.pn||'')} · ${dt(r.pa.at)}</small>`:!r.ix?'<small style="color:var(--text3)">אין קישור הורים</small>':!r.fam?'<small style="color:var(--text3)">ההורים עוד לא נכנסו לאזור ההורים</small>':'<span style="color:var(--text3)">—</span>'}</td>
         <td data-l="☎️ המדריך/ה: ">${r.chk?`<span class="wh-y">☎️ ${esc(r.chk.by||'')}</span> <small>${dt(r.chk.at)}</small>${act?` <button class="btn" data-hmun="${r.k}" title="ביטול הסימון">✕</button>`:''}`:act&&!future?`<button class="btn" data-hmok="${r.k}">☎️ וידאתי</button>`:''}</td>
-        <td>${!r.me&&!r.pa&&!r.chk&&!future&&r.mk!=='s'?(wa||`<a class="btn" target="_blank" rel="noopener" href="${waUrl(txt)}">📲 להורה</a>`)+(no==='mo'?' <small>לאבא בלבד</small>':no==='fa'?' <small>לאמא בלבד</small>':''):''}</td></tr>`; }).join('');
+        <td>${!ro&&!r.me&&!r.pa&&!r.chk&&!future&&r.mk!=='s'?(wa||`<a class="btn" target="_blank" rel="noopener" href="${waUrl(txt)}">📲 להורה</a>`)+(no==='mo'?' <small>לאבא בלבד</small>':no==='fa'?' <small>לאמא בלבד</small>':''):''}</td></tr>`; }).join('');
     return `<div class="panel" style="margin-bottom:12px"><div class="panel-h"><h2>${esc(g)} — ${ok}/${R.length} ✓</h2><span style="color:var(--text3);font-size:13px">🧑 סימנו באפליקציה: <b>${nMe}</b> · 👪 הורים אישרו: <b>${nPa}</b>${nS?` · 🛏️ נשארו בכפר: <b>${nS}</b>`:''}${nO?` · 📍 במקום אחר: <b>${nO}</b>`:''}</span></div><div class="panel-b">
       <div style="overflow-x:auto"><table class="tbl wh-t wh-hm"><thead><tr><th>חניך/ה</th><th>🧑 החניך/ה</th><th>👪 ההורים</th><th>☎️ המדריך/ה</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="5">אין חניכים בקבוצה</td></tr>'}</tbody></table></div></div></div>`;
   }).join('');

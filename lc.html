@@ -254,7 +254,7 @@ const LIVE=!!P;
 const QS=new URLSearchParams(location.search), ONLY=QS.get('only')||'', NAVNEW=QS.get('nav')==='new';
 const LC_PATH='portal/bogeret/secure/lc';
 const COLS=['settings','teachers','requests','sessions','activities','exits','notes','fixedGroups','log','sync','stu','marathons','courses','track'];
-let ADMIN_VIEW=false,TCS={},MREG={},LAST={},DB=null,ALLOWED=null,MY_GROUPS=null,ME_N='',ME_R='',ME_ID='';
+let ADMIN_VIEW=false,TCS={},MREG={},LAST={},DB=null,ALLOWED=null,MY_GROUPS=null,MY_OWN='',ME_N='',ME_R='',ME_ID='';
 let UI={grp:'',calSid:null,gs:'מתמטיקה',role:'coord',tab:'dash',week:weekOf(),tid:null,sid:null,f:{t:'',s:''},rf:{st:'pending',s:'',q:''},sw:null,paint:{}};
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
 function save(){if(LIVE)return liveSave();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -339,6 +339,8 @@ function awayToday(sid){
 function madrichGroups(me){
   const all=[...new Set(S.students.map(s=>s.group))];
   const named=all.filter(g=>g&&String(me.r||'').includes(g));
+  /* מדריכי י"א: רואים ומאשרים יציאות בכל קבוצות השכבה, הקבוצה שלהם ראשונה (25.12.2026) */
+  if(named.length&&me.mode==='edit'&&me.scope==='ya'){MY_OWN=grpOf({group:named[0]});return [...named,...all.filter(g=>g&&!named.includes(g)&&S.students.some(s=>s.group===g&&s.grade==='יא')).sort()]}
   if(named.length)return named;
   if(me.scope==='academy')return all.filter(g=>g==='אקדמיה');
   if(me.scope==='ya')return all.filter(g=>S.students.some(s=>s.group===g&&s.grade==='יא'));
@@ -553,7 +555,7 @@ function render(){
   let tabs=ROLE_TABS[UI.role];
   if(ONLY==='exits')tabs=['exits']; /* יומני החניכים לא שייכים לאישורי יציאה (בקשת יובל 14.12.2026) */
   else if(NAVNEW&&tabs)tabs=tabs.filter(k=>k!=='exits');
-  const nav=$('#nav'),bar=ADMIN_VIEW?'':`<div class="rolebar">${ONLY==='exits'?EX_HOW:(NAVNEW&&UI.role==='madrich'?'<b>מדריך/ה</b> — יומני החניכים והתנגשויות. אישורי היציאה נמצאים בלשונית <b>נוכחות</b> בפורטל.':ROLE_DESC[UI.role])}</div>`;
+  const nav=$('#nav'),bar=ADMIN_VIEW?'':`<div class="rolebar">${ONLY==='exits'?EX_HOW():(NAVNEW&&UI.role==='madrich'?'<b>מדריך/ה</b> — יומני החניכים והתנגשויות. אישורי היציאה נמצאים בלשונית <b>נוכחות</b> בפורטל.':ROLE_DESC[UI.role])}</div>`;
   /* סרגל בפורטל (LC_BRIDGE.bar): הלשוניות מוצגות בפורטל בשתי שורות, יחד עם התובנות והנורות האדומות */
   const ext=!ONLY&&P&&typeof P.bar==='function'&&UI.role==='manager';
   if(tabs&&!ext)tabs=tabs.filter(k=>VIEWS[k]);
@@ -1173,10 +1175,10 @@ function exitTag(e){
   return `<span class="tag ${e.madOk?'ok':'warn'}" style="margin:1px">${e.madOk?'✓':'⏳'} מדריך/ה</span><span class="tag ${e.parOk?'ok':'warn'}" style="margin:1px">${e.parOk?'✓':'⏳'} הורים</span>${exitNeeds(e).map(r=>`<span class="tag ${(e.ovr||{})[r]?'ok':'warn'}" style="margin:1px">${(e.ovr||{})[r]?'✓':'⏳'} ${OVR_L[r]}</span>`).join('')}${e.parOk&&e.parOk.how?`<div class="muted" style="font-size:11px">הורים: ${esc(e.parOk.how)}${e.parOk.who?' · '+esc(e.parOk.who):''}</div>`:''}`}
 /* קבוצות באישורי היציאה (בקשת יובל 27.11.2026): חוף + צוק = קהילת יב' · אקדמיה = אקד' לכדורסל */
 function xgrp(s){const g=grpOf(s);if(/^(חוף|צוק)/.test(g))return "קהילת יב'";if(g.includes('אקדמיה'))return "אקד' לכדורסל";return g}
-function XGROUPS(){const base=UI.role==='madrich'&&MY_GROUPS?S.students.filter(s=>MY_GROUPS.includes(grpOf(s))):S.students;return [...new Set(base.map(xgrp))].filter(Boolean).sort()}
-function xgrpSel(){return `<select onchange="UI.xgrp=this.value;render()">${XGROUPS().map(g=>`<option ${UI.xgrp===g?'selected':''}>${esc(g)}</option>`).join('')}</select>`}
+function XGROUPS(){const base=UI.role==='madrich'&&MY_GROUPS?S.students.filter(s=>MY_GROUPS.includes(grpOf(s))):S.students;return [...new Set(base.map(xgrp))].filter(Boolean).sort((a,b)=>(b===MY_OWN)-(a===MY_OWN)||(a<b?-1:a>b?1:0))}
+function xgrpSel(){return `<select onchange="UI.xgrp=this.value;render()">${XGROUPS().map(g=>{const n=MY_OWN?S.exits.filter(e=>exitOpen(e)&&xgrp(ST(e.sid))===g).length:0;return `<option value="${esc(g)}" ${UI.xgrp===g?'selected':''}>${esc(g)}${n?` (${n} מחכות)`:''}</option>`}).join('')}</select>`}
 function vExits(){
-  if(!UI.xgrp||!XGROUPS().includes(UI.xgrp)){const p=S.exits.find(e=>exitOpen(e)&&XGROUPS().includes(xgrp(ST(e.sid))));UI.xgrp=p?xgrp(ST(p.sid)):XGROUPS()[0]}
+  if(!UI.xgrp||!XGROUPS().includes(UI.xgrp)){const p=S.exits.find(e=>exitOpen(e)&&XGROUPS().includes(xgrp(ST(e.sid))));UI.xgrp=MY_OWN||(p?xgrp(ST(p.sid)):XGROUPS()[0])}
   const all=S.exits.filter(e=>xgrp(ST(e.sid))===UI.xgrp), cut=new Date(Date.now()-14*864e5).toISOString().slice(0,10);
   const pend=all.filter(exitOpen).sort((a,b)=>a.date.localeCompare(b.date));
   const past=all.filter(e=>e.status==='pending'&&exitPast(e)&&exitEnd(e)>=cut).sort((a,b)=>b.date.localeCompare(a.date));
@@ -1197,10 +1199,10 @@ function vExits(){
 /* יציאה שמתנגשת בהתחייבות (הכרעת יובל 27.11.2026): תגבור → רק מנהלת מרכז הלמידה מתירה; חוג → רק רכזת המח"מ */
 /* סיבות יציאה קבועות (בקשת יובל 27.11.2026) — אותה רשימה כמו באפליקציית החניכים */
 /* הסבר קצר במסך אישורי היציאה (בקשת יובל 14.12.2026: "לא הבנתי את החלק של אישורי היציאה") */
-const EX_HOW=`<div class="xhow"><b>איך יציאה מאושרת?</b><ol>
+const EX_HOW=()=>`<div class="xhow"><b>איך יציאה מאושרת?</b><ol>
  <li><span>1</span>החניך/ה מבקש/ת באפליקציה, או שמוסיפים כאן ב"➕ יציאה חדשה"</li>
  <li><span>2</span>ההורים מאשרים באזור ההורים (או שמסמנים כאן "👪 הורים אישרו" אחרי שיחה איתם)</li>
- <li><span>3</span>המדריך/ה של הקבוצה מקבל/ת התראה ונותן/ת את האישור הסופי כאן. לא עובד/ת היום? "↪ העברה" למדריך/ה אחר/ת בשכבה</li>
+ <li><span>3</span>המדריך/ה של הקבוצה מקבל/ת התראה ונותן/ת את האישור הסופי כאן. ${MY_OWN?'אפשר לאשר גם לחניכים מהקבוצות האחרות ביא (בוחרים קבוצה למטה)':'לא עובד/ת היום? "↪ העברה" למדריך/ה אחר/ת בשכבה'}</li>
  <li><span>4</span>אם באותה שעה יש תגבור או חוג, צריך גם את מנהלת מרכז הלמידה או רכזת המח"מ</li>
  <li><span>5</span>כשהכל אושר: "🎫 אישור לשער", והחניך/ה מציג/ה אותו בשער</li></ol></div>`;
 const EX_R=['יציאה לאם הדרך','יציאה לאלונית','יציאה הביתה','רפואי','חופשה','מחלה','אחר'];

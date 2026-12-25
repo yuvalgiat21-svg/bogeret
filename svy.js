@@ -23,7 +23,7 @@ function allGroups(){ return [...new Set(students().map(s=>s.g).filter(Boolean))
 function myGroups(){
   const all=allGroups(); if(!window.ME) return [];
   if(ME.mode==='admin'||ME.scope==='all') return all;
-  const named=all.filter(g=>String(ME.r||'').includes(g)); if(named.length) return named;
+  const named=all.filter(g=>String(ME.r||'').includes(g)); if(named.length) return grpWiden(named);
   if(ME.scope==='academy') return all.filter(g=>g==='אקדמיה');
   if(ME.scope==='ya') return all.filter(g=>students().some(s=>s.g===g&&grade(s)==='יא'));
   if(ME.scope==='yb') return all.filter(g=>students().some(s=>s.g===g&&grade(s)==='יב'));
@@ -83,7 +83,7 @@ function results(sv){
   }).join('');
 }
 function listHtml(g,st){
-  const L=surveys(g), act=canAct();
+  const L=surveys(g), act=canAct()&&!grpRO(g);
   const head=`<div class="info-box" style="border-right:5px solid #7c3aed"><div class="icon">📊</div><div style="flex:1"><b>סקרים לקבוצה</b><br>
     <span style="font-size:13px">סקר קצר לחניכי הקבוצה (עונים באפליקציה "בוגרת שלי") או להורים (עונים באזור ההורים). כאן רואים את התוצאות ומי ענה.</span></div>
     ${act?`<div class="ad-btns"><button class="btn" data-sv="new" style="background:#FC5028;color:#fff;border-color:#FC5028">➕ סקר חדש</button></div>`:''}</div>`;
@@ -104,7 +104,7 @@ function listHtml(g,st){
           ${sv.qs.map((q,i)=>`<td style="font-size:12.5px;max-width:180px">${r.a&&r.a[i]?esc(r.a[i]):''}</td>`).join('')}</tr>`).join('')}
         </tbody></table></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-          ${notA.length-noReach.length?`<button class="btn" data-svwa="${sv.id}">📋 הודעת תזכורת לוואטסאפ (${notA.length-noReach.length} לא ענו)</button>`:''}
+          ${!grpRO(g)&&notA.length-noReach.length?`<button class="btn" data-svwa="${sv.id}">📋 הודעת תזכורת לוואטסאפ (${notA.length-noReach.length} לא ענו)</button>`:''}
           ${act&&(ME.mode==='admin'||sv.by===ME.id||sv.byN===ME.n)?`<button class="btn" data-svdel="${sv.id}" data-aud="${sv.aud}" style="color:#b91c1c">🗑️ מחיקה</button>`:''}</div></div>`:''}</div>`;
   }).join('');
 }
