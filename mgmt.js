@@ -232,9 +232,36 @@ function modal(h){ let m=document.getElementById('tdModal'); if(!h){ if(m) m.rem
   m.innerHTML=`<div class="td-ov" onclick="if(event.target===this)tdModal()"><div class="td-dlg" role="dialog" aria-modal="true">${h}</div></div>`; }
 window.tdModal=()=>modal('');
 
+/* ---------- 26.12.2026 (גרסה 82): בוגרת עוברת לאתר התעודות, באותו מסלול ובאותו פורמט כמו שאר השכבות ----------
+   הקבוצות נוצרות באתר כקבוצות רגילות (בלי src:'bog'), עם שמות החניכים מהפורטל. הצוות נוסף בייבוא הקובץ באתר (⚙️ הגדרות).
+   מה שכבר נכתב כאן עובר כמו שהוא (טקסט, אישורי פרקים, תחנה, חתימות). */
+const SITE_G={'שלדג':{n:'יא1',cn:'שלדג'},'שחף':{n:'יא2',cn:'שחף'},'שיר':{n:'יא3',cn:'שיר'},yb:{n:"קהילת יב'"},academy:{n:'אקדמיה לכדורסל'}};
+window.tdMoveToSite=async function(){ if(!confirm('להעביר את כל הקבוצות של בוגרת ואת שמות החניכים לאתר התעודות? מה שכבר נכתב כאן יעבור איתן.')) return;
+  try{ const {dbm,rdb}=await secureDb(), R=p=>dbm.ref(rdb,SITE+'/'+p); let ng=0, ns=0, nc=0;
+    const per0=TD.per, g0=TD.g;
+    for(const [g] of GRPS){ const gid='b_'+g, sg=SITE_G[g]||{n:gLabel(g)}, base='cfg/grp/'+gid;
+      await dbm.set(R(base+'/n'),sg.n); if(sg.cn) await dbm.set(R(base+'/cn'),sg.cn); else await dbm.set(R(base+'/cn'),null);
+      await dbm.set(R(base+'/lay'),'בוגרת'); await dbm.set(R(base+'/coord'),myKey()); await dbm.set(R(base+'/src'),null); ng++;
+      for(const nm of namesOf(g)){ await dbm.set(R(`roster/${gid}/${skeyS(nm)}`),{n:nm}); ns++; }
+      for(const [p] of PERS){ TD.per=p; TD.g=g; await load(true);
+        for(const [nm,c] of Object.entries(data().c||{})){ if(!c||!(c.t||[]).some(x=>String(x||'').trim())) continue;
+          const sk=skeyS(nm), cur=(await dbm.get(R(`c/${p}/${gid}/${sk}`))).val(); if(cur&&cur.st>0&&!cur.src) continue;
+          const sig={}; [1,2,3,4].forEach(i=>{ if(c.sig&&c.sig[i]){ const k=sigKey(i); sig[i]={x:k,n:ST[i].r,at:now()}; } });
+          for(const i of [1,2,3,4]){ const k=sigKey(i); if(sig[i]&&TD.sig[k]) await dbm.set(R('sigx/'+k),TD.sig[k]); }
+          await dbm.set(R(`c/${p}/${gid}/${sk}`),Object.assign({},cur||{},{n:nm,t:c.t,ok:c.ok||[0,0,0,0],st:Math.max(c.st||0,(cur&&cur.st)||0),sig:Object.assign({},(cur&&cur.sig)||{},sig),note:c.note||'',cm:c.cm||[],
+            h:(c.h||[]).concat([{at:now(),t:'עברה מהפורטל לאתר התעודות',by:me()?me().n:''}]).slice(-80),src:null}));
+          nc++; } } }
+    TD.per=per0; TD.g=g0; await load(true);
+    toast(`✓ עברו ${ng} קבוצות, ${ns} שמות חניכים${nc?` ו-${nc} תעודות שכבר נכתבו`:''}. עכשיו מייבאים את הצוות באתר`); }
+  catch(e){ toast('ההעברה נעצרה (אולי חסרה הרשאה בענן). אפשר לנסות שוב, שום דבר לא יוכפל'); } };
+function movedHtml(){ return `<div class="td-note" style="border-right:4px solid #C9A86A;font-size:15px;line-height:1.7">
+  <b>🎓 התעודות של בוגרת נכתבות עכשיו באתר התעודות של הפנימייה</b>, בדיוק כמו בשאר השכבות: המדריכים, הש"ש והעו"ס נכנסים לאתר עם המייל שלהם.<br>
+  <button class="td-b p" onclick="tdMoveToSite()">📤 העברת הקבוצות ושמות החניכים לאתר</button>
+  <button class="td-b" onclick="window.open('${SITE_URL}','_blank')">↗️ פתיחת אתר התעודות</button>
+  <div style="font-size:13px;color:#5A6478;margin-top:4px">ההעברה מעדכנת את רשימות החניכים ומעבירה גם מה שכבר נכתב כאן. אפשר להריץ אותה שוב כשמצטרפים חניכים.</div></div>`; }
 function paint(){ const el=document.getElementById('teudotBody'); if(!el) return;
   const a=document.activeElement; if(a&&el.contains(a)&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')) return;
-  el.innerHTML=html(); setTimeout(chk,0); }
+  el.innerHTML=movedHtml()+`<details class="td-old"><summary style="cursor:pointer;margin:10px 0;color:#5A6478">המחולל הקודם בפורטל (לא בשימוש)</summary>${html()}</details>`; setTimeout(chk,0); }
 window.tdPaint=paint;
 
 /* ═════════════ 📝 פרוטוקול פורום מוביל ═════════════ */
