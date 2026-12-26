@@ -28,7 +28,10 @@ const BG={r:'#FDE8E6',o:'#FFEDE0',y:'#FEF6D8',g:'#E3F5EC','':'#F1F4F8'};
 const LBL={r:'אדום',o:'כתום',y:'צהוב',g:'ירוק','':'אין מידע'};
 const RANK={r:4,o:3,y:2,g:1,'':0};
 const worst=a=>a.reduce((m,x)=>RANK[x||'']>RANK[m]?x:m,'');
-const TAGS=[['lead','⭐','מוביל/ה'],['chal','⚡','מאתגר/ת'],['risk','🚨','בסכנת נשירה'],['succ','🌱','הצלחה השנה'],['regr','📉','נסיגה'],['stay','⚓','שומר/ת על סטטוס']];
+const TAGS=[['lead','⭐','מוביל/ה'],['chal','⚡','מאתגר/ת'],['risk','🚨','בסכנת נשירה'],['succ','🌱','הצלחה השנה'],['impr','📈','נמצא/ת בשיפור'],['regr','📉','נסיגה'],['stay','⚓','שומר/ת על סטטוס']];
+
+/* 📈 נמצא/ת בשיפור — רק ביב (בקשת ערן, 26.12.2026) */
+const tagsOf=k=>TAGS.filter(([t])=>t!=='impr'||k==='yb');
 
 /* ---------- חניכי הקבוצה ---------- */
 function namesOf(k){ const S=typeof STUDENTS_DATA!=='undefined'?STUDENTS_DATA:[];
@@ -51,6 +54,13 @@ function dLim(n){ const l=limOf(n); if(!l) return {c:'',t:'אין נתוני ס�
   let c=LIMC[l['רמה']]||''; if(l.__lv){} else if(low.length>=3) c=worst([c,'r']); else if(low.length) c=worst([c,'o']); if(!l.__lv&&ab>=30) c=worst([c,'o']);
   const bits=[]; if(low.length) bits.push(`${low.length} ציונים מתחת ל-55`); if(ab) bits.push(`${ab}% חיסור`); if(l['ממוצע']) bits.push('ממוצע '+l['ממוצע']);
   return {c,t:bits.join(' · ')||LBL[c],x:low.join(' · '),in:1,sc:low.length*10+ab}; }
+/* הצבע הלימודי של יב (בקשת ערן, 25.12.2026): רק ממוצע ונכשלים. החיסורים מוצגים ולא משנים את הצבע. תיקון ידני של הרמה (fix.js) גובר.
+   אדום = 3+ נכשלים או ממוצע מתחת ל-55 · כתום = 1–2 נכשלים או ממוצע 55–64 · צהוב = ממוצע 65–74 · ירוק = 75 ומעלה בלי נכשלים */
+function dLimY(n){ const l=limOf(n); if(!l) return {c:'',t:'אין נתוני סמרט סקול'};
+  const low=String(l['ציונים_נמוכים']||'').split(' · ').filter(Boolean), f=low.length, av=+l['ממוצע']||0, ab=+l['אחוז_חיסור']||0;
+  const c=l.__lv?(LIMC[l['רמה']]||''):f>=3||(av&&av<55)?'r':f||(av&&av<65)?'o':av&&av<75?'y':av?'g':'';
+  const bits=[av?'ממוצע '+l['ממוצע']:'אין ממוצע']; if(f) bits.push(f===1?'נכשל אחד':`${f} נכשלים`); if(ab) bits.push(`${ab}% חיסור`);
+  return {c,t:bits.join(' · '),x:low.join(' · '),in:1,sc:f*100+(av?100-av:0)}; }
 /* הטבלה של ערן (מעקב מצב לימודי יב) — מוצגת במיפוי, לא משנה את המצב הכללי */
 function dEl(n){ const r=window.tikEl?tikEl(n):null; if(!r) return {c:'',t:'לא מופיע/ה בטבלה'};
   const nf=+r.nf||0, av=+r.avg||0, c=nf>=3||(av&&av<55)?'r':nf>=1?'y':av?'g':'', bits=[]; if(r.avg) bits.push('ממוצע '+r.avg); if(r.nf!=='') bits.push(nf?`${nf} נכשלים`:'בלי נכשלים'); if(r.risk) bits.push('סכנת בגרות: '+r.risk);
@@ -131,7 +141,7 @@ function ybAll(cs){ const hi=cs.filter(c=>RANK[c||'']>=3).length;
   if(hi>=2) return cs.includes('r')?'r':'o';
   return hi||cs.includes('y')?'y':cs.includes('g')?'g':''; }
 function rowOf(s,AB){ const n=s.n, k=gOf(s), M=(MP.d[k]&&MP.d[k].st&&MP.d[k].st[n])||{}, d={};
-  DOM.forEach(D=>{ if((D.yb&&k!=='yb')||(D.noyb&&k==='yb')) return; try{ d[D.k]=D.f(n,D.k==='es'?M:AB); }catch(e){ d[D.k]={c:'',t:''}; } });
+  DOM.forEach(D=>{ if((D.yb&&k!=='yb')||(D.noyb&&k==='yb')) return; try{ d[D.k]=D.k==='lim'&&k==='yb'?dLimY(n):D.f(n,D.k==='es'?M:AB); }catch(e){ d[D.k]={c:'',t:''}; } });
   const tags=Array.isArray(M.tags)?M.tags:[];
   if(LOOK(k)){ const v={emo:{c:M.emo||'',t:M.emo?'רגשי: '+LBL[M.emo]:''},soc:{c:M.soc||'',t:M.soc?'חברתי: '+LBL[M.soc]:''},lim:d.lim||{c:'',t:''},rz:d.rz||{c:'',t:''}};
     const why=YBC.filter(x=>RANK[v[x].c]>=3).map(x=>({D:{k:x,ic:YBL[x].split(' ')[0],l:YBL[x]},v:v[x]})).sort((a,b)=>RANK[b.v.c]-RANK[a.v.c]);
@@ -251,7 +261,7 @@ function panel(scope,rows,doms,showG){ const t=MP.tile[scope]||'all', D=doms.fin
 function profCard(k){ const p=(MP.d[k]&&MP.d[k].prof)||{}, ad=canEd(k);
   const F=[['staff','👥 צוות הקבוצה'],['char','🧩 מאפייני הקבוצה'],['proc','🔄 תהליכים (אישי, קבוצתי, לימודי)'],['chal','⛰️ אתגרים מרכזיים'],['goals','🎯 מטרות להמשך']];
   return `<div class="mp-prof">${F.map(([f,l])=>`<label><span>${l}</span>${ad?`<textarea rows="2" oninput="mapProf('${J(k)}','${f}',this)" placeholder="${f==='staff'?'מי בצוות':'כמה שורות קצרות'}">${E(p[f]||'')}</textarea>`:`<div>${E(p[f]||'—')}</div>`}</label>`).join('')}</div>`; }
-function tagLists(rows){ return `<div class="mp-tl">${TAGS.map(([t,ic,l])=>{ const L=rows.filter(r=>r.tags.includes(t)); return `<div><b>${ic} ${l} <small>${L.length}</small></b>${L.length?L.map(r=>`<a onclick="mapOpen('${J(r.k)}','${J(r.n)}')">${E(r.n)}</a>`).join(''):'<i>אין</i>'}</div>`; }).join('')}</div>`; }
+function tagLists(rows){ return `<div class="mp-tl">${tagsOf(rows.some(r=>r.k==='yb')?'yb':'').map(([t,ic,l])=>{ const L=rows.filter(r=>r.tags.includes(t)); return `<div><b>${ic} ${l} <small>${L.length}</small></b>${L.length?L.map(r=>`<a onclick="mapOpen('${J(r.k)}','${J(r.n)}')">${E(r.n)}</a>`).join(''):'<i>אין</i>'}</div>`; }).join('')}</div>`; }
 const top=(h2,sub,extra)=>`<div class="mp-top"><div><h2>${h2}</h2><small>${sub}</small></div><div class="mp-tb">${extra||''}<button class="mp-btn" onclick="mapRefresh()" title="טעינה מחדש" aria-label="טעינה מחדש">🔄</button></div></div>`;
 const coverOf=k=>(MP.cover||{})[k]||'';
 
@@ -452,8 +462,8 @@ function ybSlides(rows,d,hdr,ce,doms,k){ const n=rows.length, Y={}, p=d.prof||{}
   [['r','אדום'],['o','כתום']].forEach(([c,l])=>{ const L=rows.filter(r=>r.all===c).sort(srt); if(L.length) con.push(...pages(con.length?'con~'+c:'con',L,14,`🚨 חניכים שמעסיקים אותנו: ${l}`,wh)); });
   Y.con=con.length?con:[{key:'con',h:fitS(hdr('🚨 חניכים שמעסיקים אותנו')+empty('אין כרגע חניכים באדום או בכתום 🙌'))}];
   /* הצלחות ונסיגות */
-  const tg=t=>rows.filter(r=>r.tags.includes(t)).sort(byN), su=tg('succ'), re=tg('regr'), sy=tg('stay');
-  Y.sv=su.length||re.length||sy.length?[{key:'sv',h:fitS(`${hdr('ההצלחות והנסיגות של השנה')}<div class="yf-two" style="--gc:minmax(0,${Math.max(2,Math.ceil(su.length/2))}fr) minmax(0,${Math.max(2,Math.ceil(re.length/2))}fr)"><div><h3>🌱 הצלחות</h3>${su.length?faces(su,null,Math.max(2,Math.ceil(su.length/2))):empty('עוד לא סומנו')}</div><div><h3>📉 נסיגות</h3>${re.length?faces(re,null,Math.max(2,Math.ceil(re.length/2))):empty('עוד לא סומנו')}</div></div>${sy.length?`<div class="yf-stay"><b>⚓ שומרים על סטטוס (${sy.length})</b> ${sy.map(r=>E(r.n)).join(' · ')}</div>`:''}`)}]
+  const tg=t=>rows.filter(r=>r.tags.includes(t)).sort(byN), su=tg('succ'), re=tg('regr'), sy=tg('stay'), im=tg('impr');
+  Y.sv=su.length||re.length||sy.length||im.length?[{key:'sv',h:fitS(`${hdr('ההצלחות והנסיגות של השנה')}<div class="yf-two" style="--gc:minmax(0,${Math.max(2,Math.ceil(su.length/2))}fr) minmax(0,${Math.max(2,Math.ceil(re.length/2))}fr)"><div><h3>🌱 הצלחות</h3>${su.length?faces(su,null,Math.max(2,Math.ceil(su.length/2))):empty('עוד לא סומנו')}</div><div><h3>📉 נסיגות</h3>${re.length?faces(re,null,Math.max(2,Math.ceil(re.length/2))):empty('עוד לא סומנו')}</div></div>${im.length?`<div class="yf-stay"><b>📈 נמצאים בשיפור (${im.length})</b> ${im.map(r=>E(r.n)).join(' · ')}</div>`:''}${sy.length?`<div class="yf-stay"><b>⚓ שומרים על סטטוס (${sy.length})</b> ${sy.map(r=>E(r.n)).join(' · ')}</div>`:''}`)}]
     :ce?[{key:'sv',h:fitS(hdr('ההצלחות והנסיגות של השנה')+empty('מסמנים 🌱 הצלחה השנה או 📉 נסיגה בכרטיס החניך/ה.'))}]:[];
   const W=[['char','🧩 מאפייני הקבוצה'],['proc','🔄 תהליכים'],['chal','⛰️ אתגרים מרכזיים']].filter(([f])=>lines(p[f]).length);
   Y.group=W.length?[{key:'group',h:fitS(`${hdr('הקבוצה')}<div class="yf-cols" style="--n:${W.length}">${W.map(([f,l])=>`<div class="yf-col"><h3>${l}</h3><ul>${lines(p[f]).map(x=>`<li>${E(x)}</li>`).join('')}</ul></div>`).join('')}</div>`)}]:ce?[{key:'group',h:fitS(hdr('הקבוצה')+empty('עוד לא מולא. ממלאים ב"הקבוצה במילים" במסך המיפוי.'))}]:[];
@@ -521,7 +531,7 @@ function drawModal(){ let m=document.getElementById('mpModal');
    <div class="mp-dd">${[['emo','💛 רגשי'],['soc','🤝 חברתי']].map(([f,l])=>`<div class="mp-dom" style="--c:${CLR[M[f]||'']};--b:${BG[M[f]||'']}"><div class="mp-domh"><b>${l}</b><span>${LBL[M[f]||'']}</span></div>${pick(f)}<textarea rows="2" placeholder="הערה קצרה (מה רואים, מה עוזר)" oninput="mapNote('${J(k)}','${J(n)}','${f}N',this)" ${ad?'':'disabled'}>${E(M[f+'N']||'')}</textarea></div>`).join('')}</div>
    <div class="mp-cap">מהנתונים בפורטל</div>
    <div class="mp-dd">${auto.map(D=>{ const x=r.d[D.k]; return `<div class="mp-dom" style="--c:${CLR[x.c]};--b:${BG[x.c]}"><div class="mp-domh"><b>${D.ic} ${D.l}</b><span>${D.kind==='inv'&&x.c==='g'?'✓':LBL[x.c]}</span></div><div class="mp-dt">${E(x.t)}</div>${x.x&&D.k!=='red'?`<div class="mp-dx">${E(String(x.x).slice(0,220))}</div>`:''}${D.k==='el'&&window.tikEl&&tikEl(n)?`<div class="mp-dx">${tikEl(n).grades}</div>`:''}${D.k==='lim'&&window.limFixBtn?`${limFixNote(n)}<div style="margin-top:8px">${limFixBtn(n)}</div>`:''}${D.k==='red'&&window.fixLamps?fixLamps(n):''}${D.k==='hug'&&window.hugBtn?`<div style="margin-top:8px">${hugBtn(n)}</div>`:''}${D.k==='lead'&&window.bodBtn?`<div style="margin-top:8px">${bodBtn(n)}</div>`:''}</div>`; }).join('')}</div>
-   <div class="mp-cap">תגיות</div><div class="mp-tg">${TAGS.map(([t,ic,l])=>`<button class="${r.tags.includes(t)?'on':''}" onclick="mapSet('${J(k)}','${J(n)}','tag','${t}')" ${ad?'':'disabled'}>${ic} ${l}</button>`).join('')}</div>
+   <div class="mp-cap">תגיות</div><div class="mp-tg">${tagsOf(k).map(([t,ic,l])=>`<button class="${r.tags.includes(t)?'on':''}" onclick="mapSet('${J(k)}','${J(n)}','tag','${t}')" ${ad?'':'disabled'}>${ic} ${l}</button>`).join('')}</div>
    <div class="mp-cap">הערה כללית למיפוי</div><textarea class="mp-gn" rows="3" placeholder="מה חשוב שהנהלה תדע" oninput="mapNote('${J(k)}','${J(n)}','note',this)" ${ad?'':'disabled'}>${E(M.note||'')}</textarea>
    <div class="mp-row2"><button class="mp-btn p" onclick="mapClose()">שמירה וסגירה</button>${window.tikOpen?`<button class="mp-btn" onclick="mapClose();tikOpen('${J(n)}')">📂 לתיק החניך/ה</button>`:''}</div>
    <div class="mp-foot">נשמר אוטומטית באזור המוגן בענן.</div></div></div>`; }
