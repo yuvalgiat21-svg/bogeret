@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>לומדה · אתר התעודות של הפנימייה</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<!-- לומדה עם דמות מדברת (נוי) לאתר התעודות. האתר האמיתי נטען כאן במצב התנסות (?demo=1):
+     שמות לדוגמה בלבד, שום דבר לא נשמר בענן. ?r=guide|coord|sign|mgr|paz|admin פותח ישר תפקיד. -->
+<style>
+:root{--nv:#14213D;--gd:#C9A86A;--iv:#FBF8F1;--or:#FC5028;--bd:#8E033C;--mu:#6B6A75}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#EDE8DF;font-family:Assistant,Heebo,sans-serif;color:var(--nv);overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+.hd{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--nv);color:#fff;gap:10px}
+.hd h1{font:800 18px Heebo,sans-serif;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd small{display:block;font-size:12.5px;color:var(--gd);font-weight:600}
+.hd img{height:36px;border-radius:6px;background:#fff;padding:2px 6px}
+.main{display:flex;height:calc(100% - 56px)}
+.side{width:340px;flex-shrink:0;background:var(--iv);border-inline-start:0;border-left:1px solid #DCD3C2;display:flex;flex-direction:column;padding:14px;gap:10px;min-height:0}
+.who{display:flex;align-items:flex-end;gap:10px}
+.av{width:150px;height:168px;flex-shrink:0}
+.av svg *{transform-box:fill-box}
+.av .lid,.av .mouth{transform-origin:center}.av .arm{transform-origin:100% 100%}
+.bubble{position:relative;background:#fff;border:2px solid var(--gd);border-radius:16px;padding:12px 14px;font-size:17.5px;line-height:1.55;min-height:110px;box-shadow:0 4px 18px rgba(20,33,61,.08);overflow:auto;flex:0 1 auto;min-height:90px}
+.gap{flex:1}
+.bubble:before{content:'';position:absolute;top:-11px;right:44px;border:10px solid transparent;border-bottom-color:var(--gd);border-top:0}
+.bubble b{color:var(--bd)}
+.meta{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mu);font-weight:600}
+.prog{height:6px;background:#E5DCCB;border-radius:9px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--gd);transition:width .4s}
+.ctl{display:flex;gap:6px;flex-wrap:wrap}
+.ctl button{flex:1;min-width:0;border:1.5px solid #D6C7A6;background:#fff;color:var(--nv);border-radius:11px;padding:9px 6px;font-weight:700;font-size:14.5px;white-space:nowrap}
+.ctl button.pl{background:var(--nv);border-color:var(--nv);color:#fff}
+.ctl button:disabled{opacity:.45;cursor:default}
+.stage{flex:1;min-width:0;position:relative;display:flex;align-items:center;justify-content:center;padding:12px;overflow:hidden}
+.wrap{position:relative;flex-shrink:0}
+.dev{position:absolute;top:0;right:0;transform-origin:top right;border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(20,33,61,.25);background:#fff;border:8px solid var(--nv)}
+.dev.ph{border-radius:34px;border-width:10px}
+.dev iframe{display:block;border:0;background:#fff}
+.ov{position:absolute;inset:0;pointer-events:none}
+.spot{position:absolute;border-radius:12px;box-shadow:0 0 0 4px var(--or),0 0 0 9999px rgba(20,33,61,.38);transition:all .45s cubic-bezier(.4,0,.2,1);opacity:0}
+.spot.on{opacity:1}
+.cur{position:absolute;width:30px;height:30px;transition:top .6s cubic-bezier(.4,0,.2,1),left .6s cubic-bezier(.4,0,.2,1);opacity:0;z-index:3;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.cur.on{opacity:1}
+.rip{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid var(--or);animation:rip .6s ease-out forwards;z-index:2}
+@keyframes rip{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
+.busy{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(251,248,241,.9);font:700 18px Heebo,sans-serif;color:var(--nv);z-index:4;border-radius:6px}
+.busy.on{display:flex}
+/* הדמות */
+.av .mouth{transition:transform .08s}
+.av.talk .mouth{animation:talk .26s infinite alternate}
+@keyframes talk{0%{transform:scaleY(.25)}100%{transform:scaleY(1.15)}}
+.av .lid{transform-origin:center;animation:blink 4.2s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(0)}96%{transform:scaleY(1)}}
+.av .arm{transition:transform .4s}
+.av.point .arm{transform:rotate(-38deg)}
+.av svg{width:100%;height:100%}
+/* מסך פתיחה */
+.cover{position:fixed;inset:0;background:rgba(20,33,61,.72);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.box{background:var(--iv);border-radius:22px;max-width:640px;width:100%;padding:22px 22px 18px;text-align:center;max-height:100%;overflow:auto;border:2px solid var(--gd)}
+.box .av{margin:0 auto;width:110px;height:122px}
+.box h2{font:800 23px Heebo,sans-serif;margin:6px 0 4px}
+.box p{margin:0 0 14px;font-size:16.5px;color:#3c4257;line-height:1.5}
+.roles{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:12px}
+.roles button{border:2px solid #D6C7A6;background:#fff;border-radius:14px;padding:12px 10px;text-align:start;display:flex;gap:10px;align-items:center;font-size:16px;font-weight:700;color:var(--nv)}
+.roles button:hover,.roles button:focus{border-color:var(--or);outline:0}
+.roles button span{font-size:26px}
+.roles button small{display:block;font-weight:600;color:var(--mu);font-size:13px}
+.box small.n{color:var(--mu);font-size:13px}
+.big{background:var(--or);color:#fff;border:0;border-radius:14px;padding:13px 26px;font:800 18px Heebo,sans-serif;margin:6px 4px}
+.big.s{background:#fff;color:var(--nv);border:2px solid #D6C7A6}
+/* טלפון */
+@media (max-width:820px){
+ .main{flex-direction:column}
+ .side{width:auto;border-left:0;border-bottom:1px solid #DCD3C2;padding:8px 10px;gap:6px;order:0;flex-shrink:0}
+ .who{align-items:center}
+ .side .av{width:58px;height:66px}
+ .bubble{font-size:15.5px;min-height:0;max-height:118px;padding:8px 11px}
+ .bubble:before{display:none}
+ .ctl button{padding:7px 4px;font-size:13.5px}
+ .hd{height:48px}.hd h1{font-size:16px}.hd small{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.main{height:calc(100% - 48px)}
+ .stage{padding:6px}
+ .roles{grid-template-columns:1fr}
+ .gap{display:none}
+ .roles button{padding:9px 10px}
+}
+</style>
+</head>
+<body>
+<header class="hd"><div style="min-width:0"><h1 id="ttl">לומדה · אתר התעודות של הפנימייה</h1><small id="sub">עם נוי, שמסבירה צעד אחר צעד</small></div><img src="logo.png" alt="עתיד מבואות ים"></header>
+<main class="main">
+ <aside class="side">
+  <div class="who"><div class="av" id="av"></div><div class="meta" style="flex:1;flex-direction:column;align-items:stretch;gap:6px"><div class="meta"><span id="cnt"></span><span id="rl"></span></div><div class="prog"><i id="prog"></i></div></div></div>
+  <div class="bubble" id="cap" aria-live="polite"></div><div class="gap"></div>
+  <div class="ctl"><button class="pl" id="pl">⏸ עצירה</button><button id="nx">⏭ הבא</button><button id="rs">↺ מההתחלה</button></div>
+  <div class="ctl"><button id="vc">🔊 קול</button><button id="ch">☰ תפקיד אחר</button></div>
+ </aside>
+ <section class="stage" id="stage"><div class="wrap" id="wrap"><div class="dev" id="dev"><iframe id="fr" title="אתר התעודות במצב התנסות" tabindex="-1"></iframe>
+  <div class="ov"><div class="spot" id="spot"></div><svg class="cur" id="cur" viewBox="0 0 24 24"><path d="M4 2l15 9-6.5 1.6L16 20l-2.8 1.3-3.4-7.5L4 18z" fill="#fff" stroke="#14213D" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+  <div class="busy" id="busy">רגע, מכינים את המסך…</div></div></div></section>
+</main>
+<script>
+(function(){
+'use strict';
+/* ═══ הדמות ═══ */
+const AV=`<svg viewBox="0 0 120 134" aria-hidden="true">
+ <ellipse cx="60" cy="130" rx="44" ry="5" fill="#000" opacity=".08"/>
+ <path d="M18 134c0-26 18-38 42-38s42 12 42 38z" fill="#FC5028"/>
+ <path d="M46 98l14 12 14-12" fill="none" stroke="#fff" stroke-width="3"/>
+ <g class="arm"><path d="M24 112c-8-6-10-16-6-24" stroke="#FC5028" stroke-width="10" stroke-linecap="round" fill="none"/><circle cx="18" cy="86" r="6" fill="#F2C7A5"/></g>
+ <rect x="52" y="80" width="16" height="16" rx="6" fill="#E8B48E"/>
+ <path d="M24 52c0-24 16-38 36-38s36 14 36 38c0 10-2 24-6 30H30c-4-6-6-20-6-30z" fill="#3B2A23"/>
+ <ellipse cx="60" cy="56" rx="27" ry="30" fill="#F2C7A5"/>
+ <path d="M33 46c6-16 20-22 36-18 8 2 15 8 18 18-12-6-26-10-54 0z" fill="#3B2A23"/>
+ <ellipse cx="33" cy="60" rx="4" ry="6" fill="#E8B48E"/><ellipse cx="87" cy="60" rx="4" ry="6" fill="#E8B48E"/>
+ <g><ellipse cx="49" cy="58" rx="4.2" ry="5" fill="#14213D"/><ellipse cx="71" cy="58" rx="4.2" ry="5" fill="#14213D"/>
+  <circle cx="50.3" cy="56.4" r="1.4" fill="#fff"/><circle cx="72.3" cy="56.4" r="1.4" fill="#fff"/>
+  <rect class="lid" x="43" y="52" width="12" height="12" fill="#F2C7A5"/><rect class="lid" x="65" y="52" width="12" height="12" fill="#F2C7A5"/></g>
+ <path d="M43 49q6-4 12 0M65 49q6-4 12 0" stroke="#3B2A23" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+ <circle cx="41" cy="70" r="5" fill="#F59E8B" opacity=".5"/><circle cx="79" cy="70" r="5" fill="#F59E8B" opacity=".5"/>
+ <path d="M60 62q-2 6 0 7" stroke="#D99B78" stroke-width="2" fill="none" stroke-linecap="round"/>
+ <ellipse class="mouth" cx="60" cy="77" rx="7.5" ry="4.5" fill="#8E033C"/>
+ <path d="M54 75.5q6 2.6 12 0" stroke="#fff" stroke-width="1.6" fill="none"/>
+</svg>`;
+const av=document.getElementById('av'); av.innerHTML=AV;
+
+/* ═══ נתוני ההתנסות ═══ */
+const MK='teudot_demo_v1', PER='תשפז-א', G='g_alon', ROOT='teudot_pnim';
+const ek=e=>e.toLowerCase().replace(/\./g,',');
+const KIDS=['דנה דוגמה','יואב לדוגמה','נועה ניסיון','עומר דמו'];
+const TX=n=>[`${n.split(' ')[0]} משקיעה בלמידה, מגיעה מוכנה לשיעורים ומבקשת עזרה כשצריך. במחצית הבאה נשמח לראות התמדה גם במקצועות המאתגרים.`,
+ 'שותפות פעילה בקבוצה, הקשבה לחברים ולקיחת חלק בפעילויות הערב ובתורנויות.',
+ 'למדה להציב לעצמה יעדים ולעמוד בהם. ראינו בגרות ואחריות בחודשים האחרונים.',
+ `${n.split(' ')[0]}, אנחנו גאים בך וממשיכים איתך הלאה!`];
+const WHO={1:['roi@example.com','רועי לדוגמה'],2:['guide1@example.com','מדריכה לדוגמה'],3:['shs1@example.com','ש"ש לדוגמה'],4:['sw1@example.com','עו"ס לדוגמה'],5:['noam@example.com','נועם לדוגמה']};
+function sigPng(seed){ const c=document.createElement('canvas'); c.width=360; c.height=120; const x=c.getContext('2d');
+  x.strokeStyle='#14213D'; x.lineWidth=5; x.lineCap='round'; x.beginPath(); let r=seed*7+3;
+  const rnd=()=>{ r=(r*9301+49297)%233280; return r/233280; };
+  x.moveTo(30,70+rnd()*20); for(let i=1;i<9;i++) x.quadraticCurveTo(30+i*38-19,20+rnd()*80,30+i*38,50+rnd()*40); x.stroke(); return c.toDataURL('image/png'); }
+function cert(n,st,{ok=1,sig=0,lock=0}={}){ const c={n,t:ok?TX(n):['','','',''],ok:ok?[1,1,1,1]:[0,0,0,0],st,sig:{},cm:[],h:[],note:''};
+  for(let i=1;i<=sig;i++) c.sig[i]={k:ek(WHO[i][0]),n:WHO[i][1],at:Date.now()-86400000*(6-i)};
+  if(lock) c.lockAt=Date.now()-3600000; return c; }
+let SEED=null;
+function state(fn){ const d=JSON.parse(JSON.stringify(SEED)); const R=d[ROOT]; R.c=R.c||{}; R.c[PER]=R.c[PER]||{}; R.c[PER][G]=R.c[PER][G]||{}; R.sig=R.sig||{};
+  if(fn) fn(R.c[PER][G],R); return d; }
+function sigs(R,upto){ for(let i=1;i<=upto;i++) R.sig[ek(WHO[i][0])]=sigPng(i); }
+
+/* ═══ התסריטים לכל תפקיד ═══ */
+const LOGIN=[
+ {s:'login',cap:'שלום! אני <b>נוי</b>, ואראה לכם צעד אחר צעד איך עובדים באתר התעודות של הפנימייה.'},
+ {cap:'נכנסים לכתובת של האתר. בשורה הראשונה מקלידים את <b>כתובת המייל</b> שלכם, זו שיובל רשם באתר.',type:['#tpEm','your.name@m-yam.org.il']},
+ {cap:'בשורה השנייה מקלידים <b>סיסמה</b>. בכניסה הראשונה בוחרים סיסמה חדשה, שש אותיות או ספרות לפחות, והחשבון נפתח לבד.',type:['#tpPw','••••••••']},
+ {cap:'לוחצים <b>כניסה</b>. מי שכבר מחובר לפורטל בוגרת באותו דפדפן, נכנס לכאן לבד, בלי להקליד כלום.',hl:'button[type=submit]'},
+ {cap:'שכחתם את הסיסמה? מקלידים את המייל ולוחצים <b>שכחתי סיסמה</b>. מגיע אליכם מייל לאיפוס.',hl:'.tp-link'}];
+const SIGN=[
+ {cap:'בפעם הראשונה נפתח חלון חתימה. <b>חותמים באצבע או בעכבר</b> בתוך המסגרת.',draw:1},
+ {cap:'לוחצים <b>שמירה והמשך</b>. החתימה נשמרת, ומעכשיו היא מופיעה לבד בכל תעודה שתחתמו עליה.',click:'[onclick="tpPadSave()"]'}];
+const FB={cap:'יש לכם הערה או רעיון לשיפור? לוחצים כאן בפינה, ויובל מקבל את זה. זהו, סיימנו! תודה רבה.',hl:'.tp-fbb'};
+const ROLES={
+guide:{ic:'✏️',t:'מדריכים',d:'כתיבת התעודה וחתימה',as:'guide1@example.com',steps:[
+ ...LOGIN,
+ {s:'fresh',cap:'זה המסך הראשי. בתיבה <b>מה מחכה לי</b> מופיעות התעודות שמחכות לכם עכשיו.',hl:'.tp-wait'},
+ {cap:'ובצד השני, <b>המסלול</b> של כל תעודה: מהכתיבה שלכם, דרך הרכז, הצוות והמנהל, ועד ההדפסה.',hl:'.tp-two>.tp-card:nth-child(2)'},
+ {cap:'לוחצים על הקבוצה, ונפתחות התעודות של החניכים.',click:'.tp-wait button'},
+ {cap:'בשורה העליונה רואים את <b>התחנות</b>, ובכל תחנה כמה תעודות נמצאות בה. התחנה שלכם מסומנת.',hl:'.tp-track'},
+ {cap:'ברשימה בצד בוחרים <b>חניך או חניכה</b>.',hl:'.tp-lst'},
+ {cap:'כותבים <b>ישר בתוך התעודה</b>, בתיבה של כל פרק. כל מה שכותבים נשמר לבד, גם אם עוצרים באמצע.',type:['textarea[data-i="0"]',null,0]},
+ {cap:'כשהפרק מוכן לוחצים <b>אישור</b>. הפרק ננעל, ואם רוצים לשנות, לוחצים עריכה.',click:'[onclick="tpOk(0)"]'},
+ {cap:'ממשיכים כך בכל ארבעת הפרקים. אם הטקסט ארוך מדי לתיבה בתעודה, האתר מסמן באדום, ומקצרים.',fill:[1,2,3]},
+ {cap:'כשכל ארבעת הפרקים אושרו, לוחצים <b>שליחה לרכז השכבה</b>.',click:'#tpGoBtn'},
+ {cap:'אפשר גם לשלוח את <b>כל הקבוצה בבת אחת</b>, כשכל התעודות מוכנות.',hl:'[onclick="tpAdv(1)"]'},
+ {s:'guide2',cap:'אחרי שהרכז מאשר וחותם, התעודה <b>חוזרת אליכם לחתימה</b>. היא מופיעה שוב במה מחכה לי.',hl:'.tp-wait'},
+ {cap:'לוחצים עליה, ובודקים את הנוסח שאושר.',click:'.tp-wait button'},
+ {cap:'אם הרכז השאיר הערה, היא מופיעה כאן בצד. לוחצים <b>חתימה</b>.',click:'#tpGoBtn'},
+ ...SIGN,
+ {cap:'ברשימה רואים שהתעודה של דנה <b>עברה הלאה</b>, לש"ש. משם היא ממשיכה לעו"ס ולמנהל הפנימייה.',hl:'.tp-lst li:first-child'},
+ {cap:'אם התעודה חוזרת אליכם לתיקון, תראו בצד, באדום, מה צריך לתקן. מתקנים, מאשרים ושולחים שוב.',hl:'.tp-pane'},
+ FB]},
+coord:{ic:'🧭',t:'רכזי שכבה',d:'צוות, חניכים, בדיקה וחתימה',as:'roi@example.com',steps:[
+ ...LOGIN,
+ {s:'fresh',cap:'כרכזים, אתם רואים את <b>כל הקבוצות של השכבה שלכם</b>.',hl:'.tp-grid'},
+ {cap:'קודם מכינים את הקבוצות. עוברים ללשונית <b>צוות וחניכים</b>.',click:'[onclick="tpTab(\'team\')"]'},
+ {cap:'מוסיפים לכל קבוצה את <b>אנשי הצוות</b>: שם, מייל ותפקיד, מדריך, ש"ש או עו"ס. עם המייל הזה הם נכנסים לאתר.',type:['#tmN','איש צוות חדש'],type2:['#tmE','new.staff@example.com']},
+ {cap:'אם אין בקבוצה ש"ש, או שהעו"ס לא חותם, מסמנים כאן. התעודה פשוט מדלגת על התחנה הזו.',hl:'.tp-card label'},
+ {cap:'כאן מוסיפים את <b>רשימת החניכים</b>, שם מלא בכל שורה. אפשר להעתיק ישר מאקסל.',type:['#tmS','חניך חדש לדוגמה\nחניכה חדשה לדוגמה']},
+ {cap:'לוחצים <b>הוספת החניכים</b>, והם מופיעים ברשימה. מעכשיו המדריך יכול לכתוב להם תעודות.',click:'[onclick="tpStuAdd()"]'},
+ {s:'coord2',cap:'כשהמדריך שולח תעודות, הן מופיעות אצלכם במה מחכה לי.',hl:'.tp-wait'},
+ {cap:'לוחצים, וקוראים את התעודה.',click:'.tp-wait button'},
+ {cap:'רוצים לתקן ניסוח בעצמכם? לוחצים <b>עריכה</b> בפרק, מתקנים, ומאשרים שוב.',hl:'[onclick="tpOk(0)"]'},
+ {cap:'צריך שהמדריך יתקן? כותבים כאן מה לתקן, ולוחצים <b>החזרה למדריך</b>. התעודה חוזרת אליו עם ההערה.',type:['#tpNote','לפרט עוד בפרק ההתפתחות האישית'],hl2:'[onclick="tpBack()"]',clear:'#tpNote'},
+ {cap:'אם הכול טוב, לוחצים <b>אישור, חתימה ושליחה לחתימות</b>.',click:'#tpGoBtn'},
+ ...SIGN,
+ {cap:'ברשימה רואים שהתעודה <b>עברה לחתימות הצוות</b>.',hl:'.tp-lst li:first-child'},
+ {cap:'כשכל התעודות מוכנות, אפשר לאשר את <b>כל הקבוצה בבת אחת</b>.',hl:'[onclick="tpAdv(1)"]'},
+ {cap:'רוצים להעיר בלי לעצור את התעודה? בוחרים פרק, כותבים הערה ולוחצים <b>הוספה</b>.',hl:'#tpCmt'},
+ FB]},
+sign:{ic:'🖊️',t:'ש"ש ועו"ס',d:'קריאה וחתימה',as:'shs1@example.com',steps:[
+ ...LOGIN,
+ {s:'sign2',cap:'במסך הראשי, בתיבה <b>מה מחכה לי</b>, מופיעות התעודות שמחכות לחתימה שלכם.',hl:'.tp-wait'},
+ {cap:'לוחצים על הקבוצה.',click:'.tp-wait button'},
+ {cap:'בוחרים חניך או חניכה מהרשימה, ו<b>קוראים את התעודה</b>. החתימה שלכם אומרת שקראתם ואתם מסכימים.',hl:'#tpPaper'},
+ {cap:'משהו לא נכון? כותבים מה לתקן ולוחצים <b>החזרה למדריך</b>. שימו לב: בהחזרה, החתימות שכבר ניתנו נמחקות.',hl:'#tpNote'},
+ {cap:'הכול בסדר? לוחצים <b>חתימה</b>.',click:'#tpGoBtn'},
+ ...SIGN,
+ {cap:'סיימתם. ברשימה רואים שהתעודה <b>עברה הלאה</b>: מהש"ש לעו"ס, ומהעו"ס למנהל הפנימייה. העו"ס חותם בדיוק באותה דרך.',hl:'.tp-lst li:first-child'},
+ FB]},
+mgr:{ic:'🏛️',t:'מנהל הפנימייה',d:'הערות, חתימה ונעילה',as:'noam@example.com',steps:[
+ ...LOGIN,
+ {s:'mgr2',cap:'אתה רואה את <b>כל הקבוצות בפנימייה</b>. במה מחכה לי מופיעות הקבוצות שמחכות לחתימה שלך.',hl:'.tp-wait'},
+ {cap:'תעודות של השכבה הבוגרת נכתבות ונחתמות בפורטל בוגרת, ומגיעות לכאן מוכנות לחתימה שלך.',hl:'.tp-grid'},
+ {cap:'לוחצים על קבוצה.',click:'.tp-wait button@@אלון'},
+ {cap:'בתחתית התעודה רואים את <b>כל החתימות של הצוות</b>.',hl:'#tpPaper .tp-foot'},
+ {cap:'רוצה להעיר? בוחרים פרק, כותבים את ההערה, ולוחצים <b>הוספה</b>. ההערה מגיעה לצוות.',type:['#tpCmt','משפט סיום יפה מאוד']},
+ {cap:'ההערה נשמרת על התעודה.',click:'[onclick="tpCm()"]'},
+ {cap:'אם צריך תיקון ממש, כותבים מה לתקן ולוחצים <b>החזרה למדריך</b>.',hl:'#tpNote'},
+ {cap:'כשהכול טוב, לוחצים <b>חתימה ונעילה</b>.',click:'#tpGoBtn'},
+ ...SIGN,
+ {cap:'התעודה <b>נחתמה וננעלה</b>, ואי אפשר לשנות אותה יותר. ברשימה רואים שהיא עברה לפז, לאישור הפקה.',hl:'.tp-lst li:first-child'},
+ {cap:'אפשר גם לחתום על <b>כל הקבוצה בבת אחת</b>.',hl:'[onclick="tpAdv(1)"]'},
+ FB]},
+paz:{ic:'🖨️',t:'רכזת המח"מ',d:'אישור הפקה והדפסה',as:'paz@example.com',steps:[
+ ...LOGIN,
+ {s:'paz2',cap:'את רואה את <b>כל הקבוצות בפנימייה</b>. במה מחכה לי מופיעות התעודות שהמנהל כבר חתם ונעל.',hl:'.tp-wait'},
+ {cap:'לוחצים על הקבוצה.',click:'.tp-wait button'},
+ {cap:'בודקים את התעודה, ולוחצים <b>אישור הפקה</b>.',click:'#tpGoBtn'},
+ {cap:'אפשר לאשר הפקה ל<b>כל הקבוצה בבת אחת</b>.',click:'[onclick="tpAdv(1)"]'},
+ {cap:'התעודות עברו לתחנה האחרונה, <b>מוכן להדפסה</b>.',hl:'.tp-track button:last-child'},
+ {cap:'לוחצים <b>הדפסה</b>. נפתח חלון עם עמוד A4 לכל חניך וחניכה, שאפשר להדפיס או לשמור כקובץ PDF.',hl:'.tp-pane [onclick^="tpPrint("]'},
+ {cap:'ובלשונית <b>הדפסה</b> אפשר להדפיס את התעודות של כל הפנימייה בבת אחת.',click:'[onclick="tpTab(\'print\')"]'},
+ FB]},
+admin:{ic:'⚙️',t:'ניהול האתר',d:'בעלי תפקידים וקבוצות (יובל)',as:'yuval@example.com',steps:[
+ ...LOGIN.slice(0,1),
+ {s:'fresh',cap:'כמנהלי האתר רואים את כל הקבוצות, ויש לשונית נוספת: <b>הגדרות</b>.',click:'[onclick="tpTab(\'set\')"]'},
+ {cap:'בטבלה הזו מוסיפים <b>קבוצה</b>: שם, שכבה, והרכז שאחראי עליה. קבוצות של בוגרת נוספות לבד.',hl:'.tp-card'},
+ {cap:'כאן מוסיפים <b>בעלי תפקידים</b>: רכזי שכבה, מנהל הפנימייה ורכזת המח"מ. מקלידים שם ומייל, ובוחרים תפקיד.',type:['#spN','רכז חדש'],type2:['#spE','coord@example.com'],hl:'.tp-two .tp-card'},
+ {cap:'כל רכז מוסיף בעצמו את הצוות והחניכים של הקבוצות שלו, בלשונית צוות וחניכים.',hl:'[onclick="tpTab(\'team\')"]'},
+ FB]}};
+const ORDER=['guide','coord','sign','mgr','paz','admin'];
+
+/* ═══ מצבי פתיחה לכל סצנה ═══ */
+const SCENES={
+ fresh:()=>state(),
+ guide2:()=>state((C,R)=>{ sigs(R,1); KIDS.forEach(n=>C[n]=cert(n,2,{sig:1})); C['דנה דוגמה'].cm=[{at:Date.now()-7200000,t:'נוסח מצוין, תודה!',s:0,by:'רועי לדוגמה',done:0}]; }),
+ coord2:()=>state((C,R)=>{ KIDS.forEach(n=>C[n]=cert(n,1)); }),
+ sign2:()=>state((C,R)=>{ sigs(R,2); C['דנה דוגמה']=cert('דנה דוגמה',3,{sig:2}); C['יואב לדוגמה']=cert('יואב לדוגמה',3,{sig:2}); }),
+ mgr2:()=>state((C,R)=>{ sigs(R,4); KIDS.forEach(n=>C[n]=cert(n,5,{sig:4})); }),
+ paz2:()=>state((C,R)=>{ sigs(R,5); KIDS.forEach(n=>C[n]=cert(n,6,{sig:5,lock:1})); })};
+
+/* ═══ מנוע ═══ */
+const $=id=>document.getElementById(id), fr=$('fr'), dev=$('dev'), wrap=$('wrap'), stage=$('stage');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const FAST=/[?&]fast=1/.test(location.search)?0.08:1;
+let role=null, steps=[], i=0, playing=true, voice=true, scale=1, ph=false, run=0, abortSay=null, resume=null;
+const W=()=>fr.contentWindow, D=()=>fr.contentDocument;
+function layout(){ ph=innerWidth<=820; const w=ph?390:1280, h=ph?Math.max(600,Math.min(780,Math.round((stage.clientHeight-12)/Math.min(1,(stage.clientWidth-12)/410)))):800;
+  fr.style.width=w+'px'; fr.style.height=h+'px'; dev.className='dev'+(ph?' ph':'');
+  const bw=w+(ph?20:16), bh=h+(ph?20:16);
+  scale=Math.min((stage.clientWidth-12)/bw,(stage.clientHeight-12)/bh,1.1);
+  dev.style.transform=`scale(${scale})`; wrap.style.width=bw*scale+'px'; wrap.style.height=bh*scale+'px'; }
+addEventListener('resize',()=>{ layout(); if(steps[i]) mark(steps[i]); });
+function load(json){ return new Promise(res=>{ try{ if(json) localStorage.setItem(MK,JSON.stringify(json)); else localStorage.removeItem(MK); }catch(e){}
+  fr.onload=async()=>{ for(let k=0;k<60;k++){ if(D()&&D().getElementById('tpDu')) break; await sleep(50); } res(); };
+  fr.src='index.html?demo=1&_='+Date.now(); }); }
+async function getSeed(){ await load(null);
+  await signIn('yuval@example.com'); await W().tpGrpCn(G,'אלון'); await sleep(300);
+  SEED=JSON.parse(localStorage.getItem(MK)); }
+async function signIn(email){ const d=D(); let s=d.getElementById('tpDu');
+  if(!s){ s=d.createElement('select'); s.id='tpDu'; s.style.display='none'; d.body.appendChild(s); }
+  s.innerHTML=`<option value="${email}">x</option>`; s.value=email; W().tpDemoIn();
+  for(let k=0;k<60&&!d.querySelector('.tp-nav');k++) await sleep(50); await sleep(250); }
+const REAL_LOGIN=`<div class="tp-login"><div class="tp-lcard"><img src="logo.png" alt="עתיד מבואות ים – כפר נוער מכמורת">
+  <h1>תעודות הפנימייה</h1><p>כניסה לצוות הפנימייה. כל אחד/ת רואה רק את הקבוצות שלו/ה.</p>
+  <form onsubmit="return false"><input id="tpEm" type="email" placeholder="כתובת המייל" aria-label="כתובת המייל">
+   <input id="tpPw" type="text" placeholder="סיסמה (כמו בפורטל בוגרת, אם יש לך)" aria-label="סיסמה">
+   <div class="tp-err" id="tpErr"></div><button class="tp-b p" style="width:100%" type="submit">כניסה</button></form>
+   <button class="tp-link">שכחתי סיסמה</button>
+   <p class="tp-why" style="margin-top:12px">בכניסה הראשונה בוחרים סיסמה (6 תווים לפחות) והחשבון נפתח לבד.<br>מחוברים לפורטל בוגרת? נכנסים לפורטל, ואז מרעננים את הדף הזה. הכניסה עוברת לבד.</p></div></div>`;
+async function scene(s){ $('busy').classList.add('on'); spotOff();
+  if(s==='login'){ await load(SCENES.fresh()); D().getElementById('app').innerHTML=REAL_LOGIN; }
+  else { await load(SCENES[s]()); await signIn(role.as); }
+  $('busy').classList.remove('on'); }
+function q(sel,quiet){ const d=D(); if(!d) return null; let tx=null; if(sel.includes('@@')) [sel,tx]=sel.split('@@'); const L=[...d.querySelectorAll(sel)].filter(e=>!tx||e.textContent.includes(tx)).filter(e=>e.offsetParent!==null||e.tagName==='TEXTAREA'); const r=L[0]||(tx?null:d.querySelector(sel)); if(!r&&!quiet) console.warn('MISSING '+sel); return r; }
+async function into(el){ if(!el) return; const r=el.getBoundingClientRect(), vh=W().innerHeight;
+  if(r.top<70||r.bottom>vh-30){ el.scrollIntoView({block:r.height>vh*.6?'start':'center',behavior:'instant'});
+    let last=-1; for(let k=0;k<20;k++){ await sleep(60); const y=el.getBoundingClientRect().top; if(Math.abs(y-last)<1) break; last=y; } } }
+function box(el){ const r=el.getBoundingClientRect(); return {x:r.left,y:r.top,w:r.width,h:r.height}; }
+let SP=null;
+function spotOff(){ SP=null; $('spot').classList.remove('on'); av.classList.remove('point'); }
+function spotPos(){ if(!SP) return; let el=SP.el; if(!el||!el.isConnected){ el=SP.el=q(SP.sel,1); } if(!el){ SP=null; $('spot').classList.remove('on'); return; }
+  const b=box(el), p=6, sp=$('spot'), vh=W().innerHeight, y=Math.max(2,b.y-p), h=Math.max(10,Math.min(b.y+b.h+p,vh-2)-y);
+  Object.assign(sp.style,{top:y+'px',left:b.x-p+'px',width:b.w+p*2+'px',height:h+'px'}); sp.classList.add('on'); }
+(function tick(){ spotPos(); requestAnimationFrame(tick); })();
+async function spotOn(sel){ const el=q(sel); if(!el){ spotOff(); return; } await into(el); SP={sel,el}; av.classList.add('point'); }
+let curOn=false;
+async function point(el){ await into(el); const b=box(el), c=$('cur'); if(!curOn){ c.style.transition='none'; c.style.top=(W().innerHeight-40)+'px'; c.style.left=(W().innerWidth/2)+'px'; void c.offsetWidth; c.style.transition=''; c.classList.add('on'); curOn=true; }
+  c.style.top=(b.y+b.h/2-4)+'px'; c.style.left=(b.x+Math.min(b.w/2,b.w-14)-4)+'px'; await sleep(650); }
+async function tap(sel){ const el=q(sel); if(!el) return; await point(el); const b=box(el), r=document.createElement('div'); r.className='rip';
+  r.style.top=b.y+b.h/2+'px'; r.style.left=b.x+Math.min(b.w/2,b.w-14)+'px'; dev.querySelector('.ov').appendChild(r); setTimeout(()=>r.remove(),700); await sleep(180); const ae=D().activeElement; if(ae&&ae!==el&&ae.blur) ae.blur(); el.click(); await sleep(500); }
+async function typeIn(sel,text,speed){ const el=q(sel); if(!el) return; await point(el); el.focus({preventScroll:true}); el.value=''; const ms=speed==null?38:speed;
+  for(const ch of text){ el.value+=ch; el.dispatchEvent(new Event('input',{bubbles:true})); if(ms) await sleep(ms); }
+  el.dispatchEvent(new Event('input',{bubbles:true})); await sleep(200); }
+async function draw(){ const cv=q('#tpCv'); if(!cv) return; cv.setPointerCapture=()=>{}; await point(cv); const b=cv.getBoundingClientRect(), W2=W();
+  const ev=(t,x,y)=>cv.dispatchEvent(new W2.PointerEvent(t,{bubbles:true,clientX:b.left+x,clientY:b.top+y,pointerId:1,pointerType:'mouse'}));
+  const P=[]; for(let k=0;k<=46;k++){ const t=k/46; P.push([b.width*(.12+.76*t), b.height*(.55+.22*Math.sin(t*Math.PI*5)-.1*t)]); }
+  ev('pointerdown',...P[0]); const c=$('cur'); for(const [x,y] of P){ ev('pointermove',x,y); c.style.transition='none'; c.style.top=(b.top+y-4)+'px'; c.style.left=(b.left+x-4)+'px'; await sleep(22); }
+  ev('pointerup',...P[P.length-1]); c.style.transition=''; await sleep(300); }
+async function act(st){
+  if(st.s) await scene(st.s);
+  if(st.type){ let [sel,txt,idx]=st.type; if(txt==null) txt=TX('דנה דוגמה')[idx]; await typeIn(sel,txt); }
+  if(st.type2) await typeIn(st.type2[0],st.type2[1]);
+  if(st.fill){ for(const k of st.fill){ await typeIn(`textarea[data-i="${k}"]`,TX('דנה דוגמה')[k],6); await tap(`[onclick="tpOk(${k})"]`); } }
+  if(st.draw) await draw();
+  if(st.click) await tap(st.click);
+  if(st.hl) await spotOn(st.hl); else if(st.hl2) await spotOn(st.hl2); else spotOff(); }
+
+/* ═══ הקול ═══ */
+let VO=null; function pickVoice(){ const L=(speechSynthesis.getVoices()||[]).filter(v=>/^(he|iw)/i.test(v.lang));
+  VO=L.find(v=>/carmit|כרמית/i.test(v.name))||L.find(v=>/google/i.test(v.name))||L[0]||null; }
+if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
+const plain=h=>h.replace(/<[^>]+>/g,'').replace(/ש"ש/g,'שין שין').replace(/עו"ס/g,'עוס').replace(/מח"מ/g,'מחם').replace(/A4/g,'איי פור').replace(/PDF/g,'פי די אף');
+const hk=t=>{ let h=5381; for(let k=0;k<t.length;k++) h=((h*33)^t.charCodeAt(k))>>>0; return h.toString(36); };
+const AU=new Audio(); AU.preload='auto';
+function say(html){ return new Promise(res=>{ let done=false; const fin=()=>{ if(done) return; done=true; av.classList.remove('talk'); abortSay=null; AU.onended=AU.onerror=null; res(); };
+  abortSay=()=>{ try{ AU.pause(); }catch(e){} try{ speechSynthesis.cancel(); }catch(e){} fin(); };
+  const txt=plain(html), est=(1600+txt.length*68)*FAST;
+  av.classList.add('talk');
+  const tts=()=>{ if(done) return;
+    if(voice&&window.speechSynthesis&&VO){ try{ speechSynthesis.cancel(); }catch(e){}
+      const u=new SpeechSynthesisUtterance(txt); u.voice=VO; u.lang=VO.lang; u.rate=1; u.onend=u.onerror=()=>setTimeout(fin,350);
+      speechSynthesis.speak(u); setTimeout(fin,est*2.2+4000); }
+    else { setTimeout(()=>av.classList.remove('talk'),Math.min(est-600,txt.length*60)); setTimeout(fin,est); } };
+  if(!voice||FAST<1){ tts(); return; }
+  /* קול מוקלט מראש (כרמית), זהה בכל מכשיר. אם הקובץ לא נטען — קול הדפדפן */
+  AU.onended=()=>setTimeout(fin,350); AU.onerror=()=>tts();
+  AU.src='audio/'+hk(txt)+'.m4a'; const pr=AU.play(); if(pr&&pr.catch) pr.catch(()=>tts());
+  setTimeout(fin,est*3+8000); }); }
+window.__LOMDA={ROLES,plain,hk};
+/* ═══ ניגון ═══ */
+function paintMeta(){ $('cnt').textContent=`שלב ${i+1} מתוך ${steps.length}`; $('prog').style.width=((i+1)/steps.length*100)+'%';
+  $('pl').textContent=playing?'⏸ עצירה':'▶ המשך'; }
+async function loop(){ const my=++run;
+  while(i<steps.length&&my===run){ const st=steps[i]; $('cap').innerHTML=st.cap; paintMeta(); $('nx').disabled=true;
+    await act(st); if(my!==run) return; $('nx').disabled=false;
+    await say(st.cap); if(my!==run) return;
+    if(st.clear){ const e=q(st.clear); if(e){ e.value=''; e.blur(); } }
+    if(!playing) await new Promise(r=>resume=r); resume=null; if(my!==run) return;
+    if(i<steps.length-1){ i++; } else { done(); return; } } }
+function start(r){ role=ROLES[r]; steps=role.steps; i=0; playing=true; curOn=false; $('cur').classList.remove('on');
+  $('ttl').textContent=`לומדה · ${role.t}`; $('sub').textContent=role.d+' · באתר התעודות של הפנימייה'; $('rl').textContent=role.ic+' '+role.t;
+  history.replaceState(null,'','?r='+r+(FAST<1?'&fast=1':'')); closeCover(); layout(); loop(); }
+$('pl').onclick=()=>{ playing=!playing; paintMeta(); if(playing&&resume) resume(); };
+$('nx').onclick=()=>{ if(abortSay) abortSay(); else if(resume) resume(); };
+$('rs').onclick=()=>{ run++; if(abortSay) abortSay(); start(ORDER.find(k=>ROLES[k]===role)); };
+$('vc').onclick=()=>{ voice=!voice; $('vc').textContent=voice?'🔊 קול':'🔇 בלי קול'; if(!voice){ try{ AU.pause(); }catch(e){} if(window.speechSynthesis) speechSynthesis.cancel(); } };
+$('ch').onclick=()=>{ run++; if(abortSay) abortSay(); cover(); };
+function done(){ playing=false; paintMeta(); spotOff(); const k=ORDER.indexOf(ORDER.find(x=>ROLES[x]===role));
+  cover(`<h2>סיימנו! 🎉</h2><p>עכשיו אפשר להיכנס לאתר האמיתי, עם המייל שלכם.</p>
+   <a class="big" href="./" style="display:inline-block;text-decoration:none">כניסה לאתר התעודות</a><button class="big s" onclick="document.querySelector('.cover').remove();document.getElementById('rs').click()">↺ לצפות שוב</button>
+   <p style="margin-top:14px">או לבחור תפקיד אחר:</p>`); }
+
+/* ═══ מסך פתיחה ═══ */
+function closeCover(){ document.querySelectorAll('.cover').forEach(c=>c.remove()); }
+function cover(head){ closeCover(); const c=document.createElement('div'); c.className='cover';
+  c.innerHTML=`<div class="box">${head||`<div class="av">${AV}</div><h2>שלום, אני נוי 👋</h2><p>אראה לכם בדיוק מה עושים באתר התעודות של הפנימייה: איך נכנסים, ומה התפקיד שלכם בדרך מהכתיבה ועד ההדפסה.<br><b>בוחרים את התפקיד שלכם:</b></p>`}
+   <div class="roles">${ORDER.map(k=>`<button data-r="${k}"><span>${ROLES[k].ic}</span><div>${ROLES[k].t}<small>${ROLES[k].d}</small></div></button>`).join('')}</div>
+   <small class="n">🔊 עם קול, כמו סרטון. אפשר לעצור בכל רגע. כל השמות כאן לדוגמה בלבד.</small></div>`;
+  document.body.appendChild(c); c.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ if(window.speechSynthesis){ try{ speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance('')); }catch(e){} } start(b.dataset.r); }); }
+
+/* ═══ הפעלה ═══ */
+(async()=>{ layout(); $('busy').classList.add('on'); await getSeed(); $('busy').classList.remove('on');
+  const r=new URLSearchParams(location.search).get('r');
+  if(r&&ROLES[r]){ cover(`<div class="av">${AV}</div><h2>${ROLES[r].ic} לומדה ל${ROLES[r].t}</h2><p>${ROLES[r].d}. נוי מסבירה צעד אחר צעד, עם קול.</p><button class="big" id="go">▶ מתחילים</button><p style="margin-top:12px">או תפקיד אחר:</p>`);
+    $('go').onclick=()=>{ if(window.speechSynthesis){ try{ speechSynthesis.speak(new SpeechSynthesisUtterance('')); }catch(e){} } start(r); }; }
+  else cover(); })();
+})();
+</script>
+</body>
+</html>
