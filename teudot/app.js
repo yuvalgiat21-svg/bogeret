@@ -32,19 +32,21 @@ const $=id=>document.getElementById(id);
 const SEC=[['כישורים אקדמיים','l'],['מיומנויות חברתיות','l'],['התפתחות אישית','l'],['מאיתנו אליך','s']];
 const HEB='אבגד';
 const ST=[
- {r:'מדריך/ת הקבוצה',k:'guide',do:'כותב/ת את ארבעת הפרקים בתוך התעודה, מאשר/ת כל פרק ושולח/ת לרכז/ת',btn:'שליחה לרכז/ת השכבה',done:'שלח/ה לרכז/ת'},
- {r:'רכז/ת השכבה',k:'coord',sign:1,do:'בודק/ת, מתקן/ת ניסוח, מאשר/ת וחותם/ת, או מחזיר/ה למדריך/ה עם הערה',btn:'אישור, חתימה ושליחה לחתימות',done:'אישר/ה וחתם/ה'},
- {r:'מדריך/ת הקבוצה',k:'guide',sign:1,do:'חותם/ת על הנוסח שאושר',btn:'חתימה',done:'חתם/ה'},
- {r:'ש"ש הקבוצה',k:'shs',sign:1,do:'חותם/ת',btn:'חתימה',done:'חתם/ה'},
- {r:'עו"ס השכבה',k:'sw',sign:1,do:'חותם/ת',btn:'חתימה',done:'חתם/ה'},
+ {r:'מדריך/ת הקבוצה',k:'guide',do:'כותב/ת את ארבעת הפרקים בתוך התעודה, מאשר/ת כל פרק ושולח/ת לחתימות הצוות',btn:'שליחה לחתימות הצוות',done:'שלח/ה לחתימות'},
+ {r:'מדריך/ת הקבוצה',k:'guide',sign:1,do:'חותם/ת על הנוסח',btn:'חתימה',done:'חתם/ה'},
+ {r:'ש"ש הקבוצה',k:'shs',sign:1,do:'חותם/ת על הנוסח',btn:'חתימה',done:'חתם/ה'},
+ {r:'עו"ס השכבה',k:'sw',sign:1,do:'חותם/ת על הנוסח',btn:'חתימה',done:'חתם/ה'},
+ {r:'רכז/ת השכבה',k:'coord',sign:1,do:'בודק/ת את התעודה אחרי שכל הצוות חתם. מאשר/ת וחותם/ת, או מחזיר/ה לצוות עם הערה (החתימות מתבטלות)',btn:'אישור וחתימה',done:'אישר/ה וחתם/ה'},
  {r:'מנהל הפנימייה',k:'mgr',sign:1,do:'מעיר הערות, חותם אחרון ונועל את התעודה',btn:'חתימה ונעילה',done:'חתם ונעל'},
  {r:'רכזת המח"מ',k:'print',do:'מאשרת הפקה ושולחת לבית הדפוס',btn:'אישור הפקה',done:'אישרה הפקה'},
  {r:'מוכן להדפסה',k:'print',do:'עמוד A4 לכל חניך/ה, מוכן לבית הדפוס'}];
 const LOCK=5, PROD=6, END=7;
-const PAPER=[[2,'מדריך/ה'],[3,'ש״ש'],[4,'עו״ס'],[1,'רכז/ת השכבה'],[5,'מנהל הפנימייה']];
+const PAPER=[[1,'מדריך/ה'],[2,'ש״ש'],[3,'עו״ס'],[4,'רכז/ת השכבה'],[5,'מנהל הפנימייה']];
 const MROLE={guide:'מדריך/ה',lay:'מדריך/ת שכבה',shs:'ש"ש',coach:'מאמן/ת',sw:'עו"ס'};
 /* מי חותם בכל תחנה. כשיש בקבוצה כמה אנשים בתחנה (מדריך/ה + מדריך/ת שכבה, ש"ש + מאמנים), כולם חותמים, והתעודה עוברת הלאה רק אחרי החתימה האחרונה */
-const SIG_R={2:['guide','lay'],3:['shs','coach'],4:['sw']};
+const SIG_R={1:['guide','lay'],2:['shs','coach'],3:['sw']};
+/* 27.12.2026 (גרסה 84): קודם כל הצוות חותם, ואז הרכז/ת. תחנות הדילוג: skip = {v:2, 2 = אין ש"ש, 3 = אין עו"ס}; skip ישן בלי v (3/4) מתורגם */
+function skOf(gid){ const o=G(gid).skip||{}; if(o.v===2) return o; const r={v:2}; if(o[3]) r[2]=true; if(o[4]) r[3]=true; return r; }
 const GROLE={admin:'ניהול האתר',mgr:'מנהל הפנימייה',print:'רכזת המח"מ (הדפסה)'};
 const CLR=['#C9C2B0','#8B9DC3','#5B6F9E','#7E8FB5','#A3B3D2','#14213D','#C9A86A','#2F7A55'];
 const DEF_PER={'תשפז-א':{n:"סיום מחצית א' · תשפ\"ז",o:1},'תשפז-ב':{n:"סיום שנת הלימודים · תשפ\"ז",o:2}};
@@ -93,7 +95,7 @@ function seed(){ const P={}; DU.forEach(([e,n,x])=>P[ekey(e)]=Object.assign({n},
   const grp={
    g_alon:{n:'ט1',cn:'אלון',lay:'צעירה',coord:K('roi@example.com'),m:{[K('guide1@example.com')]:{n:'מדריכה לדוגמה',r:'guide'},[K('shs1@example.com')]:{n:'ש"ש לדוגמה',r:'shs'},[K('sw1@example.com')]:{n:'עו"ס לדוגמה',r:'sw'}}},
    g_brosh:{n:'י2',cn:'ברוש',lay:'נעורים',coord:K('roi@example.com'),m:{}},
-   g_ten:{n:'אקדמיה לדוגמה',lay:'אקדמיה',coord:K('danit@example.com'),skip:{3:true},m:{}},
+   g_ten:{n:'אקדמיה לדוגמה',lay:'אקדמיה',coord:K('danit@example.com'),skip:{v:2,2:true},m:{}},
    'b_שלדג':{n:"שלדג (יא1)",lay:'בוגרת',coord:K('yuval@example.com'),src:'bog',m:{}}};
   const roster={g_alon:{},g_brosh:{},g_ten:{}};
   ['דנה דוגמה','יואב לדוגמה','נועה ניסיון','עומר דמו'].forEach(n=>roster.g_alon[skey(n)]={n});
@@ -101,7 +103,7 @@ function seed(){ const P={}; DU.forEach(([e,n,x])=>P[ekey(e)]=Object.assign({n},
   ['גל דוגמה','רון לדוגמה'].forEach(n=>roster.g_ten[skey(n)]={n});
   const T=['משקיע/ה בלמידה ומגיע/ה מוכן/ה לשיעורים.','שותף/ה פעיל/ה בקבוצה וקשוב/ה לאחרים.','מכיר/ה בחוזקות ומציב/ה יעדים אישיים.','גאים בך וממשיכים איתך הלאה.'];
   const c={'תשפז-א':{'b_שלדג':{}}};
-  ['ליאור דוגמה','מאיה לדוגמה'].forEach((n,i)=>c['תשפז-א']['b_שלדג'][skey(n)]={n,t:T,ok:[1,1,1,1],st:5,src:'bog',sig:{1:{x:'demo',n:'רכז/ת',at:now()},2:{x:'demo',n:'מדריך/ה',at:now()},3:{x:'demo',n:'ש"ש',at:now()},4:{x:'demo',n:'עו"ס',at:now()}},h:[{at:now(),t:'הגיעה מפורטל בוגרת אחרי חתימות הצוות'}]});
+  ['ליאור דוגמה','מאיה לדוגמה'].forEach((n,i)=>c['תשפז-א']['b_שלדג'][skey(n)]={n,t:T,ok:[1,1,1,1],st:5,src:'bog',sig:{1:{x:'demo',n:'מדריך/ה',at:now()},2:{x:'demo',n:'ש"ש',at:now()},3:{x:'demo',n:'עו"ס',at:now()},4:{x:'demo',n:'רכז/ת',at:now()}},h:[{at:now(),t:'הגיעה מפורטל בוגרת אחרי חתימות הצוות'}]});
   return {[ROOT]:{cfg:{people:P,grp,per:DEF_PER,fbmail:'yuval@example.com'},roster,c,sig:{},sigx:{}}}; }
 
 /* ═════════════ הרשאות ═════════════ */
@@ -119,8 +121,8 @@ const canDo=(gid,v)=>{ if(rolesIn(gid).has(ST[v].k)) return true; const m=S.me&&
 function req(gid,v){ const g=G(gid); if(g.src==='bog'||!SIG_R[v]) return []; return Object.entries(g.m||{}).filter(([k,m])=>SIG_R[v].includes(m.r)).map(([k,m])=>({k,n:m.n,r:m.r})); }
 /* שם התחנה לפי מי שבקבוצה: "ש"ש ומאמנים", "המאמנים", "מדריכי הקבוצה" */
 function stR(gid,v){ const rs=new Set(req(gid,v).map(p=>p.r));
-  if(v===3&&rs.has('coach')) return rs.has('shs')?'ש"ש ומאמנים':'המאמנים';
-  if(v===2&&rs.has('lay')) return 'מדריכי הקבוצה והשכבה'; return ST[v].r; }
+  if(v===2&&rs.has('coach')) return rs.has('shs')?'ש"ש ומאמנים':'המאמנים';
+  if(v===1&&rs.has('lay')) return 'מדריכי הקבוצה והשכבה'; return ST[v].r; }
 function signedAt(c,v){ const o=Object.assign({},(c.xs||{})[v]||{}); if(c.sig[v]&&c.sig[v].k) o[c.sig[v].k]=o[c.sig[v].k]||c.sig[v]; return o; }
 function missing(gid,c,v){ const sd=signedAt(c,v); return req(gid,v).filter(p=>!sd[p.k]); }
 const canTeam=gid=>isAdmin()||G(gid).coord===(S.me&&S.me.k);
@@ -136,7 +138,7 @@ const gCert=gid=>{ const g=G(gid); return g.cn&&g.cn!==g.n?`${g.cn} (${gCode(g)}
 const pers=()=>Object.entries(S.cfg.per&&Object.keys(S.cfg.per).length?S.cfg.per:DEF_PER).sort((a,b)=>(a[1].o||0)-(b[1].o||0));
 const pName=p=>((S.cfg.per||{})[p]||DEF_PER[p]||{n:p}).n;
 /* תחנה הבאה, בדילוג על תחנות שהקבוצה ויתרה עליהן (למשל אין ש"ש) */
-function nextSt(gid,v){ const sk=G(gid).skip||{}; let n=v+1; while(n<LOCK&&sk[n]) n++; return n; }
+function nextSt(gid,v){ const sk=skOf(gid); let n=v+1; while(n<LOCK&&sk[n]) n++; return n; }
 
 /* ═════════════ תעודות ═════════════ */
 function fix(c,n){ c=c||{}; c.n=c.n||n; const t=c.t||[], ok=c.ok||[];
@@ -289,27 +291,27 @@ function work(){ const L=myGroups(); if(!L.length) return home();
   if(!C.length) return top+`<div class="tp-note">אין עדיין חניכים בקבוצה הזו. ${canTeam(gid)?'מוסיפים אותם בלשונית 👥 צוות וחניכים.':'הרכז/ת מוסיף/ה את רשימת החניכים.'}</div>`;
   if(!S.sel||!C.find(c=>c.sid===S.sel)) S.sel=(C.find(c=>c.st===v)||C[0]).sid;
   const c=cert(gid,S.sel), here=C.filter(x=>x.st===v), minSt=Math.min(...C.map(x=>x.st));
-  const mine=canDo(gid,v)&&!(g.src==='bog'&&v<LOCK), skip=g.skip||{};
-  const editable=c.st===v&&(v===0||v===1)&&mine;
+  const mine=canDo(gid,v)&&!(g.src==='bog'&&v<LOCK), skip=skOf(gid);
+  const editable=c.st===v&&v===0&&mine;
   let side=`<h3>${E(stR(gid,v))}</h3><div class="tp-role">${E(s.do)}${skip[v]?' · <b>הקבוצה מדלגת על התחנה הזו</b>':''}</div>`;
   if(v===END) side+=here.length?`<div class="tp-note">${here.length} מתוך ${C.length} תעודות מוכנות להדפסה.</div><div class="tp-row"><button class="tp-b g" onclick="tpPrint('${J(gid)}',1)">🖨️ הדפסה / PDF (${here.length})</button></div>`:'<div class="tp-note">עוד אין תעודות שעברו אישור הפקה.</div>';
-  else side+=here.length?`<div class="tp-note">🔔 <b>${here.length} ${here.length===1?'תעודה':'תעודות'}</b> ${v===0?'לכתיבה':v===1?'לבדיקה':v===PROD?'לאישור הפקה':'מחכות לחתימה'}${mine?'':' · התחנה הזו לא שלך, אפשר רק לצפות'}</div>`:'<div class="tp-note">אין תעודות בתחנה הזו כרגע.</div>';
+  else side+=here.length?`<div class="tp-note">🔔 <b>${here.length} ${here.length===1?'תעודה':'תעודות'}</b> ${v===0?'לכתיבה':v===4?'לבדיקה ולחתימה':v===PROD?'לאישור הפקה':'מחכות לחתימה'}${mine?'':' · התחנה הזו לא שלך, אפשר רק לצפות'}</div>`:'<div class="tp-note">אין תעודות בתחנה הזו כרגע.</div>';
   side+=`<ul class="tp-lst">${C.map(x=>`<li><button class="${x.sid===S.sel?'on':''}" onclick="tpSel('${J(x.sid)}')">${E(x.n)}<span>${where(x,v)}${x.cm.some(m=>!m.done)?' · 💬':''}</span></button></li>`).join('')}</ul>`;
   const iSigned=s.sign&&req(gid,v).length&&signedAt(c,v)[S.me.k]&&!isAdmin();
   if(c.st===v&&s.sign&&req(gid,v).length){ const ms=missing(gid,c,v); side+=`<div class="tp-why">חותמים בתחנה: ${req(gid,v).map(p=>`${E(p.n)} (${E(MROLE[p.r])})${signedAt(c,v)[p.k]?' ✓':''}`).join(' · ')}${ms.length?'':' · כולם חתמו'}</div>`; }
   if(iSigned&&c.st===v) side+=`<div class="tp-note">✓ חתמת על התעודה הזו. מחכים לשאר החותמים בתחנה.</div>`;
   if(c.st===v&&v<END&&mine&&!iSigned){
     if(c.note&&v===0) side+=`<div class="tp-note red">חזרה לתיקון: ${E(c.note)}</div>`;
-    const bulk=here.length>1?`<button class="tp-b" onclick="tpAdv(1)">${v===0?'שליחת כל הקבוצה':v===1?'אישור כל הקבוצה':v===PROD?'אישור הפקה לכל הקבוצה':'חתימה על כל הקבוצה'} (${here.length})</button>`:'';
+    const bulk=here.length>1?`<button class="tp-b" onclick="tpAdv(1)">${v===0?'שליחת כל הקבוצה':v===4?'אישור וחתימה לכל הקבוצה':v===PROD?'אישור הפקה לכל הקבוצה':'חתימה על כל הקבוצה'} (${here.length})</button>`:'';
     side+=`<div class="tp-row"><button class="tp-b p" id="tpGoBtn" onclick="tpAdv(0)">${s.btn}</button>${bulk}</div><div class="tp-why" id="tpWhy"></div>`;
-    if(v>0) side+=`<div class="tp-row"><input id="tpNote" placeholder="מה צריך לתקן?" aria-label="הערה לתיקון"><button class="tp-b" onclick="tpBack()">החזרה ${c.src==='bog'?'לפורטל בוגרת':'למדריך/ה'}</button></div><div class="tp-why">${v===1?'התעודה חוזרת למדריך/ה עם ההערה.':'התעודה חוזרת עם ההערה, והחתימות שכבר ניתנו נמחקות.'}</div>`;
+    if(v>0) side+=`<div class="tp-row"><input id="tpNote" placeholder="מה צריך לתקן?" aria-label="הערה לתיקון"><button class="tp-b" onclick="tpBack()">החזרה ${c.src==='bog'?'לפורטל בוגרת':'למדריך/ה'}</button></div><div class="tp-why">התעודה חוזרת למדריך/ה עם ההערה, והחתימות שכבר ניתנו נמחקות. אחרי התיקון הצוות חותם שוב.</div>`;
     if(s.sign&&S.sig[S.me.k]) side+=`<div class="tp-why">✍️ יש לך חתימה שמורה. <a href="#" onclick="tpPad();return false">חתימה מחדש</a></div>`; }
   const reviewer=rolesIn(gid).has('coord')||rolesIn(gid).has('mgr');
   if(c.cm.length) side+=`<div class="tp-cap">💬 הערות</div>`+c.cm.map((m,j)=>`<div class="tp-note ${m.done?'':'red'}">${m.s?'פרק '+HEB[m.s-1]+': ':''}${E(m.t)} <span class="tp-why">${E(m.by||'')} · ${tm(m.at)}${m.done?' · ✓ טופל':''}</span>${!m.done&&(editable||reviewer)?` <button class="tp-b sm" onclick="tpCmDone(${j})">✓ טופל</button>`:''}</div>`).join('');
   if(reviewer&&c.st<=LOCK&&c.st>0) side+=`<div class="tp-cap">הערה לתעודה של ${E(c.n)}</div><div class="tp-row"><select id="tpCms" aria-label="על איזה פרק"><option value="0">כללי</option>${SEC.map(([h],i)=>`<option value="${i+1}">פרק ${HEB[i]}: ${h}</option>`).join('')}</select><input id="tpCmt" placeholder="ההערה" aria-label="ההערה"><button class="tp-b" onclick="tpCm()">הוספה</button></div><div class="tp-why">ההערה מופיעה למי שהתעודה אצלו/ה, בלי לעצור את הסבב.</div>`;
   side+=`<details class="tp-h"><summary>ההיסטוריה של התעודה</summary><ul>${c.h.slice().reverse().map(e=>`<li><time>${tm(e.at)}</time> ${E(e.t)}${e.by?` <i>(${E(e.by)})</i>`:''}</li>`).join('')||'<li>עוד אין</li>'}</ul></details>`;
   const lockMsg=c.st>LOCK?`<div class="tp-note">🔒 התעודה נעולה מאז חתימת המנהל${c.lockAt?` (${tm(c.lockAt)})`:''}. שינוי רק בהחזרה לתיקון.</div>`:'';
-  const edl=editable?'✏️ כותבים בתוך התיבות. הכל נשמר לבד':c.st>LOCK?'🔒 נעולה':c.st>=2?'✍️ הנוסח אושר בידי הרכז/ת':c.st<v?'התעודה עוד לא הגיעה לתחנה הזו':'בעבודה אצל '+ST[c.st].r;
+  const edl=editable?'✏️ כותבים בתוך התיבות. הכל נשמר לבד':c.st>LOCK?'🔒 נעולה':c.st===LOCK?'✍️ הצוות והרכז/ת חתמו':c.st>=1?'✍️ הנוסח נשלח לחתימות':c.st<v?'התעודה עוד לא הגיעה לתחנה הזו':'בעבודה אצל '+ST[c.st].r;
   return `${top}<div class="tp-track">${ST.map((x,i)=>{ const h=C.filter(y=>y.st===i).length; const my=h&&canDo(gid,i)&&i<END&&!(g.src==='bog'&&i<LOCK);
      return `<button class="tp-stn ${h?'has':''} ${v===i?'view':''} ${i<=minSt?'past':''} ${my?'mine':''}" onclick="tpView(${i})"><div class="tp-dot">${i===END?'⎙':i+1}</div><b>${E(stR(gid,i))}</b><small>${skip[i]?'מדלגים':h+' '+(h===1?'תעודה':'תעודות')}</small></button>`; }).join('')}</div>
    <div class="tp-work"><div class="tp-card tp-pane">${side}</div><div id="tpPaper">${lockMsg}${paper(gid,c,editable?'edit':'view')}<div class="tp-edl">${edl} · <span id="tpSaved">${S.saved?'✓ נשמר '+tm(S.saved):''}</span></div></div></div>`; }
@@ -327,7 +329,7 @@ const valid=c=>c.ok.every(Boolean);
 window.tpAdv=async function(all){ const gid=S.gid, v=S.view, s=ST[v];
   if(!canDo(gid,v)){ toast('התחנה הזו לא שלך'); return; }
   const C=certs(gid), list=all?C.filter(x=>x.st===v):[C.find(x=>x.sid===S.sel)];
-  if((v===0||v===1)&&!list.every(x=>valid(cert(gid,x.sid)))){ toast('קודם מאשרים את כל ארבעת הפרקים בכל תעודה'); return; }
+  if(v===0&&!list.every(x=>valid(cert(gid,x.sid)))){ toast('קודם מאשרים את כל ארבעת הפרקים בכל תעודה'); return; }
   if(s.sign&&!S.sig[S.me.k]){ S.pend=all?'all':'one'; tpPad(); return; }
   const nx=nextSt(gid,v); let wait=0;
   for(const x of list){ const c=cert(gid,x.sid);
@@ -335,10 +337,10 @@ window.tpAdv=async function(all){ const gid=S.gid, v=S.view, s=ST[v];
       if(req(gid,v).length){ c.xs=c.xs||{}; c.xs[v]=c.xs[v]||{}; c.xs[v][S.me.k]=me;
         const ms=missing(gid,c,v); if(ms.length){ wait++; hist(c,`${S.me.n} חתם/ה · מחכים לחתימה של ${ms.map(p=>p.n).join(', ')}`); await saveCert(gid,x.sid); continue; } } }
     if(v===LOCK) c.lockAt=now(); c.st=nx; c.note='';
-    hist(c,`${stR(gid,v)} ${s.done} ← ${nx===END?'מוכן להדפסה':'עבר ל'+stR(gid,nx)}`);
+    hist(c,`${stR(gid,v)} ${s.done} ← ${nx===END?'מוכן להדפסה':'עבר לתחנה: '+stR(gid,nx)}`);
     await saveCert(gid,x.sid); }
   if(wait===list.length){ toast('✍️ החתימה נשמרה. התעודה תעבור הלאה אחרי שכל החותמים בתחנה יחתמו'); paint(); return; }
-  toast(v===LOCK?'🔒 נחתם וננעל. עבר לרכזת המח"מ':v===PROD?'🖨️ מוכן להדפסה':`📨 ${list.length===1?'התעודה עברה':list.length+' תעודות עברו'} ל${stR(gid,nx)}`);
+  toast(v===LOCK?'🔒 נחתם וננעל. עבר לרכזת המח"מ':v===PROD?'🖨️ מוכן להדפסה':`📨 ${list.length===1?'התעודה עברה':list.length+' תעודות עברו'} לתחנה: ${stR(gid,nx)}`);
   const rest=certs(gid).filter(x=>x.st===v); if(rest.length) S.sel=rest[0].sid; else { S.view=nx; S.sel=list[0].sid; }
   paint(); };
 window.tpBack=async function(){ const el=$('tpNote'), n=(el&&el.value||'').trim(); if(!n){ if(el){ el.focus(); el.placeholder='צריך לכתוב מה לתקן'; } return; }
@@ -369,6 +371,11 @@ window.tpPadSave=async function(){ if(!PAD||PAD.n<2){ $('tpPm').textContent='ע�
 
 /* ---------- התעודה עצמה ---------- */
 function sigImg(c,i){ const s=c.sig[i]; if(!s) return ''; return s.x?(S.sigx[s.x]||''):(S.sig[s.k]||''); }
+/* השם של מי שחותם/ת בתא (במקום שם התפקיד): מי שחתם/ה בפועל, הרכז/ת של הקבוצה, או מנהל הפנימייה */
+function sigName(gid,c,i){ const s=c.sig[i]; if(s&&s.k&&P()[s.k]) return P()[s.k].n;
+  if(i===4){ const k=G(gid).coord; return k&&P()[k]?P()[k].n:''; }
+  if(i===LOCK){ const m=Object.values(P()).find(p=>p.r==='mgr'); return m?m.n:''; }
+  return s&&s.n&&!/\//.test(s.n)?s.n:''; }
 /* בטלפון התעודה קטנה מדי לכתיבה: כותבים בתיבות גדולות, והבדיקה אם הטקסט נכנס נעשית על תעודה מוסתרת בגודל אמיתי */
 const narrow=()=>innerWidth<700;
 function phoneEdit(gid,c){ return `<div class="tp-card tp-ph-ed">${SEC.map(([h],i)=>`<div class="tp-pe ${c.ok[i]?'ap':''}" data-i="${i}"><div class="tp-pe-h"><b><span class="tp-med">${HEB[i]}</span> ${h}</b>
@@ -378,8 +385,8 @@ function phoneEdit(gid,c){ return `<div class="tp-card tp-ph-ed">${SEC.map(([h],
 function paper(gid,c,mode){ if(mode==='edit'&&narrow()) return phoneEdit(gid,c); const edit=mode==='edit', pr=mode==='print', g=G(gid);
   const cells=[]; PAPER.forEach(([i,l])=>{ const rq=req(gid,i), sd=signedAt(c,i), nx=c.st===i&&!pr;
     /* כמה חותמים בתחנה: תא לכל אחד/ת (למשל מדריך/ה ומדריך/ת שכבה, ש"ש ומאמנים) */
-    if(rq.length>1||(rq.length===1&&rq[0].r!==SIG_R[i][0])) rq.forEach(p=>{ const z=sd[p.k], im=z?(z.x?(S.sigx[z.x]||''):(S.sig[z.k]||'')):''; cells.push([im,MROLE[p.r],nx&&!z]); });
-    else cells.push([sigImg(c,i),l,nx]); });
+    if(rq.length) rq.forEach(p=>{ const z=sd[p.k], im=z?(z.x?(S.sigx[z.x]||''):(S.sig[z.k]||'')):''; cells.push([im,p.n||MROLE[p.r],nx&&!z]); });
+    else cells.push([sigImg(c,i),sigName(gid,c,i)||l,nx]); });
   const sg=cells.map(([im,l,nx])=>`<div class="${nx?'nx':''}">${im?`<img src="${im}" alt="חתימה">`:''}<span>${l}${nx?' ←':''}</span></div>`).join('');
   const sgN=cells.length;
   return `<div class="tp-pw"><div class="tp-cert"><div class="tp-pap">
@@ -396,7 +403,7 @@ function chk(){ const o=[], ms=$('tpMeasure');
   if(ms){ const c=cert(S.gid,S.sel); ms.querySelectorAll('.tp-tx').forEach((x,i)=>x.textContent=c.t[i]); }
   document.querySelectorAll(ms?'#tpMeasure .tp-sec':'#tpPaper .tp-sec').forEach((b,i)=>{ const x=b.querySelector('textarea,.tp-tx'); const ov=!!x&&x.scrollHeight>x.clientHeight+2; b.classList.toggle('over',ov);
     const e=$('tpO'+i); if(e) e.textContent=ov?(ms?'⚠️ ארוך מדי לתיבה בתעודה. מקצרים':'ארוך מדי'):''; const pe=document.querySelector(`.tp-pe[data-i="${i}"]`); if(pe) pe.classList.toggle('over',ov); o.push(ov); });
-  const g=$('tpGoBtn'); if(!g||S.view>1) return; const c=cert(S.gid,S.sel); if(c.st!==S.view) return;
+  const g=$('tpGoBtn'); if(!g||S.view>0) return; const c=cert(S.gid,S.sel); if(c.st!==S.view) return;
   const n=c.ok.filter(Boolean).length, bad=o.some(Boolean)?'יש פרק ארוך מדי (מסומן באדום). מקצרים ואז מאשרים':n<4?`אושרו ${n} מתוך 4 פרקים. מאשרים כל פרק ב"✓ אישור"`:'';
   g.disabled=!!bad; const w=$('tpWhy'); if(w) w.textContent=bad; }
 addEventListener('resize',()=>{ if($('tpPaper')) chk(); });
@@ -426,7 +433,7 @@ window.tpPrintAll=function(){ const it=[]; myGroups().forEach(gid=>certs(gid).fi
 function team(){ const L=myGroups().filter(canTeam);
   if(!L.length) return '<div class="tp-note">אין לך קבוצות לניהול.</div>';
   if(!S.teamG||!L.includes(S.teamG)) S.teamG=L[0];
-  const gid=S.teamG, g=G(gid), M=Object.entries(g.m||{}), R=names(gid), sk=g.skip||{};
+  const gid=S.teamG, g=G(gid), M=Object.entries(g.m||{}), R=names(gid), sk=skOf(gid);
   const bog=g.src==='bog';
   return `<div class="tp-top"><div><h2>👥 צוות וחניכים</h2><div class="tp-why">כל רכז/ת והצוות שלו/ה אחראים על החניכים של הקבוצות שלהם.</div></div>
    <select aria-label="קבוצה" onchange="S_team(this.value)">${L.map(x=>`<option value="${E(x)}" ${x===gid?'selected':''}>${E(gName(x))}</option>`).join('')}</select></div>
@@ -438,8 +445,8 @@ function team(){ const L=myGroups().filter(canTeam);
      <select id="tmR" aria-label="תפקיד">${Object.entries(MROLE).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><button class="tp-b p" onclick="tpMemAdd()">הוספה</button></div>
     <div class="tp-why">איש/ת הצוות נכנס/ת לאתר עם המייל הזה, ובכניסה הראשונה בוחר/ת סיסמה.</div>
     <div class="tp-cap">תחנות שהקבוצה מדלגת עליהן</div>
-    <label><input type="checkbox" ${sk[3]?'checked':''} onchange="tpSkip(3,this.checked)"> אין ש"ש בקבוצה</label><br>
-    <label><input type="checkbox" ${sk[4]?'checked':''} onchange="tpSkip(4,this.checked)"> אין חתימת עו"ס</label></div>
+    <label><input type="checkbox" ${sk[2]?'checked':''} onchange="tpSkip(2,this.checked)"> אין ש"ש בקבוצה</label><br>
+    <label><input type="checkbox" ${sk[3]?'checked':''} onchange="tpSkip(3,this.checked)"> אין חתימת עו"ס</label></div>
    <div class="tp-card"><div class="tp-cap" style="margin-top:0">חניכי הקבוצה (${R.length})</div>
     <ul class="tp-lst" style="max-height:300px">${R.map(([sid,n])=>`<li><button style="cursor:default">${E(n)}<span>${(S.roster[gid]||{})[sid]?`<a href="#" onclick="tpStuDel('${J(sid)}');return false">הסרה</a>`:'יש לו/ה תעודה'}</span></button></li>`).join('')||'<li class="tp-why">עוד אין חניכים</li>'}</ul>
     <textarea id="tmS" rows="5" style="width:100%" placeholder="שם מלא בכל שורה (אפשר להדביק רשימה מאקסל)" aria-label="שמות חניכים להוספה"></textarea>
@@ -453,7 +460,7 @@ window.tpMemAdd=async function(){ const n=$('tmN').value.trim(), e=norm($('tmE')
   catch(x){ toast('השמירה נכשלה (אולי אין הרשאה)'); } };
 window.tpMemDel=async function(k){ if(!confirm('להסיר את איש/ת הצוות מהקבוצה?')) return;
   try{ await DB.remove(`${ROOT}/cfg/grp/${S.teamG}/m/${k}`); await loadCfg(); paint(); }catch(x){ toast('ההסרה נכשלה'); } };
-window.tpSkip=async function(i,on){ try{ await DB.set(`${ROOT}/cfg/grp/${S.teamG}/skip/${i}`,on?true:null); await loadCfg(); paint(); }catch(x){ toast('השמירה נכשלה'); } };
+window.tpSkip=async function(i,on){ try{ const o=Object.assign({},skOf(S.teamG)); if(on) o[i]=true; else delete o[i]; await DB.set(`${ROOT}/cfg/grp/${S.teamG}/skip`,o); await loadCfg(); paint(); }catch(x){ toast('השמירה נכשלה'); } };
 window.tpStuAdd=async function(){ const L=$('tmS').value.split(/\n|,|\t/).map(s=>s.trim().replace(/\s+/g,' ')).filter(s=>s.length>1);
   if(!L.length) return; const gid=S.teamG;
   try{ for(const n of L) await DB.set(`${ROOT}/roster/${gid}/${skey(n)}`,{n}); toast(`✓ נוספו ${L.length} חניכים`); }catch(x){ toast('השמירה נכשלה'); } };
