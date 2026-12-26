@@ -217,10 +217,16 @@ function shell(body){ const P1=myP(), role=isAdmin()?'ניהול האתר':GROLE
   return `${DEMO?'<div class="tp-demo">מצב התנסות · שמות לדוגמה בלבד · שום דבר לא נשמר בענן</div>':''}
   <header class="tp-hd"><img src="logo.png" alt="עתיד מבואות ים"><h1>תעודות הפנימייה</h1><span class="sp"></span>
    <select aria-label="תקופה" onchange="tpPer(this.value)">${pers().map(([k,v])=>`<option value="${E(k)}" ${S.per===k?'selected':''}>${E(v.n)}</option>`).join('')}</select>
-   <span class="who">${E(P1.n||S.me.n)} · ${E(role)}</span><button onclick="tpOut()">יציאה</button></header>
+   <span class="who">${E(P1.n||S.me.n)} · ${E(role)}</span><button onclick="tpLomda()" title="לומדה עם קול: איך עובדים באתר">🎬 לומדה</button><button onclick="tpOut()">יציאה</button></header>
   <nav class="tp-nav">${tabs().map(([k,l])=>`<button class="${S.tab===k?'on':''}" onclick="tpTab('${k}')">${l}</button>`).join('')}</nav>
   <main class="tp-main">${S.err?`<div class="tp-note red">${E(S.err)}</div>`:''}${body}</main>
   <button class="tp-fbb" onclick="tpFb()">💬 הערות לשיפור${fbList().length?` <b>${fbList().length}</b>`:''}</button>`; }
+/* 🎬 לומדה (גרסה 85): נפתחת בחלון חדש, ישר בתפקיד של מי שנכנס/ה */
+function myLomda(){ if(isAdmin()) return 'admin'; const r=myP().r; if(r==='mgr') return 'mgr'; if(r==='print') return 'paz';
+  if(myP().c||Object.values(S.cfg.grp||{}).some(g=>g.coord===S.me.k)) return 'coord';
+  const rs=Object.values(S.cfg.grp||{}).map(g=>((g.m||{})[S.me.k]||{}).r).filter(Boolean);
+  return rs.some(x=>x==='guide'||x==='lay')?'guide':rs.length?'sign':'guide'; }
+window.tpLomda=function(){ open('lomda.html?r='+myLomda(),'_blank','noopener'); };
 window.tpTab=function(k){ S.tab=k; paint(); scrollTo(0,0); };
 
 /* ═════════════ 💬 תיבת הערות לשיפור (בשלב ההרצה עם ההנהלה) ═════════════
