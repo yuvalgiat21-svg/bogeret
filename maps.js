@@ -66,6 +66,20 @@ function dEl(n){ const r=window.tikEl?tikEl(n):null; if(!r) return {c:'',t:'לא
   const nf=+r.nf||0, av=+r.avg||0, c=nf>=3||(av&&av<55)?'r':nf>=1?'y':av?'g':'', bits=[]; if(r.avg) bits.push('ממוצע '+r.avg); if(r.nf!=='') bits.push(nf?`${nf} נכשלים`:'בלי נכשלים'); if(r.risk) bits.push('סכנת בגרות: '+r.risk);
   return {c,t:bits.join(' · ')||'אין נתונים בטבלה',x:r.note,in:1,sc:nf*10+(r.risk?5:0)}; }
 const ACT=r=>r&&!/reject|cancel|done|closed/.test(String(r.status||''));
+/* נוכחות במרכז הלמידה — יב (בקשת יובל, 27.12.2026). מקור: lc/pres/yb, מהגיליון של מרכז הלמידה (tools/push/lcpres.mjs).
+   פעיל/ה = הגיע/ה ליותר ממחצית המפגשים, ולפחות פעמיים · למחצה = הגיע/ה לפחות פעם אחת · לא פעיל/ה = לא קבע/ה מעולם, או קבע/ה ולא הגיע/ה · לא ידוע = קבע/ה והמורה לא סימן/ה.
+   האחוז = נכח מתוך (נכח + נעדר). מפגשים בלי סימון לא נספרים באחוז. */
+function presMap(){ const P=MP.lc.pres; if(!P||!Array.isArray(P.rows)) return null; if(P._m) return P._m; const m={}; P._miss=[];
+  const all=namesOf('yb').map(s=>s.n);
+  P.rows.forEach(r=>{ let w=all.includes(r.n)?r.n:null; if(!w) try{ w=typeof afWho==='function'?afWho(r.n):null; }catch(e){} if(w) m[w]=r; else P._miss.push(r.n); });
+  return P._m=m; }
+function dPres(n){ const m=presMap(); if(!m) return null; const r=m[n];
+  if(!r) return {c:'',t:'אינו/ה לוקח/ת תגבורים',pl:'none',sc:0};
+  const k=r.p+r.a, pc=k?Math.round(r.p/k*100):null, no=r.u+r.x, sub=(r.s||[]).join(', ');
+  const pl=!k?'unk':!r.p?'none':r.p>=2&&r.p*2>k?'act':'half';
+  const x=(k?`נוכחות ${pc}% (${r.p} מתוך ${k})`:'')+(no?`${k?' · ועוד ':''}${no===1?'מפגש אחד':no+' מפגשים'} בלי סימון נוכחות`:'');
+  return {c:{act:'g',half:'y',none:'o',unk:''}[pl],t:sub||'קבע/ה תגבור',x,pl,in:r.p>0?1:0,sc:pc==null?0:100-pc}; }
+function presSum(rows){ const c={act:0,half:0,none:0,unk:0,nv:0}; let has=0; rows.forEach(r=>{ const v=r.d.lc; if(!v||!v.pl) return; has=1; c[v.pl]++; if(v.pl==='none'&&!v.x) c.nv++; }); return has?c:null; }
 function dLc(n){ const req=MP.lc.req.filter(r=>r&&r.sid===n&&ACT(r)), grp=MP.lc.grp.filter(g=>g&&(g.sids||[]).includes(n));
   let gap=null; try{ gap=window.tikTutorGap?tikTutorGap(n):null; }catch(e){}
   const miss=gap&&gap.missing?gap.missing:[], wait=req.filter(r=>r.status==='pending');
@@ -141,7 +155,7 @@ function ybAll(cs){ const hi=cs.filter(c=>RANK[c||'']>=3).length;
   if(hi>=2) return cs.includes('r')?'r':'o';
   return hi||cs.includes('y')?'y':cs.includes('g')?'g':''; }
 function rowOf(s,AB){ const n=s.n, k=gOf(s), M=(MP.d[k]&&MP.d[k].st&&MP.d[k].st[n])||{}, d={};
-  DOM.forEach(D=>{ if((D.yb&&k!=='yb')||(D.noyb&&k==='yb')) return; try{ d[D.k]=D.k==='lim'&&k==='yb'?dLimY(n):D.f(n,D.k==='es'?M:AB); }catch(e){ d[D.k]={c:'',t:''}; } });
+  DOM.forEach(D=>{ if((D.yb&&k!=='yb')||(D.noyb&&k==='yb')) return; try{ d[D.k]=D.k==='lim'&&k==='yb'?dLimY(n):D.k==='lc'&&k==='yb'?dPres(n)||dLc(n):D.f(n,D.k==='es'?M:AB); }catch(e){ d[D.k]={c:'',t:''}; } });
   const tags=Array.isArray(M.tags)?M.tags:[];
   if(LOOK(k)){ const v={emo:{c:M.emo||'',t:M.emo?'רגשי: '+LBL[M.emo]:''},soc:{c:M.soc||'',t:M.soc?'חברתי: '+LBL[M.soc]:''},lim:d.lim||{c:'',t:''},rz:d.rz||{c:'',t:''}};
     const why=YBC.filter(x=>RANK[v[x].c]>=3).map(x=>({D:{k:x,ic:YBL[x].split(' ')[0],l:YBL[x]},v:v[x]})).sort((a,b)=>RANK[b.v.c]-RANK[a.v.c]);
@@ -157,7 +171,8 @@ function tileSum(D,rows){ const c={r:0,o:0,y:0,g:0,'':0}; let inv=0, has=0, n=0;
   rows.forEach(r=>{ const v=r.d[D.k]; if(!v) return; n++; c[v.c||'']++; if(v.in) inv++; if(v.c) has++; });
   const a=c.r+c.o;
   const num=D.kind==='inv'?inv:a, tone=D.kind==='inv'?(c.r||c.o?'o':inv?'g':''):(c.r?'r':c.o?'o':has?'g':'');
-  return {c,a,n,inv,has,num,tone,txt:D.s(a,n,D.kind==='inv'?inv:has,c)}; }
+  const ps=D.k==='lc'?presSum(rows):null;
+  return {c,a,n,inv,has,num,tone,txt:ps?`${ps.act} פעילים · ${ps.half} למחצה · ${ps.none} לא פעילים`:D.s(a,n,D.kind==='inv'?inv:has,c)}; }
 function allSum(rows){ const c={r:0,o:0,y:0,g:0,'':0}; rows.forEach(r=>c[r.all||'']++); const a=c.r+c.o;
   return {c,a,n:rows.length,num:a,tone:c.r?'r':c.o?'o':'g',txt:a?`${a} מתוך ${rows.length} דורשים תשומת לב`:'אין כרגע חניכים במצב מדאיג'}; }
 /* ---------- טעינה ושמירה ---------- */
@@ -183,11 +198,11 @@ async function load(){ if(MP.loading) return; MP.loading=true;
   try{ const mine=isAdmin()?null:myGrps(); if(mine&&!mine.length){ MP.loaded=true; MP.loading=false; return; }
     const {dbm,rdb}=await secureDb(); const g=p=>dbm.get(dbm.ref(rdb,ROOT+p)).then(s=>s.val()).catch(()=>null);
     const one=p=>mine?Promise.all(mine.map(m=>dbm.get(dbm.ref(rdb,ROOT+p+'/'+m)).then(s=>[m,s.val()]))).then(a=>Object.fromEntries(a.filter(x=>x[1]!=null))):dbm.get(dbm.ref(rdb,ROOT+p)).then(s=>s.val()||{});
-    const [v,rq,fg,tr,cv,im]=await Promise.all([one('maps'),g('lc/requests'),g('lc/fixedGroups'),g('lc/track'),one('mapcover').catch(()=>({})),one('mapimg').catch(()=>({}))]);
+    const [v,rq,fg,tr,ps,cv,im]=await Promise.all([one('maps'),g('lc/requests'),g('lc/fixedGroups'),g('lc/track'),g('lc/pres/yb'),one('mapcover').catch(()=>({})),one('mapimg').catch(()=>({}))]);
     MP.cover=cv||{}; MP.img=im||{};
     MP.d={}; Object.entries(v||{}).forEach(([k,x])=>{ MP.d[k]=pj(x)||{}; });
     const R=pj(rq), G=pj(fg);
-    MP.lc={req:Array.isArray(R)?R:[], grp:Array.isArray(G)?G:[], trk:pj(tr)||{}};
+    MP.lc={req:Array.isArray(R)?R:[], grp:Array.isArray(G)?G:[], trk:pj(tr)||{}, pres:pj(ps)};
     MP.loaded=true; TRY=0; MP.loading=false; paint(); if(MP.deck) drawDeck();
   }catch(e){ MP.loading=false; if(TRY++<10) setTimeout(load,2500); else { MP.loaded=true; MP.err='טעינת המיפוי נכשלה. נסו 🔄.'; paint(); } } }
 window.mapsLoad=load;
@@ -454,7 +469,9 @@ function ybSlides(rows,d,hdr,ce,doms,k){ const n=rows.length, Y={}, p=d.prof||{}
   if(lm&&lm.has) nb.push(big('🏆','מצטיינים בלימודים',ex.length,'ממוצע 85 ומעלה',ex.length?'g':'',{r:0,o:0,y:0,g:ex.length}));
   if(ld) nb.push(big('🏅','בגופי המנהיגות',ld.inv,`${n-ld.inv} עוד לא בגוף מנהיגות`,ld.inv?'g':'',{r:0,o:0,y:0,g:ld.inv}));
   if(af) nb.push(big('🎖️','ביקשו עזרה ב"היום שאחרי"',af.a,af.txt,af.tone,af.c));
-  if(lc) nb.push(big('📖','פעילים במרכז הלמידה',lc.inv,lc.c.o?`${lc.c.o} חלשים במקצוע ובלי תגבור`:lc.txt,lc.inv?'g':'o',null));
+  const ps=lc?presSum(rows):null, pn=(c,num,l)=>`<div style="--c:${CLR[c]}"><b>${num}</b><span>${l}</span></div>`;
+  if(ps) nb.push(`<div class="yf-n" style="--c:#8E033C"><div class="yf-nt">📖 מרכז למידה</div><div class="yf-3">${pn('g',ps.act,'פעילים')}${pn('y',ps.half,'פעילים למחצה')}${pn('r',ps.none,'לא פעילים')}</div><div class="yf-ns">${ps.nv} לא קבעו אף פעם${ps.none-ps.nv?` · ${ps.none-ps.nv} קבעו ולא הגיעו`:''}${ps.unk?` · ${ps.unk} בלי סימון נוכחות`:''}</div></div>`);
+  else if(lc) nb.push(big('📖','פעילים במרכז הלמידה',lc.inv,lc.c.o?`${lc.c.o} חלשים במקצוע ובלי תגבור`:lc.txt,lc.inv?'g':'o',null));
   Y.nums=[{key:'nums',h:fitS(`${hdr('📊 הקבוצה במספרים')}<div class="yf-nums ${nb.length===6?'n6':''}">${nb.join('')}</div>`)}];
   /* מצטיינים: ממוצע 85 ומעלה בסמרט סקול */
   Y.exc=ex.length?pages('exc',ex,14,'🏆 מצטיינים בלימודים',r=>'ממוצע '+Math.round(avg(r)*10)/10):[{key:'exc',h:fitS(hdr('🏆 מצטיינים בלימודים')+empty('אין כרגע ממוצע של 85 ומעלה'))}];
@@ -476,14 +493,14 @@ function ybSlides(rows,d,hdr,ce,doms,k){ const n=rows.length, Y={}, p=d.prof||{}
     const main=(ic,l,c,t)=>`<div class="ys-m" style="--c:${CLR[c]};--b:${BG[c]}"><div class="ys-mh"><span>${ic}</span><b>${l}</b><em>${c?LBL[c]:'עוד לא מופה'}</em></div>${t?`<p>${E(t)}</p>`:''}</div>`;
     const inf=(ic,l,t,off)=>`<div class="ys-i ${off?'off':''}"><span>${ic}</span><div><b>${l}</b><p>${E(t)}</p></div></div>`;
     const lr=limOf(r.n), ln=String(lr&&lr.__fx&&lr.__fx.note||'').trim();   /* הערת הצוות מ"תיקון נתון שגוי" (fix.js) */
-    const rzv=v('rz'), le=v('lead'), a=v('af'), h=v('hug');
+    const rzv=v('rz'), le=v('lead'), a=v('af'), h=v('hug'), lv=v('lc');
     return {key:'st:'+r.n,h:fitS(`<div class="ys" style="--c:${CLR[r.all]}"><div class="ys-id">${avatar(r.s,180,CLR[r.all])}<h1>${E(r.n)}</h1>
         <div class="ys-bd" style="background:${r.all?CLR[r.all]:'#7A6A66'}">${r.all?'מצב כללי: '+LBL[r.all]:'אין עדיין מספיק מידע'}</div>
         <div class="ys-tg">${TAGS.filter(([t])=>r.tags.includes(t)).map(([t,ic,l])=>`<span>${ic} ${l}</span>`).join('')}</div>
         <small>${i+1} מתוך ${n}</small>${ce?`<button class="mp-btn" onclick="mapOpen('${J(r.k)}','${J(r.n)}')">✏️ עריכה</button>`:''}</div>
       <div class="ys-b"><div class="ys-ms">${main('💛','רגשי',M.emo||'',M.emoN)}${main('🤝','חברתי',M.soc||'',M.socN)}${main('📚','לימודים',v('lim').c,v('lim').t)}${main('🚦','רמזור נשירה',rzv.c,rzv.x||'')}</div>
         <div class="ys-ns ${ln?'two':''}"><div class="ys-nt"><h3>📝 מה חשוב לדעת</h3>${M.note?`<p>${E(M.note)}</p>`:`<p class="dk-ph">${ce?'עוד אין הערה. ✏️ עריכה ← הערה כללית למיפוי.':'אין הערה'}</p>`}</div>${ln?`<div class="ys-nt"><h3>📚 הערה לימודית</h3><p>${E(ln)}</p></div>`:''}</div>
-        <div class="ys-is" ${k==='yb'?'':'style="--is:2"'}>${inf('🏅','גופי מנהיגות',le.t,!le.in)}${k==='yb'?inf('🎖️','היום שאחרי',a.t+(a.x&&a.x!==a.t?`: ${a.x}`:''),!a.in):''}${inf('🎨','חוגים',h.t,!h.in)}</div></div></div>`)}; });
+        <div class="ys-is" style="--is:2">${inf('🏅','גופי מנהיגות',le.t,!le.in)}${k==='yb'?inf('🎖️','היום שאחרי',a.t+(a.x&&a.x!==a.t?`: ${a.x}`:''),!a.in):''}${inf('🎨','חוגים',h.t,!h.in)}${lv.pl?inf('📖','מרכז למידה',lv.t+(lv.x?'\n'+lv.x:''),!lv.x):''}</div></div></div>`)}; });
   Y.goals=lines(p.goals).length?[{key:'goals',h:fitS(`${hdr('🎯 מטרות להמשך')}<ol class="yf-goals">${lines(p.goals).map(x=>`<li>${E(x.replace(/^\d+[.)]\s*/,''))}</li>`).join('')}</ol>`)}]:ce?[{key:'goals',h:fitS(hdr('🎯 מטרות להמשך')+empty('עוד לא מולא. לוחצים למטה על ✏️ עריכת השקף.'))}]:[];
   return Y; }
 /* מקטין את הגופן של השקף עד שהכל נכנס בלי גלילה. במסך צר (טלפון) השקף נגלל כרגיל. */
@@ -761,7 +778,8 @@ const css=document.createElement('style'); css.textContent=`
 .ys-m{background:var(--b);border-radius:1.1em;border-top:.4em solid var(--c);padding:.9em 1em;text-align:center}.ys-mh span{display:block;font-size:1.9em;line-height:1.2}.ys-mh b{display:block;font-size:1.15em;color:#3d2f2b}.ys-mh em{display:block;font-style:normal;font-family:Heebo;font-weight:900;font-size:1.7em;line-height:1.2;color:var(--c)}
 .ys-m[style*="${'#CBD5E1'}"] em{color:#7A6A66;font-size:1.15em;line-height:1.8}.ys-m p{margin:.3em 0 0;font-size:.98em;line-height:1.3;color:#3d2f2b}
 .ys-ns{flex:1;display:grid;gap:.8em}.ys-ns.two{grid-template-columns:repeat(2,minmax(0,1fr))}.ys-ns.two .ys-nt p{font-size:1.35em}.ys-nt{background:#fff;border-radius:1.2em;padding:1.1em 1.5em;display:flex;flex-direction:column;justify-content:center}.ys-nt h3{font-family:Heebo;color:#FC5028;font-size:1.25em;margin:0 0 .3em}.ys-nt p{margin:0;font-size:1.55em;line-height:1.5;color:#241a18}
-.ys-is{display:grid;grid-template-columns:repeat(var(--is,3),minmax(0,1fr));gap:.8em}.ys-i{background:#fff;border:1px solid #F3C2B0;border-radius:1.1em;padding:.8em 1em;display:flex;gap:.7em;align-items:flex-start;min-width:0}.ys-i>span{font-size:1.7em;line-height:1.1}.ys-i>div{min-width:0}.ys-i b{font-size:1.1em;color:#8E033C}.ys-i p{margin:.1em 0 0;font-size:1.02em;line-height:1.35;overflow-wrap:anywhere}.ys-i.off p{color:#7A6A66}
+.ys-is{display:grid;grid-template-columns:repeat(var(--is,3),minmax(0,1fr));gap:.8em}.ys-i{background:#fff;border:1px solid #F3C2B0;border-radius:1.1em;padding:.8em 1em;display:flex;gap:.7em;align-items:flex-start;min-width:0}.ys-i>span{font-size:1.7em;line-height:1.1}.ys-i>div{min-width:0}.ys-i b{font-size:1.1em;color:#8E033C}.ys-i p{margin:.1em 0 0;font-size:1.02em;line-height:1.35;overflow-wrap:anywhere}.ys-i.off p{color:#7A6A66}.ys-i p{white-space:pre-line}
+.yf-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6em}.yf-3 b{display:block;font-family:Heebo;font-weight:900;font-size:3.6em;line-height:1;color:var(--c)}.yf-3 span{font-size:1.1em;font-weight:700;color:#5c4a46}
 @media(max-width:760px){.yf-nums>:first-child:nth-last-child(7){grid-column:auto}.dk-fit{font-size:14px}.yf-pp{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.yf-nums,.yf-nums.n6,.yf-two,.yf-cols,.ys,.ys-is,.ys-ns.two{grid-template-columns:minmax(0,1fr)}.ys-ms{grid-template-columns:repeat(2,minmax(0,1fr))}.yf-nn{font-size:3em}.ys-id [data-av]{width:9em!important;height:9em!important}.ys-nt p{font-size:1.25em}.yf-goals li{font-size:1.2em}}
 `; document.head.appendChild(css);
 })();
