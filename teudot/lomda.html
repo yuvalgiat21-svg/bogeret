@@ -152,9 +152,9 @@ function sigs(R,upto){ for(let i=1;i<=upto;i++) R.sig[ek(WHO[i][0])]=sigPng(i); 
 const LOGIN=[
  {s:'login',cap:'שלום! אני <b>נוי</b>, ואראה לכם צעד אחר צעד איך עובדים באתר התעודות של הפנימייה.'},
  {cap:'נכנסים לכתובת של האתר. בשורה הראשונה מקלידים את <b>כתובת המייל</b> שלכם, זו שיובל רשם באתר.',type:['#tpEm','your.name@m-yam.org.il']},
- {cap:'בשורה השנייה מקלידים <b>סיסמה</b>. בכניסה הראשונה בוחרים סיסמה חדשה, שש אותיות או ספרות לפחות, והחשבון נפתח לבד.',type:['#tpPw','••••••••']},
- {cap:'לוחצים <b>כניסה</b>. מי שכבר מחובר לפורטל בוגרת באותו דפדפן, נכנס לכאן לבד, בלי להקליד כלום.',hl:'button[type=submit]'},
- {cap:'שכחתם את הסיסמה? מקלידים את המייל ולוחצים <b>שכחתי סיסמה</b>. מגיע אליכם מייל לאיפוס.',hl:'.tp-link'}];
+ {cap:'נכנסים בפעם הראשונה, או ששכחתם את הסיסמה? לוחצים <b>כניסה ראשונה או שכחתי סיסמה</b>. מגיע אליכם מייל, ובו בוחרים סיסמה של שש אותיות או ספרות לפחות.',hl:'.tp-link'},
+ {cap:'בשורה השנייה מקלידים את <b>הסיסמה</b> שבחרתם. מי שיש לו סיסמה לפורטל בוגרת, נכנס איתה.',type:['#tpPw','••••••••']},
+ {cap:'לוחצים <b>כניסה</b>. מי שכבר מחובר לפורטל בוגרת באותו דפדפן, נכנס לכאן לבד, בלי להקליד כלום.',hl:'button[type=submit]'}];
 const SIGN=[
  {cap:'בפעם הראשונה נפתח חלון חתימה. <b>חותמים באצבע או בעכבר</b> בתוך המסגרת.',draw:1},
  {cap:'לוחצים <b>שמירה והמשך</b>. החתימה נשמרת, ומעכשיו היא מופיעה לבד בכל תעודה שתחתמו עליה.',click:'[onclick="tpPadSave()"]'}];
@@ -275,8 +275,8 @@ const REAL_LOGIN=`<div class="tp-login"><div class="tp-lcard"><img src="logo.png
   <form onsubmit="return false"><input id="tpEm" type="email" placeholder="כתובת המייל" aria-label="כתובת המייל">
    <input id="tpPw" type="text" placeholder="סיסמה (כמו בפורטל בוגרת, אם יש לך)" aria-label="סיסמה">
    <div class="tp-err" id="tpErr"></div><button class="tp-b p" style="width:100%" type="submit">כניסה</button></form>
-   <button class="tp-link">שכחתי סיסמה</button>
-   <p class="tp-why" style="margin-top:12px">בכניסה הראשונה בוחרים סיסמה (6 תווים לפחות) והחשבון נפתח לבד.<br>מחוברים לפורטל בוגרת? נכנסים לפורטל, ואז מרעננים את הדף הזה. הכניסה עוברת לבד.</p></div></div>`;
+   <button class="tp-link">כניסה ראשונה או שכחתי סיסמה</button>
+   <p class="tp-why" style="margin-top:12px"><b>כניסה ראשונה?</b> מקלידים את המייל ולוחצים "כניסה ראשונה או שכחתי סיסמה". מגיע מייל לבחירת סיסמה, ואיתה נכנסים.<br>מחוברים לפורטל בוגרת? נכנסים לפורטל, ואז מרעננים את הדף הזה. הכניסה עוברת לבד.</p></div></div>`;
 async function scene(s){ $('busy').classList.add('on'); spotOff();
   if(s==='login'){ await load(SCENES.fresh()); D().getElementById('app').innerHTML=REAL_LOGIN; }
   else { await load(SCENES[s]()); await signIn(role.as); }

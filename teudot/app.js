@@ -180,8 +180,8 @@ function loginHtml(msg){ return `<div class="tp-login"><div class="tp-lcard"><im
   `<form onsubmit="tpLogin();return false"><input id="tpEm" type="email" autocomplete="username" placeholder="כתובת המייל" aria-label="כתובת המייל">
    <input id="tpPw" type="password" autocomplete="current-password" placeholder="סיסמה (כמו בפורטל בוגרת, אם יש לך)" aria-label="סיסמה">
    <div class="tp-err" id="tpErr">${E(msg||'')}</div><button class="tp-b p" style="width:100%" type="submit">כניסה</button></form>
-   <button class="tp-link" onclick="tpReset()">שכחתי סיסמה</button>
-   <p class="tp-why" style="margin-top:12px">בכניסה הראשונה בוחרים סיסמה (6 תווים לפחות) והחשבון נפתח לבד.<br>מחוברים לפורטל בוגרת? <a href="../" target="_blank" rel="noopener">נכנסים לפורטל</a>, ואז מרעננים את הדף הזה. הכניסה עוברת לבד.</p>`}<p class="tp-why" style="margin-top:10px"><a href="lomda.html">🎬 לומדה עם קול: איך עובדים באתר, לכל תפקיד</a></p></div></div>`; }
+   <button class="tp-link" onclick="tpReset()">כניסה ראשונה או שכחתי סיסמה</button>
+   <p class="tp-why" style="margin-top:12px"><b>כניסה ראשונה?</b> מקלידים את המייל ולוחצים "כניסה ראשונה או שכחתי סיסמה". מגיע מייל לבחירת סיסמה, ואיתה נכנסים.<br>מחוברים לפורטל בוגרת? <a href="../" target="_blank" rel="noopener">נכנסים לפורטל</a>, ואז מרעננים את הדף הזה. הכניסה עוברת לבד.</p>`}<p class="tp-why" style="margin-top:10px"><a href="lomda.html">🎬 לומדה עם קול: איך עובדים באתר, לכל תפקיד</a></p></div></div>`; }
 window.tpDemoIn=function(){ const e=$('tpDu').value; S.me={e,k:ekey(e),n:(DU.find(x=>x[0]===e)||[])[1]||e,admin:e==='yuval@example.com'}; start(); };
 window.tpLogin=async function(){ const em=norm($('tpEm').value), pw=$('tpPw').value, er=$('tpErr');
   if(!em||!pw){ er.textContent='מקלידים מייל וסיסמה'; return; } if(pw.length<6){ er.textContent='הסיסמה צריכה להיות באורך 6 תווים לפחות'; return; }
@@ -194,7 +194,7 @@ window.tpLogin=async function(){ const em=norm($('tpEm').value), pw=$('tpPw').va
         try{ await FB.am.createUserWithEmailAndPassword(FB.auth,em,pw); }
         catch(e2){ const c2=e2.code||'';
           if(c2==='auth/email-already-in-use'){ er.textContent='הסיסמה שגויה. אפשר ללחוץ "שכחתי סיסמה".'; return; }
-          if(/operation-not-allowed|admin-restricted/.test(c2)){ er.textContent='עדיין לא נפתח לך חשבון. פונים ליובל.'; return; }
+          if(/operation-not-allowed|admin-restricted/.test(c2)){ await tpReset(1); return; }
           throw e2; } }
       else throw e1; } }
   catch(e){ const c=e.code||''; er.textContent=/too-many/.test(c)?'יותר מדי ניסיונות. מנסים שוב בעוד כמה דקות.':/network/.test(c)?'אין חיבור לאינטרנט.':'הכניסה נכשלה. בודקים את המייל והסיסמה.'; } };
@@ -204,8 +204,12 @@ async function mfa(e1){ const m=FB.am, rs=m.getMultiFactorResolver(FB.auth,e1);
     try{ return await rs.resolveSignIn(m.TotpMultiFactorGenerator.assertionForSignIn(h.uid,code.trim())); }
     catch(e){ if(!/invalid-verification-code|invalid-code|missing-code/.test(e.code||'')) throw e; alert('הקוד לא נכון. מנסים את הקוד החדש.'); } }
   throw Object.assign(new Error('x'),{code:'auth/too-many-requests'}); }
-window.tpReset=async function(){ const em=norm(($('tpEm')||{}).value), er=$('tpErr'); if(!em){ er.textContent='מקלידים קודם את המייל, ואז לוחצים "שכחתי סיסמה"'; return; }
-  try{ await fbInit(); await FB.am.sendPasswordResetEmail(FB.auth,em); er.textContent='נשלח מייל לאיפוס הסיסמה'; }catch(e){ er.textContent='השליחה נכשלה. בודקים את כתובת המייל.'; } };
+/* גרסה 95: פתיחת חשבון עצמית סגורה ב-Firebase. השרת (tools/push/teudot_users.mjs) פותח חשבון לכל מי שברשימת הצוות,
+   והסיסמה נבחרת דרך מייל לאיפוס סיסמה. first=1 = נשלח אוטומטית אחרי ניסיון כניסה ראשון */
+window.tpReset=async function(first){ const em=norm(($('tpEm')||{}).value), er=$('tpErr'); if(!em){ er.textContent='מקלידים קודם את המייל, ואז לוחצים על הכפתור'; return; }
+  try{ await fbInit(); await FB.am.sendPasswordResetEmail(FB.auth,em);
+    er.innerHTML=`<span style="color:var(--ok)">${first?'זו כניסה ראשונה, או שהסיסמה לא נכונה. ':''}שלחנו מייל לבחירת סיסמה אל ${E(em)}.</span><span style="color:var(--tx);font-weight:400"><br>פותחים את המייל (בודקים גם בספאם), בוחרים סיסמה, חוזרים לכאן ונכנסים איתה.<br>לא הגיע מייל תוך 10 דקות? כנראה שהמייל הזה עוד לא ברשימת הצוות של האתר. פונים לרכז/ת.</span>`; }
+  catch(e){ const c=e.code||''; er.textContent=/too-many/.test(c)?'יותר מדי ניסיונות. מנסים שוב בעוד כמה דקות.':/invalid-email|missing-email/.test(c)?'כתובת המייל לא תקינה.':'השליחה נכשלה. מנסים שוב בעוד רגע.'; } };
 window.tpOut=async function(){ unsub(); if(!DEMO){ try{ await FB.am.signOut(FB.auth); }catch(e){} } S.me=null; paint(); };
 
 /* ═════════════ מסגרת ═════════════ */
@@ -477,7 +481,7 @@ function team(){ const L=myGroups().filter(canTeam);
     ${M.map(([k,m])=>`<tr><td>${E(m.n)}</td><td dir="ltr" style="text-align:right">${E(k.replace(/,/g,'.'))}</td><td>${E(MROLE[m.r]||m.r)}</td><td><button class="tp-b sm" onclick="tpMemDel('${J(k)}')">הסרה</button></td></tr>`).join('')||'<tr><td colspan="4" class="tp-why">עוד אין צוות בקבוצה</td></tr>'}</tbody></table></div>
     <div class="tp-row"><input id="tmN" placeholder="שם" aria-label="שם"><input id="tmE" type="email" placeholder="מייל" aria-label="מייל" dir="ltr">
      <select id="tmR" aria-label="תפקיד">${Object.entries(MROLE).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><button class="tp-b p" onclick="tpMemAdd()">הוספה</button></div>
-    <div class="tp-why">איש/ת הצוות נכנס/ת לאתר עם המייל הזה, ובכניסה הראשונה בוחר/ת סיסמה.</div>
+    <div class="tp-why">איש/ת הצוות נכנס/ת לאתר עם המייל הזה. החשבון נפתח לבד תוך כמה דקות, ובכניסה הראשונה לוחצים "כניסה ראשונה או שכחתי סיסמה" ומקבלים מייל לבחירת סיסמה.</div>
     <div class="tp-cap">תחנות שהקבוצה מדלגת עליהן</div>
     <label><input type="checkbox" ${sk[2]?'checked':''} onchange="tpSkip(2,this.checked)"> אין ש"ש בקבוצה</label><br>
     <label><input type="checkbox" ${sk[3]?'checked':''} onchange="tpSkip(3,this.checked)"> אין חתימת עו"ס</label></div>
