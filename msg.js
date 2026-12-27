@@ -16,6 +16,8 @@ const AUD={all:'כל הצוות',ya:"צוות י\"א",yb:"צוות י\"ב",acade
 const M={tasks:{},posts:{},phones:{},smsg:{},logs:{},stu:null,lf:null,sF:{g:'',q:'',w:'rot'},wa:null,sf:{},ok:false,err:'',view:'mine',f:{st:'active',who:'',area:'',q:''},open:null,form:null,started:false,notified:{}};
 window.MSG=M;
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* כתובת אתר בתוך הודעה = קישור לחיץ (אחרי E, לכן בטוח) */
+const LK=s=>E(s).replace(/https:\/\/[^\s<]+[^\s<.,;:!?)]/g,u=>`<a href="${u}" target="_blank" rel="noopener" style="color:#8E033C;font-weight:700;overflow-wrap:anywhere">${/\/bogeret\/teudot\/?$/.test(u)?'🎓 כניסה למחולל התעודות':u}</a>`);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const me=()=>(typeof ME!=='undefined'&&ME)||null;
 const isAdmin=()=>!!(me()&&me().mode==='admin');
@@ -193,7 +195,7 @@ function postCard(p){
   return `<div class="m-post${p.urgent?' urgent':''}${need?' need':''}">
     <div class="m-post-h">${av(p.by,34)}<div style="flex:1;min-width:0"><b>${E(uName(p.by))}</b> <small>${E(uRole(p.by))}</small><div class="m-sub">${fmtAt(p.at)} · אל: ${E(audTxt)}</div></div>
       ${p.urgent?'<span class="m-urg">🔴 דחוף</span>':''}${(mine||isAdmin())?`<button class="m-x" title="שליחה גם בוואטסאפ" onclick="msgWa('staff','${p.id}')">📲</button><button class="m-x" title="מחיקה" onclick="msgDelPost('${p.id}')">🗑️</button>`:''}</div>
-    ${p.title?`<div class="m-post-t">${E(p.title)}</div>`:''}<div class="m-post-b">${E(p.body).replace(/\n/g,'<br>')}</div>
+    ${p.title?`<div class="m-post-t">${E(p.title)}</div>`:''}<div class="m-post-b">${LK(p.body).replace(/\n/g,'<br>')}</div>
     <div class="m-post-a">${need?`<button class="m-ack" onclick="msgAck('${p.id}')">✓ קראתי</button>`:(p.ack!==false&&!mine&&acks[me().id]?`<span class="m-acked">✓ אישרת קריאה</span>`:'')}
       ${p.ack!==false&&(mine||isAdmin())&&aud.length?`<details class="m-ackd"><summary>✓ ${nAck}/${aud.length} אישרו קריאה</summary><div class="m-ackl">
         ${aud.map(u=>`<span class="${acks[u.id]?'y':'n'}">${acks[u.id]?'✓':'⏳'} ${E(u.n)}${acks[u.id]?` <small>${fmtAt(acks[u.id])}</small>`:''}</span>`).join('')}</div></details>`:''}</div>

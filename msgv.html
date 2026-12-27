@@ -68,6 +68,8 @@ const STAFF=[
 ];
 const $=s=>document.querySelector(s), app=$('#app');
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* כתובת אתר בתוך הודעה = קישור לחיץ (אחרי E, לכן בטוח) */
+const LK=s=>E(s).replace(/https:\/\/[^\s<]+[^\s<.,;:!?)]/g,u=>`<a href="${u}" target="_blank" rel="noopener" style="color:#8E033C;font-weight:700;overflow-wrap:anywhere">${/\/bogeret\/teudot\/?$/.test(u)?'🎓 כניסה למחולל התעודות':u}</a>`);
 const nm=id=>(STAFF.find(s=>s[0]===id)||[,,id])[2], rl=id=>(STAFF.find(s=>s[0]===id)||[])[3]||'';
 const av=id=>`<span class="av">${E((nm(id)||'?').trim()[0]||'?')}</span>`;
 const pad=n=>String(n).padStart(2,'0');
@@ -112,7 +114,7 @@ else try{
       app.innerHTML=`<div class="card${p.urgent?' urg':''}">
         <div class="h">${av(p.by)}<div class="who"><b>${E(nm(p.by))}</b> <small>${E(rl(p.by))}</small><div class="mut">${at(p.at)}</div></div></div>
         ${p.urgent?'<span class="tag" style="background:#fee2e2;color:#b91c1c">🔴 דחוף</span>':''}
-        ${p.title?`<div class="t">${E(p.title)}</div>`:''}<div class="body">${E(p.body)}</div>
+        ${p.title?`<div class="t">${E(p.title)}</div>`:''}<div class="body">${LK(p.body)}</div>
         ${need?'<button class="btn pri" id="ack">✓ קראתי</button>':acked?'<div class="btn ok">✓ אישרת קריאה</div>':''}
         ${reps(p.rep)}${replyBox('תגובה לכל מי שקיבל את ההודעה…')}</div>`;
       const a=$('#ack'); if(a) a.onclick=async()=>{ a.disabled=true; try{ await put('acks',{[ME]:Date.now()}); }catch(e){ a.disabled=false; alert('לא נשמר. נסו שוב.'); } };
