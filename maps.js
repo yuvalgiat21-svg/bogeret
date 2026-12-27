@@ -206,10 +206,11 @@ async function save(k){ const ps=Object.values(DIRTY[k]||{}); if(!ps.length) ret
     Object.values(DIRTY[k]||{}).forEach(p=>setP(cur,p,clone(getP(loc,p))));
     MP.d[k]=cur; MP.err=''; }
   catch(e){ ps.forEach(p=>mark(k,p)); MP.err='השמירה בענן נכשלה. נסו שוב בעוד רגע.'; toast('⚠️ '+MP.err); }
-  paint(); if(MP.deck&&!MP.open) drawDeck(); }
+  paint(); redeck(); }
 const grp=k=>MP.d[k]=MP.d[k]||{prof:{},st:{}};
 const stu=(k,n)=>{ const g=grp(k); g.st=g.st||{}; return g.st[n]=g.st[n]||{}; };
-const ed=(k,p,v)=>{ if(!canEd(k)) return false; setP(grp(k),p,v); mark(k,p); saveLater(k); return true; };
+const ed=(k,p,v)=>{ if(!canEd(k)) return false; setP(grp(k),p,v); mark(k,p); saveLater(k); if(MP.deck&&MP.deck.ed&&!MP.open){ clearTimeout(MP.dt); MP.dt=setTimeout(redeck,350); } return true; };
+const redeck=()=>{ if(!MP.deck||MP.open) return; if(!MP.deck.key) MP.deck.key=MP.deck.on; drawDeck(); };   /* עריכה מתוך המצגת: השקף מתעדכן תוך כדי הקלדה */
 
 /* ---------- פעולות ---------- */
 window.mapSet=function(k,n,f,v){ const o=stu(k,n);
@@ -225,7 +226,7 @@ window.mapGf=function(v){ MP.gf=MP.gf===v?'':v; paint(); };
 window.mapLay=function(v){ MP.lay=v; MP.gf=''; paint(); };
 window.mapOpen=function(k,n){ if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});   /* אחרת החלון נפתח מאחורי המסך המלא */
   MP.open={k,n}; drawModal(); };
-window.mapClose=function(){ MP.open=null; drawModal(); paint(); if(MP.deck) drawDeck(); };
+window.mapClose=function(){ MP.open=null; drawModal(); paint(); redeck(); };
 window.mapShow=function(btn){ const el=btn.closest('.mp'); if(!el) return;
   if(document.fullscreenElement){ document.exitFullscreen(); return; }
   if(el.requestFullscreen) el.requestFullscreen().catch(()=>el.classList.toggle('mp-fs')); else el.classList.toggle('mp-fs'); };
@@ -271,7 +272,7 @@ function shrink(file,maxW){ return new Promise((res,rej)=>{ const rd=new FileRea
   im.src=rd.result; }; rd.readAsDataURL(file); }); }
 async function putImg(path,url){ const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,ROOT+path),url); }
 window.mapCover=async function(k,inp){ const f=inp.files&&inp.files[0]; if(!f||!canEd(k)) return;
-  try{ const url=await shrink(f,1600); MP.cover[k]=url; paint(); await putImg('mapcover/'+k,url); toast('✓ תמונת הקבוצה נשמרה'); }
+  try{ const url=await shrink(f,1600); MP.cover[k]=url; paint(); redeck(); await putImg('mapcover/'+k,url); toast('✓ תמונת הקבוצה נשמרה'); }
   catch(e){ toast('⚠️ שמירת התמונה נכשלה. נסו שוב.'); } };
 
 /* ---------- מבנה המצגת: סדר, הסתרה, שקפים חדשים (cs), הערות של יובל לכל שקף (cm) ---------- */
@@ -295,9 +296,9 @@ window.mapSlideEdit=function(k,id){ MP.sedit=MP.sedit&&MP.sedit.id===id?null:{k,
 window.mapSlideSet=function(k,id,f,el){ ed(k,['cs'],(grp(k).cs||[]).map(c=>c.id===id?Object.assign({},c,{[f]:el.value}):c)); };
 window.mapSlideImg=async function(k,id,inp){ const fs=[...(inp.files||[])].slice(0,6); if(!fs.length||!canEd(k)) return; toast('מעלה תמונות…');
   try{ const ids=[]; for(const f of fs){ const iid=uidS(), url=await shrink(f,1400); await putImg('mapimg/'+k+'/'+iid,url); (MP.img[k]=MP.img[k]||{})[iid]=url; ids.push(iid); }
-    ed(k,['cs'],(grp(k).cs||[]).map(c=>c.id===id?Object.assign({},c,{imgs:(c.imgs||[]).concat(ids).slice(0,8)}):c)); toast('✓ התמונות נשמרו'); paint(); }
+    ed(k,['cs'],(grp(k).cs||[]).map(c=>c.id===id?Object.assign({},c,{imgs:(c.imgs||[]).concat(ids).slice(0,8)}):c)); toast('✓ התמונות נשמרו'); paint(); redeck(); }
   catch(e){ toast('⚠️ העלאת התמונה נכשלה. נסו שוב.'); } };
-window.mapSlideImgDel=function(k,id,iid){ if(ed(k,['cs'],(grp(k).cs||[]).map(c=>c.id===id?Object.assign({},c,{imgs:(c.imgs||[]).filter(x=>x!==iid)}):c))){ putImg('mapimg/'+k+'/'+iid,null).catch(()=>{}); paint(); } };
+window.mapSlideImgDel=function(k,id,iid){ if(ed(k,['cs'],(grp(k).cs||[]).map(c=>c.id===id?Object.assign({},c,{imgs:(c.imgs||[]).filter(x=>x!==iid)}):c))){ putImg('mapimg/'+k+'/'+iid,null).catch(()=>{}); paint(); redeck(); } };
 const cmOf=k=>(MP.d[k]&&MP.d[k].cm)||{};
 const openCm=k=>Object.values(cmOf(k)).flat().filter(c=>c&&!c.done).length;
 window.mapCm=function(k,key){ const el=document.getElementById('dkCm'), x=el&&el.value.trim(); if(!x||!isAdmin()) return;
@@ -340,12 +341,12 @@ function structHtml(k){ const d=MP.d[k]||{}, o=ordOf(k), h=d.hide||{}, cm=cmOf(k
        ${ce?`<span class="mp-sb"><button onclick="mapSlideMove('${J(k)}','${J(key)}',-1)" ${i?'':'disabled'} aria-label="למעלה">↑</button><button onclick="mapSlideMove('${J(k)}','${J(key)}',1)" ${i<o.length-1?'':'disabled'} aria-label="למטה">↓</button><button onclick="mapSlideHide('${J(k)}','${J(key)}')" aria-label="${h[key]?'הצגה':'הסתרה'}" title="${h[key]?'להחזיר למצגת':'להסתיר מהמצגת'}">${h[key]?'🙈':'👁️'}</button>${c?`<button onclick="mapSlideEdit('${J(k)}','${J(c.id)}')" aria-label="עריכה">✏️</button><button onclick="mapSlideDel('${J(k)}','${J(c.id)}')" aria-label="מחיקה">🗑️</button>`:''}</span>`:''}</div>
        ${edt?slideForm(k,c):''}</div>`; }).join('')}
     ${ce?`<button class="mp-btn" onclick="mapSlideAdd('${J(k)}')">➕ שקף חדש (טקסט ותמונות)</button>`:''}</div>`; }
-function slideForm(k,c){ const im=MP.img[k]||{};
+function slideForm(k,c,inDeck){ const im=MP.img[k]||{};
   return `<div class="mp-sf"><input id="sft-${E(c.id)}" placeholder="כותרת השקף" value="${E(c.t||'')}" oninput="mapSlideSet('${J(k)}','${J(c.id)}','t',this)">
    <textarea rows="4" placeholder="טקסט: כל שורה תהיה נקודה בשקף (אפשר להשאיר ריק ולשים רק תמונות)" oninput="mapSlideSet('${J(k)}','${J(c.id)}','x',this)">${E(c.x||'')}</textarea>
    <div class="mp-sfi">${(c.imgs||[]).map(i=>`<div>${im[i]?`<img src="${im[i]}" alt="">`:'…'}<button onclick="mapSlideImgDel('${J(k)}','${J(c.id)}','${J(i)}')" aria-label="הסרת התמונה">✕</button></div>`).join('')}
    <label class="mp-btn">📷 הוספת תמונות<input type="file" accept="image/*" multiple hidden onchange="mapSlideImg('${J(k)}','${J(c.id)}',this)"></label></div>
-   <button class="mp-btn" onclick="mapSlideEdit('${J(k)}','${J(c.id)}')">סיום</button></div>`; }
+   ${inDeck?'':`<button class="mp-btn" onclick="mapSlideEdit('${J(k)}','${J(c.id)}')">סיום</button>`}</div>`; }
 
 /* ---------- מסך קבוצה: מסלול ההגשה, כניסה להצגה, מה שממלאים, מבנה המצגת ורשימת עבודה ---------- */
 function sumLine(rows){ const S=allSum(rows); return `<div class="mp-sum">${bar(S.c,S.n)}<div>${['g','y','o','r'].map(c=>`<span style="color:${CLR[c]}">● ${S.c[c]} ${LBL[c]}</span>`).join('')}${S.c['']?`<span style="color:#7A6A66">● ${S.c['']} ${LBL['']}</span>`:''}</div></div>`; }
@@ -361,7 +362,7 @@ function grpHtml(k){ if(!canSee(k)) return '';
      <div class="mp-hb"><button class="mp-btn p big" onclick="mapDeck('${J(k)}')">▶ הצגת המיפוי</button>
      ${ce?`<label class="mp-btn">📷 ${cv?'החלפת':'העלאת'} תמונת קבוצה<input type="file" accept="image/*" hidden onchange="mapCover('${J(k)}',this)"></label>`:''}</div></div>
    ${sumLine(rows)}
-   ${ce&&!isAdmin()?`<div class="mp-how"><b>איך ממלאים?</b> ① תמונת קבוצה ② "הקבוצה במילים" ③ לכל חניך/ה: ▶ הצגה ← ✏️ עריכה (רגשי, חברתי, תגיות, הערה) — או לחיצה על השם ברשימה למטה ④ שקפים משלכם: ➕ שקף חדש ⑤ 📤 שליחה ליובל</div>`:''}
+   ${ce&&!isAdmin()?`<div class="mp-how"><b>איך ממלאים?</b> ① תמונת קבוצה ② "הקבוצה במילים" ③ לכל חניך/ה: רגשי, חברתי, תגיות והערה ④ שקפים משלכם: ➕ שקף חדש. את הכול אפשר למלא גם בתוך ההצגה, בכפתור הכתום ✏️ שבתחתית כל שקף ⑤ 📤 שליחה ליובל</div>`:''}
    <details class="mp-det" ${filled<5&&ce?'open':''}><summary>📋 הקבוצה במילים — מה שיופיע במצגת (${filled}/5 מולאו)</summary>${profCard(k)}</details>
    <details class="mp-det" ${ce||n?'open':''}><summary>🧩 מבנה המצגת — סדר, הסתרה ושקפים חדשים</summary>${structHtml(k)}</details>
    <details class="mp-det"><summary>🏷️ תגיות (מובילים, מדאיגים, הצלחות, נסיגות) — מסמנים בכרטיס של כל חניך/ה</summary>${tagLists(rows)}</details>
@@ -392,11 +393,11 @@ function deckSlides(k){ const rows=rowsOf([k]), doms=domsFor(k), d=MP.d[k]||{}, 
   const lvl=k==='yb'?'קהילת יב':'שכבה יא', hdr=t=>`<div class="dk-h"><span>${E(T)}</span><h2>${t}</h2></div>`, B={};
   B.cover=`<div class="dk-cover" style="${cv?`background-image:linear-gradient(180deg,rgba(20,8,6,.05) 40%,rgba(20,8,6,.8)),url('${cv}')`:''}">
      <div class="dk-ct"><small>מיפוי · ${lvl} · ${new Date().toLocaleDateString('he-IL',{month:'long',year:'numeric'})}</small><h1>${k==='yb'?'קהילת יב':'קבוצת '+E(T)}</h1>
-     <div class="dk-cn"><b>${n}</b> חניכים${p.staff?` · צוות: ${E(p.staff)}`:''}</div>${!cv&&ce?'<div class="dk-hint">📷 אפשר להעלות תמונת קבוצה במסך המיפוי</div>':''}</div></div>`;
+     <div class="dk-cn"><b>${n}</b> חניכים${p.staff?` · צוות: ${E(p.staff)}`:''}</div>${!cv&&ce?`<label class="mp-btn p dk-up">📷 העלאת תמונת קבוצה<input type="file" accept="image/*" hidden onchange="mapCover('${J(k)}',this)"></label>`:''}</div></div>`;
   const W=[['char','🧩 מאפייני הקבוצה'],['proc','🔄 תהליכים'],['chal','⛰️ אתגרים מרכזיים']].filter(([f])=>lines(p[f]).length);
-  B.group=W.length?`${hdr('הקבוצה')}<div class="dk-cols">${W.map(([f,l])=>`<div class="dk-col"><h3>${l}</h3><ul>${lines(p[f]).map(x=>`<li>${E(x)}</li>`).join('')}</ul></div>`).join('')}</div>`:ce?`${hdr('הקבוצה')}${empty('עוד לא מולא. ממלאים ב"הקבוצה במילים" במסך המיפוי.')}`:'';
+  B.group=W.length?`${hdr('הקבוצה')}<div class="dk-cols">${W.map(([f,l])=>`<div class="dk-col"><h3>${l}</h3><ul>${lines(p[f]).map(x=>`<li>${E(x)}</li>`).join('')}</ul></div>`).join('')}</div>`:ce?`${hdr('הקבוצה')}${empty('עוד לא מולא. לוחצים למטה על ✏️ עריכת השקף.')}`:'';
   const lead=rows.filter(r=>r.tags.includes('lead'));
-  B.lead=`${hdr('⭐ חניכים מובילים')}${people(lead,r=>r.d.lead&&r.d.lead.in?r.d.lead.t:'')||empty('עוד לא סומנו. מסמנים ⭐ מוביל/ה בכרטיס החניך/ה.')}`;
+  B.lead=`${hdr('⭐ חניכים מובילים')}${people(lead,r=>r.d.lead&&r.d.lead.in?r.d.lead.t:'')||empty('עוד לא סומנו.'+(ce?' לוחצים למטה על ✏️ עריכת השקף.':''))}`;
   const con=rows.filter(r=>RANK[r.all]>=3||r.tags.includes('risk')||r.tags.includes('chal')).sort((a,b)=>RANK[b.all]-RANK[a.all]||b.sc-a.sc);
   /* עד 7 חניכים: שקף אחד. יותר: שקף לכל צבע (אדום, כתום, ומי שסומנו בתגית), עד 14 בשקף, וכל שקף נכנס במסך */
   const cw=r=>r.why.slice(0,2).map(w=>w.v.t).join(' · ')||TAGS.filter(([t])=>r.tags.includes(t)&&(t==='risk'||t==='chal')).map(x=>x[2]).join(' · '), CT='🚨 חניכים שמעסיקים אותנו';
@@ -404,7 +405,7 @@ function deckSlides(k){ const rows=rowsOf([k]), doms=domsFor(k), d=MP.d[k]||{}, 
   B.con=con.length?cg.flatMap(([t,L])=>splitN(L,Math.ceil(L.length/14)).map((P,j,A)=>fitS(hdr(CT+t+(A.length>1?` <em>${j+1} מתוך ${A.length}</em>`:''))+faces(P,cw)))).map((h,j)=>({key:j?'con~'+(j+1):'con',h})):`${hdr(CT)}${empty('אין כרגע חניכים במצב מדאיג 🙌')}`;
   const su=rows.filter(r=>r.tags.includes('succ')), re=rows.filter(r=>r.tags.includes('regr'));
   const sy=rows.filter(r=>r.tags.includes('stay')), stay=sy.length?`<div class="dk-note" style="margin-top:14px"><b>⚓ שומרים על סטטוס (${sy.length}):</b> ${sy.map(r=>E(r.n)).join(' · ')}</div>`:'';
-  B.sv=su.length||re.length?`${hdr('ההצלחות והנסיגות של השנה')}<div class="dk-two"><div><h3>🌱 הצלחות</h3>${people(su)||empty('—')}</div><div><h3>📉 נסיגות</h3>${people(re)||empty('—')}</div></div>${stay}`:stay?`${hdr('ההצלחות והנסיגות של השנה')}${stay}`:ce?`${hdr('ההצלחות והנסיגות של השנה')}${empty('מסמנים 🌱 הצלחה השנה או 📉 נסיגה בכרטיס החניך/ה.')}`:'';
+  B.sv=su.length||re.length?`${hdr('ההצלחות והנסיגות של השנה')}<div class="dk-two"><div><h3>🌱 הצלחות</h3>${people(su)||empty('—')}</div><div><h3>📉 נסיגות</h3>${people(re)||empty('—')}</div></div>${stay}`:stay?`${hdr('ההצלחות והנסיגות של השנה')}${stay}`:ce?`${hdr('ההצלחות והנסיגות של השנה')}${empty('עוד לא סומנו. לוחצים למטה על ✏️ עריכת השקף.')}`:'';
   const ap=attPct(rows.map(r=>r.n)), big=(ic,l,num,txt,c,cc)=>`<div class="dk-n" style="--c:${CLR[c]||c}"><div class="dk-nt">${ic} ${l}</div><div class="dk-nn">${num}</div><div class="dk-ns">${E(txt)}</div>${cc?bar(cc,n):''}</div>`;
   const ts=x=>{ const D=doms.find(q=>q.k===x); return D?tileSum(D,rows):null; }, all=allSum(rows);
   const nums=[big('👥','חניכים',n,all.txt,all.tone,all.c)];
@@ -413,7 +414,7 @@ function deckSlides(k){ const rows=rowsOf([k]), doms=domsFor(k), d=MP.d[k]||{}, 
   [['lim','📚','במצב לימודי מדאיג'],['red','🚨','עם נורות אדומות פתוחות'],['af','🎖️','ביקשו עזרה ב"היום שאחרי"']].forEach(([x,ic,l])=>{ const s=ts(x); if(s) nums.push(big(ic,l,s.a,s.txt,s.tone,s.c)); });
   [['lc','📖','במרכז הלמידה'],['trk','🧭','עם מסלול אישי לבגרות'],['hug','🎨','בחוגים'],['lead','🏅','בגופי המנהיגות']].forEach(([x,ic,l])=>{ const s=ts(x); if(s) nums.push(big(ic,l,s.inv,s.txt,s.inv?'g':'',null)); });
   B.nums=`${hdr('📊 הקבוצה במספרים')}<div class="dk-nums">${nums.join('')}</div>`;
-  B.goals=lines(p.goals).length?`${hdr('🎯 מטרות להמשך')}<ul class="dk-goals">${lines(p.goals).map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:ce?`${hdr('🎯 מטרות להמשך')}${empty('עוד לא מולא. ממלאים ב"הקבוצה במילים".')}`:'';
+  B.goals=lines(p.goals).length?`${hdr('🎯 מטרות להמשך')}<ul class="dk-goals">${lines(p.goals).map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:ce?`${hdr('🎯 מטרות להמשך')}${empty('עוד לא מולא. לוחצים למטה על ✏️ עריכת השקף.')}`:'';
   const ord=rows.slice().sort((a,b)=>ORD[a.all]-ORD[b.all]||a.sc-b.sc||(b.tags.includes('lead')-a.tags.includes('lead'))||a.n.localeCompare(b.n,'he'));
   const STU=ord.map((r,i)=>{ const M=(d.st&&d.st[r.n])||{};
     const dm=DOM.filter(D=>D.k!=='es'&&r.d[D.k]).map(D=>{ const v=r.d[D.k]; return `<div class="dk-d" style="--c:${CLR[v.c]};--b:${BG[v.c]}"><span class="dk-di">${D.ic}</span><b>${D.l}</b><span class="dk-dt">${E(v.t)}</span></div>`; });
@@ -430,7 +431,7 @@ function deckSlides(k){ const rows=rowsOf([k]), doms=domsFor(k), d=MP.d[k]||{}, 
     if(key.startsWith('c:')){ const c=(d.cs||[]).find(x=>'c:'+x.id===key); if(!c) return; const imgs=(c.imgs||[]).map(i=>im[i]).filter(Boolean), L=lines(c.x);
       if(!imgs.length&&!L.length&&!c.t&&!ce) return;
       if(Y&&L.length&&!imgs.length){ out.push({key,h:fitS(`${hdr(E(c.t||''))}<ul class="yf-goals yf-b">${L.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`)}); return; }
-      out.push({key,h:`${hdr(E(c.t||''))}<div class="dk-cs ${imgs.length&&L.length?'two':''}">${L.length?`<ul class="dk-goals">${L.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:''}${imgs.length?`<div class="dk-gal n${Math.min(imgs.length,4)}">${imgs.map(u=>`<img src="${u}" alt="">`).join('')}</div>`:''}${!imgs.length&&!L.length?empty('שקף ריק. עורכים ב"מבנה המצגת" ← ✏️.'):''}</div>`}); return; }
+      out.push({key,h:`${hdr(E(c.t||''))}<div class="dk-cs ${imgs.length&&L.length?'two':''}">${L.length?`<ul class="dk-goals">${L.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:''}${imgs.length?`<div class="dk-gal n${Math.min(imgs.length,4)}">${imgs.map(u=>`<img src="${u}" alt="">`).join('')}</div>`:''}${!imgs.length&&!L.length?empty('שקף ריק. לוחצים למטה על ✏️ עריכת השקף.'):''}</div>`}); return; }
     if(Array.isArray(B[key])) out.push(...B[key]); else if(B[key]) out.push({key,h:B[key]}); });
   return out; }
 /* ═════════ השקפים של יב — כל שקף נכנס במסך אחד (.dk-fit: הגדלים ב-em, ו-fitDeck מתאים את הגודל למסך) ═════════ */
@@ -456,7 +457,7 @@ function ybSlides(rows,d,hdr,ce,doms,k){ const n=rows.length, Y={}, p=d.prof||{}
   /* מצטיינים: ממוצע 85 ומעלה בסמרט סקול */
   Y.exc=ex.length?pages('exc',ex,14,'🏆 מצטיינים בלימודים',r=>'ממוצע '+Math.round(avg(r)*10)/10):[{key:'exc',h:fitS(hdr('🏆 מצטיינים בלימודים')+empty('אין כרגע ממוצע של 85 ומעלה'))}];
   const lead=rows.filter(r=>r.tags.includes('lead')).sort(byN);
-  Y.lead=lead.length?pages('lead',lead,14,'⭐ חניכים מובילים',r=>r.d.lead&&r.d.lead.in?r.d.lead.t:''):[{key:'lead',h:fitS(hdr('⭐ חניכים מובילים')+empty('עוד לא סומנו. מסמנים ⭐ מוביל/ה בכרטיס החניך/ה.'))}];
+  Y.lead=lead.length?pages('lead',lead,14,'⭐ חניכים מובילים',r=>r.d.lead&&r.d.lead.in?r.d.lead.t:''):[{key:'lead',h:fitS(hdr('⭐ חניכים מובילים')+empty('עוד לא סומנו.'+(ce?' לוחצים למטה על ✏️ עריכת השקף.':'')))}];
   /* מעסיקים אותנו: אדומים ואז כתומים, כל צבע בשקף שלו */
   const wh=r=>r.why.map(w=>`${w.D.l.split(' ').slice(1).join(' ')}: ${LBL[w.v.c]}`).join(' · '), srt=(a,b)=>b.sc-a.sc||byN(a,b), con=[];
   [['r','אדום'],['o','כתום']].forEach(([c,l])=>{ const L=rows.filter(r=>r.all===c).sort(srt); if(L.length) con.push(...pages(con.length?'con~'+c:'con',L,14,`🚨 חניכים שמעסיקים אותנו: ${l}`,wh)); });
@@ -464,9 +465,9 @@ function ybSlides(rows,d,hdr,ce,doms,k){ const n=rows.length, Y={}, p=d.prof||{}
   /* הצלחות ונסיגות */
   const tg=t=>rows.filter(r=>r.tags.includes(t)).sort(byN), su=tg('succ'), re=tg('regr'), sy=tg('stay'), im=tg('impr');
   Y.sv=su.length||re.length||sy.length||im.length?[{key:'sv',h:fitS(`${hdr('ההצלחות והנסיגות של השנה')}<div class="yf-two" style="--gc:minmax(0,${Math.max(2,Math.ceil(su.length/2))}fr) minmax(0,${Math.max(2,Math.ceil(re.length/2))}fr)"><div><h3>🌱 הצלחות</h3>${su.length?faces(su,null,Math.max(2,Math.ceil(su.length/2))):empty('עוד לא סומנו')}</div><div><h3>📉 נסיגות</h3>${re.length?faces(re,null,Math.max(2,Math.ceil(re.length/2))):empty('עוד לא סומנו')}</div></div>${im.length?`<div class="yf-stay"><b>📈 נמצאים בשיפור (${im.length})</b> ${im.map(r=>E(r.n)).join(' · ')}</div>`:''}${sy.length?`<div class="yf-stay"><b>⚓ שומרים על סטטוס (${sy.length})</b> ${sy.map(r=>E(r.n)).join(' · ')}</div>`:''}`)}]
-    :ce?[{key:'sv',h:fitS(hdr('ההצלחות והנסיגות של השנה')+empty('מסמנים 🌱 הצלחה השנה או 📉 נסיגה בכרטיס החניך/ה.'))}]:[];
+    :ce?[{key:'sv',h:fitS(hdr('ההצלחות והנסיגות של השנה')+empty('עוד לא סומנו. לוחצים למטה על ✏️ עריכת השקף.'))}]:[];
   const W=[['char','🧩 מאפייני הקבוצה'],['proc','🔄 תהליכים'],['chal','⛰️ אתגרים מרכזיים']].filter(([f])=>lines(p[f]).length);
-  Y.group=W.length?[{key:'group',h:fitS(`${hdr('הקבוצה')}<div class="yf-cols" style="--n:${W.length}">${W.map(([f,l])=>`<div class="yf-col"><h3>${l}</h3><ul>${lines(p[f]).map(x=>`<li>${E(x)}</li>`).join('')}</ul></div>`).join('')}</div>`)}]:ce?[{key:'group',h:fitS(hdr('הקבוצה')+empty('עוד לא מולא. ממלאים ב"הקבוצה במילים" במסך המיפוי.'))}]:[];
+  Y.group=W.length?[{key:'group',h:fitS(`${hdr('הקבוצה')}<div class="yf-cols" style="--n:${W.length}">${W.map(([f,l])=>`<div class="yf-col"><h3>${l}</h3><ul>${lines(p[f]).map(x=>`<li>${E(x)}</li>`).join('')}</ul></div>`).join('')}</div>`)}]:ce?[{key:'group',h:fitS(hdr('הקבוצה')+empty('עוד לא מולא. לוחצים למטה על ✏️ עריכת השקף.'))}]:[];
   /* שקף לכל חניך/ה: אדומים, כתומים, צהובים, ירוקים */
   const ord=rows.slice().sort((a,b)=>RANK[b.all]-RANK[a.all]||b.sc-a.sc||byN(a,b));
   Y.STU=ord.map((r,i)=>{ const M=(d.st&&d.st[r.n])||{}, v=x=>r.d[x]||{c:'',t:''};
@@ -481,7 +482,7 @@ function ybSlides(rows,d,hdr,ce,doms,k){ const n=rows.length, Y={}, p=d.prof||{}
       <div class="ys-b"><div class="ys-ms">${main('💛','רגשי',M.emo||'',M.emoN)}${main('🤝','חברתי',M.soc||'',M.socN)}${main('📚','לימודים',v('lim').c,v('lim').t)}${main('🚦','רמזור נשירה',rzv.c,rzv.x||'')}</div>
         <div class="ys-ns ${ln?'two':''}"><div class="ys-nt"><h3>📝 מה חשוב לדעת</h3>${M.note?`<p>${E(M.note)}</p>`:`<p class="dk-ph">${ce?'עוד אין הערה. ✏️ עריכה ← הערה כללית למיפוי.':'אין הערה'}</p>`}</div>${ln?`<div class="ys-nt"><h3>📚 הערה לימודית</h3><p>${E(ln)}</p></div>`:''}</div>
         <div class="ys-is" ${k==='yb'?'':'style="--is:2"'}>${inf('🏅','גופי מנהיגות',le.t,!le.in)}${k==='yb'?inf('🎖️','היום שאחרי',a.t+(a.x&&a.x!==a.t?`: ${a.x}`:''),!a.in):''}${inf('🎨','חוגים',h.t,!h.in)}</div></div></div>`)}; });
-  Y.goals=lines(p.goals).length?[{key:'goals',h:fitS(`${hdr('🎯 מטרות להמשך')}<ol class="yf-goals">${lines(p.goals).map(x=>`<li>${E(x.replace(/^\d+[.)]\s*/,''))}</li>`).join('')}</ol>`)}]:ce?[{key:'goals',h:fitS(hdr('🎯 מטרות להמשך')+empty('עוד לא מולא. ממלאים ב"הקבוצה במילים".'))}]:[];
+  Y.goals=lines(p.goals).length?[{key:'goals',h:fitS(`${hdr('🎯 מטרות להמשך')}<ol class="yf-goals">${lines(p.goals).map(x=>`<li>${E(x.replace(/^\d+[.)]\s*/,''))}</li>`).join('')}</ol>`)}]:ce?[{key:'goals',h:fitS(hdr('🎯 מטרות להמשך')+empty('עוד לא מולא. לוחצים למטה על ✏️ עריכת השקף.'))}]:[];
   return Y; }
 /* מקטין את הגופן של השקף עד שהכל נכנס בלי גלילה. במסך צר (טלפון) השקף נגלל כרגיל. */
 function fitDeck(){ const f=document.querySelector('#mpDeck .dk-fit'); if(!f) return; const b=f.parentElement;
@@ -495,7 +496,7 @@ if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListe
 function drawDeck(){ let dd=document.getElementById('mpDeck');
   if(!MP.deck){ if(dd){ dd.remove(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); } return; }
   if(!dd){ dd=document.createElement('div'); dd.id='mpDeck'; dd.setAttribute('role','dialog'); dd.setAttribute('aria-modal','true'); document.body.appendChild(dd);
-    let x0=null; dd.addEventListener('touchstart',e=>{ x0=e.target.closest('input,textarea,.dk-cm')?null:e.touches[0].clientX; },{passive:true});
+    let x0=null; dd.addEventListener('touchstart',e=>{ x0=e.target.closest('input,textarea,.dk-cm,.dk-ed')?null:e.touches[0].clientX; },{passive:true});
     dd.addEventListener('touchend',e=>{ if(x0==null) return; const dx=e.changedTouches[0].clientX-x0; x0=null; if(Math.abs(dx)>60) mapDeckGo(dx>0?1:-1); },{passive:true}); }
   const k=MP.deck.k, S=deckSlides(k), N=S.length;
   if(MP.deck.key){ const j=S.findIndex(s=>s.key===MP.deck.key); if(j>=0) MP.deck.i=j; MP.deck.key=null; }
@@ -503,16 +504,44 @@ function drawDeck(){ let dd=document.getElementById('mpDeck');
   const L=cmOf(k)[cur.key]||[], nOpen=L.filter(c=>!c.done).length, showCm=MP.deck.cm||(!isAdmin()&&nOpen);
   const cmBox=showCm&&(L.length||isAdmin())?`<div class="dk-cm">${L.map(c=>`<div class="${c.done?'done':''}"><span>💬 ${E(c.x)}</span><small>${E(uName(c.by))} · ${fmt(c.at)}</small>${canEd(k)||isAdmin()?`<button onclick="mapCmDone('${J(k)}','${J(cur.key)}','${J(c.id)}')">${c.done?'↺ לפתוח':'✓ טופל'}</button>`:''}${isAdmin()?`<button onclick="mapCmDel('${J(k)}','${J(cur.key)}','${J(c.id)}')" aria-label="מחיקה">🗑️</button>`:''}</div>`).join('')}
      ${isAdmin()?`<div class="dk-cmf"><input id="dkCm" placeholder="💬 הערה לשקף הזה" onkeydown="if(event.key==='Enter')mapCm('${J(k)}','${J(cur.key)}')"><button onclick="mapCm('${J(k)}','${J(cur.key)}')">הוספה</button></div>`:''}</div>`:'';
-  dd.innerHTML=`<div class="dk-sl">${cur.h}</div>${cmBox}
+  /* מקלידים עכשיו בחלונית העריכה: מעדכנים רק את השקף, כדי שהסמן לא יקפוץ */
+  const ae=document.activeElement; if(MP.deck.ed&&MP.deck.on===cur.key&&ae&&ae.closest&&ae.closest('.dk-ed')&&/INPUT|TEXTAREA/.test(ae.tagName)&&ae.type!=='file'){ dd.querySelector('.dk-sl').innerHTML=cur.h; fitDeck(); return; }
+  MP.deck.on=cur.key; const own=canEd(k)||(myGrp()===k), isSt=cur.key.startsWith('st:'), pn=dd.querySelector('.dk-ed'), sc=pn?pn.scrollTop:0;
+  dd.classList.toggle('eding',!!(MP.deck.ed&&own));
+  dd.innerHTML=`<div class="dk-sl">${cur.h}</div>${MP.deck.ed&&own?deckEd(k,cur.key):''}${cmBox}
     <div class="dk-bar"><button onclick="mapDeckGo(-1)" ${i?'':'disabled'} aria-label="הקודם">→</button><span>${i+1} / ${N}</span><button onclick="mapDeckGo(1)" ${i<N-1?'':'disabled'} aria-label="הבא">←</button>
+    ${own?`<button class="dk-eb ${MP.deck.ed?'on':''}" onclick="${isSt&&canEd(k)&&!MP.deck.ed?`mapOpen('${J(k)}','${J(cur.key.slice(3))}')`:'mapDeckEd()'}">${!canEd(k)?'🔒 למה אי אפשר לערוך?':MP.deck.ed?'✓ סיום עריכה':isSt?'✏️ עריכת החניך/ה':cur.key==='cover'?'📷 תמונה ועריכה':'✏️ עריכת השקף'}</button>`:''}
     ${isAdmin()||L.length?`<button onclick="mapDeckCm()" class="${showCm?'on':''}" aria-label="הערות">💬${nOpen?`<sup>${nOpen}</sup>`:''}</button>`:''}<button onclick="mapDeckFs()" aria-label="מסך מלא">⛶</button><button onclick="mapDeckClose()" aria-label="סגירה">✕</button></div>
-    <div class="dk-prog"><i style="width:${(i+1)/N*100}%"></i></div>`; fitDeck(); }
+    <div class="dk-prog"><i style="width:${(i+1)/N*100}%"></i></div>`; const q=dd.querySelector('.dk-ed'); if(q&&sc) q.scrollTop=sc; fitDeck(); }
+/* ✏️ עריכה מתוך המצגת (בקשת יובל 26.12.2026: המדריכים לא מצאו איפה מעלים תמונה ונתונים). כל שקף מציג בחלונית את מה שאפשר לשנות בו. */
+function deckEd(k,key){ const base=key.split('~')[0], d=MP.d[k]||{}, p=d.prof||{}, wrap=(t,h)=>`<div class="dk-ed" role="region" aria-label="עריכת השקף"><div class="dk-eh"><b>${t}</b><button class="mp-x" onclick="mapDeckEd()" aria-label="סגירת העריכה">✕</button></div>${h}</div>`;
+  if(!canEd(k)) return wrap('🔒 המיפוי נעול לעריכה',stOf(k)==='approved'?'<p>יובל כבר אישר את המיפוי. כדי לשנות משהו, פנו ליובל שיפתח אותו מחדש.</p>':`<p>המיפוי נשלח ליובל, ולכן אי אפשר לערוך עד שיחזור אליכם.</p><button class="mp-btn p" onclick="mapUnsend('${J(k)}')">ביטול השליחה וחזרה לעריכה</button>`);
+  const ta=(f,l,ph)=>`<label class="dk-ef"><span>${l}</span><textarea rows="${f==='staff'?2:5}" placeholder="${ph||'כל שורה תהיה נקודה בשקף'}" oninput="mapProf('${J(k)}','${f}',this)">${E(p[f]||'')}</textarea></label>`;
+  const names=namesOf(k).map(s=>s.n).sort((a,b)=>a.localeCompare(b,'he')), st=d.st||{}, has=(n,t)=>((st[n]||{}).tags||[]).includes(t);
+  const tag=t=>{ const T=TAGS.find(x=>x[0]===t), on=names.filter(n=>has(n,t)); return `<div class="dk-ef"><span>${T[1]} ${T[2]} (${on.length})</span><div class="dk-ec">${on.map(n=>`<button onclick="mapDeckTag('${J(k)}','${t}','${J(n)}')" title="הסרה">${E(n)} ✕</button>`).join('')||'<i>עוד לא סומנו</i>'}</div>
+    <select onchange="mapDeckTag('${J(k)}','${t}',this.value)"><option value="">➕ הוספת חניך/ה…</option>${names.filter(n=>!has(n,t)).map(n=>`<option value="${E(n)}">${E(n)}</option>`).join('')}</select></div>`; };
+  const pick=l=>`<div class="dk-ef"><span>${l}</span><select onchange="if(this.value)mapOpen('${J(k)}',this.value)"><option value="">בחירת חניך/ה…</option>${names.map(n=>`<option value="${E(n)}">${E(n)}</option>`).join('')}</select></div>`;
+  let t='✏️ עריכת השקף', h='';
+  if(base==='cover'){ t='🖼️ שקף השער'; h=`<label class="mp-btn p dk-ew">📷 ${coverOf(k)?'החלפת':'העלאת'} תמונת קבוצה<input type="file" accept="image/*" hidden onchange="mapCover('${J(k)}',this)"></label>${ta('staff','👥 צוות הקבוצה','שמות אנשי הצוות')}`; }
+  else if(base==='group'){ t='🧩 הקבוצה במילים'; h=ta('char','🧩 מאפייני הקבוצה')+ta('proc','🔄 תהליכים (אישי, קבוצתי, לימודי)')+ta('chal','⛰️ אתגרים מרכזיים'); }
+  else if(base==='goals'){ t='🎯 מטרות להמשך'; h=ta('goals','🎯 מטרות','כל שורה תהיה מטרה בשקף'); }
+  else if(base==='lead') h=tag('lead');
+  else if(base==='sv') h=tagsOf(k).map(x=>x[0]).filter(x=>['succ','impr','regr','stay'].includes(x)).map(tag).join('');
+  else if(base==='con') h=`<p>מי שמופיע באדום או בכתום מחושב לבד מהנתונים ומהסימונים שלכם.</p>${k==='yb'?'':tag('risk')+tag('chal')}${pick('✏️ שינוי הסימון של חניך/ה')}`;
+  else if(base==='nums'||base==='exc') h=`<p>${base==='exc'?'הרשימה מחושבת':'המספרים מחושבים'} לבד מהנתונים בפורטל. כדי לשנות, עורכים את החניך/ה:</p>${pick('✏️ עריכת חניך/ה')}`;
+  else if(base.startsWith('st:')){ t='🧑‍🎓 '+E(base.slice(3)); h=`<button class="mp-btn p dk-ew" onclick="mapOpen('${J(k)}','${J(base.slice(3))}')">✏️ עריכת החניך/ה</button><p>רגשי, חברתי, תגיות, הערה, חוגים, מנהיגות ותיקון נתון לימודי.</p>`; }
+  else if(base.startsWith('c:')){ const c=(d.cs||[]).find(x=>'c:'+x.id===base); t='📝 שקף שלכם'; h=c?slideForm(k,c,true):''; }
+  return wrap(t,h+`<div class="dk-ea"><button class="mp-btn" onclick="mapDeckAdd('${J(k)}','${J(base)}')">➕ שקף חדש אחרי השקף הזה</button></div><small>הכול נשמר לבד.</small>`); }
+window.mapDeckEd=function(){ if(!MP.deck) return; if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); MP.deck.ed=!MP.deck.ed; drawDeck(); };
+window.mapDeckTag=function(k,t,n){ if(!n||!canEd(k)) return; mapSet(k,n,'tag',t); MP.deck.key=(MP.deck.on||'').split('~')[0]; drawDeck(); };
+window.mapDeckAdd=function(k,base){ if(!canEd(k)) return; const id=uidS(), o=ordOf(k), at=o.indexOf(base.startsWith('st:')?'STU':base); ed(k,['cs'],(grp(k).cs||[]).concat({id,t:'',x:'',imgs:[]})); o.splice(at<0?o.length:at+1,0,'c:'+id); ed(k,['ord'],o); paint();
+  MP.deck.key='c:'+id; MP.deck.ed=true; drawDeck(); const i=document.querySelector('.dk-ed input'); if(i) i.focus(); };
 window.mapDeck=function(k,key){ if(!canSee(k)) return; MP.deck={k,i:0,key:key||null,cm:false}; drawDeck(); const dd=document.getElementById('mpDeck'); if(dd&&dd.requestFullscreen&&innerWidth>700) dd.requestFullscreen().catch(()=>{}); };
 window.mapDeckGo=function(s){ if(!MP.deck) return; MP.deck.i+=s; drawDeck(); };
 window.mapDeckCm=function(){ if(!MP.deck) return; MP.deck.cm=!MP.deck.cm; drawDeck(); if(MP.deck.cm) setTimeout(()=>{ const x=document.getElementById('dkCm'); if(x) x.focus(); },50); };
 window.mapDeckClose=function(){ MP.deck=null; drawDeck(); paint(); };
 window.mapDeckFs=function(){ const dd=document.getElementById('mpDeck'); if(document.fullscreenElement) document.exitFullscreen(); else if(dd&&dd.requestFullscreen) dd.requestFullscreen().catch(()=>{}); };
-document.addEventListener('keydown',e=>{ if(!MP.deck||MP.open||/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')) return;
+document.addEventListener('keydown',e=>{ if(!MP.deck||MP.open||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')||(e.target.closest&&e.target.closest('.dk-ed'))) return;
   if(['ArrowLeft','PageDown',' ','Enter'].includes(e.key)){ e.preventDefault(); mapDeckGo(1); }
   else if(['ArrowRight','PageUp','Backspace'].includes(e.key)){ e.preventDefault(); mapDeckGo(-1); }
   else if(e.key==='Home'){ MP.deck.i=0; drawDeck(); } else if(e.key==='End'){ MP.deck.i=1e9; drawDeck(); }
@@ -634,6 +663,17 @@ const css=document.createElement('style'); css.textContent=`
 #mpDeck .dk-sl{flex:1;min-height:0;overflow:auto;padding:clamp(16px,3.5vw,48px) clamp(16px,5vw,72px);display:flex;flex-direction:column}
 .dk-bar{display:flex;gap:8px;align-items:center;justify-content:center;padding:8px;background:#fff;border-top:1px solid #F3C2B0}
 .dk-bar button{font:inherit;font-size:20px;font-weight:700;border:1px solid #F3C2B0;background:#fff;color:#8E033C;border-radius:12px;min-width:48px;height:44px;cursor:pointer}.dk-bar button:disabled{opacity:.35}
+.dk-bar .dk-eb{background:#FC5028;border-color:#FC5028;color:#fff;font-size:16px;padding:0 16px;white-space:nowrap}.dk-bar .dk-eb.on{background:#8E033C;border-color:#8E033C}
+.dk-up{display:inline-flex;align-items:center;margin-top:12px;font-size:18px}
+.dk-ed{position:absolute;left:0;top:0;bottom:61px;width:380px;overflow:auto;background:#fff;border-right:1px solid #F3C2B0;padding:14px 16px;font-size:16px;z-index:3}
+.dk-eh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.dk-eh b{font-family:Heebo;color:#8E033C;font-size:19px}
+.dk-ef{display:block;margin-bottom:14px}.dk-ef>span{display:block;font-weight:700;color:#8E033C;margin-bottom:4px}
+.dk-ef textarea,.dk-ef select{width:100%;font:inherit;font-size:16px;border:1px solid #F3C2B0;border-radius:10px;padding:8px 10px;background:#FFFCFA;color:#241a18;min-height:42px;resize:vertical}
+.dk-ec{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.dk-ec button{font:inherit;font-size:14px;border:1px solid #F3C2B0;background:#FFF1EB;color:#8E033C;border-radius:99px;padding:4px 10px;cursor:pointer;min-height:34px}
+.dk-ew{display:flex;align-items:center;justify-content:center;width:100%;margin-bottom:14px;font-size:17px}.dk-ea{border-top:1px solid #F3C2B0;padding-top:12px;margin-top:6px}.dk-ed small,.dk-ed i{color:#7A6A66}.dk-ed p{margin:0 0 12px;line-height:1.45}
+@media(min-width:901px){#mpDeck.eding .dk-sl{margin-left:380px}}
+@media(max-width:900px){.dk-ed{position:static;width:auto;flex:0 0 auto;max-height:52vh;border-right:0;border-top:3px solid #FC5028}}
+@media(max-width:600px){.dk-bar{flex-wrap:wrap}.dk-bar .dk-eb{order:-1;flex:1 0 100%}}
 .dk-bar span{min-width:70px;text-align:center;font-weight:700;color:#7A6A66}
 .dk-prog{height:4px;background:#F3C2B0}.dk-prog i{display:block;height:100%;background:#FC5028;margin-inline-start:0}
 .dk-h{margin-bottom:clamp(12px,2.5vh,28px)}.dk-h span{color:#FC5028;font-weight:700;font-size:clamp(14px,1.6vw,20px)}

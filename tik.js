@@ -228,7 +228,7 @@ function fileView(){
   const s=stuBy(T.stu); if(!s){ T.stu=null; return listView(); }
   const R=ofStu(s.n), clr=GC(s.g);
   const ML=Object.values((window.MSG&&MSG.logs)||{}).filter(l=>l&&l.stu===s.n).length;
-  const XD=(LC.exits||[]).filter(e=>e&&e.sid===s.n&&e.status!=='pending');
+  const XD=(LC.exits||[]).filter(e=>e&&e.sid===s.n&&(e.status!=='pending'||exExp(e)));
   const cnt={exits:XD.length,talks:R.filter(r=>TYPES[r.t].priv||r.t==='contracts').length+ML,events:R.filter(r=>r.t==='events').length,contracts:R.filter(r=>r.t==='contracts').length};
   let body=''; if(lite()&&!LITE.includes(T.tab)) T.tab='diary';
   if(T.tab==='info') body=infoTab(s); else if(T.tab==='diary') body=diaryTab(s); else if(T.tab==='talks') body=talksTab(s); else if(T.tab==='plan') body=window.planTikHtml?planTikHtml(s.n):'';
@@ -239,10 +239,12 @@ function fileView(){
     <div class="tk-body">${body}</div>`;
 }
 /* 🚪 יציאות (בקשת יובל 16.12.2026): כל בקשת יציאה שהסתיימה (אושרה או נדחתה) נשמרת כתיעוד בתיק, עם הפרטים ומי אישר ומתי */
+/* בקשה שזמנה עבר בלי החלטה — נשמרת גם היא בתיק (26.12.2026) */
+function exExp(e){ const p=x=>String(x).padStart(2,'0'), n=new Date(), t=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate()), d=e.rdate&&e.rdate>e.date?e.rdate:e.date; return d<t||(d===t&&+e.to>0&&n.getHours()>=+e.to); }
 function exitsTab(s,XD){
   const hh=h=>String(h==null?'':h).padStart(2,'0')+':00', at=t=>t?new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';
   const L=XD.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  const pend=(LC.exits||[]).filter(e=>e&&e.sid===s.n&&e.status==='pending').length;
+  const pend=(LC.exits||[]).filter(e=>e&&e.sid===s.n&&e.status==='pending'&&!exExp(e)).length;
   if(!L.length) return `<div class="tk-box"><div class="tk-empty">עוד אין יציאות שהסתיימו${pend?` (${pend} בקשות מחכות לאישור בלשונית אישורי היציאה)`:''}</div></div>`;
   return `${pend?`<div class="tk-note" style="margin-bottom:8px">⏳ ${pend} בקשות מחכות עכשיו לאישור (נוכחות ← 🚪 אישורי יציאה)</div>`:''}${L.map(e=>{ const ok=e.status==='approved', end=e.rdate||e.retDate||e.date;
     const W=[]; if(e.parOk) W.push(`✓ הורים${e.parOk.who?': '+E(e.parOk.who):''}${e.parOk.at?' · '+at(e.parOk.at):''}${e.parOk.how?' ('+E(String(e.parOk.how).replace(/^[✓⚠️ ]+/,'').replace(/\s*\(.*$/,''))+')':''}`);
@@ -250,7 +252,7 @@ function exitsTab(s,XD){
     if(e.madOk) W.push(`✓ מדריך/ה: ${E(e.madOk.by||'')}${e.madOk.at?' · '+at(e.madOk.at):''}`);
     Object.entries(e.ovr||{}).forEach(([r,o])=>W.push(`${o.ok?'✓':'✕'} ${r==='manager'?'מנהלת מרכז הלמידה':'רכזת המח"מ'}${o.at?' · '+at(o.at):''}`));
     if(e.asg) W.push(`↪ הועבר/ה ל${E(e.asg.n||'')}`);
-    return `<div class="tk-ev"><div class="tk-evh"><b>🚪 ${fmtD(e.date)} ${hh(e.from)} עד ${end!==e.date?fmtD(end)+' ':''}${hh(e.to)}</b><span class="tk-pill" style="--c:${ok?'#15803d':'#b91c1c'}">${ok?'✓ אושרה':'✕ לא אושרה'+(e.decidedBy?' ('+E(e.decidedBy)+')':'')}</span></div>
+    return `<div class="tk-ev"><div class="tk-evh"><b>🚪 ${fmtD(e.date)} ${hh(e.from)} עד ${end!==e.date?fmtD(end)+' ':''}${hh(e.to)}</b><span class="tk-pill" style="--c:${ok?'#15803d':e.status==='pending'?'#7A6A66':'#b91c1c'}">${ok?'✓ אושרה':e.status==='pending'?'⌛ עבר הזמן בלי אישור':'✕ לא אושרה'+(e.decidedBy?' ('+E(e.decidedBy)+')':'')}</span></div>
       <div>${E(e.reason||'')}</div>${e.dest?`<div>📍 ${E(e.dest)}</div>`:''}${e.how?`<div>🚗 ${E(e.how)}</div>`:''}
       <div class="tk-note" style="font-size:12px">${W.join('<br>')}${e.by?`<br>ביקש/ה: ${E(e.by)}${e.ts?' · '+at(e.ts):''}`:''}</div></div>`; }).join('')}`;
 }

@@ -2103,9 +2103,13 @@ window.piiMigrate=async function(log){
   await dbm.set(dbm.ref(rdb,'portal/bogeret/secure/stu_fix'),fixRest);
   const r={stu:parts.n.stu,grads:parts.n.grads,evac:parts.n.evac,buses:parts.n.buses,fix:Object.values(fixP).reduce((a,m)=>a+Object.keys(m).length,0)};
   log(`✅ הועבר: ${r.stu} חניכים, ${r.fix} תיקונים, ${r.grads} בוגרים, ${r.evac} שורות פינוי, ${r.buses} שורות אוטובוסים.`); return r; };
+/* אישורי היציאה ומרכז הלמידה (כ-75KB) מבקשים את הנתונים ראשונים בתור, לפני ההורדות הכבדות של הכניסה; lc.html מקבל אותם מיד מהזיכרון (26.12.2026) */
+function lcWarm(dbm,rdb){ if(window._lcWarm||!lcRole()) return; window._lcWarm=1;
+  ['exits','settings','teachers','requests','sessions','activities','stu','notes','fixedGroups','log','sync','marathons','courses','track','sreq','mreg','tcs'].forEach(k=>{ try{ dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/lc/'+k),()=>{},()=>{}); }catch(e){} }); }
 async function loadSecure(){
   if(SECURE_LOADED) return;
   const {dbm,rdb}=await secureDb();
+  lcWarm(dbm,rdb);
   if(isLimited()){
     /* בעלי תפקידים: בלי נתוני החניכים הרגישים. הבוגרים נטענים מעותק נפרד שהמנהל מעדכן */
     if((ME.tabs||[]).includes('graduates')) try{
@@ -8491,7 +8495,7 @@ function navRender(){
   const lf=document.getElementById('lcFrame'); if(lf&&lf.getAttribute('src')&&lf.dataset.mode!==NAV_MODE){ lf.dataset.mode=NAV_MODE; lf.setAttribute('src',lcSrc()); }
   if(window.msgBadgeRefresh) msgBadgeRefresh();
 }
-const lcSrc=()=>'lc.html?v=31'+(NAV_MODE==='classic'?'':'&nav=new');
+const lcSrc=()=>'lc.html?v=32'+(NAV_MODE==='classic'?'':'&nav=new');
 /* המנהל מחליף סרגל — נשמר בענן לכל הצוות, ומקומית למעבר מהיר */
 window.navSetMode=async function(m){
   navClose();
@@ -8538,7 +8542,7 @@ function attExitsSync(){
   items.push({k:'sc',label:'📊 נוכחות סמרט קמפוס'});
   bar=mkNav('at',items,k=>{
     at.querySelectorAll(':scope > .subsec').forEach(s=>s.classList.toggle('active',s.id==='at-'+k));
-    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=31&only=exits'); }
+    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=32&only=exits'); }
     if((k==='mb'||k==='home')&&window.whereRender) whereRender();
   });
   bar.dataset.lc=String(lcOk);
@@ -10350,7 +10354,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="school.js?v=1"></script>
 <script src="msg.js?v=18"></script>
 <script src="fix.js?v=2"></script>
-<script src="tik.js?v=42"></script>
+<script src="tik.js?v=43"></script>
 <script src="forum.js?v=6"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=13"></script>
@@ -10361,7 +10365,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="push.js?v=3"></script>
 <script src="where.js?v=4"></script>
 <script src="svy.js?v=2"></script>
-<script src="maps.js?v=12"></script>
+<script src="maps.js?v=13"></script>
 <script src="mgmt.js?v=5"></script>
 <script src="ai-chat.js?v=1"></script>
 </body>

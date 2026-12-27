@@ -153,6 +153,10 @@ body.only-exits header{display:none}
 .xh{margin:16px 0 8px;font:800 16px Heebo,sans-serif;color:var(--b);display:flex;align-items:center;gap:8px}
 body.only-exits .tb td:nth-child(3){min-width:170px}body.only-exits .tb td:nth-child(5){min-width:190px}body.only-exits .tb td:nth-child(6){min-width:120px}body.only-exits .tb td:nth-child(6) .btn{margin:2px 0}
 @media(max-width:700px){body.only-exits .tb thead{display:none}body.only-exits .tb,body.only-exits .tb tbody,body.only-exits .tb tr,body.only-exits .tb td{display:block;width:100%;min-width:0!important;box-sizing:border-box}body.only-exits .tb tr{border-bottom:2px solid #f3c2b0;padding:8px 0}body.only-exits .tb td{border:0;padding:3px 10px;white-space:normal!important}body.only-exits .tb td:nth-child(2){display:flex;gap:6px;flex-wrap:wrap}body.only-exits .tb td:nth-child(2) .muted{display:inline;direction:ltr;unicode-bidi:isolate}body.only-exits .tb td:nth-child(6) .btn{margin:3px 2px}}
+.xarc{margin-top:18px;background:#fff;border:1px solid var(--ln);border-radius:12px;padding:4px 14px}.xarc summary{cursor:pointer;padding:10px 0;font:800 16px Heebo,sans-serif;color:var(--b)}
+.xq{width:100%;max-width:300px;font:inherit;border:1px solid var(--ln);border-radius:10px;padding:8px 12px;margin:4px 0 8px}
+.xar{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.7fr);gap:6px 16px;padding:10px 0;border-top:1px solid var(--ln);overflow-wrap:anywhere}.xar[hidden]{display:none}
+.xnm{border:0;background:none;padding:4px 0;font:inherit;font-weight:700;color:var(--b);cursor:pointer;text-align:start}@media(max-width:700px){.xar{grid-template-columns:minmax(0,1fr)}}
 .xh small{font-weight:400;color:var(--t2);font-size:12.5px}
 .xh span{background:#FFF1EB;border:1px solid #F3C2B0;border-radius:999px;padding:1px 10px;font-size:13px;color:#2b2220}
 .ucal{display:grid;grid-template-columns:52px repeat(5,minmax(0,1fr));gap:3px;margin-top:10px}
@@ -254,6 +258,7 @@ const LIVE=!!P;
 const QS=new URLSearchParams(location.search), ONLY=QS.get('only')||'', NAVNEW=QS.get('nav')==='new';
 const LC_PATH='portal/bogeret/secure/lc';
 const COLS=['settings','teachers','requests','sessions','activities','exits','notes','fixedGroups','log','sync','stu','marathons','courses','track'];
+let PART=false; /* אישורי יציאה: הרשימה מוצגת מיד, לפני ששאר הנתונים הגיעו. עד אז אין שמירה ואין פעולות */
 let ADMIN_VIEW=false,TCS={},MREG={},LAST={},DB=null,ALLOWED=null,MY_GROUPS=null,MY_OWN='',ME_N='',ME_R='',ME_ID='';
 let UI={grp:'',calSid:null,gs:'מתמטיקה',role:'coord',tab:'dash',week:weekOf(),tid:null,sid:null,f:{t:'',s:''},rf:{st:'pending',s:'',q:''},sw:null,paint:{}};
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
@@ -271,7 +276,7 @@ function applyRemote(v){
   buildStudents();return ch;
 }
 function liveSave(){
-  if(!DB)return;const up={};sreqPub();
+  if(!DB||PART)return;const up={};sreqPub();
   for(const c of COLS){const str=JSON.stringify(S[c]);if(str!==LAST[c]){LAST[c]=str;up[c]=str}}
   if(Object.keys(up).length)DB.dbm.update(DB.dbm.ref(DB.rdb,LC_PATH),up).catch(e=>toast('השמירה נכשלה — בדקו חיבור לאינטרנט','err'));
   stuPublish();
@@ -358,13 +363,17 @@ function setupRole(){
 }
 async function liveInit(){
   document.body.classList.add('embedded');
-  $('#app').innerHTML='<div class="empty">🔒 טוען את נתוני מרכז הלמידה…</div>';
+  if(ONLY==='exits'){document.body.classList.add('only-exits');document.title='אישורי יציאה'}
+  $('#app').innerHTML=`<div class="empty">🔒 טוען את ${ONLY==='exits'?'אישורי היציאה':'נתוני מרכז הלמידה'}…</div>`;
   try{
     DB=await P.db();
     /* האזנה לכל חלק בנפרד, בלי lc/files (קבצים כבדים שנטענים רק בלחיצה — גרסה 38) */
     const KEYS=[...COLS,'sreq','mreg','tcs'],V={},r=k=>DB.dbm.ref(DB.rdb,LC_PATH+'/'+k);
-    (await Promise.all(KEYS.map(k=>DB.dbm.get(r(k))))).forEach((sn,i)=>{const x=sn.val();if(x!=null)V[KEYS[i]]=x});
-    applyRemote(V);setupRole();if(sreqMerge(V.sreq))save();render();
+    /* אישורי יציאה לא מחכים לכל מרכז הלמידה (26.12.2026) */
+    let full=false;const gets=KEYS.map(k=>DB.dbm.get(r(k)));
+    if(ONLY==='exits')gets[KEYS.indexOf('exits')].then(sn=>{if(full||sn.val()==null)return;PART=true;applyRemote({exits:sn.val()});setupRole();render()}).catch(()=>{});
+    (await Promise.all(gets)).forEach((sn,i)=>{const x=sn.val();if(x!=null)V[KEYS[i]]=x});
+    full=true;PART=false;applyRemote(V);setupRole();if(sreqMerge(V.sreq))save();render();
     KEYS.forEach(k=>DB.dbm.onValue(r(k),sn=>{const x=sn.val();if(x==null)delete V[k];else V[k]=x;
       const a=applyRemote(V),b=k==='sreq'&&sreqMerge(V.sreq);if(b)save();if((a||b)&&!$('#modal').classList.contains('open'))render()}));
     stuInit();
@@ -566,6 +575,7 @@ function render(){
     else{nav.style.display=tabs.length>1?'flex':'none';
     nav.innerHTML=tabs.map(k=>`<button class="${UI.tab===k?'on':''}" onclick="go('${k}')">${TAB_L[k]}${bd(k)?`<span class="n">${bd(k)}</span>`:''}</button>`).join('');}
     $('#app').innerHTML=bar+VIEWS[UI.tab]();
+    if(PART)$('#app').querySelectorAll('button').forEach(b=>b.disabled=true);
   }else{nav.style.display='none';$('#app').innerHTML=bar+(UI.role==='teacher'?vTeacher():vStudent())}
 }
 
@@ -1177,24 +1187,29 @@ function exitTag(e){
 function xgrp(s){const g=grpOf(s);if(/^(חוף|צוק)/.test(g))return "קהילת יב'";if(g.includes('אקדמיה'))return "אקד' לכדורסל";return g}
 function XGROUPS(){const base=UI.role==='madrich'&&MY_GROUPS?S.students.filter(s=>MY_GROUPS.includes(grpOf(s))):S.students;return [...new Set(base.map(xgrp))].filter(Boolean).sort((a,b)=>(b===MY_OWN)-(a===MY_OWN)||(a<b?-1:a>b?1:0))}
 function xgrpSel(){return `<select onchange="UI.xgrp=this.value;render()">${XGROUPS().map(g=>{const n=MY_OWN?S.exits.filter(e=>exitOpen(e)&&xgrp(ST(e.sid))===g).length:0;return `<option value="${esc(g)}" ${UI.xgrp===g?'selected':''}>${esc(g)}${n?` (${n} מחכות)`:''}</option>`}).join('')}</select>`}
+/* 📁 ארכיון היציאות של הקבוצה. כל יציאה מופיעה גם בתיק האישי של החניך/ה ← 🚪 יציאות */
+function xArc(L){return `<input class="xq" placeholder="🔍 חיפוש שם" aria-label="חיפוש שם בארכיון" oninput="const q=this.value.trim();this.parentElement.querySelectorAll('.xar').forEach(r=>r.hidden=!r.dataset.n.includes(q))">
+  ${L.map(e=>`<div class="xar" data-n="${esc(ST(e.sid).name)}"><div><button class="xnm" onclick="xTik(this.closest('.xar').dataset.n)" title="לתיק האישי">📂 ${esc(ST(e.sid).name)}</button><div class="muted">${esc(e.reason)}${e.dest?' · 📍 '+esc(e.dest):''}</div></div><div>${exitWhenHtml(e)}</div><div>${e.status==='approved'?'<span class="tag ok">✓ אושרה והסתיימה</span>'+exitWho(e):exitTag(e)}</div></div>`).join('')}`}
+function xTik(n){try{const w=window.parent;if(w&&w!==window&&w.tikOpen)w.tikOpen(n,'exits')}catch(e){}}
 function vExits(){
   if(!UI.xgrp||!XGROUPS().includes(UI.xgrp)){const p=S.exits.find(e=>exitOpen(e)&&XGROUPS().includes(xgrp(ST(e.sid))));UI.xgrp=MY_OWN||(p?xgrp(ST(p.sid)):XGROUPS()[0])}
-  const all=S.exits.filter(e=>xgrp(ST(e.sid))===UI.xgrp), cut=new Date(Date.now()-14*864e5).toISOString().slice(0,10);
+  /* הרשימה הראשית = מה שעוד רלוונטי. יציאה שהסתיימה, נדחתה או שעבר זמנה עוברת לבד לארכיון (בקשת יובל 26.12.2026). שום דבר לא נמחק */
+  const all=S.exits.filter(e=>ST(e.sid)&&xgrp(ST(e.sid))===UI.xgrp);
   const pend=all.filter(exitOpen).sort((a,b)=>a.date.localeCompare(b.date));
-  const past=all.filter(e=>e.status==='pending'&&exitPast(e)&&exitEnd(e)>=cut).sort((a,b)=>b.date.localeCompare(a.date));
-  const done=all.filter(e=>e.status!=='pending'&&exitEnd(e)>=cut).sort((a,b)=>b.date.localeCompare(a.date));
+  const live=all.filter(e=>e.status==='approved'&&!exitPast(e)).sort((a,b)=>a.date.localeCompare(b.date));
+  const arc=all.filter(e=>!pend.includes(e)&&!live.includes(e)).sort((a,b)=>b.date.localeCompare(a.date));
   const un=ONLY==='exits'?S.notes.filter(n=>n.to===UI.role&&!n.read).length:0;
-  const toMe=ME_ID?S.exits.filter(e=>exitOpen(e)&&e.asg&&e.asg.id===ME_ID&&xgrp(ST(e.sid))!==UI.xgrp):[];
-  const row=e=>{const cf=exitConflicts(e);return `<tr><td><b>${esc(ST(e.sid).name)}</b><div class="muted">ביקש/ה: ${esc(e.by)}</div></td><td>${exitWhenHtml(e)}</td><td>${esc(e.reason)}${e.dest?`<div class="muted">📍 ${esc(e.dest)}</div>`:''}${e.how?`<div class="muted">🚗 ${esc(e.how)}</div>`:''}</td>
-   <td>${cf.map(c=>`<span class="tag ${c.type==='tutor'?'err':'warn'}" style="margin:2px">${c.type==='tutor'?'📚':c.type==='act'?'🎭':'🏫'} ${esc(c.label)}</span>`).join('')||'<span class="tag ok">אין</span>'}</td>
+  const toMe=ME_ID?S.exits.filter(e=>exitOpen(e)&&ST(e.sid)&&e.asg&&e.asg.id===ME_ID&&xgrp(ST(e.sid))!==UI.xgrp):[];
+  const row=e=>{const cf=PART?[]:exitConflicts(e);return `<tr><td><b>${esc(ST(e.sid).name)}</b><div class="muted">ביקש/ה: ${esc(e.by)}</div></td><td>${exitWhenHtml(e)}</td><td>${esc(e.reason)}${e.dest?`<div class="muted">📍 ${esc(e.dest)}</div>`:''}${e.how?`<div class="muted">🚗 ${esc(e.how)}</div>`:''}</td>
+   <td>${cf.map(c=>`<span class="tag ${c.type==='tutor'?'err':'warn'}" style="margin:2px">${c.type==='tutor'?'📚':c.type==='act'?'🎭':'🏫'} ${esc(c.label)}</span>`).join('')||(PART?'<span class="muted">בודק…</span>':'<span class="tag ok">אין</span>')}</td>
    <td>${exitTag(e)}</td><td style="white-space:nowrap">${e.status==='approved'?`<button class="btn sm" onclick="gatePass('${e.id}')">🎫 אישור לשער</button>`:''}${exitOpen(e)?`${e.parOk&&!madFinal(e)?`<button class="btn sm pri" onclick="approveExit('${e.id}')">✓ אישור סופי</button> `:''}${e.parOk?'':`<button class="btn sm" onclick="parentOkModal('${e.id}')">👪 הורים אישרו</button> `}${madFinal(e)?'':`<button class="btn sm" onclick="assignModal('${e.id}')">↪ העברה</button> `}<button class="btn sm ghost danger" onclick="decideExit('${e.id}',false)">✕ דחייה</button>`:''}</td></tr>`};
   const tbl=(list,empty)=>`<div class="panel" style="overflow-x:auto"><table class="tb"><thead><tr><th>חניך/ה</th><th>מתי</th><th>סיבה</th><th>מתנגש עם</th><th>אישורים</th><th></th></tr></thead><tbody>
   ${list.map(row).join('')||`<tr><td colspan="6"><div class="empty">${empty}</div></td></tr>`}</tbody></table></div>`;
   return `<div class="title"><h2>אישורי יציאה</h2>${xgrpSel()}<span class="sp"></span>${un?`<button class="btn" onclick="openNotes()">🔔 ${un} חדשות</button>`:''}<button class="btn pri" onclick="newExitModal('','madrich')">➕ יציאה חדשה</button></div>
   ${toMe.length?`<h3 class="xh">↪ הועברו אליך <span>${toMe.length}</span></h3>${tbl(toMe,'')}`:''}
   <h3 class="xh">⏳ מחכות לאישור <span>${pend.length}</span></h3>${tbl(pend,'אין בקשות שמחכות לאישור בקבוצה הזו 🎉')}
-  <h3 class="xh">✓ אושרו / נדחו <small>(שבועיים אחרונים)</small> <span>${done.length}</span></h3>${tbl(done,'אין יציאות בשבועיים האחרונים')}
-  ${past.length?`<h3 class="xh">⌛ עבר הזמן בלי החלטה <small>(שבועיים אחרונים)</small> <span>${past.length}</span></h3>${tbl(past,'')}`:''}`;
+  <h3 class="xh">✓ אושרו, עוד לא הסתיימו <span>${live.length}</span></h3>${tbl(live,'אין כרגע יציאות מאושרות קרובות')}
+  ${arc.length?`<details class="xarc" ${UI.arc?'open':''} ontoggle="if(this.open!==!!UI.arc){UI.arc=this.open;render()}"><summary>📁 ארכיון: יציאות שהסתיימו או לא אושרו (${arc.length})</summary>${UI.arc?xArc(arc):''}</details>`:''}`;
 }
 /* יציאה שמתנגשת בהתחייבות (הכרעת יובל 27.11.2026): תגבור → רק מנהלת מרכז הלמידה מתירה; חוג → רק רכזת המח"מ */
 /* סיבות יציאה קבועות (בקשת יובל 27.11.2026) — אותה רשימה כמו באפליקציית החניכים */
