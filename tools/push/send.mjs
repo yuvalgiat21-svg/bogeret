@@ -26,9 +26,11 @@ admin.initializeApp({
   databaseURL: 'https://yudbet-almog-default-rtdb.europe-west1.firebasedatabase.app',
 });
 const db = admin.database();
-const get = async p => (await db.ref(`${ROOT}/${p}`).get()).val() || {};
+/* 📏 כמה יורד בכל ריצה (27.12.2026): גודל בערך של כל אזור שנקרא, ליומן הריצה בלבד. מספרים בלי תוכן (היומן ציבורי). */
+const SZ = {}; const sz = (p, v) => { SZ[p] = (SZ[p] || 0) + Buffer.byteLength(JSON.stringify(v ?? null)); return v; };
+const get = async p => sz(p, (await db.ref(`${ROOT}/${p}`).get()).val()) || {};
 /* מרכז הלמידה בלי lc/files (קבצים שחניכים העלו — כבדים): שתי שאילתות לפי סדר המפתחות, לפני "files" ואחריו */
-const getLc = async () => { const r = db.ref(`${ROOT}/lc`).orderByKey(); const [a, b] = await Promise.all([r.endAt('filer').get(), r.startAt('filet').get()]); return Object.assign({}, a.val() || {}, b.val() || {}); };
+const getLc = async () => { const r = db.ref(`${ROOT}/lc`).orderByKey(); const [a, b] = await Promise.all([r.endAt('filer').get(), r.startAt('filet').get()]); return sz('lc', Object.assign({}, a.val() || {}, b.val() || {})); };
 
 const now = Date.now();
 /* 💾 חיסכון בהורדות מ-Firebase (23.12.2026, אחרי חריגה ממכסת התוכנית החינמית):
@@ -73,7 +75,8 @@ for (const [k, c] of Object.entries(codes)) {
 }
 
 const [tasks, posts, push, sent, stu, par, cfg, famIx] = await Promise.all(['msg/tasks', 'msg/posts', 'push', 'push_sent', 'stu', 'par', 'chk_cfg', 'fam_ix'].map(get));
-const fam = await famNoImg(db, ROOT, famIx);
+const fam = sz('fam', await famNoImg(db, ROOT, famIx));
+{ const c = {}; for (const u of Object.values(stu)) for (const [f, v] of Object.entries(u || {})) c[f] = (c[f] || 0) + Buffer.byteLength(JSON.stringify(v)); SZ._stu = c; }
 /* בהפעלה הראשונה: מתחילים מעכשיו, בלי לשלוח על כל מה שכבר קיים */
 const START = sent._start || now;
 if (!sent._start && !DRY) await db.ref(`${ROOT}/push_sent/_start`).set(now);
@@ -640,6 +643,8 @@ if (await due(db, 'img_job', 1440, 1440)) {
 /* ניקוי סימונים ישנים */
 for (const [k, v] of Object.entries(sent)) if (k !== '_start' && typeof v === 'number' && now - v > 14 * 864e5) upd[`push_sent/${k}`] = null;
 if (!DRY && Object.keys(upd).length) await db.ref(ROOT).update(upd);
+{ const kb = o => Object.entries(o).filter(([, v]) => v > 1000).sort((a, b) => b[1] - a[1]).map(([p, v]) => `${p}=${Math.round(v / 1024)}KB`).join(' '), { _stu, ...top } = SZ;
+  console.log('read:', kb(top)); console.log('read stu by field:', kb(_stu || {})); }
 if (LC_DUE) await mark(db, 'send_lc');
 if (MASTER_DUE) await mark(db, 'send_master');
 console.log(`queue=${queue.length} sent=${ok} failed=${bad} users=${Object.keys(push).length}`);

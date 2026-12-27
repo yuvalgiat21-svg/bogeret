@@ -28,10 +28,10 @@ const BG={r:'#FDE8E6',o:'#FFEDE0',y:'#FEF6D8',g:'#E3F5EC','':'#F1F4F8'};
 const LBL={r:'אדום',o:'כתום',y:'צהוב',g:'ירוק','':'אין מידע'};
 const RANK={r:4,o:3,y:2,g:1,'':0};
 const worst=a=>a.reduce((m,x)=>RANK[x||'']>RANK[m]?x:m,'');
-const TAGS=[['lead','⭐','מוביל/ה'],['chal','⚡','מאתגר/ת'],['risk','🚨','בסכנת נשירה'],['succ','🌱','הצלחה השנה'],['impr','📈','נמצא/ת בשיפור'],['regr','📉','נסיגה'],['stay','⚓','שומר/ת על סטטוס']];
+const TAGS=[['lead','⭐','מוביל/ה'],['chal','⚡','מאתגר/ת'],['risk','🚨','בסכנת נשירה'],['succ','🌱','הצלחה השנה'],['impr','📈','נמצא/ת בשיפור'],['regr','📉','נסיגה'],['stay','⚓','שומר/ת על סטטוס'],['nobag','🎓','לא בגרותי/ת']];
 
-/* 📈 נמצא/ת בשיפור — רק ביב (בקשת ערן, 26.12.2026) */
-const tagsOf=k=>TAGS.filter(([t])=>t!=='impr'||k==='yb');
+/* 📈 נמצא/ת בשיפור — רק ביב (בקשת ערן, 26.12.2026). 🎓 לא בגרותי/ת — רק ביב, לשקף סכנת בגרות (בקשת יובל, 27.12.2026) */
+const tagsOf=k=>TAGS.filter(([t])=>!['impr','nobag'].includes(t)||k==='yb');
 
 /* ---------- חניכי הקבוצה ---------- */
 function namesOf(k){ const S=typeof STUDENTS_DATA!=='undefined'?STUDENTS_DATA:[];
@@ -297,8 +297,9 @@ const ORD0=['cover','group','lead','con','sv','nums','STU','goals'];
 const SLT={cover:'🖼️ שער — תמונת הקבוצה',group:'🧩 הקבוצה במילים',lead:'⭐ חניכים מובילים',con:'🚨 חניכים שמעסיקים אותנו',sv:'🌱 הצלחות ונסיגות',nums:'📊 הקבוצה במספרים',STU:'🧑‍🎓 שקף לכל חניך/ה (מהטובים אל המדאיגים)',goals:'🎯 מטרות להמשך'};
 /* סדר ברירת המחדל של יב (בקשת יובל, 25.12.2026): שער, מספרים, מצטיינים, מובילים, מעסיקים, הצלחות ונסיגות, הקבוצה במילים, חניכים מהאדומים אל הירוקים, ומטרות */
 const ORDY=['cover','nums','exc','lead','con','sv','group','STU','goals'];
-const ordBase=k=>LOOK(k)?ORDY:ORD0;
-const sltOf=(k,key)=>!LOOK(k)?SLT[key]:({exc:'🏆 מצטיינים בלימודים (ממוצע 85 ומעלה)',STU:'🧑‍🎓 שקף לכל חניך/ה (אדומים, כתומים, צהובים, ירוקים)'})[key]||SLT[key];
+const ORDYB=ORDY.flatMap(x=>x==='con'?[x,'bag']:[x]);   /* 🎓 סכנת בגרות — רק בקהילת יב */
+const ordBase=k=>k==='yb'?ORDYB:LOOK(k)?ORDY:ORD0;
+const sltOf=(k,key)=>!LOOK(k)?SLT[key]:({exc:'🏆 מצטיינים בלימודים (ממוצע 85 ומעלה)',bag:'🎓 סכנת בגרות (לא בגרותיים, ממוצע מתחת ל-55 או 2 נכשלים ומעלה)',STU:'🧑‍🎓 שקף לכל חניך/ה (אדומים, כתומים, צהובים, ירוקים)'})[key]||SLT[key];
 function ordOf(k){ const ORD0=ordBase(k), d=MP.d[k]||{}, cs=(d.cs||[]).map(c=>'c:'+c.id); const o=Array.isArray(d.ord)?d.ord.filter((x,i,a)=>(ORD0.includes(x)||cs.includes(x))&&a.indexOf(x)===i):[];
   ORD0.forEach((x,i)=>{ if(!o.includes(x)){ const nx=ORD0.slice(i+1).find(y=>o.includes(y)); o.splice(nx?o.indexOf(nx):o.length,0,x); } });
   cs.forEach(x=>{ if(!o.includes(x)) o.splice(o.indexOf('STU'),0,x); });
@@ -375,7 +376,7 @@ function grpHtml(k){ if(!canSee(k)) return '';
    ${MP.err?`<div class="mp-err">${E(MP.err)}</div>`:''}
    ${wfBar(k)}
    <div class="mp-hero" style="${cv?`background-image:linear-gradient(90deg,rgba(20,8,6,.15),rgba(20,8,6,.7)),url('${cv}')`:''}">
-     <div><b>מצגת המיפוי של ${E(gName(k))}</b><small>${nSl} שקפים · ${LOOK(k)?'שער · מספרים · מצטיינים · מובילים · מעסיקים · הצלחות ונסיגות · הקבוצה במילים · שקף לכל חניך/ה · מטרות':'שער · הקבוצה במילים · מובילים · מדאיגים · הצלחות ונסיגות · מספרים · שקף לכל חניך/ה · מטרות'}${n?` · 💬 ${n} הערות פתוחות`:''}</small></div>
+     <div><b>מצגת המיפוי של ${E(gName(k))}</b><small>${nSl} שקפים · ${LOOK(k)?'שער · מספרים · מצטיינים · מובילים · מעסיקים · '+(k==='yb'?'סכנת בגרות · ':'')+'הצלחות ונסיגות · הקבוצה במילים · שקף לכל חניך/ה · מטרות':'שער · הקבוצה במילים · מובילים · מדאיגים · הצלחות ונסיגות · מספרים · שקף לכל חניך/ה · מטרות'}${n?` · 💬 ${n} הערות פתוחות`:''}</small></div>
      <div class="mp-hb"><button class="mp-btn p big" onclick="mapDeck('${J(k)}')">▶ הצגת המיפוי</button>
      ${ce?`<label class="mp-btn">📷 ${cv?'החלפת':'העלאת'} תמונת קבוצה<input type="file" accept="image/*" hidden onchange="mapCover('${J(k)}',this)"></label>`:''}</div></div>
    ${sumLine(rows)}
@@ -481,6 +482,14 @@ function ybSlides(rows,d,hdr,ce,doms,k){ const n=rows.length, Y={}, p=d.prof||{}
   const wh=r=>r.why.map(w=>`${w.D.l.split(' ').slice(1).join(' ')}: ${LBL[w.v.c]}`).join(' · '), srt=(a,b)=>b.sc-a.sc||byN(a,b), con=[];
   [['r','אדום'],['o','כתום']].forEach(([c,l])=>{ const L=rows.filter(r=>r.all===c).sort(srt); if(L.length) con.push(...pages(con.length?'con~'+c:'con',L,14,`🚨 חניכים שמעסיקים אותנו: ${l}`,wh)); });
   Y.con=con.length?con:[{key:'con',h:fitS(hdr('🚨 חניכים שמעסיקים אותנו')+empty('אין כרגע חניכים באדום או בכתום 🙌'))}];
+  /* 🎓 סכנת בגרות (בקשת יובל, 27.12.2026): מי שסומנו "לא בגרותי/ת", ומי שהממוצע שלהם מתחת ל-55 או שיש להם 2 נכשלים ומעלה */
+  if(k==='yb'){ const fl=r=>{ const l=limOf(r.n); return l?String(l['ציונים_נמוכים']||'').split(' · ').filter(Boolean):[]; }, HB='🎓 סכנת בגרות';
+    const nob=rows.filter(r=>r.tags.includes('nobag')).sort(byN), dg=rows.filter(r=>!nob.includes(r)&&((avg(r)&&avg(r)<55)||fl(r).length>=2)).sort((a,b)=>fl(b).length-fl(a).length||(avg(a)||100)-(avg(b)||100)||byN(a,b));
+    const sb=r=>{ const f=fl(r), nm=f.map(x=>x.replace(/[\s:]*\d+(\.\d+)?\s*$/,'')); return [avg(r)?'ממוצע '+Math.round(avg(r)*10)/10:'אין ממוצע',f.length?(f.length===1?'נכשל אחד: ':f.length+' נכשלים: ')+nm.slice(0,3).join(', ')+(nm.length>3?' ועוד':''):''].filter(Boolean).join(' · '); };
+    const P=dg.length?splitN(dg,Math.ceil(dg.length/12)):[[]], nc=nob.length>3?2:1, side=nob.length||ce;
+    Y.bag=nob.length||dg.length||ce?P.map((L,i)=>{ const dc=L.length<=3?Math.max(L.length,1):L.length<=8?4:Math.ceil(L.length/2), h3=`<h3>⚠️ בסכנת בגרות (${dg.length})</h3>`, body=L.length?faces(L,sb,dc):empty('אין כרגע חניכים עם ממוצע שלילי או 2 נכשלים ומעלה');
+      return {key:i?'bag~'+(i+1):'bag',h:fitS(hdr(HB+(P.length>1?` <em>${i+1} מתוך ${P.length}</em>`:''))+(i||!side?`<div class="yf-two" style="--gc:minmax(0,1fr)"><div>${h3}${body}</div></div>`
+        :`<div class="yf-two" style="--gc:minmax(0,${nc*1.15}fr) minmax(0,${Math.max(dc,3)}fr)"><div><h3>לא בגרותיים (${nob.length})</h3>${nob.length?faces(nob,null,nc):empty('עוד לא סומנו. לוחצים למטה על ✏️ עריכת השקף.')}</div><div>${h3}${body}</div></div>`))}; }):[]; }
   /* הצלחות ונסיגות */
   const tg=t=>rows.filter(r=>r.tags.includes(t)).sort(byN), su=tg('succ'), re=tg('regr'), sy=tg('stay'), im=tg('impr');
   Y.sv=su.length||re.length||sy.length||im.length?[{key:'sv',h:fitS(`${hdr('ההצלחות והנסיגות של השנה')}<div class="yf-two" style="--gc:minmax(0,${Math.max(2,Math.ceil(su.length/2))}fr) minmax(0,${Math.max(2,Math.ceil(re.length/2))}fr)"><div><h3>🌱 הצלחות</h3>${su.length?faces(su,null,Math.max(2,Math.ceil(su.length/2))):empty('עוד לא סומנו')}</div><div><h3>📉 נסיגות</h3>${re.length?faces(re,null,Math.max(2,Math.ceil(re.length/2))):empty('עוד לא סומנו')}</div></div>${im.length?`<div class="yf-stay"><b>📈 נמצאים בשיפור (${im.length})</b> ${im.map(r=>E(r.n)).join(' · ')}</div>`:''}${sy.length?`<div class="yf-stay"><b>⚓ שומרים על סטטוס (${sy.length})</b> ${sy.map(r=>E(r.n)).join(' · ')}</div>`:''}`)}]
@@ -547,6 +556,7 @@ function deckEd(k,key){ const base=key.split('~')[0], d=MP.d[k]||{}, p=d.prof||{
   else if(base==='lead') h=tag('lead');
   else if(base==='sv') h=tagsOf(k).map(x=>x[0]).filter(x=>['succ','impr','regr','stay'].includes(x)).map(tag).join('');
   else if(base==='con') h=`<p>מי שמופיע באדום או בכתום מחושב לבד מהנתונים ומהסימונים שלכם.</p>${k==='yb'?'':tag('risk')+tag('chal')}${pick('✏️ שינוי הסימון של חניך/ה')}`;
+  else if(base==='bag'){ t='🎓 סכנת בגרות'; h=tag('nobag')+`<p>"בסכנת בגרות" מחושב לבד: ממוצע מתחת ל-55, או 2 ציונים ומעלה מתחת ל-55. כדי לתקן נתון, עורכים את החניך/ה:</p>${pick('✏️ עריכת חניך/ה')}`; }
   else if(base==='nums'||base==='exc') h=`<p>${base==='exc'?'הרשימה מחושבת':'המספרים מחושבים'} לבד מהנתונים בפורטל. כדי לשנות, עורכים את החניך/ה:</p>${pick('✏️ עריכת חניך/ה')}`;
   else if(base.startsWith('st:')){ t='🧑‍🎓 '+E(base.slice(3)); h=`<button class="mp-btn p dk-ew" onclick="mapOpen('${J(k)}','${J(base.slice(3))}')">✏️ עריכת החניך/ה</button><p>רגשי, חברתי, תגיות, הערה, חוגים, מנהיגות ותיקון נתון לימודי.</p>`; }
   else if(base.startsWith('c:')){ const c=(d.cs||[]).find(x=>'c:'+x.id===base); t='📝 שקף שלכם'; h=c?slideForm(k,c,true):''; }

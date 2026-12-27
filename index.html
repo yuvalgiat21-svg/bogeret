@@ -1740,6 +1740,7 @@ async function mfaBanner(){
 }
 
 window.fbSignOut=async function(){
+  if(window.photosForget) await Promise.race([photosForget(),new Promise(r=>setTimeout(r,1000))]);
   try{ if(!FBAUTH) await fbInit(); await FBAUTH.m.signOut(FBAUTH.a); }catch(e){}
   sessionStorage.clear(); location.reload();
 };
@@ -2480,10 +2481,26 @@ function avatar(s,size,clr){
 /* ── תמונות החניכים ── */
 const PHOTOS_PATH='portal/bogeret/photos';
 window.PHOTOS={};
+/* 💾 (27.12.2026, חיסכון בהורדות מ-Firebase): התמונות נשמרות במכשיר (IndexedDB) ויורדות שוב רק כשהועלו תמונות חדשות
+   (photos/_v = זמן ההעלאה האחרונה) או אחרי 7 ימים. עד היום כל כניסה וכל רענון הורידו את כולן. ביציאה מהפורטל העותק נמחק.
+   אם אין הרשאה לקרוא את _v (למשל אחרי יציאה) — לא מציגים גם את העותק השמור. */
+const PH_TTL=7*864e5;
+function phStore(mode,fn){ return new Promise((res,rej)=>{ const o=indexedDB.open('bogeret_photos',1);
+  o.onupgradeneeded=()=>o.result.createObjectStore('p'); o.onerror=o.onblocked=()=>rej(o.error);
+  o.onsuccess=()=>{ const t=o.result.transaction('p',mode), q=fn(t.objectStore('p')); t.oncomplete=()=>{ o.result.close(); res(q.result); }; t.onerror=t.onabort=()=>{ o.result.close(); rej(t.error); }; }; }); }
+window.photosForget=()=>phStore('readwrite',s=>s.clear()).catch(()=>{});
+async function photosGet(dbm,rdb){
+  const v=(await dbm.get(dbm.ref(rdb,PHOTOS_PATH+'/_v'))).val()||0;
+  let c=null; try{ c=await phStore('readonly',s=>s.get('all')); }catch(e){}
+  if(c&&c.v===v&&c.ph&&Date.now()-c.at<PH_TTL&&c.at<=Date.now()) return c.ph;
+  const ph=(await dbm.get(dbm.ref(rdb,PHOTOS_PATH))).val()||{}; delete ph._v;
+  if(Object.keys(ph).length) try{ await phStore('readwrite',s=>s.put({v,at:Date.now(),ph},'all')); }catch(e){}
+  return ph;
+}
 async function loadPhotos(){
   try{
     const {dbm,rdb}=await secureDb();
-    const ph=(await dbm.get(dbm.ref(rdb,PHOTOS_PATH))).val()||{};
+    const ph=await photosGet(dbm,rdb);
     window.PHOTOS=ph; let n=0;
     STUDENTS_DATA.forEach(s=>{ const d=ph[s.n]; if(d){ s.p=d; n++; } });
     if(typeof ACAD_STUDENTS!=='undefined') ACAD_STUDENTS.forEach(s=>{ const d=ph[s.n]; if(d){ s.p=d; n++; } });
@@ -2541,6 +2558,7 @@ window.photosUpload=async function(obj){
   if(!ME || ME.mode!=='admin') throw new Error('admin only');
   const {dbm,rdb}=await secureDb();
   await dbm.update(dbm.ref(rdb,PHOTOS_PATH), obj);
+  try{ await dbm.set(dbm.ref(rdb,PHOTOS_PATH+'/_v'), Date.now()); }catch(e){ console.warn('photos _v',e); }   /* כל המכשירים יורידו את התמונות החדשות */
   return Object.keys(obj).length;
 };
 
@@ -7947,12 +7965,11 @@ const SYNC = (() => {
       fb = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js');
       const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FB_CONFIG);
       rdb = fb.getDatabase(app);
-      const s = await fb.get(fb.ref(rdb, ROOT+'/m'));
+      const s = await firstVal(ROOT+'/m', false);
       if(s.exists()) mergeCloud(s.val());
       await lyrLoad();
       ready = true;
       baseline();
-      listen();
       cleanupCloud();
       /* הרכז: אם מכשיר עם גרסה ישנה כתב שוב מידע לפי שכבה ל-m — להעביר אותו לאזור הנעול */
       if(window.ME && ME.mode==='admin' && s.exists() && Object.keys(s.val()).some(ek=>isLyr(dec(ek))))
@@ -7991,7 +8008,7 @@ const SYNC = (() => {
   async function lyrLoad(){
     const mine=lyrMine();
     for(const l of mine){
-      try{ const s=await fb.get(fb.ref(rdb, LYR_ROOT+'/'+l)); if(s.exists()) mergeCloud(s.val(), true); }catch(e){ console.warn('lyr',l,e); }
+      try{ const s=await firstVal(LYR_ROOT+'/'+l, true); if(s.exists()) mergeCloud(s.val(), true); }catch(e){ console.warn('lyr',l,e); }
     }
     if(window.ME && ME.mode==='admin') return;
     const keep = rk => mine.includes(lyrOf(rk));
@@ -8018,9 +8035,19 @@ const SYNC = (() => {
     const rm=document.getElementById('ramzor-modal'); if(rm && rm.style.display && rm.style.display!=='none') return true;
     return false;
   }
-  function listen(){
-    lyrMine().forEach(l=>fb.onValue(fb.ref(rdb, LYR_ROOT+'/'+l), s=>onCloud(s,true), e=>console.warn('lyr listen',l,e)));
-    fb.onValue(fb.ref(rdb, ROOT+'/m'), s=>onCloud(s,false));
+  /* 💾 (27.12.2026, חיסכון בהורדות מ-Firebase): מאזין אחד לכל אזור. הערך הראשון שלו הוא הטעינה, והבאים אחריו הם עדכונים.
+     עד היום כל כניסה קראה את האזור (get) ואז האזינה לו (onValue), וכך הורידה הכול פעמיים.
+     בלי רשת המאזין פשוט מחכה, ולכן כל 10 שניות בודקים את החיבור, ואם אין — זו שגיאה (פס "אין חיבור לענן"). */
+  const FV={};
+  function firstVal(path, fromLyr){
+    if(FV[path]) return FV[path];
+    return FV[path]=new Promise((res,rej)=>{
+      let got=false, off=null, tm=null;
+      const done=(f,x)=>{ got=true; clearInterval(tm); f(x); };
+      const fail=e=>{ if(got){ console.warn('listen',path,e); return; } delete FV[path]; if(off) off(); done(rej,e); };
+      off=fb.onValue(fb.ref(rdb, path), s=>{ if(!got) return done(res,s); if(ready) onCloud(s,fromLyr); else if(s.exists()) mergeCloud(s.val(),fromLyr); }, fail);
+      if(!got) tm=setInterval(()=>fb.onValue(fb.ref(rdb,'.info/connected'), c=>{ if(!got&&!c.val()) fail(new Error('Client is offline')); }, {onlyOnce:true}), 10000);
+    });
   }
   function onCloud(s, fromLyr){
       if(!s.exists()) return;
@@ -10364,7 +10391,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="tik.js?v=43"></script>
 <script src="forum.js?v=6"></script>
 <script src="weather.js?v=1"></script>
-<script src="home.js?v=13"></script>
+<script src="home.js?v=14"></script>
 <script src="grp.js?v=1"></script>
 <script src="chk.js?v=11"></script>
 <script src="fam.js?v=10"></script>
@@ -10372,7 +10399,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="push.js?v=3"></script>
 <script src="where.js?v=4"></script>
 <script src="svy.js?v=2"></script>
-<script src="maps.js?v=15"></script>
+<script src="maps.js?v=16"></script>
 <script src="mgmt.js?v=5"></script>
 <script src="ai-chat.js?v=1"></script>
 </body>

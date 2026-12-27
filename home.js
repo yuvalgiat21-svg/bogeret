@@ -69,7 +69,8 @@ async function loadAll(){
   if(H.loading) return; H.loading=true;
   const jobs=[];
   if(typeof attdLoad==='function') jobs.push(attdLoad());
-  jobs.push((async()=>{ const {dbm,rdb}=await secureDb(); const s=await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/lc')); H.lc=s.exists()?s.val():{}; })());
+  jobs.push((async()=>{ const {dbm,rdb}=await secureDb(); /* 💾 (27.12.2026) רק מה שמוצג כאן. עד היום נקרא כל מרכז הלמידה, כולל הקבצים שחניכים העלו (lc/files) */
+    const o={}; await Promise.all(['exits','requests','sync'].map(async k=>{ const v=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/lc/'+k))).val(); if(v!=null) o[k]=v; })); H.lc=o; })());
   if(typeof goalsFetch==='function'&&typeof GOALS!=='undefined'&&GOALS===null) jobs.push(goalsFetch());
   if(typeof PC!=='undefined'){ if(!PC.ev&&typeof pcLoad==='function') jobs.push(pcLoad()); if((PC.custom===null||PC.custom===undefined)&&typeof pcLoadCustom==='function') jobs.push(pcLoadCustom()); }
   if(window.msgMount&&me()&&!me().lcOnly) try{ msgMount(); }catch(e){}
