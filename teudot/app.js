@@ -229,14 +229,25 @@ const TL=[['2026-12-27','2027-01-05','מילוי תעודות בידי המדר�
 const TL_END='2027-01-31';
 function tlDay(){ const q=new URLSearchParams(location.search).get('tlday'); if(q) return q; const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function tlD(x){ const [,m,d]=x.split('-'); return (+d)+'.'+(+m); }
+function tlNum(x){ return Date.UTC(+x.slice(0,4),+x.slice(5,7)-1,+x.slice(8,10))/864e5; }
 function tlHtml(){ const t=tlDay(); if(t>TL_END) return '';
-  let cur=TL.findIndex(r=>r[0]<=t&&t<=r[1]), nx=cur<0?TL.findIndex(r=>r[0]>t):-1;
+  const cur=TL.findIndex(r=>r[0]<=t&&t<=r[1]), nx=TL.findIndex(r=>r[0]>t);
   const when=r=>r[0]===r[1]?tlD(r[0]):tlD(r[0])+'–'+tlD(r[1]);
-  const sum=cur>=0?`עכשיו: <b>${E(TL[cur][2])}</b> · ${TL[cur][0]===TL[cur][1]?'היום':'עד '+tlD(TL[cur][1])}`:nx>=0?`הבא: <b>${E(TL[nx][2])}</b> · ${when(TL[nx])}`:'כל השלבים הסתיימו';
-  return `<details class="tp-tl" ${S.tab==='home'||S.tlOpen?'open':''}><summary onclick="tpTl(!this.parentNode.open)">🗓️ לוחות זמנים · ${sum}</summary><ol>${TL.map((r,i)=>{ const st=i===cur?'on':r[1]<t?'done':i===nx?'nx':'';
-    return `<li class="${st}"><span class="d">${when(r)}</span><span class="x">${E(r[2])}</span>${st==='on'?'<span class="m">עכשיו</span>':st==='done'?'<span class="m">✓</span>':st==='nx'?'<span class="m">הבא</span>':''}</li>`; }).join('')}</ol></details>`; }
-
-window.tpTl=function(o){ S.tlOpen=o; };
+  let k,tt,ss;
+  if(cur>=0){ const r=TL[cur], left=tlNum(r[1])-tlNum(t);
+    k=`שלב ${cur+1} מתוך ${TL.length}`; tt=r[2];
+    ss=(r[0]===r[1]?'היום':left===0?'היום אחרון':'עד '+tlD(r[1])+' · '+(left===1?'נשאר יום אחד':'נשארו '+left+' ימים'))+(nx>=0?' · הבא: '+E(TL[nx][2])+' (<bdi dir="ltr">'+when(TL[nx])+'</bdi>)':''); }
+  else if(nx>=0){ k=`בקרוב · שלב ${nx+1}`; tt=TL[nx][2]; const d=tlNum(TL[nx][0])-tlNum(t); ss='<bdi dir="ltr">'+when(TL[nx])+'</bdi> · '+(d===1?'מחר':'בעוד '+d+' ימים'); }
+  else { k='הסתיים'; tt='כל השלבים הסתיימו'; ss=''; }
+  const bar=TL.map((r,i)=>{ if(r[1]<t) return `<i class="done" title="${E(r[2])}"></i>`;
+    if(i===cur){ const all=tlNum(r[1])-tlNum(r[0])+1, pct=Math.round((tlNum(t)-tlNum(r[0])+1)/all*100); return `<i class="on" style="--p:${pct}%" title="${E(r[2])}"></i>`; }
+    return `<i title="${E(r[2])}"></i>`; }).join('');
+  const op=S.tlOpen;
+  return `<div class="tp-tl"><div class="tp-tlr"><span class="k">${k}</span><div class="tx"><div class="t">${E(tt)}</div>${ss?`<div class="s">${ss}</div>`:''}</div>
+   <div class="bar" aria-hidden="true">${bar}</div><button onclick="tpTl(${op?0:1})" aria-expanded="${op?'true':'false'}">כל הלוח ${op?'▴':'▾'}</button></div>
+   ${op?`<ol>${TL.map((r,i)=>{ const st=i===cur?'on':r[1]<t?'done':i===nx?'nx':'';
+    return `<li class="${st}"><span class="d">${when(r)}</span><span class="x">${E(r[2])}</span>${st==='on'?'<span class="m">עכשיו</span>':st==='done'?'<span class="m">✓</span>':st==='nx'?'<span class="m">הבא</span>':''}</li>`; }).join('')}</ol>`:''}</div>`; }
+window.tpTl=function(o){ S.tlOpen=!!o; paint(); };
 /* 🎬 לומדה (גרסה 85): נפתחת בחלון חדש, ישר בתפקיד של מי שנכנס/ה */
 function myLomda(){ if(isAdmin()) return 'admin'; const r=myP().r; if(r==='mgr') return 'mgr'; if(r==='print') return 'paz';
   if(myP().c||Object.values(S.cfg.grp||{}).some(g=>g.coord===S.me.k)) return 'coord';
