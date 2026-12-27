@@ -219,8 +219,24 @@ function shell(body){ const P1=myP(), role=isAdmin()?'ניהול האתר':GROLE
    <select aria-label="תקופה" onchange="tpPer(this.value)">${pers().map(([k,v])=>`<option value="${E(k)}" ${S.per===k?'selected':''}>${E(v.n)}</option>`).join('')}</select>
    <span class="who">${E(P1.n||S.me.n)} · ${E(role)}</span><button onclick="tpLomda()" title="לומדה עם קול: איך עובדים באתר">🎬 לומדה</button><button onclick="tpOut()">יציאה</button></header>
   <nav class="tp-nav">${tabs().map(([k,l])=>`<button class="${S.tab===k?'on':''}" onclick="tpTab('${k}')">${l}</button>`).join('')}</nav>
+  ${tlHtml()}
   <main class="tp-main">${S.err?`<div class="tp-note red">${E(S.err)}</div>`:''}${body}</main>
   <button class="tp-fbb" onclick="tpFb()">💬 הערות לשיפור${fbList().length?` <b>${fbList().length}</b>`:''}</button>`; }
+/* 🗓️ לוחות זמנים (גרסה 88, בקשת יובל): לכל הצוות, מעל כל מסך. מוסתר אחרי TL_END */
+const TL=[['2026-12-27','2027-01-05','מילוי תעודות בידי המדריכים וחתימות הצוות'],['2027-01-06','2027-01-07','אישור הרכזים ותיקונים'],
+ ['2027-01-10','2027-01-11','אישור נועם ופז'],['2027-01-12','2027-01-12','שליחה להדפסה בבית הדפוס'],['2027-01-21','2027-01-21','הגעה צפויה של התעודות מבית הדפוס'],
+ ['2027-01-24','2027-01-24','ערב הוקרה למצטייני המחצית, כולל הורים'],['2027-01-25','2027-01-25','ערבי סיום מחצית בשכבות'],['2027-01-26','2027-01-28','חלוקת התעודות לחניכים ואירועים קבוצתיים']];
+const TL_END='2027-01-31';
+function tlDay(){ const q=new URLSearchParams(location.search).get('tlday'); if(q) return q; const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function tlD(x){ const [,m,d]=x.split('-'); return (+d)+'.'+(+m); }
+function tlHtml(){ const t=tlDay(); if(t>TL_END) return '';
+  let cur=TL.findIndex(r=>r[0]<=t&&t<=r[1]), nx=cur<0?TL.findIndex(r=>r[0]>t):-1;
+  const when=r=>r[0]===r[1]?tlD(r[0]):tlD(r[0])+'–'+tlD(r[1]);
+  const sum=cur>=0?`עכשיו: <b>${E(TL[cur][2])}</b> · ${TL[cur][0]===TL[cur][1]?'היום':'עד '+tlD(TL[cur][1])}`:nx>=0?`הבא: <b>${E(TL[nx][2])}</b> · ${when(TL[nx])}`:'כל השלבים הסתיימו';
+  return `<details class="tp-tl" ${S.tab==='home'||S.tlOpen?'open':''}><summary onclick="tpTl(!this.parentNode.open)">🗓️ לוחות זמנים · ${sum}</summary><ol>${TL.map((r,i)=>{ const st=i===cur?'on':r[1]<t?'done':i===nx?'nx':'';
+    return `<li class="${st}"><span class="d">${when(r)}</span><span class="x">${E(r[2])}</span>${st==='on'?'<span class="m">עכשיו</span>':st==='done'?'<span class="m">✓</span>':st==='nx'?'<span class="m">הבא</span>':''}</li>`; }).join('')}</ol></details>`; }
+
+window.tpTl=function(o){ S.tlOpen=o; };
 /* 🎬 לומדה (גרסה 85): נפתחת בחלון חדש, ישר בתפקיד של מי שנכנס/ה */
 function myLomda(){ if(isAdmin()) return 'admin'; const r=myP().r; if(r==='mgr') return 'mgr'; if(r==='print') return 'paz';
   if(myP().c||Object.values(S.cfg.grp||{}).some(g=>g.coord===S.me.k)) return 'coord';
