@@ -1466,12 +1466,12 @@ const USERS = [
   {id:'sharon', eh:'8fe38a7844137b2e7e42494c3b630224df3bcad90c730551c5208f2e55dafcad', em:'sh***@gmail.com',  n:'שרון חסון',    r:"מדריכת קהילת יב'",     mode:'edit',  scope:'yb'},
   {id:'eran', eh:'16aa4e4a1015bbbc8ba6ec513140165ab7dcd23d2e7b894f682a63ac0de0ef3f', em:'ec***@gmail.com',    n:'ערן כרמלי',    r:"מדריך צוק יב'",        mode:'edit',  scope:'yb'},
   {id:'itai', eh:'fdf6288bb204b87000cafd2744231f9aa5ba6b0cc0bc87ee9ab4cc4b9a43edc3', em:'ka***@gmail.com',    n:'איתי קלדרון',  r:"מדריך חוף יב'",        mode:'edit',  scope:'yb'},
-  {id:'eden', eh:'44d947217f57288c020b0703545c54d92ebe8a252af20f21846d067e0d80ee16', em:'ed***@gmail.com',    n:'עדן שריר',     r:"עו\"סית יב'",           mode:'view',  scope:'yb', canEdit:['visits','pocket']},
+  {id:'eden', eh:'44d947217f57288c020b0703545c54d92ebe8a252af20f21846d067e0d80ee16', em:'ed***@gmail.com',    n:'עדן שריר',     r:"עו\"סית יב'",           mode:'view',  scope:'yb', canEdit:['visits','pocket'], mapEd:true},
   {id:'ariel', eh:'9832cb930ffd23782a997f9d72c4d2fa5e11f52565df019bbd22bdd0030f092e', em:'ar***@gmail.com',   n:'אריאל דולב',   r:"שינשין יב'",           mode:'view',  scope:'yb'},
   {id:'eili', eh:'036ef8f5c25194f261b18a373e4dfaf6a7543fc510d26996a2d5f730459d33aa', em:'il***@gmail.com',    n:'עילי בלוססקי', r:"מדריך שחף יא'",        mode:'edit',  scope:'ya'},
   {id:'arbel', eh:'8b300e90b61cff55929fe2f177abada2e6f8c17592d441f9792d9639ebd95498', em:'ar***@gmail.com',   n:'ארבל בנדלר',   r:"מדריך שיר יא'",        mode:'edit',  scope:'ya'},
   {id:'udi', eh:'8f5ee3a3da2499ed8d1271c248baf023721be9f2da5915b7729e565e10f3ea43', em:'ym***@gmail.com',     n:'אודי מעבי',    r:"מדריך שלדג יא'",       mode:'edit',  scope:'ya'},
-  {id:'yaara', eh:'7daf1cb7bd5eaf9cd0fa1f95e29ad0aeee020e57edb5ed61d24cfe31630a58a0', em:'ya***@gmail.com',   n:'יערה נזר',     r:"עו\"סית יא'",           mode:'view',  scope:'ya', canEdit:['visits','pocket']},
+  {id:'yaara', eh:'7daf1cb7bd5eaf9cd0fa1f95e29ad0aeee020e57edb5ed61d24cfe31630a58a0', em:'ya***@gmail.com',   n:'יערה נזר',     r:"עו\"סית יא'",           mode:'view',  scope:'ya', canEdit:['visits','pocket'], mapEd:true},
   {id:'noam', eh:'62bddedc82ae4716bc1c46f7331e78d39a43cebf982d5f53588d6124201c0e31', em:'no***@gmail.com',    n:'נעם אוחיון',   r:'שינשינית שלדג',        mode:'view',  scope:'ya', canEdit:['rooms']},
   {id:'noa', eh:'01759b10ad2161b6fa2bd42fd0c3f46818be1d452709f0b08ea24d935276cb14', em:'no***@gmail.com',     n:'נעה רוזנברג',  r:'שינשינית שיר',         mode:'view',  scope:'ya'},
   {id:'ido', eh:'166a5fee68c21c3a87e35091a2e19fafbdddeb2ea223de8c8897c91c1544d1f4', em:'id***@gmail.com',     n:'עידו ניסן',    r:'שינשין שחף',           mode:'view',  scope:'ya'},
@@ -6486,7 +6486,7 @@ window.guidesOpen=function(){ let m=document.getElementById('guidesDlg');
 let _pcRz=null; window.addEventListener('resize',()=>{ clearTimeout(_pcRz); _pcRz=setTimeout(()=>{ const b=document.getElementById('cal-board'); if(b&&b.classList.contains('active')&&b.offsetParent&&window.pcalRender) pcalRender(); },250); });
 window.calTool=function(k){ show('calendar'); document.querySelectorAll('#sec-calendar .subsec').forEach(x=>x.classList.remove('active')); const e=document.getElementById('cal-'+k); if(e) e.classList.add('active'); if(k==='board'&&window.pcalRender) pcalRender(); };
 /* 🗺️ מיפוי — כפתור בסרגל הצדי (לא יומיומי, בקשת יובל 22.12.2026). רכז → הנהלה ← מיפויים; מדריך/ה → המיפוי של הקבוצה */
-function lnkMapBtn(){ if(!ME) return ''; const adm=ME.mode==='admin', k=!adm&&window.homeMyGroupKey?homeMyGroupKey():null;
+function lnkMapBtn(){ if(!ME) return ''; const adm=ME.mode==='admin', k0=!adm&&window.homeMyGroupKey?homeMyGroupKey():null, k=k0==='ya'&&ME.mapEd?'שלדג':k0;   /* עו"סית יא — נכנסת דרך הקבוצה הראשונה */
   if(!adm&&!(k&&k!=='ya'&&MAPS_ON(k))) return '';
   const go=adm?"show('maps')":`grpGoTab('${String(k).replace(/'/g,"\\'")}','maps')`;
   return `<a class="lnk-a lnk-tool lnk-map" href="#" onclick="lnkDrawer(false);${go};return false;"><span class="i">🗺️</span><span><b>${adm?'מיפויים':'מיפוי הקבוצה'}</b><small>${adm?'כל הקבוצות ומצב ההגשה':'מצגת המיפוי של הקבוצה שלך'}</small></span></a>`; }
@@ -10372,7 +10372,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="push.js?v=3"></script>
 <script src="where.js?v=4"></script>
 <script src="svy.js?v=2"></script>
-<script src="maps.js?v=13"></script>
+<script src="maps.js?v=14"></script>
 <script src="mgmt.js?v=5"></script>
 <script src="ai-chat.js?v=1"></script>
 </body>

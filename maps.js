@@ -167,9 +167,11 @@ const ROOT='portal/bogeret/secure/';
 /* מי רואה ומי עורך (22.12.2026): הרכז — הכל. מדריך/ה (mode edit) — רק המיפוי של הקבוצה שלו/ה (יב = קהילת יב),
    וכל עוד הוא לא נשלח ליובל או אושר. החוקים בענן מתירים קריאה/כתיבה של maps|mapcover|mapimg/<קבוצה> רק לרכז ולמדריכי הקבוצה. */
 const myGrp=()=>{ const u=me(); if(!u||u.mode!=='edit') return ''; if(u.scope==='yb') return 'yb'; if(u.scope!=='ya') return ''; return ['שלדג','שחף','שיר'].find(g=>String(u.r||'').includes(g))||''; };
-const canSee=k=>isAdmin()||(!!k&&myGrp()===k);
+/* עו"סיות (27.12.2026, בקשת יובל): mapEd ב-USERS — צפייה ועריכה במיפויים של כל קבוצות השכבה שלהן. השליחה ליובל וביטולה נשארים אצל המדריכים (myGrp). */
+const myGrps=()=>{ const u=me(), g=myGrp(); if(g) return [g]; if(!u||!u.mapEd) return []; return u.scope==='yb'?['yb']:u.scope==='ya'?['שלדג','שחף','שיר']:[]; };
+const canSee=k=>isAdmin()||(!!k&&myGrps().includes(k));
 const stOf=k=>(MP.d[k]&&MP.d[k].status)||'draft';
-const canEd=k=>isAdmin()||(!!k&&myGrp()===k&&!['sent','approved'].includes(stOf(k)));
+const canEd=k=>isAdmin()||(!!k&&myGrps().includes(k)&&!['sent','approved'].includes(stOf(k)));
 window.mapsCanSee=canSee;
 const USR=()=>typeof USERS!=='undefined'?USERS:[];
 const guidesOf=k=>USR().filter(u=>u.mode==='edit'&&(k==='yb'?u.scope==='yb':u.scope==='ya'&&String(u.r||'').includes(k))).map(u=>u.id);
@@ -178,9 +180,9 @@ const uName=id=>(USR().find(u=>u.id===id)||{}).n||'';
 const fmt=t=>t?new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';
 const uidS=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 async function load(){ if(MP.loading) return; MP.loading=true;
-  try{ const mine=isAdmin()?'':myGrp(); if(!isAdmin()&&!mine){ MP.loaded=true; MP.loading=false; return; }
+  try{ const mine=isAdmin()?null:myGrps(); if(mine&&!mine.length){ MP.loaded=true; MP.loading=false; return; }
     const {dbm,rdb}=await secureDb(); const g=p=>dbm.get(dbm.ref(rdb,ROOT+p)).then(s=>s.val()).catch(()=>null);
-    const one=p=>mine?dbm.get(dbm.ref(rdb,ROOT+p+'/'+mine)).then(s=>{ const v=s.val(); return v==null?{}:{[mine]:v}; }):dbm.get(dbm.ref(rdb,ROOT+p)).then(s=>s.val()||{});
+    const one=p=>mine?Promise.all(mine.map(m=>dbm.get(dbm.ref(rdb,ROOT+p+'/'+m)).then(s=>[m,s.val()]))).then(a=>Object.fromEntries(a.filter(x=>x[1]!=null))):dbm.get(dbm.ref(rdb,ROOT+p)).then(s=>s.val()||{});
     const [v,rq,fg,tr,cv,im]=await Promise.all([one('maps'),g('lc/requests'),g('lc/fixedGroups'),g('lc/track'),one('mapcover').catch(()=>({})),one('mapimg').catch(()=>({}))]);
     MP.cover=cv||{}; MP.img=im||{};
     MP.d={}; Object.entries(v||{}).forEach(([k,x])=>{ MP.d[k]=pj(x)||{}; });
@@ -331,7 +333,7 @@ const STL={draft:['✏️','בעבודה אצל המדריכים','#CA8A04'],sen
 function wfBar(k){ const s=stOf(k), d=MP.d[k]||{}, n=openCm(k), ad=isAdmin(), mine=myGrp()===k;
   if(s==='approved') return `<div class="mp-wf ok"><div>✅ <b>המיפוי אושר</b>${d.apprAt?' · '+fmt(d.apprAt):''}</div>${ad?`<button class="mp-btn" onclick="mapReopen('${J(k)}')">פתיחה מחדש לעריכה</button>`:''}</div>`;
   if(s==='sent') return ad?`<div class="mp-wf sent"><div>📥 <b>נשלח לאישורך</b>${d.sentBy?' ע"י '+E(uName(d.sentBy)):''}${d.sentAt?' · '+fmt(d.sentAt):''}<small>בהצגה: כפתור 💬 בכל שקף לכתיבת הערה.</small></div><div class="mp-row2"><button class="mp-btn p" onclick="mapApprove('${J(k)}')">✅ אישור סופי</button><button class="mp-btn" onclick="mapReturn('${J(k)}')">↩️ החזרה עם הערות${n?` (${n})`:''}</button></div></div>`
-    :`<div class="mp-wf sent"><div>📤 <b>נשלח ליובל</b>${d.sentAt?' · '+fmt(d.sentAt):''}<small>עד שיחזור אליכם אי אפשר לערוך.</small></div><button class="mp-btn" onclick="mapUnsend('${J(k)}')">ביטול השליחה</button></div>`;
+    :`<div class="mp-wf sent"><div>📤 <b>נשלח ליובל</b>${d.sentAt?' · '+fmt(d.sentAt):''}<small>עד שיחזור אליכם אי אפשר לערוך.</small></div>${mine?`<button class="mp-btn" onclick="mapUnsend('${J(k)}')">ביטול השליחה</button>`:''}</div>`;
   return `<div class="mp-wf ${s==='changes'?'chg':''}"><div>${s==='changes'?`↩️ <b>יובל החזיר עם הערות</b> · ${n} פתוחות<small>ההערות מופיעות בשקפים (💬) ובמבנה המצגת. מתקנים, מסמנים "✓ טופל" ושולחים שוב.</small>`:`📅 <b>להגשה: ${DUE_TXT}</b><small>${ad?'המדריכים ממלאים ושולחים אליך לאישור.':'ממלאים, בודקים בהצגה ושולחים ליובל להערות ולאישור.'}</small>`}</div>
     ${mine||ad?`<button class="mp-btn p" onclick="mapSend('${J(k)}')">📤 ${ad&&!mine?'סימון כנשלח':'שליחה ליובל להערות ולאישור'}</button>`:''}</div>`; }
 function structHtml(k){ const d=MP.d[k]||{}, o=ordOf(k), h=d.hide||{}, cm=cmOf(k), ce=canEd(k), cs=d.cs||[];
@@ -506,7 +508,7 @@ function drawDeck(){ let dd=document.getElementById('mpDeck');
      ${isAdmin()?`<div class="dk-cmf"><input id="dkCm" placeholder="💬 הערה לשקף הזה" onkeydown="if(event.key==='Enter')mapCm('${J(k)}','${J(cur.key)}')"><button onclick="mapCm('${J(k)}','${J(cur.key)}')">הוספה</button></div>`:''}</div>`:'';
   /* מקלידים עכשיו בחלונית העריכה: מעדכנים רק את השקף, כדי שהסמן לא יקפוץ */
   const ae=document.activeElement; if(MP.deck.ed&&MP.deck.on===cur.key&&ae&&ae.closest&&ae.closest('.dk-ed')&&/INPUT|TEXTAREA/.test(ae.tagName)&&ae.type!=='file'){ dd.querySelector('.dk-sl').innerHTML=cur.h; fitDeck(); return; }
-  MP.deck.on=cur.key; const own=canEd(k)||(myGrp()===k), isSt=cur.key.startsWith('st:'), pn=dd.querySelector('.dk-ed'), sc=pn?pn.scrollTop:0;
+  MP.deck.on=cur.key; const own=canEd(k)||canSee(k), isSt=cur.key.startsWith('st:'), pn=dd.querySelector('.dk-ed'), sc=pn?pn.scrollTop:0;
   dd.classList.toggle('eding',!!(MP.deck.ed&&own));
   dd.innerHTML=`<div class="dk-sl">${cur.h}</div>${MP.deck.ed&&own?deckEd(k,cur.key):''}${cmBox}
     <div class="dk-bar"><button onclick="mapDeckGo(-1)" ${i?'':'disabled'} aria-label="הקודם">→</button><span>${i+1} / ${N}</span><button onclick="mapDeckGo(1)" ${i<N-1?'':'disabled'} aria-label="הבא">←</button>
@@ -515,7 +517,7 @@ function drawDeck(){ let dd=document.getElementById('mpDeck');
     <div class="dk-prog"><i style="width:${(i+1)/N*100}%"></i></div>`; const q=dd.querySelector('.dk-ed'); if(q&&sc) q.scrollTop=sc; fitDeck(); }
 /* ✏️ עריכה מתוך המצגת (בקשת יובל 26.12.2026: המדריכים לא מצאו איפה מעלים תמונה ונתונים). כל שקף מציג בחלונית את מה שאפשר לשנות בו. */
 function deckEd(k,key){ const base=key.split('~')[0], d=MP.d[k]||{}, p=d.prof||{}, wrap=(t,h)=>`<div class="dk-ed" role="region" aria-label="עריכת השקף"><div class="dk-eh"><b>${t}</b><button class="mp-x" onclick="mapDeckEd()" aria-label="סגירת העריכה">✕</button></div>${h}</div>`;
-  if(!canEd(k)) return wrap('🔒 המיפוי נעול לעריכה',stOf(k)==='approved'?'<p>יובל כבר אישר את המיפוי. כדי לשנות משהו, פנו ליובל שיפתח אותו מחדש.</p>':`<p>המיפוי נשלח ליובל, ולכן אי אפשר לערוך עד שיחזור אליכם.</p><button class="mp-btn p" onclick="mapUnsend('${J(k)}')">ביטול השליחה וחזרה לעריכה</button>`);
+  if(!canEd(k)) return wrap('🔒 המיפוי נעול לעריכה',stOf(k)==='approved'?'<p>יובל כבר אישר את המיפוי. כדי לשנות משהו, פנו ליובל שיפתח אותו מחדש.</p>':`<p>המיפוי נשלח ליובל, ולכן אי אפשר לערוך עד שיחזור אליכם.</p>${myGrp()===k?`<button class="mp-btn p" onclick="mapUnsend('${J(k)}')">ביטול השליחה וחזרה לעריכה</button>`:'<p>מדריכי הקבוצה יכולים לבטל את השליחה, ואז העריכה נפתחת שוב.</p>'}`);
   const ta=(f,l,ph)=>`<label class="dk-ef"><span>${l}</span><textarea rows="${f==='staff'?2:5}" placeholder="${ph||'כל שורה תהיה נקודה בשקף'}" oninput="mapProf('${J(k)}','${f}',this)">${E(p[f]||'')}</textarea></label>`;
   const names=namesOf(k).map(s=>s.n).sort((a,b)=>a.localeCompare(b,'he')), st=d.st||{}, has=(n,t)=>((st[n]||{}).tags||[]).includes(t);
   const tag=t=>{ const T=TAGS.find(x=>x[0]===t), on=names.filter(n=>has(n,t)); return `<div class="dk-ef"><span>${T[1]} ${T[2]} (${on.length})</span><div class="dk-ec">${on.map(n=>`<button onclick="mapDeckTag('${J(k)}','${t}','${J(n)}')" title="הסרה">${E(n)} ✕</button>`).join('')||'<i>עוד לא סומנו</i>'}</div>
