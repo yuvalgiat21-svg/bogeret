@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { due, mark, famNoImg } from './due.mjs';
+import { schPlan, schRulesOk } from './sch.mjs';
 
 const BASE = 'https://yuvalgiat21-svg.github.io/bogeret/';
 const ROOT = 'portal/bogeret/secure';
@@ -533,11 +534,11 @@ if (MASTER_DUE) {
 }
 
 /* ── 🏫 בית הספר שלי (בקשת יובל, 22.12.2026) ──
-   מסמרט סקול (secure/limudi/latest, הרכז מעדכן כל שבוע) לכל חניך/ה רק את הנתונים שלו/ה: stu/<k>/sch =
+   מסמרט סקול (secure/limudi/latest, הרכז מעדכן כל שבוע) לכל חניך/ה רק את הנתונים שלו/ה: stu_sch/<k> (עד גרסה 93: stu/<k>/sch) =
    {date, cls, meg, avg, ab, abp, sj:[[מקצוע,יח"ל,ציון,שיעורים,חיסורים]], bg:[[שאלון,ציון]], tt:[[יום,שעה,מקצוע,מורה,חדר]]}.
    בכוונה בלי רמת סיכון, הפרעות, סלולרי והערות צוות. ההתאמה לשם כמו limFind בפורטל. */
 if (MASTER_DUE) {
-  let L = null; try { const raw = (await db.ref(`${ROOT}/limudi/latest`).once('value')).val(); L = raw ? JSON.parse(raw) : null; } catch (e) { console.warn('limudi', e.message); }
+  let L = null; try { const raw = sz('limudi', (await db.ref(`${ROOT}/limudi/latest`).once('value')).val()); L = raw ? JSON.parse(raw) : null; } catch (e) { console.warn('limudi', e.message); }
   if (L && Array.isArray(L.students)) {
     const tok = n => String(n || '').replace(/[׳'`"״\-]/g, ' ').split(/\s+/).filter(Boolean).map(t => t.replace(/[וי]/g, ''));
     const near = (x, y) => x !== y && x.length >= 2 && y.length >= 2 && x.slice(0, 2) === y.slice(0, 2) && Math.abs(x.length - y.length) <= 1;
@@ -547,15 +548,19 @@ if (MASTER_DUE) {
         if (sc > bs) { bs = sc; best = r; } }
       return bs >= 1.5 || (bs === 1 && a.length === 1) ? best : null; };
     const cut = (A, n) => Array.isArray(A) ? A.filter(Array.isArray).map(x => x.slice(0, n).map(v => v == null ? '' : (typeof v === 'number' ? v : String(v).slice(0, 60)))) : [];
-    const stuS = stu, upS = {};
-    for (const [k, u] of Object.entries(stuS)) {
+    const vals = {};
+    for (const [k, u] of Object.entries(stu)) {
       if (!u || !u.p || !u.p.n || !/^[0-9a-f]{12}$/.test(k)) continue;
       const r = find(u.p.n);
-      const v = r ? { date: String(L.date || ''), cls: r['כיתה'] || '', meg: r['מגמה'] || '', avg: r['ממוצע'] ?? '', ab: r['חיסורים'] ?? '', abp: r['אחוז_חיסור'] ?? '',
+      vals[k] = r ? { date: String(L.date || ''), cls: r['כיתה'] || '', meg: r['מגמה'] || '', avg: r['ממוצע'] ?? '', ab: r['חיסורים'] ?? '', abp: r['אחוז_חיסור'] ?? '',
         sj: cut(r['מקצועות'], 5), bg: cut(r['בגרויות'], 2), tt: cut(r['מערכת'], 5) } : null;
-      const was = u.sch ? Object.assign({}, u.sch) : null; if (was) delete was.at;
-      if (!same(was, v)) upS[`stu/${k}/sch`] = v ? Object.assign({}, v, { at: now }) : null;
     }
+    /* 💾 גרסה 94: הנתונים יושבים ב-stu_sch/<k> ולא בתוך stu, כי הם היו שני שלישים מכל קריאה של stu. פרטים ב-sch.mjs */
+    const [fps, at0] = await Promise.all([get('stu_schfp'), db.ref(`${ROOT}/srv_at/sch_split`).get().then(x => x.val())]);
+    const hasOld = Object.values(stu).some(u => u && u.sch != null);
+    const rulesOk = hasOld && at0 ? await db.getRulesJSON().then(schRulesOk).catch(e => { console.warn('rules check', e.message); return false; }) : false;
+    if (hasOld) console.log(`school split: since=${at0 || 'now'} rules=${rulesOk}`);
+    const upS = schPlan({ stu, vals, fps, now, at0, rulesOk });
     if (Object.keys(upS).length) { if (DRY) console.log('DRY school', Object.keys(upS).length); else { await db.ref(ROOT).update(upS); console.log('school synced', Object.keys(upS).length); } }
   }
 }

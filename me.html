@@ -192,7 +192,9 @@ authM.onAuthStateChanged(auth,async u=>{
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/crs`),s=>{CRS=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/trk`),s=>{TRK=s.val();render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/rk`),s=>{RKO=s.val()||{};render()},()=>{}));
-  unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/sch`),s=>{SCH=s.val();render()},()=>{}));
+  /* 💾 מגרסה 94: בית הספר נשמר ב-secure/stu_sch/<k>. העותק הישן (stu/<k>/sch) נקרא רק אם החדש עוד ריק או חסום */
+  { let oldOn=false, got=false; const old=()=>{ if(oldOn) return; oldOn=true; unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/sch`),s=>{ if(!got){ SCH=s.val(); render(); } },()=>{})); };
+    unsub.push(onValue(ref(rdb,`${ROOT}/stu_sch/${K}`),s=>{ const v=s.val(); got=!!v; if(v||oldOn){ if(v) SCH=v; render(); } if(!v) old(); },old)); }
   /* 💾 מ-23.12.2026 (גרסה 67): היומן נשמר ב-secure/stu_cal/<k>; עד שהשרת מעביר — מ-stu/<k>/cal */
   { const pj=v=>{ try{ return typeof v==='string'?JSON.parse(v):v; }catch(e){ return null; } }; let cN=null, cO=null; const cSet=()=>{ SCAL=cN||cO; render(); };
     unsub.push(onValue(ref(rdb,`${ROOT}/stu_cal/${K}`),s=>{ cN=pj(s.val()); cSet(); },()=>{}));
@@ -555,7 +557,7 @@ function trkCard(){
 }
 
 /* ── 🏫 בית הספר שלי (בקשת יובל, 22.12.2026) ──
-   השרת (tools/push/send.mjs) מעתיק מסמרט סקול רק את הנתונים של החניך/ה: stu/<k>/sch =
+   השרת (tools/push/send.mjs) מעתיק מסמרט סקול רק את הנתונים של החניך/ה: stu_sch/<k> =
    {date, cls, meg, avg, ab, abp, sj:[[מקצוע,יח"ל,ציון,שיעורים,חיסורים]], bg:[[שאלון,ציון]], tt:[[יום,שעה,מקצוע,מורה,חדר]]}. קריאה בלבד. */
 const BELL={0:['שחרית','8:15–8:30'],1:['שיעור 1','8:30–9:15'],2:['שיעור 2','9:15–9:55'],3:['שיעור 3','10:10–10:55'],4:['שיעור 4','10:55–11:40'],5:['שיעור 5','12:00–12:45'],6:['שיעור 6','12:55–13:40'],7:['שיעור 7','13:45–14:25'],8:['שיעור 8','14:50–16:15'],9:['שיעור 9','14:50–16:15'],10:['שיעור 10','16:15–17:45'],11:['שיעור 11','16:15–17:45']};
 const TT_D=['ראשון','שני','שלישי','רביעי','חמישי','שישי'];
