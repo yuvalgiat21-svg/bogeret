@@ -2929,7 +2929,7 @@ const MAPS_BOX=k=>MAPS_ON(k)?`<div data-mapgrp="${String(k).replace(/"/g,'&quot;
    נוכחות, קשר ומעקב וסיכומי שיחות הם המסכים הקיימים, שמוטמעים כאן (grpEmbed) — בלי שכפול קוד. */
 const GRP_MAIN=['ghome','cal','roster','contact','plan','kn','school','teudot','lc','crm','att'];
 const GRP_MORE=['ramzor','edu','rooms','visits','pocket','hug','aft','med','diet','parents','codes','maps','lp','kb','after','master'];
-const GRP_IN_CRM=['svy','mb','home'];
+const GRP_IN_CRM=['svy','mb','home','cl'];
 /* 🎓 תעודות מחצית: התעודות נכתבות ונחתמות באתר התעודות (teudot/). כאן רק הדרך אליו (בקשת יובל 27.12.2026). האקדמיה לא באתר */
 const GRP_TEUDOT=`<div class="panel"><div class="panel-b gt-box"><h3>🎓 תעודות מחצית</h3>
   <p>התעודות של הקבוצה נכתבות ונחתמות במחולל התעודות של הפנימייה. מי שמחובר/ת לפורטל נכנס/ת ישר. אם מתבקשת סיסמה, מקלידים את אותו מייל ואותה סיסמה של הפורטל.</p>
@@ -2957,7 +2957,8 @@ function grpOrder(items,subs,key,famG){
       ['team','💼 משימות והודעות צוות',`<div data-embsec="msg">${wait}</div>`],
       ['svy','📊 סקרים',`<div data-svygrp="${F}">${wait}</div>`],
       ['mb','🏢 בקשה לחזרה למבנה',`<div data-mbgrp="${F}">${wait}</div>`],
-      ['home','🏠 הגעה הביתה',`<div data-homegrp="${F}">${wait}</div>`]])};
+      ['home','🏠 הגעה הביתה',`<div data-homegrp="${F}">${wait}</div>`],
+      ['cl','🧹 בדיקת חדרים',`<div data-clgrp="${F}">${wait}</div>`]])};
   const sb={}; ks.forEach(k=>{ sb[k]=add[k]!==undefined?add[k]:subs[k]; });
   return {items:it,subs:sb};
 }
@@ -10599,7 +10600,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="fam.js?v=11"></script>
 <script src="rooms.js?v=1"></script>
 <script src="push.js?v=6"></script>
-<script src="where.js?v=4"></script>
+<script src="where.js?v=5"></script>
 <script src="svy.js?v=2"></script>
 <script src="maps.js?v=18"></script>
 <script src="mgmt.js?v=6"></script>

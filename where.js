@@ -12,6 +12,11 @@
       ההורה מאשר/ת באזור ההורים:      fam/<קוד>/ans/hm_<YYYYMMDD> = {ok,pn,at}   (הפריט fam/<קוד>/in/hm_… נוצר ע"י send.mjs)
       המדריך/ה יכול/ה לסמן "וידאתי":   stu/<k>/hm/h<YYYYMMDD> = {by,at}
       מוצג: נוכחות ← 🏠 הגעה הביתה (#homedash) · ניהול קבוצה ← 🏠 הגעה הביתה ([data-homegrp])
+
+   🧹 בדיקת חדרים (בקשת יובל, 28.12.2026): החניך/ה לוחץ/ת באפליקציה "עשיתי מסדר ניקיון יסודי בחדר שלי, אני מוכן/ה לבדיקה".
+      הבקשה:  stu/<k>/rep/_cl/<id> = {t,at}
+      הבדיקה: stu/<k>/cls/<id>    = {st:'ok'|'no', by, at, note}
+      מוצג: ניהול קבוצה ← קשר ומשימות ← 🧹 בדיקת חדרים ([data-clgrp]). המדריך/ה מקבל/ת התראה (send.mjs).
    ═══════════════════════════════════════════════════════════════ */
 (function(){
 const ROOT='portal/bogeret/secure';
@@ -59,7 +64,7 @@ async function listen(){
   if(!W.nights) fetch('tools/push/nights.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{W.nights=j;paint();}).catch(()=>{W.nights={home:[]};paint();});
 }
 const visible=el=>!!(el&&el.offsetParent);
-function boxes(){ return [...document.querySelectorAll('#mbdash,#homedash,[data-mbgrp],[data-homegrp]')]; }
+function boxes(){ return [...document.querySelectorAll('#mbdash,#homedash,[data-mbgrp],[data-homegrp],[data-clgrp]')]; }
 function kick(){ if(!window.ME) return; if(boxes().some(visible)) listen(); paint(); }
 window.whereRender=kick;
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('.nav-grid,.subnav,.nav,#navBar,.nv-menu,[data-top]')) setTimeout(kick,80); });
@@ -67,17 +72,18 @@ setInterval(()=>{ if(W.on&&boxes().some(visible)) paint(); },60000);   /* "עכ�
 
 function paint(){
   if(!window.ME) return;
-  const ae=document.activeElement; if(ae&&ae.closest&&ae.closest('#mbdash,#homedash,[data-mbgrp],[data-homegrp]')&&/INPUT|TEXTAREA/.test(ae.tagName)) return;
+  const ae=document.activeElement; if(ae&&ae.closest&&ae.closest('#mbdash,#homedash,[data-mbgrp],[data-homegrp],[data-clgrp]')&&/INPUT|TEXTAREA/.test(ae.tagName)) return;
   const m=document.getElementById('mbdash'); if(m) one(m,'mb','main',myGroups());
   const h=document.getElementById('homedash'); if(h) one(h,'home','main',myGroups());
   document.querySelectorAll('[data-mbgrp]').forEach(el=>{ const g=el.dataset.mbgrp; one(el,'mb','g:'+g,myGroups().includes(g)?[g]:[]); });
   document.querySelectorAll('[data-homegrp]').forEach(el=>{ const g=el.dataset.homegrp; one(el,'home','g:'+g,myGroups().includes(g)?[g]:[]); });
+  document.querySelectorAll('[data-clgrp]').forEach(el=>{ const g=el.dataset.clgrp; one(el,'cl','g:'+g,myGroups().includes(g)?[g]:[]); });
 }
 function one(el,kind,key,gs){
   if(!gs.length){ el.innerHTML='<div class="panel"><div class="panel-b" style="color:var(--text3)">אין לך הרשאה לקבוצה הזו.</div></div>'; return; }
   if(W.stu==null||(kind==='home'&&(W.nights==null||W.fam==null||W.ix==null))){ el.innerHTML='<div style="color:var(--text3);padding:14px">טוען…</div>'; return; }
   const st=W.st[kind+key]=W.st[kind+key]||{};
-  try{ el.innerHTML=kind==='mb'?mbHtml(gs,st):homeHtml(gs,st); bind(el,kind,st); }
+  try{ el.innerHTML=kind==='mb'?mbHtml(gs,st):kind==='cl'?clHtml(gs,st):homeHtml(gs,st); bind(el,kind,st); }
   catch(e){ console.warn('where paint',e); el.innerHTML='<div class="panel"><div class="panel-b">משהו השתבש בהצגה. נסו לרענן את הדף.</div></div>'; }
 }
 
@@ -125,6 +131,33 @@ function mbHtml(gs,st){
 async function mbSet(k,id,val){
   if(!canAct()) return;
   try{ const {dbm,rdb}=await secureDb(); await dbm.update(dbm.ref(rdb,`${ROOT}/stu/${k}/mbs/${id}`),val); return true; }
+  catch(e){ alert('השמירה נכשלה: '+(e.message||e)); return false; }
+}
+
+/* ═══ 🧹 בדיקת חדרים ═══ */
+function clReqs(gs){
+  const out=[], from=Date.now()-8*864e5;
+  students().filter(s=>gs.includes(s.g)).forEach(s=>{ const k=kOf(s.n), u=(W.stu||{})[k]; if(!u) return;
+    Object.entries(((u.rep||{})._cl)||{}).forEach(([id,r])=>{ if(!r||!r.at||r.at<from) return; out.push({s,k,id,at:r.at,d:(u.cls||{})[id]||{}}); }); });
+  return out.sort((a,b)=>b.at-a.at);
+}
+function clHtml(gs,st){
+  const all=clReqs(gs), wait=all.filter(q=>!q.d.st&&Date.now()-q.at<36*36e5).sort((a,b)=>a.at-b.at), old=all.filter(q=>!wait.includes(q));
+  const multi=gs.length>1, can=canAct();
+  const row=(q,extra)=>`<tr><td><b>${nm(q.s.n)}</b>${multi?` <small style="color:var(--text3)">${esc(q.s.g)}</small>`:''}</td><td style="white-space:nowrap" data-l="נשלח: ">${dt(q.at)}</td><td>${extra}</td></tr>`;
+  const tbl=(rows,head)=>`<div style="overflow-x:auto"><table class="tbl wh-t"><thead><tr><th>חניך/ה</th><th>נשלח</th><th>${head}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const ST={ok:'✅ נבדק ותקין',no:'🔁 צריך להשלים'};
+  return `<div class="info-box" style="border-right:5px solid #0e7490"><div class="icon">🧹</div><div style="flex:1"><b>בדיקת חדרים</b><br>
+      <span style="font-size:13px">חניכים מסמנים באפליקציה שעשו מסדר ניקיון יסודי בחדר ומוכנים לבדיקה. בודקים, ומסמנים כאן "תקין" או "צריך להשלים". החניך/ה רואה את התשובה באפליקציה.</span></div></div>
+    <div class="panel" style="margin:12px 0;${wait.length?'border:2px solid #FC5028':''}"><div class="panel-h"><h2>⏳ מחכים לבדיקה (${wait.length})</h2></div><div class="panel-b">
+      ${wait.length?tbl(wait.map(q=>row(q,can&&!grpRO(q.s.g)?`<div class="wh-btns"><button class="btn wh-ok" data-clok="${q.k}|${q.id}">✓ נבדק ותקין</button><button class="btn wh-no" data-clno="${q.k}|${q.id}">🔁 צריך להשלים</button></div>`:'')).join(''),'בדיקה')
+        :'<div style="color:var(--text3)">אין חדרים שמחכים לבדיקה.</div>'}</div></div>
+    <div class="panel"><div class="panel-h" style="cursor:pointer" data-clold><h2>🗂️ שבוע אחרון (${old.length}) ${st.old?'▾':'◂'}</h2></div>
+      ${st.old?`<div class="panel-b">${old.length?tbl(old.map(q=>row(q,`${ST[q.d.st]||'⌛ לא נבדק'}${q.d.by?` <small style="color:var(--text3)">· ${esc(q.d.by)}</small>`:''}${q.d.note?`<div style="font-size:12.5px">${esc(q.d.note)}</div>`:''}`)).join(''),'מה היה'):'<div style="color:var(--text3)">אין.</div>'}</div>`:''}</div>`;
+}
+async function clSet(k,id,val){
+  if(!canAct()) return;
+  try{ const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,`${ROOT}/stu/${k}/cls/${id}`),val); return true; }
   catch(e){ alert('השמירה נכשלה: '+(e.message||e)); return false; }
 }
 
@@ -178,6 +211,10 @@ function bind(el,kind,st){
   qa('[data-mbcan]').forEach(b=>b.onclick=async()=>{ const [k,id]=kid(b.dataset.mbcan); if(!confirm('לבטל את האישור? החניך/ה יראה באפליקציה שהבקשה לא אושרה.')) return;
     if(await mbSet(k,id,{st:'no',by:ME.n,at:Date.now(),note:'האישור בוטל'})) toast('האישור בוטל'); });
   const o=q('[data-mbold]'); if(o) o.onclick=()=>{ st.old=!st.old; paint(); };
+  qa('[data-clok]').forEach(b=>b.onclick=async()=>{ const [k,id]=kid(b.dataset.clok); b.disabled=true; if(await clSet(k,id,{st:'ok',by:ME.n,at:Date.now()})) toast('✓ נרשם — החניך/ה רואה את זה באפליקציה'); });
+  qa('[data-clno]').forEach(b=>b.onclick=async()=>{ const [k,id]=kid(b.dataset.clno); const note=prompt('מה צריך להשלים? (החניך/ה יראה את זה באפליקציה)',''); if(note===null) return;
+    if(await clSet(k,id,{st:'no',by:ME.n,at:Date.now(),note:note.trim().slice(0,200)})) toast('נשלח לחניך/ה'); });
+  const co=q('[data-clold]'); if(co) co.onclick=()=>{ st.old=!st.old; paint(); };
   const hd=q('[data-hdep]'); if(hd) hd.onchange=()=>{ st.dep=hd.value; paint(); };
   qa('[data-hmok]').forEach(b=>b.onclick=async()=>{ const k=b.dataset.hmok; b.disabled=true;
     try{ const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,`${ROOT}/stu/${k}/hm/${hId(st.dep)}`),{by:ME.n,at:Date.now()}); toast('☎️ נרשם'); }catch(e){ b.disabled=false; alert('השמירה נכשלה: '+(e.message||e)); } });
@@ -191,7 +228,7 @@ css.textContent=`.wh-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,
 .wh-tile{background:#fff;border:1px solid #F3C2B0;border-top:4px solid var(--c);border-radius:12px;padding:10px 12px;text-align:center}
 .wh-tile b{display:block;font:900 28px Heebo,sans-serif;color:var(--c);line-height:1.1}.wh-tile small{color:#7A6A66;font-size:13px}
 .wh-t td{vertical-align:top}.wh-t small{color:#7A6A66}.wh-btns{display:flex;gap:6px;flex-wrap:wrap}
-#mbdash .btn,#homedash .btn,[data-mbgrp] .btn,[data-homegrp] .btn{background:#fff;color:#8E033C;border:1.5px solid #F3C2B0;font-weight:700}
+#mbdash .btn,#homedash .btn,[data-mbgrp] .btn,[data-homegrp] .btn,[data-clgrp] .btn{background:#fff;color:#8E033C;border:1.5px solid #F3C2B0;font-weight:700}
 .wh-ok{background:#15803d!important;color:#fff!important;border-color:#15803d!important}.wh-no{color:#b91c1c!important;border-color:#fca5a5!important}
 .wh-y{color:#15803d;font-weight:800}.wh-done td{background:#f7fdf9}
 .wh-filt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.wh-filt .ad-sel{max-width:100%}

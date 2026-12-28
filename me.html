@@ -113,7 +113,7 @@ const norm=c=>String(c||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
 /* חלון הבדיקה: בוקר 05:00–13:59 · ערב 17:00–23:59 */
 function curSlot(){const d=new Date(),h=d.getHours();if(h>=5&&h<14)return {c:iso(d)+'_m',l:'בוקר',t:'08:00'};if(h>=17)return {c:iso(d)+'_e',l:'ערב',t:'20:00'};return null}
 
-let RKO={}, SCH=null, SCAL=null, GEV=null, SCHDAY=null, SCHALL=false, EXAMS=null, CALALL=false, TRK=null, TRKOPEN=false, CRS={}, CRSOPEN=null, MAR={}, LCS={}, LCNEW=null, MBS={}, SVD={}, SVEDIT={}, NIGHTS=null, HMCHG=false, FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
+let RKO={}, SCH=null, SCAL=null, GEV=null, SCHDAY=null, SCHALL=false, EXAMS=null, CALALL=false, TRK=null, TRKOPEN=false, CRS={}, CRSOPEN=null, MAR={}, LCS={}, LCNEW=null, MBS={}, CLS={}, SVD={}, SVEDIT={}, NIGHTS=null, HMCHG=false, FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
 
 /* ── כניסה ── */
 function loginView(msg){
@@ -188,6 +188,7 @@ authM.onAuthStateChanged(auth,async u=>{
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/rep`),s=>{REP=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/gc`),s=>{GC=s.val();render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/mbs`),s=>{MBS=s.val()||{};render()},()=>{}));
+  unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/cls`),s=>{CLS=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/lcs`),s=>{LCS=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/mar`),s=>{MAR=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/crs`),s=>{CRS=s.val()||{};render()},()=>{}));
@@ -233,7 +234,7 @@ function render(){
    :TAB==='cal'?stuCalCard()
    :TAB==='rk'?(rkCard()||'<div class="card mut" style="text-align:center">עוד לא נפתחו שיחות רכז לצפייה</div>')
    :TAB==='army'?armyCard():TAB==='mech'?mechCard():TAB==='safe'?safeCard():TAB==='gcal'?calCard():TAB==='push'?pushCard()
-   :`${chkCard()}${homeCard()}${todayCard(B)}${supported()&&pushOnState()?'':pushCard()}`;
+   :`${chkCard()}${homeCard()}${clCard()}${todayCard(B)}${supported()&&pushOnState()?'':pushCard()}`;
   $('#app').innerHTML=`<div class="top"><h1>שלום ${esc(first)} 👋</h1><small>${esc(P.g||'')} · השכבה הבוגרת, מבואות ים</small></div>
    <nav class="tabs">${tb('home','🏠','ראשי')}${tb('msg','📩','הודעות',B.msg)}${tb('out','🚪','יציאות',B.out)}${tb('sch','🏫','בית ספר')}${tb('lc','📚','מרכז למידה')}${tb('cal','📅','יומן')}<button class="tb" id="menuOpen" title="עוד" aria-label="עוד"><span class="ti">☰</span><span class="tl">עוד</span></button></nav>
    ${['army','mech','safe','gcal','push','rk'].includes(TAB)?'<a href="#" data-tab="home" class="mut" style="display:inline-block;margin-bottom:10px;font-weight:700;text-decoration:none">→ חזרה לראשי</a>':''}
@@ -379,6 +380,7 @@ function bindHome(){
   document.querySelectorAll('[data-marj]').forEach(b=>b.onclick=()=>marJoin(b.dataset.marj,+b.dataset.j));
   document.querySelectorAll('[data-lccx]').forEach(b=>b.onclick=()=>lcCancel(b.dataset.lccx));
   document.querySelectorAll('[data-mbcx]').forEach(b=>b.onclick=()=>mbCancel(b.dataset.mbcx));
+  on('clGo',clMark);
   on('homeGo',homeMark); on('homeStay',()=>homeMark(null,'🛏️ נשארתי בכפר')); on('homeChg',()=>{HMCHG=true;render();});
   on('homeOther',()=>{ const w=prompt('איפה את/ה? (למשל: אצל סבתא בחיפה)',''); if(w===null) return; if(!w.trim()) return toast('צריך לכתוב איפה'); homeMark(null,'📍 במקום אחר: '+w.trim().slice(0,120)); });
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=e=>{ e.preventDefault(); goTab(b.dataset.tab); });
@@ -502,6 +504,24 @@ function homeCard(){
 async function homeMark(ev,txt){
   const h=homeDep(); if(!h) return; txt=typeof txt==='string'?txt:'🏠 הגעתי הביתה'; const b=$('#homeGo'); if(b) b.disabled=true;
   try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_home/h${h.d.replace(/-/g,'')}`),{t:txt,at:Date.now()}); HMCHG=false; render(); toast(txt.startsWith('🏠')?'✓ נרשם — הצוות וההורים יראו שהגעת':'✓ נרשם — הצוות רואה את זה'); }
+  catch(e){ if(b) b.disabled=false; alert('השליחה נכשלה — בדקו אינטרנט ונסו שוב'); }
+}
+
+/* ── 🧹 מסדר ניקיון בחדר (בקשת יובל, 28.12.2026) ──
+   החניך/ה לוחץ/ת "עשיתי מסדר ניקיון יסודי בחדר שלי, אני מוכן/ה לבדיקה" → stu/<k>/rep/_cl/<id> = {t,at}.
+   המדריך/ה של הקבוצה מקבל/ת התראה (send.mjs) ובודק/ת בפורטל (where.js): stu/<k>/cls/<id> = {st:'ok'|'no', by, at, note}. */
+const CL_T='🧹 עשיתי מסדר ניקיון יסודי בחדר שלי, אני מוכן/ה לבדיקה';
+function clLast(){ const L=Object.entries(((REP||{})._cl)||{}).filter(([,r])=>r&&r.at).sort((a,b)=>b[1].at-a[1].at); return L.length?{id:L[0][0],at:L[0][1].at}:null; }
+function clCard(){
+  const L=clLast(), d=L?(CLS[L.id]||{}):{}, fresh=L&&Date.now()-L.at<36*36e5, t=x=>new Date(x).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+  const btn=(l,cls)=>`<button class="btn ${cls||'pri'}" id="clGo">${l}</button>`;
+  if(fresh&&!d.st) return `<div class="card done"><h2>🧹 החדר מוכן לבדיקה ✓</h2><div class="mut">נשלח למדריך/ה ב-${t(L.at)}. מחכים שיבוא/תבוא לבדוק.</div></div>`;
+  if(fresh&&d.st==='ok') return `<div class="card done"><h2>✅ החדר נבדק ואושר</h2><div class="mut">${d.by?esc(d.by)+' · ':''}${d.at?t(d.at):''}. כל הכבוד! 🙂</div>${btn('🧹 מוכן/ה לבדיקה נוספת','sec')}</div>`;
+  if(fresh&&d.st==='no') return `<div class="card" style="border:2px solid var(--o)"><h2>🔁 צריך להשלים את הניקיון</h2><div class="mut">${d.note?esc(d.note):'המדריך/ה ביקש/ה להשלים כמה דברים.'}${d.by?' · '+esc(d.by):''}</div>${btn(CL_T)}</div>`;
+  return `<div class="card"><h2>🧹 מסדר ניקיון בחדר</h2><div class="mut">סיימת מסדר ניקיון יסודי? לוחצים כאן, והמדריך/ה יקבל/תקבל הודעה שהחדר מוכן לבדיקה.</div>${btn(CL_T)}</div>`;
+}
+async function clMark(){ const b=$('#clGo'); if(b) b.disabled=true;
+  try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_cl/c${Date.now().toString(36)}`),{t:CL_T,at:Date.now()}); render(); toast('✓ נשלח — המדריך/ה יקבל/תקבל הודעה שהחדר מוכן לבדיקה'); }
   catch(e){ if(b) b.disabled=false; alert('השליחה נכשלה — בדקו אינטרנט ונסו שוב'); }
 }
 

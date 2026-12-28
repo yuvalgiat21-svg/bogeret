@@ -333,6 +333,20 @@ for (const [k, u] of Object.entries(stu)) {
   }
 }
 
+/* ── 🧹 מסדר ניקיון בחדר (בקשת יובל, 28.12.2026) ──
+   החניך/ה מסמן/ת ב-me.html: stu/<k>/rep/_cl/<id> = {t,at}. התראה למדריכי הקבוצה (counselors), עד שמישהו בודק/ת בפורטל (stu/<k>/cls/<id>).
+   החניך/ה מקבל/ת התראה כשהחדר נבדק. */
+for (const [k, u] of Object.entries(stu)) {
+  if (!u || !u.p) continue;
+  for (const [id, r] of Object.entries(((u.rep || {})._cl) || {})) {
+    if (!r || !r.at || r.at < START || now - r.at > 36 * 36e5) continue;
+    const s = (u.cls || {})[id] || {};
+    if (!s.st) for (const c of counselors(u.p.g, u.p.l)) add(c, `cl_${id}_${c}`, `🧹 ${u.p.n}: החדר מוכן לבדיקה`, 'עשה/תה מסדר ניקיון יסודי בחדר ומחכה לבדיקה שלך', BASE);
+    if (s.st === 'ok') add(`st_${k}`, `clok_${id}`, `✅ ${first(u.p.n)}, החדר נבדק ואושר`, s.by ? `בדק/ה: ${s.by}` : 'כל הכבוד!', ME_URL);
+    if (s.st === 'no') add(`st_${k}`, `clno_${id}`, '🔁 צריך להשלים את הניקיון', String(s.note || 'המדריך/ה ביקש/ה להשלים כמה דברים').slice(0, 120), ME_URL);
+  }
+}
+
 /* ── 📚 בקשות לשיעור במרכז הלמידה (בקשת יובל, 21.12.2026) ──
    החניך/ה שולח/ת ב-me.html: stu/<k>/rep/_lc/<id> = {t: JSON {sub,nd,tx,ex,dy,hr,ln,cx}, at}.
    1. מעתיקים ל-secure/lc/sreq/<k>_<id> (מנהלת מרכז הלמידה לא קוראת את stu — שם יש גם נתונים אחרים של החניכים).
