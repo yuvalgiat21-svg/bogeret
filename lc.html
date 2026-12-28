@@ -1541,11 +1541,13 @@ function lgModal(){
    <div class="fld"><label>חברי הקבוצה <span class="muted">(בוחרים שכבה וקבוצה, ואז את השמות)</span></label>
    <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:6px"><select id="crf_l" style="width:auto" onchange="UI.crF.l=this.value;UI.crF.g='';crPpl()">${crLayOpts()}</select><select id="crf_g" style="width:auto" onchange="UI.crF.g=this.value;crPpl()"></select><input id="crf_q" placeholder="🔍 חיפוש שם" style="flex:1;min-width:120px" oninput="UI.crF.q=this.value;crPpl()"></div>
    <div class="pick" id="crS" style="max-height:180px;overflow:auto"></div><div class="muted" id="crN">0 נבחרו</div></div>
-   <div class="fld"><label>לכמה שבועות?</label><div class="pick">${[4,6,8,10,12,16].map(n=>`<button data-ln="${n}" class="${n===8?'on':''}" onclick="_lg.nW=${n};document.querySelectorAll('[data-ln]').forEach(b=>b.classList.toggle('on',+b.dataset.ln===${n}))">${n} שבועות</button>`).join('')}</div></div>
+   <div class="fld"><label>לכמה שבועות?</label><div class="pick">${[4,6,8,10,12,16,lgYear()].map(n=>`<button data-ln="${n}" class="${n===8?'on':''}" onclick="_lg.nW=${n};document.querySelectorAll('[data-ln]').forEach(b=>b.classList.toggle('on',+b.dataset.ln===${n}))">${n===lgYear()?`כל השנה (עד סוף יוני · ${n} שבועות)`:n+' שבועות'}</button>`).join('')}</div></div>
    <button class="btn pri" onclick="lgFind()">🔎 מציאת זמנים שמתאימים לכולם</button>
    <div id="lgO" style="margin-top:8px"></div></div>`);
   crPpl();lgLvl();
 }
+/* "כל השנה" = מספר השבועות מהשבוע הבא עד 20 ביוני של שנת הלימודים (בקשת חני: קבוצה שרצה כל השנה) */
+function lgYear(){const t=todayIso(),y=+t.slice(0,4)+(+t.slice(5,7)>=7?1:0);return Math.max(1,Math.floor((new Date(y+'-06-20')-new Date(addDays(weekOf(),7)))/6048e5)+1)}
 function lgLvl(){const w=$('#lg_lw');if(w)w.style.display=LEVELED.includes(_lg.sub)?'':'none';if(!LEVELED.includes(_lg.sub))_lg.lvl=null}
 function lgFind(){
   const g=_lg;if(!g.sids.length){$('#lgO').innerHTML='<div class="muted">בחרו חניכים</div>';return}
