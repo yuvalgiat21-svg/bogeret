@@ -353,6 +353,7 @@ for (const [k, u] of Object.entries(stu)) {
       const key = `${k}_${id}`, o = { k, id, n: u.p.n || '', g: u.p.g || '', sub: String(x.sub).slice(0, 30), nd: ['w', 'e', 'f'].includes(x.nd) ? x.nd : '',
         tx: String(x.tx || '').slice(0, 300), ex: /^\d{4}-\d{2}-\d{2}$/.test(String(x.ex || '')) ? x.ex : '', dy: Array.isArray(x.dy) ? x.dy.filter(d => Number.isInteger(d) && d >= 0 && d < 5) : [],
         hr: String(x.hr || '').slice(0, 40), ln: /^https?:\/\//.test(String(x.ln || '')) ? String(x.ln).slice(0, 400) : '', at: r.at, cx: x.cx ? 1 : 0,
+        tp: String(x.tp || '').slice(0, 30), md: ['z', 'f', 'a'].includes(x.md) ? x.md : '',
         fl: (Array.isArray(x.fl) ? x.fl : []).filter(f => /^[a-z0-9]{4,40}$/.test(String(f))).slice(0, 3).map(f => fileOf(k, f, `${k}_${id}`)).filter(Boolean) };
       if (!same(sreq[key], o)) up[`lc/sreq/${key}`] = o;
       if (!x.cx && r.at >= START) for (const m of lcMgr) add(m, `lcq_${key}_${m}`, `📚 ${u.p.n} מבקש/ת שיעור ב${o.sub}`, `${({ w: 'עזרה בעבודה', e: 'מבחן מועד מיוחד', f: 'השלמת חומר' })[o.nd] || ''}${o.tx ? ' — ' + o.tx.slice(0, 80) : ''}`, BASE);
