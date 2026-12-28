@@ -366,9 +366,9 @@ window.msgRender=function(){
   const lim=!!me().limited, la=!!me().limAll&&!isAdmin();
   /* מנהלת מרכז הלמידה (בקשת יובל 22.12.2026): העיקר — הודעות לחניכים לפי קבוצה או ליחידים; משימות ושאר הקשר פחות רלוונטיים */
   if(la&&!M._la){ M._la=1; if(M.view==='mine') M.view='stu'; }
-  const tabs=la?[['stu','🎓 הודעות לחניכים',0],['mine','📥 ההודעות שלי',nP+nT]]:[['mine','📥 היום שלי',nP+nT],['tasks','✅ משימות',0]].concat(lim?[]:[['students','🧑‍🎓 חניכים',nA]]).concat([['posts','📢 הודעות',nR]]).concat(canTask()&&!lim?[['stu','🎓 הודעות לחניכים',0]]:[]).concat(isAdmin()?[['track','📊 מעקב',0]]:[]);
+  const tabs=la?[['stu','🎓 הודעות לחניכים',0],['mine','📥 ההודעות שלי',nP+nT]]:[['mine','📥 היום שלי',nP+nT],['tasks','✅ משימות',0]].concat(lim?[]:[['students','🧑‍🎓 חניכים',nA]]).concat([['posts','📢 הודעות',nR]]).concat(canTask()&&(!lim||me().stuMsg)?[['stu','🎓 הודעות לחניכים',0]]:[]).concat(isAdmin()?[['track','📊 מעקב',0]]:[]);
   const nb=window.Notification&&Notification.permission==='default'?'<button class="m-btn2 sm" onclick="msgNotifOn()">🔔 הפעלת התראות בדפדפן</button>':'';
-  const body=M.view==='tasks'?vTasks():M.view==='students'&&!lim?vStudents():M.view==='posts'?vPosts():M.view==='stu'&&canTask()&&(!lim||la)?vStu():M.view==='track'&&isAdmin()?vTrack():vMine();
+  const body=M.view==='tasks'?vTasks():M.view==='students'&&!lim?vStudents():M.view==='posts'?vPosts():M.view==='stu'&&canTask()&&(!lim||la||me().stuMsg)?vStu():M.view==='track'&&isAdmin()?vTrack():vMine();
   const t=M.open&&M.tasks[M.open]?Object.assign({id:M.open},M.tasks[M.open]):null;
   el.innerHTML=`<div class="m-tabs">${tabs.map(([k,l,n])=>`<button class="${M.view===k?'on':''}" onclick="msgView('${k}')">${l}${n?` <span class="m-n">${n}</span>`:''}</button>`).join('')}<span style="flex:1"></span><button class="m-btn2 sm" onclick="msgMyPhone()" title="כדי שאפשר יהיה לשלוח לך הודעות מהפורטל בוואטסאפ">📱 ${M.phones[me().id]?'המספר שלי לוואטסאפ':'הוספת המספר שלי לוואטסאפ'}</button>${nb}</div>
     ${body}${!active()?'':M.form?taskForm():M.lf?logForm():t?taskModal(t):M.wa?waModal():M.stu?stuModal():''}`;
