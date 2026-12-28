@@ -120,7 +120,7 @@ function render(){
         ${past?`<div class="att">${w.sids.map(s=>`<button class="${d.att[s]===true?'y':d.att[s]===false?'n':''}" data-wk="${esc(key)}" data-s="${esc(s)}">${d.att[s]===true?'✓':d.att[s]===false?'✗':'·'} ${esc(s)}</button>`).join('')}</div>
         <button class="btn pri" data-wsv="${esc(key)}" style="padding:9px;font-size:15px">שמירת נוכחות</button>`:`<div class="mut">${w.sids.map(esc).join(' · ')}</div>`}</div>`}).join('')}</div>`;
     h+=L.length?L.map(it=>{const nx=it.syl.find(x=>x.d>=td),open=it.syl.filter((x,i)=>x.d<=td&&!eff(it,i).done).length;
-      return `<div class="card"><h2>${it.k==='c'?'🎓':'🎯'} ${esc(it.k==='c'?it.title:'שיעור פרטני — '+(it.sid||''))}</h2>
+      return `<div class="card"><h2>${it.k==='c'?'🎓':it.gr?'👥':'🎯'} ${esc(it.k==='c'?it.title:it.gr?'קבוצת למידה — '+(it.tt||it.sub):'שיעור פרטני — '+(it.sid||''))}</h2>
        <div class="mut">${esc(it.sub||'')}${it.lvl?' · '+it.lvl+' יח"ל':''} · ${it.k==='c'?`${(it.dys||[it.dy]).length>1?'בימים':'כל יום'} ${(it.dys||[it.dy]).map(d=>DAYS[d]||'').join(', ')} ${esc(it.f)}–${esc(it.u)}`:`יום ${DAYS[it.dy]||''} ${pad(it.h)}:00`}${it.room?' · 📍 '+esc(it.room):''}</div>
        ${nx?`<div style="margin-top:6px">📅 הבא: <b>${dayN(nx.d)} ${fmt(nx.d)}</b>${nx.t?' — '+esc(nx.t):''}</div>`:''}
        ${open?`<div style="margin-top:4px;color:#A02128">✏️ ${open} מפגשים שעבר זמנם ועוד לא סומנו</div>`:''}
@@ -128,10 +128,10 @@ function render(){
      :W.length?'':'<div class="card mut">עוד אין לך תגבורים, קורסים או שיעורים פרטניים במרכז הלמידה.</div>';
     h+=`<div style="text-align:center;margin:14px 0"><button class="btn sec" id="out" style="width:auto;padding:8px 16px">יציאה</button></div>`;
   }else{
-    const it=L.find(x=>x.k+x.id===OPEN),sids=it.k==='c'?(it.sids||[]):[it.sid].filter(Boolean);
+    const it=L.find(x=>x.k+x.id===OPEN),sids=it.k==='c'||it.gr?(it.sids||[]):[it.sid].filter(Boolean);
     const show=it.syl.map((x,i)=>i).filter(i=>SHOWALL||it.syl[i].d>=addD(td,-21)&&it.syl[i].d<=addD(td,14));
     h+=`<div class="card"><button class="btn sec" id="back" style="width:auto;padding:6px 14px">→ חזרה</button>
-     <h2 style="margin-top:8px">${it.k==='c'?'🎓 '+esc(it.title):'🎯 שיעור פרטני — '+esc(it.sid||'')}</h2>
+     <h2 style="margin-top:8px">${it.k==='c'?'🎓 '+esc(it.title):it.gr?'👥 קבוצת למידה — '+esc(it.tt||it.sub):'🎯 שיעור פרטני — '+esc(it.sid||'')}</h2>
      <div class="mut">${esc(it.sub||'')}${it.lvl?' · '+it.lvl+' יח"ל':''} · ${fmt(it.st)}–${fmt(it.en)}${it.room?' · 📍 '+esc(it.room):''}</div>
      ${it.goal?`<div class="mut">🎯 יעד: ${esc(it.goal)}</div>`:''}${it.cur?`<div class="mut">היום: ${esc(it.cur)}</div>`:''}
      ${it.k==='c'?`<div style="margin-top:8px"><b>👥 משתתפים (${sids.length}) · המחויבות: 80% נוכחות</b>${sids.map(s=>{const p=pct(it,s);return `<div class="mut" style="${p&&p.p<80?'color:#A02128':''}">${esc(s)} — ${p?p.p+'% ('+p.y+'/'+p.o+')':'עוד לא נרשמה נוכחות'}</div>`}).join('')}</div>`:''}

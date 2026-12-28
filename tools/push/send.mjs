@@ -467,7 +467,7 @@ if (LC_DUE) {
         s0.tby = now; chS = true; continue;
       }
       if (!b || !/^\d{4}-\d{2}-\d{2}$/.test(b.d || '')) continue;
-      const it = b.k === 'c' ? courses.find(c => c && c.id === b.id && c.tid === tid) : groups.find(g => g && g.kind === 'priv' && g.id === b.id && g.tid === tid);
+      const it = b.k === 'c' ? courses.find(c => c && c.id === b.id && c.tid === tid) : groups.find(g => g && (g.kind === 'priv' || g.kind === 'grp') && g.id === b.id && g.tid === tid);
       if (!it || !Array.isArray(it.syl)) continue;
       const se = it.syl.find(s => s && s.d === b.d); if (!se) continue;
       const sids = b.k === 'c' ? (it.sids || []) : (it.sids || []).slice(0, 1);
@@ -494,8 +494,8 @@ if (LC_DUE) {
     for (const c of courses) if (c && c.tid === t.id && c.end >= old(30) && /^[a-z0-9]{4,40}$/.test(String(c.id)))
       v.c[c.id] = { id: c.id, title: c.title || '', sub: c.sub || '', lvl: c.lvl || 0, room: c.room || '', dy: +c.d || 0, dys: (Array.isArray(c.ds) && c.ds.length ? c.ds : [+c.d || 0]), f: c.f || '', u: c.u || '', st: c.start, en: c.end, sids: c.sids || [], /* בלי "למה הקורס" — מורים (גם חניכים שמלמדים) רואים רק את מה שצריך להוראה */
         bank: (c.bank || []).filter(b => b && /^https?:\/\//.test(String(b.u || ''))), syl: (c.syl || []).map(x => Object.assign({ d: x.d, t: x.t || '', done: x.done ? 1 : 0, n: x.n || '', att: x.att || {}, ev: x.ev || '' }, x.x ? { x: 1, f: x.f || '', u: x.u || '' } : {})) };
-    for (const g of groups) if (g && g.kind === 'priv' && g.tid === t.id && (g.end || '') >= old(30) && /^[a-z0-9]{4,40}$/.test(String(g.id)))
-      v.p[g.id] = { id: g.id, sub: g.subject || '', lvl: g.level || 0, room: g.room || '', dy: +g.d || 0, h: +g.h || 0, sid: (g.sids || [])[0] || '', topic: g.topic || '', goal: g.goal || '', cur: g.cur || '', st: (g.syl || [])[0] ? g.syl[0].d : '', en: g.end || '',
+    for (const g of groups) if (g && (g.kind === 'priv' || g.kind === 'grp') && g.tid === t.id && (g.end || '') >= old(30) && /^[a-z0-9]{4,40}$/.test(String(g.id)))
+      v.p[g.id] = { id: g.id, sub: g.subject || '', lvl: g.level || 0, room: g.room || '', dy: +g.d || 0, h: +g.h || 0, sid: (g.sids || [])[0] || '', ...(g.kind === 'grp' ? { gr: 1, tt: String(g.title || '').slice(0, 60), sids: g.sids || [] } : {}), topic: g.topic || '', goal: g.goal || '', cur: g.cur || '', st: (g.syl || [])[0] ? g.syl[0].d : '', en: g.end || '',
         syl: (g.syl || []).map(x => ({ d: x.d, t: x.t || '', done: x.done ? 1 : 0, n: x.n || '', att: {} })) };
     const was = ((tch[t.id] || {}).v) || {}; const cmp = o => ({ n: o.n, c: o.c, p: o.p, w: o.w });
     if (!same(cmp(was), cmp(v))) upT[`tch/${t.id}/v`] = Object.assign(v, { at: now });
