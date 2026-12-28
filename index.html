@@ -7403,18 +7403,21 @@ function brApply(k,list){
   const has=new Set(out.map(brName));
   Object.values(R).forEach(r=>{ if(!r||!r.n||r.out||has.has(r.n)) return; const s=brPool().find(x=>x.n===r.n); out.push(`${r.n} (${s&&s.g||''})`); has.add(r.n); });
   return out; }
-let BR_ON=false;
+let BR_ON=false, BR_TRY=0, BR_TM=0;
+/* החיבור נופל לפעמים כמה שניות אחרי הכניסה, והענן מבטל את ההאזנה — מתחברים מחדש (107). מי שבאמת אין לו הרשאה: עד 6 ניסיונות ודי */
+function brAgain(e){ BR_ON=false; console.warn('bodrole',e&&(e.code||e.message)||e); if(BR_TM||BR_TRY>=6) return;
+  BR_TM=setTimeout(()=>{ BR_TM=0; brListen(); },Math.min(30000,1500*2**BR_TRY++)); }
 async function brListen(){
   if(BR_ON) return; BR_ON=true;
   try{ const {dbm,rdb}=await secureDb();
-    dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/bodrole'),s=>{ window.BR=s.val()||{}; Object.keys(CMP_RES).forEach(k=>delete CMP_RES[k]);
-      try{ if(window.bodPaint) bodPaint(); if(window.cmpRender) cmpRender(); if(window.wkRender) wkRender(); }catch(e){} },
-      e=>{ console.warn('bodrole',e); BR_ON=false; });
-  }catch(e){ BR_ON=false; console.warn('bodrole',e); } }
+    dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/bodrole'),s=>{ BR_TRY=0; const v=s.val()||{}; if(JSON.stringify(v)===JSON.stringify(window.BR)) return;   /* אותם נתונים אחרי חיבור מחדש — לא לצייר שוב באמצע הקלדה */
+      window.BR=v; Object.keys(CMP_RES).forEach(k=>delete CMP_RES[k]);
+      try{ if(window.bodPaint) bodPaint(); if(window.cmpRender) cmpRender(); if(window.wkRender) wkRender(); }catch(e){} },brAgain);
+  }catch(e){ brAgain(e); } }
 window.brListen=brListen;
 async function brWrite(k,n,v){
   try{ const {dbm,rdb}=await secureDb();
-    await dbm.set(dbm.ref(rdb,`portal/bogeret/secure/bodrole/${k}/${brKey(n)}`),Object.assign({n},v,{by:ME.id,at:Date.now()})); return true; }
+    await dbm.set(dbm.ref(rdb,`portal/bogeret/secure/bodrole/${k}/${brKey(n)}`),Object.assign({n},v,{by:ME.id,at:Date.now()})); if(!BR_ON){ BR_TRY=0; brListen(); } return true; }
   catch(e){ alert('השמירה נכשלה'+(String(e&&e.code||'').includes('PERMISSION')?' — אין הרשאה':' — בדקו חיבור ונסו שוב')); return false; } }
 function brLayer(e){ const n=cmpResolve(e); const s=n&&brPool().find(x=>x.n===n);
   if(!s) return 'x'; if(GROUPS_YA.includes(s.g)) return 'ya'; if(/יב/.test(s.g||'')) return 'yb'; return 'x'; }
