@@ -40,6 +40,7 @@ const mineT=t=>(t.who||[]).includes(me()&&me().id)&&!(t.at>Date.now()&&t.by!==(m
 function inAud(p,u){ u=u||me(); if(!u) return false; if(p.by===u.id) return true;
   if(p.pub&&p.pub>Date.now()&&u.mode!=='admin') return false;   /* הודעה מתוזמנת (pub) — מוצגת לצוות רק מהשעה שנקבעה (22.12.2026) */
   if(Array.isArray(p.to)) return p.to.includes(u.id);
+  if(u.noStaffMsg) return false;   /* מחוץ לתפוצה של הודעות לכל הצוות / לשכבה (חני, 28.12.2026) — רק הודעה אישית אליה */
   if(!p.to||p.to==='all') return true;
   return u.scope==='all'||u.mode==='admin'||u.scope===p.to; }
 function audUsers(p){ return staff().filter(u=>u.id!==p.by&&inAud(p,u)); }

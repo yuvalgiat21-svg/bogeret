@@ -128,8 +128,10 @@ for (const [id, t] of Object.entries(tasks)) {
   }
 }
 /* הודעות לצוות */
+const NO_STAFF_MSG = new Set(['hani']);
 const inAud = (p, u, d) => {
   if (Array.isArray(p.to)) return p.to.includes(u);
+  if (NO_STAFF_MSG.has(u)) return false;   /* כמו noStaffMsg ב-USERS (index.html) — לא בתפוצה של הודעות לכל הצוות */
   if (!p.to || p.to === 'all') return true;
   return d.scope === 'all' || d.mode === 'admin' || d.scope === p.to;
 };
@@ -490,7 +492,7 @@ if (LC_DUE) {
     for (const [key, s0] of Object.entries(sess)) { const p = key.split('|'); if (p[3] !== t.id || !s0 || !(s0.students || []).length) continue; const d = addD(p[0], +p[1]); if (d < old(14) || d > addD(today, 7)) continue;
       v.w['w' + (wi++)] = { id: key, d, h: +p[2], sub: s0.subject || '', lvl: s0.level || 0, sids: s0.students, att: s0.att || {}, note: String(s0.note || '').slice(0, 200), pv: s0.priv ? 1 : 0 }; }
     for (const c of courses) if (c && c.tid === t.id && c.end >= old(30) && /^[a-z0-9]{4,40}$/.test(String(c.id)))
-      v.c[c.id] = { id: c.id, title: c.title || '', sub: c.sub || '', lvl: c.lvl || 0, room: c.room || '', dy: +c.d || 0, dys: (Array.isArray(c.ds) && c.ds.length ? c.ds : [+c.d || 0]), f: c.f || '', u: c.u || '', st: c.start, en: c.end, why: c.why || '', sids: c.sids || [],
+      v.c[c.id] = { id: c.id, title: c.title || '', sub: c.sub || '', lvl: c.lvl || 0, room: c.room || '', dy: +c.d || 0, dys: (Array.isArray(c.ds) && c.ds.length ? c.ds : [+c.d || 0]), f: c.f || '', u: c.u || '', st: c.start, en: c.end, sids: c.sids || [], /* בלי "למה הקורס" — מורים (גם חניכים שמלמדים) רואים רק את מה שצריך להוראה */
         bank: (c.bank || []).filter(b => b && /^https?:\/\//.test(String(b.u || ''))), syl: (c.syl || []).map(x => Object.assign({ d: x.d, t: x.t || '', done: x.done ? 1 : 0, n: x.n || '', att: x.att || {}, ev: x.ev || '' }, x.x ? { x: 1, f: x.f || '', u: x.u || '' } : {})) };
     for (const g of groups) if (g && g.kind === 'priv' && g.tid === t.id && (g.end || '') >= old(30) && /^[a-z0-9]{4,40}$/.test(String(g.id)))
       v.p[g.id] = { id: g.id, sub: g.subject || '', lvl: g.level || 0, room: g.room || '', dy: +g.d || 0, h: +g.h || 0, sid: (g.sids || [])[0] || '', topic: g.topic || '', goal: g.goal || '', cur: g.cur || '', st: (g.syl || [])[0] ? g.syl[0].d : '', en: g.end || '',

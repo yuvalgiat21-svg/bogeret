@@ -133,7 +133,7 @@ function render(){
     h+=`<div class="card"><button class="btn sec" id="back" style="width:auto;padding:6px 14px">→ חזרה</button>
      <h2 style="margin-top:8px">${it.k==='c'?'🎓 '+esc(it.title):'🎯 שיעור פרטני — '+esc(it.sid||'')}</h2>
      <div class="mut">${esc(it.sub||'')}${it.lvl?' · '+it.lvl+' יח"ל':''} · ${fmt(it.st)}–${fmt(it.en)}${it.room?' · 📍 '+esc(it.room):''}</div>
-     ${it.why?`<div class="mut">למה: ${esc(it.why)}</div>`:''}${it.goal?`<div class="mut">🎯 יעד: ${esc(it.goal)}</div>`:''}${it.cur?`<div class="mut">היום: ${esc(it.cur)}</div>`:''}
+     ${it.goal?`<div class="mut">🎯 יעד: ${esc(it.goal)}</div>`:''}${it.cur?`<div class="mut">היום: ${esc(it.cur)}</div>`:''}
      ${it.k==='c'?`<div style="margin-top:8px"><b>👥 משתתפים (${sids.length}) · המחויבות: 80% נוכחות</b>${sids.map(s=>{const p=pct(it,s);return `<div class="mut" style="${p&&p.p<80?'color:#A02128':''}">${esc(s)} — ${p?p.p+'% ('+p.y+'/'+p.o+')':'עוד לא נרשמה נוכחות'}</div>`}).join('')}</div>`:''}
      ${(it.bank||[]).length?`<div style="margin-top:8px"><b>📚 מאגר שאלות</b>${it.bank.map(b=>`<div><a href="${esc(b.u)}" target="_blank" rel="noopener">📄 ${esc(b.t)}</a></div>`).join('')}</div>`:''}</div>
      <div class="card"><h2>📋 סילבוס, נוכחות ותכנון מול ביצוע</h2><div class="mut">לכל מפגש: הנושא המתוכנן, ואחרי המפגש — נוכחות, "התקיים" ומה בוצע בפועל. נשמר במרכז הלמידה תוך כמה דקות.</div>
