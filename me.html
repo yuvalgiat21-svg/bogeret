@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#8E033C">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="me.webmanifest">
+<script src="links.js?v=1"></script>
 <link rel="icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -434,7 +435,7 @@ function msgCard(){
     const late=m.task&&!dn&&m.due&&m.due<new Date().toISOString().slice(0,10);
     return `<div class="ex"><div data-msg="${id}" style="cursor:pointer"><b>${INR[id]?'':'🔴 '}${m.task?'✅ משימה: ':''}${esc(m.title||String(m.body||'').slice(0,40))}</b>${m.task?(dn?' <span class="tag">✓ בוצע</span>':` <span class="tag e">${late?'באיחור':'פתוחה'}</span>`):R.length?' <span class="tag">✓ ענית</span>':''}
       <div class="mut" style="font-size:13px">${esc(m.by||'')} · ${new Date(m.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}${m.due?` · עד ${esc(m.due.split('-').reverse().join('.'))}`:''}</div>
-      ${open?`<div style="white-space:pre-wrap;margin-top:6px">${esc(m.body||'')}</div>`:''}</div>
+      ${open?`<div style="white-space:pre-wrap;margin-top:6px;overflow-wrap:anywhere">${window.LKS?LKS(m.body):esc(m.body||'')}</div>`:''}</div>
       ${open?`${R.map(r=>`<div style="background:#FFF1EB;border-radius:10px;padding:8px 10px;margin-top:8px;white-space:pre-wrap"><b>התשובה שלך:</b> ${esc(r.t)}<div class="mut" style="font-size:12px">${new Date(r.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}</div></div>`).join('')}
         ${m.task&&!dn?`<button class="btn pri" data-tdone="${id}" style="margin-top:8px">✅ ביצעתי</button>`:''}
         <textarea data-rtx="${id}" placeholder="כתיבת תשובה לצוות…" style="margin-top:8px">${esc(RDRAFT[id]||'')}</textarea>
@@ -450,7 +451,7 @@ function svItem(id,m,open){
   const head=`<div data-msg="${id}" style="cursor:pointer"><b>${INR[id]?'':'🔴 '}📊 סקר: ${esc(m.title||'סקר קצר')}</b> ${a?'<span class="tag ok">✓ ענית</span>':'<span class="tag e">מחכה לתשובה שלך</span>'}
     <div class="mut" style="font-size:13px">${esc(m.by||'')} · ${new Date(m.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})} · ${m.sv.length} ${m.sv.length>1?'שאלות':'שאלה'}</div></div>`;
   if(!open) return `<div class="ex">${head}</div>`;
-  const body=m.body?`<div style="white-space:pre-wrap;margin-top:6px">${esc(m.body)}</div>`:'';
+  const body=m.body?`<div style="white-space:pre-wrap;margin-top:6px;overflow-wrap:anywhere">${window.LKS?LKS(m.body):esc(m.body)}</div>`:'';
   if(!edit) return `<div class="ex">${head}${body}${m.sv.map((q,i)=>`<div style="margin-top:8px"><b>${i+1}. ${esc(q.q)}</b><div style="background:#FFF1EB;border-radius:10px;padding:6px 10px;margin-top:3px">${esc(a[i]||'—')}</div></div>`).join('')}
     <div class="mut" style="font-size:13px;margin-top:8px">✓ התשובות נשלחו לצוות. אפשר לשנות אותן.</div><button class="btn sec" data-svedit="${id}">✏️ שינוי התשובות</button></div>`;
   return `<div class="ex">${head}${body}${m.sv.map((q,i)=>`<label>${i+1}. ${esc(q.q)}</label>${q.o&&q.o.length?`<select data-svq="${id}:${i}"><option value="">בחירה…</option>${q.o.map(o=>`<option ${d[i]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`

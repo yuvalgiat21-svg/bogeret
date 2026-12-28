@@ -115,7 +115,7 @@ function listHtml(gs,st){
     return `<div class="panel" style="margin-bottom:12px"><div class="panel-h" style="cursor:pointer" data-open="${id}"><h2>${TYPES[it.type][0]} ${esc(it.title)}</h2>
       <span class="ad-mut" style="font-size:12.5px">${esc((it.groups||[]).join(', '))} · ${dt(it.at)} · ${esc(it.by||'')}${need?` · <b>ענו ${ans.length}/${rows.length}</b>${it.type==='trip'?` (✓${yes} ✕${no})`:''}`:` · נשלח ל-${rows.filter(r=>r.got).length} משפחות`} ${open?'▾':'◂'}</span></div>
       ${open?`<div class="panel-b">${it.date?`<div><b>${it.type==='shabbat'?'מתאריך:':'מתי:'}</b> ${fmtD(it.date)}${it.type==='shabbat'&&it.due?' עד '+fmtD(it.due):''}${it.place?' · '+esc(it.place):''}</div>`:''}${it.due&&it.type!=='shabbat'?`<div><b>לאשר עד:</b> ${fmtD(it.due)}</div>`:''}
-        <div style="white-space:pre-wrap;margin:6px 0 10px">${esc(it.body||'')}</div>${imgOf(it)?`<img src="${imgOf(it)}" alt="התמונה שפורסמה" style="display:block;max-width:min(100%,360px);border-radius:12px;border:1px solid #F3C2B0;margin-bottom:10px">`:''}
+        <div style="white-space:pre-wrap;margin:6px 0 10px;overflow-wrap:anywhere">${window.LKS?LKS(it.body):esc(it.body||'')}</div>${imgOf(it)?`<img src="${imgOf(it)}" alt="התמונה שפורסמה" style="display:block;max-width:min(100%,360px);border-radius:12px;border:1px solid #F3C2B0;margin-bottom:10px">`:''}
         ${it.type==='survey'?surveyResults(it,rows):''}
         ${need?`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>חניך/ה</th><th>תשובת ההורים</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.s.n)} <small class="ad-mut">${esc(r.s.g)}</small></td>
           <td>${!r.ix?'<span class="ad-mut">אין קישור הורים</span>':!r.a?'<span class="ad-mut">— עוד לא ענו</span>':

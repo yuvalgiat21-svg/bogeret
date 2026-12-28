@@ -17,7 +17,7 @@ const M={tasks:{},posts:{},phones:{},smsg:{},logs:{},stu:null,lf:null,sF:{g:'',q
 window.MSG=M;
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* כתובת אתר בתוך הודעה = קישור לחיץ (אחרי E, לכן בטוח) */
-const LK=s=>E(s).replace(/https:\/\/[^\s<]+[^\s<.,;:!?)]/g,u=>`<a href="${u}" target="_blank" rel="noopener" style="color:#8E033C;font-weight:700;overflow-wrap:anywhere">${/\/bogeret\/teudot\/?$/.test(u)?'🎓 כניסה למחולל התעודות':u}</a>`);
+const LK=s=>window.LKS?LKS(s):E(s), hasLk=s=>!!(window.LKS&&LKS.has(s));   /* links.js */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const me=()=>(typeof ME!=='undefined'&&ME)||null;
 const isAdmin=()=>!!(me()&&me().mode==='admin');
@@ -217,7 +217,7 @@ function postCard(p){
   if(!open) return `<div class="${cls}" id="post-${p.id}">${head}</div>`;
   const yes=aud.filter(u=>acks[u.id]).sort((a,b)=>acks[b.id]-acks[a.id]), no=aud.filter(u=>!acks[u.id]);
   return `<div class="${cls}" id="post-${p.id}">${head}<div class="mp-in">
-    ${p.title||String(p.body||'').includes('\n')||String(p.body||'').length>80?`<div class="m-post-b">${LK(p.body).replace(/\n/g,'<br>')}</div>`:''}
+    ${hasLk(p.title)?`<div class="m-post-b">${LK(p.title)}</div>`:''}${p.title||String(p.body||'').includes('\n')||String(p.body||'').length>80||hasLk(p.body)?`<div class="m-post-b">${LK(p.body).replace(/\n/g,'<br>')}</div>`:''}
     ${need?`<button class="m-ack mp-ack" onclick="msgAck('${p.id}')">✓ קראתי</button>`:''}
     ${track?`<div class="mp-tr"><div class="mp-trh"><b>אישרו קריאה: ${nAck} מתוך ${aud.length}</b></div><div class="mp-pb"><i style="width:${Math.round(nAck/aud.length*100)}%"></i></div>
       ${no.length?`<div class="m-ackl"><small>עוד לא אישרו:</small>${no.map(u=>`<span class="n">${E(u.n)}</span>`).join('')}</div>`:''}
@@ -274,14 +274,14 @@ function taskModal(t){
     <div class="m-task-m" style="margin-bottom:10px">${chip(s.l,s.c)}${t.area?chip('🏷️ '+E(t.area),'#6d28d9'):''}${chip((PRI[t.pri]||PRI.low).l,(PRI[t.pri]||PRI.low).c)}
       ${t.due?chip('📅 '+fmtDue(t.due)+' ('+t.due.split('-').reverse().join('.')+')',isLate(t)?'#b91c1c':'#52637a'):''}
       ${t.stu?`<span class="m-chip m-link" style="--c:#0e7490" onclick="msgOpenStu('${jq(t.stu)}')">🧑‍🎓 ${E(t.stu)}</span>`:''}${t.rep?chip('🔁 '+REP[t.rep],'#0369a1'):''}</div>
-    ${t.d?`<div class="m-desc">${E(t.d).replace(/\n/g,'<br>')}</div>`:''}
+    ${t.d?`<div class="m-desc">${LK(t.d).replace(/\n/g,'<br>')}</div>`:''}
     <div class="m-meta">נפתחה ע"י <b>${E(uName(t.by))}</b> · ${fmtAt(t.at)}<br>אחראים: <b>${E((t.who||[]).map(uName).join(', '))}</b>
       ${(t.who||[]).map(w=>(t.seen||{})[w]?`<small class="y"> · ${E(uName(w))} ראה/תה ${fmtAt(t.seen[w])}</small>`:`<small class="n"> · ${E(uName(w))} עוד לא פתח/ה</small>`).join('')}
       ${t.st==='done'&&t.doneAt?`<br>✓ הושלמה ע"י ${E(uName(t.doneBy))} · ${fmtAt(t.doneAt)}`:''}</div>
     ${ed?`<div class="m-sts">${Object.entries(STS).map(([k,v])=>`<button class="${t.st===k?'on':''}" style="--c:${v.c}" onclick="msgTaskSt('${t.id}','${k}')">${k==='done'?'✓ ':''}${v.l}</button>`).join('')}</div>`:''}
     ${ckBox(t,ed)}
     <div class="m-lbl">עדכונים והערות</div>
-    <div class="m-cms">${cms.map(c=>c.sys?`<div class="m-sys">${E(uName(c.u))} ${E(c.x)} · ${fmtAt(c.at)}</div>`:`<div class="m-rep">${av(c.u,22)}<div><b>${E(uName(c.u))}</b> <small>${fmtAt(c.at)}</small><div>${E(c.x).replace(/\n/g,'<br>')}</div></div></div>`).join('')||'<div class="m-sys">אין עדיין עדכונים</div>'}</div>
+    <div class="m-cms">${cms.map(c=>c.sys?`<div class="m-sys">${E(uName(c.u))} ${E(c.x)} · ${fmtAt(c.at)}</div>`:`<div class="m-rep">${av(c.u,22)}<div><b>${E(uName(c.u))}</b> <small>${fmtAt(c.at)}</small><div>${LK(c.x).replace(/\n/g,'<br>')}</div></div></div>`).join('')||'<div class="m-sys">אין עדיין עדכונים</div>'}</div>
     <div class="m-repbox"><input id="tc-${t.id}" placeholder="כתבו עדכון…" onkeydown="if(event.key==='Enter')msgTaskComment('${t.id}')"><button onclick="msgTaskComment('${t.id}')">הוספה</button></div>
     ${own?`<div class="m-dlg-f"><button class="m-btn2" onclick="msgEditTask('${t.id}')">✏️ עריכה</button><button class="m-btn2 red" onclick="msgTaskDel('${t.id}')">🗑️ מחיקה</button></div>`:''}</div></div>`;
 }
@@ -372,7 +372,7 @@ window.msgRender=function(){
   const t=M.open&&M.tasks[M.open]?Object.assign({id:M.open},M.tasks[M.open]):null;
   el.innerHTML=`<div class="m-tabs">${tabs.map(([k,l,n])=>`<button class="${M.view===k?'on':''}" onclick="msgView('${k}')">${l}${n?` <span class="m-n">${n}</span>`:''}</button>`).join('')}<span style="flex:1"></span><button class="m-btn2 sm" onclick="msgMyPhone()" title="כדי שאפשר יהיה לשלוח לך הודעות מהפורטל בוואטסאפ">📱 ${M.phones[me().id]?'המספר שלי לוואטסאפ':'הוספת המספר שלי לוואטסאפ'}</button>${nb}</div>
     ${body}${!active()?'':M.form?taskForm():M.lf?logForm():t?taskModal(t):M.wa?waModal():M.stu?stuModal():''}`;
-  floatFill(); grpContactFill(); grpCrmFill();
+  floatFill(); grpContactFill(); grpCrmFill(); if(window.LKS) LKS.pv();
   if(t&&mineT(t)&&!(t.seen||{})[me().id]) patch('tasks/'+t.id+'/seen',{[me().id]:Date.now()});
 };
 
@@ -443,7 +443,7 @@ function stuEcho(m){
   if(Array.isArray(m.sv)){ const ans=got.filter(s=>(((STU_ACC[sKey(s.n)].rep)||{})[m.id]||{}).svans).length;
     return `<div class="m-sub" style="margin-top:8px">📊 ענו על הסקר: <b>${ans}</b> מתוך ${got.length} · התוצאות המלאות: ניהול קבוצה ← 📊 סקרים · <a href="#" onclick="msgStuEcho();return false">🔄 רענון</a></div>`; }
   return `<div class="m-sub" style="margin-top:8px">👀 קראו באפליקציה: <b>${rd.length}</b> מתוך ${got.length}${notRd.length&&notRd.length<=8?` · עוד לא קראו: ${notRd.map(s=>E(s.n)).join(', ')}`:''} · <a href="#" onclick="msgStuEcho();return false">🔄 רענון</a></div>
-    ${reps.length?`<div style="margin-top:8px;border-top:1px dashed #F3C2B0;padding-top:8px"><b>💬 תשובות (${reps.length})</b>${reps.map(r=>`<div style="background:#FFF1EB;border-radius:10px;padding:8px 10px;margin-top:6px"><b>${typeof stuLink==='function'?stuLink(r.n):E(r.n)}</b> <small class="m-sub">${fmtAt(r.at)}</small><div style="white-space:pre-wrap">${E(r.t)}</div></div>`).join('')}</div>`:''}`;
+    ${reps.length?`<div style="margin-top:8px;border-top:1px dashed #F3C2B0;padding-top:8px"><b>💬 תשובות (${reps.length})</b>${reps.map(r=>`<div style="background:#FFF1EB;border-radius:10px;padding:8px 10px;margin-top:6px"><b>${typeof stuLink==='function'?stuLink(r.n):E(r.n)}</b> <small class="m-sub">${fmtAt(r.at)}</small><div style="white-space:pre-wrap">${LK(r.t)}</div></div>`).join('')}</div>`:''}`;
 }
 window.msgStuEcho=function(){ STU_ACC=null; stuAllDrop(); M.accW=0; msgRender(); };
 function vStu(){
@@ -462,7 +462,7 @@ function vStu(){
   ${L.map(m=>{ const tg=stuTargets(m), to=m.to||{};
     return `<div class="m-post"><div class="m-post-h">${av(m.by,34)}<div style="flex:1;min-width:0"><b>${E(uName(m.by))}</b><div class="m-sub">${fmtAt(m.at)} · אל: ${E((to.n&&to.n.length)?to.n.length+' חניכים':(to.g||[]).join(', '))} (${tg.length})${m.inApp!=null?` · באפליקציה: ${m.inApp}`:''}</div></div>
       <button class="m-x" title="שליחה בוואטסאפ" onclick="msgWa('stu','${m.id}')">📲</button>${(m.by===me().id||isAdmin())?`<button class="m-x" title="מחיקה" onclick="msgStuDel('${m.id}')">🗑️</button>`:''}</div>
-      ${m.title?`<div class="m-post-t">${E(m.title)}</div>`:''}<div class="m-post-b">${E(m.body).replace(/\n/g,'<br>')}</div>${stuEcho(m)}</div>`; }).join('')||'<div class="m-empty">עוד לא נשלחו הודעות לחניכים</div>'}`;
+      ${m.title?`<div class="m-post-t">${E(m.title)}</div>`:''}<div class="m-post-b">${LK(m.body).replace(/\n/g,'<br>')}</div>${stuEcho(m)}</div>`; }).join('')||'<div class="m-empty">עוד לא נשלחו הודעות לחניכים</div>'}`;
 }
 function stuFormRead(){ const g=k=>document.getElementById('ms-'+k); const f=M.sf;
   f.title=(g('title')||{}).value||''; f.body=(g('body')||{}).value||''; f.g=[...document.querySelectorAll('.ms-g:checked')].map(x=>x.value);
@@ -598,7 +598,7 @@ function crmHtml(key){
     return `<div class="m-post"><div class="m-post-h"><div style="flex:1;min-width:0"><b>${m.task?'✅ משימה':'📩 הודעה'}${m.title?': '+E(m.title):''}</b>
         <div class="m-sub">${fmtAt(m.at)} · ${E(uName(m.by))} · אל: ${tg.length===S.length?'כל הקבוצה':tg.length+' חניכים'}${m.due?` · עד ${E(m.due.split('-').reverse().join('.'))}`:''}${late?' <span class="m-urg">באיחור</span>':''}</div></div>
         <button class="m-x" title="שליחה בוואטסאפ" onclick="msgWa('stu','${m.id}')">📲</button>${(m.by===me().id||isAdmin())?`<button class="m-x" title="מחיקה" onclick="msgStuDel('${m.id}')">🗑️</button>`:''}</div>
-      ${m.body?`<div class="m-post-b">${E(m.body).replace(/\n/g,'<br>')}</div>`:''}
+      ${m.body?`<div class="m-post-b">${LK(m.body).replace(/\n/g,'<br>')}</div>`:''}
       <div class="m-sub" style="margin-top:6px">${m.task?`✅ ביצעו: <b>${dn.length}</b> מתוך ${tg.length}${notDn.length&&notDn.length<=10?` · עוד לא: ${notDn.map(s=>E(s.n)).join(', ')}`:''} · `:''}👀 קראו: <b>${rd}</b> מתוך ${got.length} באפליקציה</div>
       ${reps.length?`<div style="margin-top:6px">${reps.map(r=>`<div style="background:#FFF1EB;border-radius:10px;padding:6px 10px;margin-top:4px"><b>${E(r.n)}:</b> ${E(r.t)} <small class="m-sub">${fmtAt(r.at)}</small></div>`).join('')}</div>`:''}</div>`; };
   return `<div class="m-sub" style="margin-bottom:10px;font-size:13.5px">שולחים לחניכי הקבוצה הודעה או משימה. הם מקבלים אותה באפליקציה "בוגרת שלי" עם התראה, יכולים לענות, ובמשימה ללחוץ "ביצעתי". כאן רואים מי קרא, מי ענה ומי ביצע.</div>
@@ -612,7 +612,7 @@ function crmHtml(key){
 }
 function crmRead(key){ const st=CR[key]; if(!st) return; const g=id=>document.getElementById(id+'-'+key);
   if(g('cr-title')) st.title=g('cr-title').value; if(g('cr-body')) st.body=g('cr-body').value; if(g('cr-due')) st.due=g('cr-due').value; if(g('cr-wa')) st.wa=g('cr-wa').checked; }
-window.crmSet=function(key,f,v){ crmRead(key); CR[key][f]=v; grpCrmFill(); };
+window.crmSet=function(key,f,v){ crmRead(key); CR[key][f]=v; grpCrmFill(); if(window.LKS) LKS.pv(); };
 window.crmF=function(key,f){ crmRead(key); CR[key].f=f; grpCrmFill(); };
 window.crmPick=function(key){ crmRead(key); CR[key].n=[...document.querySelectorAll('.cr-n:checked')].filter(x=>x.dataset.key===key).map(x=>x.value); };
 window.crmSend=async function(key){ crmRead(key); const st=CR[key], title=st.title.trim(), body=st.body.trim(), task=st.kind==='task';

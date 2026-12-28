@@ -7,6 +7,7 @@
 <title>הודעה — פורטל בוגרת</title>
 <link rel="icon" href="favicon.ico">
 <link rel="manifest" href="manifest.json">
+<script src="links.js?v=1"></script>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@500;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <!--
   📨 הודעה בודדת מתוך התראה (עדכון גרסה מס' 17, 23.12.2026 — בקשת ארבל דרך יובל).
@@ -69,7 +70,7 @@ const STAFF=[
 const $=s=>document.querySelector(s), app=$('#app');
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* כתובת אתר בתוך הודעה = קישור לחיץ (אחרי E, לכן בטוח) */
-const LK=s=>E(s).replace(/https:\/\/[^\s<]+[^\s<.,;:!?)]/g,u=>`<a href="${u}" target="_blank" rel="noopener" style="color:#8E033C;font-weight:700;overflow-wrap:anywhere">${/\/bogeret\/teudot\/?$/.test(u)?'🎓 כניסה למחולל התעודות':u}</a>`);
+const LK=s=>window.LKS?LKS(s):E(s);   /* links.js */
 const nm=id=>(STAFF.find(s=>s[0]===id)||[,,id])[2], rl=id=>(STAFF.find(s=>s[0]===id)||[])[3]||'';
 const av=id=>`<span class="av">${E((nm(id)||'?').trim()[0]||'?')}</span>`;
 const pad=n=>String(n).padStart(2,'0');
@@ -116,7 +117,7 @@ else try{
       app.innerHTML=`<div class="card${p.urgent?' urg':''}">
         <div class="h">${av(p.by)}<div class="who"><b>${E(nm(p.by))}</b> <small>${E(rl(p.by))}</small><div class="mut">${at(p.at)}</div></div></div>
         ${p.urgent?'<span class="tag" style="background:#fee2e2;color:#b91c1c">🔴 דחוף</span>':''}
-        ${p.title?`<div class="t">${E(p.title)}</div>`:''}<div class="body">${LK(p.body)}</div>
+        ${p.title?`<div class="t">${LK(p.title)}</div>`:''}<div class="body">${LK(p.body)}</div>
         ${need?'<button class="btn pri" id="ack">✓ קראתי</button>':acked?'<div class="btn ok">✓ אישרת קריאה</div>':''}
         ${(()=>{ const A=Object.entries(p.acks||{}).filter(([u])=>u!==p.by).sort((a,b)=>b[1]-a[1]); return p.by===ME&&p.ack!==false?`<div style="margin-top:12px"><b>${A.length?`✓ אישרו קריאה (${A.length})`:'עוד אין אישורי קריאה'}</b><br>${A.map(([u,t])=>`<span class="tag" style="background:#ecfdf5;color:#047857">${E(nm(u))} · ${at(t)}</span>`).join('')}</div>`:''; })()}
         ${reps(p.rep)}${replyBox('תגובה לכל מי שקיבל את ההודעה…')}</div>`;
