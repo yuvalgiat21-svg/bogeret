@@ -1480,7 +1480,7 @@ const USERS = [
   /* חני מירו — מנהלת מרכז הלמידה (נוספה 9.12.2026 בבקשת יובל). תצוגה מוגבלת: מרכז למידה, נוכחות, הודעות ויומן — בלי המידע הרגיש. המייל כבר בכללי האבטחה מ-27.11 */
   {id:'hani', eh:'5d116c0f8ce104a73a546fb51592ea47890a732eecee336af129e84a8af95de7', em:'ha***@atidplus.com', n:'חני מירו', r:'מנהלת מרכז הלמידה', mode:'edit', scope:'all', lc:'manager', limited:true, noStaffMsg:true, limAll:true, tabs:['lc','attendance','msg','calendar']},   /* limAll = צפייה בלבד במצב הלימודי, בנורות האדומות ובמאסטר של כל השכבה (21.12.2026) */
   /* פז רוזן — רכזת המח"מ וההדרכה (נוספה 22.12.2026 בבקשת יובל): יומן (כולל הזנה ישירה ליומן הפנימייה — calPnim), תוכנית מלווה ותוכנית חינוכית, והסרגל הצדי. roster = רשימת חניכים מצומצמת (שם, קבוצה) בלי המידע הרגיש */
-  {id:'paz', eh:'43777b91a952fe59bb7dbafe512127fee073cbc3e52c9e9925a4d5e5b55781c6', em:'pa***@m-yam.org.il', n:'פז רוזן', r:'רכזת המח"מ וההדרכה', mode:'edit', scope:'all', limited:true, calPnim:true, roster:true, stuMsg:true, tabs:['calendar','msg','companion','eduplan']},   /* stuMsg = הודעות לחניכים בקשר ומעקב (28.12.2026) */
+  {id:'paz', eh:'43777b91a952fe59bb7dbafe512127fee073cbc3e52c9e9925a4d5e5b55781c6', em:'pa***@m-yam.org.il', n:'פז רוזן', r:'רכזת המח"מ וההדרכה', mode:'edit', scope:'all', limited:true, calPnim:true, roster:true, stuMsg:true, bodEdit:true, tabs:['calendar','msg','companion','eduplan']},   /* stuMsg = הודעות לחניכים בקשר ומעקב (28.12.2026) */
 ];
 /* מרכז למידה — כשיגיעו המיילים יתווספו כאן (lcOnly = רואות רק את לשונית מרכז הלמידה):
    {id:'lc_manager', eh:'<hash>', em:'..***@..', n:'<שם>', r:'מנהלת מרכז למידה', mode:'edit', scope:'all', lc:'manager', lcOnly:true},
@@ -3680,7 +3680,32 @@ const EDU_ST=['','בוצע','בוצע חלקית','לא בוצע','נדחה'];
 const EDU_STC={'':'#8496ab','בוצע':'#047857','בוצע חלקית':'#b45309','לא בוצע':'#b91c1c','נדחה':'#6d28d9'};
 const EDU_GROUPS=['שלדג','שחף','שיר','קהילת יב'];
 function eduLoad(){ try{const r=localStorage.getItem(EDU_KEY); if(r) return JSON.parse(r);}catch(e){} return {}; }
-function eduSave(o){ try{localStorage.setItem(EDU_KEY,JSON.stringify(o));}catch(e){} }
+function eduSave(o){ try{localStorage.setItem(EDU_KEY,JSON.stringify(o));}catch(e){} eduCloudPush(o); }
+/* ☁️ תכנון מול ביצוע בענן (28.12.2026): secure/eduexec/<מפתח מקודד> = JSON של התא. כך גם בעלי תפקידים (פז) שאין להם את המאגר המשותף
+   רואים ושומרים את אותם נתונים כמו הצוות. בטעינה: מה שבענן גובר; תא שקיים רק במכשיר נשלח לענן. */
+const EDU_CPATH='portal/bogeret/secure/eduexec';
+const eduEnc=s=>encodeURIComponent(String(s)).replace(/\./g,'%2E');
+const eduDec=s=>{ try{ return decodeURIComponent(s); }catch(e){ return s; } };
+let EDU_CLOUD=null, EDU_PT=null;
+function eduCloudPush(o){
+  if(!EDU_CLOUD) return;   /* עד שהענן נטען — לא שולחים (כדי לא לדרוס) */
+  clearTimeout(EDU_PT); EDU_PT=setTimeout(async()=>{
+    const up={}; Object.entries(o||{}).forEach(([k,v])=>{ const j=JSON.stringify(v); if(EDU_CLOUD[k]!==j){ up[eduEnc(k)]=j; EDU_CLOUD[k]=j; } });
+    if(!Object.keys(up).length) return;
+    try{ const {dbm,rdb}=await secureDb(); await dbm.update(dbm.ref(rdb,EDU_CPATH),up); }
+    catch(e){ console.warn('eduexec',e); Object.keys(up).forEach(ek=>delete EDU_CLOUD[eduDec(ek)]); }
+  },800); }
+async function eduCloudLoad(){
+  try{ const {dbm,rdb}=await secureDb(); const s=await dbm.get(dbm.ref(rdb,EDU_CPATH));
+    const cl={}; Object.entries(s.val()||{}).forEach(([ek,j])=>{ cl[eduDec(ek)]=j; });
+    const loc=eduLoad(); const m=Object.assign({},loc);
+    Object.entries(cl).forEach(([k,j])=>{ try{ m[k]=JSON.parse(j); }catch(e){} });
+    EDU_CLOUD=cl; try{localStorage.setItem(EDU_KEY,JSON.stringify(m));}catch(e){}
+    eduCloudPush(m);
+    Object.keys(window.eduCfg||{}).forEach(sc=>{ const el=document.getElementById('edu-'+sc); if(el) el.innerHTML=eduTable(sc); });
+    if(window.refreshEduMain) refreshEduMain();
+  }catch(e){ console.warn('eduexec load',e); } }
+window.eduCloudLoad=eduCloudLoad;
 function eduItems(layer){
   try{ return (typeof EDU_DEFAULT_DATA!=='undefined'?EDU_DEFAULT_DATA:[]).filter(x=>x.layer===layer); }catch(e){ return []; }
 }
@@ -6298,15 +6323,18 @@ function cmpResolve(entry){
 }
 /* חברי הגוף אחרי התיקונים של הצוות (fix.js) */
 function cmpMem(b){
-  const base=cmpMembers(b.src); if(!window.bodOvAll) return base;
+  const base=cmpMembers(b.src); if(!window.bodOvAll) return brApply(b.k,base);
   const out=base.filter(e=>{ const n=cmpResolve(e), ov=n?bodOv(n):null; return !ov||ov.includes(b.k); }), has=new Set(out.map(e=>cmpResolve(e)).filter(Boolean));
   bodOvAll().forEach(v=>{ if(has.has(v.n)||!(bodOv(v.n)||[]).includes(b.k)) return; const s=STUDENTS_DATA.concat(typeof ACAD_STUDENTS!=='undefined'?ACAD_STUDENTS:[]).find(x=>x.n===v.n); if(s) out.push(`${s.n} (${s.g||''})`); });
-  return out;
+  return brApply(b.k,out);
 }
 function cmpBodiesOf(name){
   const out=[];
-  const ov=window.bodOv?bodOv(name):null; if(ov) return BODIES.filter(b=>ov.includes(b.k));   /* תיקון ידני של הצוות (fix.js) */
-  BODIES.forEach(b=>{ if(cmpMembers(b.src).some(e=>cmpResolve(e)===name)) out.push(b); });
+  const ov=window.bodOv?bodOv(name):null;
+  if(ov) BODIES.forEach(b=>{ if(ov.includes(b.k)) out.push(b); });   /* תיקון ידני של הצוות (fix.js) */
+  else BODIES.forEach(b=>{ if(cmpMembers(b.src).some(e=>cmpResolve(e)===name)) out.push(b); });
+  /* תפקידים ושיבוץ מהגופים (secure/bodrole) — גוברים: מוסיפים או מוציאים */
+  BODIES.forEach(b=>{ const r=brOf(b.k,name); if(!r) return; const i=out.indexOf(b); if(r.out&&i>=0) out.splice(i,1); else if(!r.out&&i<0) out.push(b); });
   return out;
 }
 function cmpHug(name){ const n=CMP_NORM(name); return ((typeof D!=='undefined'&&D.hugim)||[]).slice(1).find(h=>CMP_NORM(h.name)===n)||null; }
@@ -6348,11 +6376,19 @@ window.hpOf=hpOf;
 window.hpLoad=async function(n){ n=n||0;
   try{ const {dbm,rdb}=await secureDb();
     dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/hugim_paz'),snap=>{ const v=snap.val(); if(!v) return;
-      try{ const P=JSON.parse(v); HP.items=P.items||[]; HP.at=P.at||''; }catch(e){ return; }
+      try{ const P=JSON.parse(v); HP.items=P.items||[]; HP.at=P.at||''; HP.gym=P.gym||[]; }catch(e){ return; }
+      gymRender();
       hpRender(); if(window.cmpRender) cmpRender(); if(window.wkRender) wkRender(); });
   }catch(e){ if(n<5) setTimeout(()=>hpLoad(n+1),3000); }
 };
-window.hpRender=function(){
+/* 🏋️ חדר כושר (28.12.2026): שעות פתיחה ומדריכים מלשונית "חדר כושר" בגיליון של פז (tools/push/hugim.mjs → hugim_paz.gym) */
+function gymRender(){
+  const el=document.getElementById('gymBody'); if(!el) return; const E=lbEsc, G=HP.gym||[];
+  if(!G.length){ el.innerHTML='<div style="font-size:13px;color:var(--text2);line-height:1.7">עוד אין שעות פתיחה. פז מזינה אותן בגיליון החוגים, בלשונית <b>"חדר כושר"</b>: יום · שעות פתיחה · מדריך/ה · הערות. הפורטל מתעדכן לבד תוך כמה דקות.</div>'; return; }
+  el.innerHTML=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#FFF1EB"><th style="padding:8px;text-align:right">יום</th><th style="padding:8px;text-align:right">שעות פתיחה</th><th style="padding:8px;text-align:right">מדריך/ה</th><th style="padding:8px;text-align:right">הערות</th></tr></thead>
+    <tbody>${G.map(g=>`<tr style="border-bottom:1px solid #eef2f7"><td style="padding:7px 8px;font-weight:700">${E(g.day)}</td><td style="padding:7px 8px;direction:ltr;text-align:right">${E(g.hours)}</td><td style="padding:7px 8px">${E(g.who)}</td><td style="padding:7px 8px;color:var(--text2)">${E(g.notes||'')}</td></tr>`).join('')}</tbody></table></div>`; }
+window.gymRender=gymRender;
+window.hpRender=function(){ gymRender();
   const el=document.getElementById('hpBody'); if(!el) return;
   if(!HP.items){ el.innerHTML='<div style="color:var(--text3)">הלוח עוד לא נטען. הוא מגיע מהגיליון של פז כמה דקות אחרי שהגיליון שותף עם השרת של הפורטל.</div>'; return; }
   const E=lbEsc, all=STUDENTS_DATA.concat(typeof ACAD_STUDENTS!=='undefined'?ACAD_STUDENTS:[]);
@@ -7320,9 +7356,7 @@ const BODIES = [
   {k:'yamaut',  icon:'⛵', label:'ימאות', clr:'#0e7490',
    staff:[], src:'@yamaut',
    desc:'גוף הימאות — הפלגות, קורסי פיקוד, משט ושבת ימאות. הרשימה נלקחת מעמודת "מעורבות חברתית" (חניכי יב).'},
-  {k:'deputies',icon:'🎖️', label:'סגנים-מפקדים', clr:'#8E033C',
-   staff:['יובל'], src:null,
-   desc:'סגני ראש הגוף ומפקדי הצוותים בגופי המנהיגות.'},
+  /* 'סגנים-מפקדים' בוטל כגוף נפרד (28.12.2026): הסגנים והמפקדים הם תפקידים בתוך כל גוף (secure/bodrole) */
   {k:'hagbara', icon:'🔊', label:'הגברה', clr:'#b45309',
    staff:['ערן'], src:'hagbara',
    desc:'גוף ההגברה — סאונד, מוזיקה ותפעול טכני באירועים ובטקסים.'},
@@ -7348,6 +7382,90 @@ const BODIES = [
    staff:[], src:'dj',
    desc:'ניגון חוזר — תקלוט ו-DJ.'},
 ];
+
+/* ═══ 🏅 תפקידים ושיבוץ בגופי המנהיגות (28.12.2026, בקשת יובל) ═══
+   secure/bodrole/<מפתח גוף>/<sha16 של השם> = {n, role:'head'|'dep'|'', note, out, by, at}
+   role = ראש הגוף/מפקד · סגן/ית · חבר/ה. note = שיבוץ חופשי (למשל "מוביל כפר", "צריך להכריע"). out=1 = הוצא/ה מהגוף.
+   רשומה כאן גם מוסיפה חבר/ה לגוף, ולכן הרכז ופז (bodEdit) יכולים לבנות את הגופים בלי גישה לתיקי החניכים.
+   התצוגה מחולקת לשכבת יא' ולשכבת יב' (שכבה י' לא נכנסת כרגע). */
+const BR_ROLES=[['head','👑 ראש הגוף / מפקד/ת'],['dep','⭐ סגן/ית'],['','חבר/ה']];
+const BR_RANK={head:0,dep:1,'':2};
+window.BR={};
+const brPool=()=>STUDENTS_DATA.concat(typeof ACAD_STUDENTS!=='undefined'?ACAD_STUDENTS:[]);
+const brKey=n=>sha256hex('bod:'+String(n||'').trim()).slice(0,16);
+const brCan=()=>typeof ME!=='undefined'&&!!ME&&(ME.mode==='admin'||!!ME.bodEdit);
+const brQ=s=>lbEsc(String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
+function brOf(k,n){ return n?((window.BR[k]||{})[brKey(n)]||null):null; }
+function brName(e){ return cmpResolve(e)||String(e).replace(/\s*\(.*$/,'').trim(); }
+function brApply(k,list){
+  const R=window.BR[k]||{};
+  const out=list.filter(e=>{ const r=brOf(k,brName(e)); return !(r&&r.out); });
+  const has=new Set(out.map(brName));
+  Object.values(R).forEach(r=>{ if(!r||!r.n||r.out||has.has(r.n)) return; const s=brPool().find(x=>x.n===r.n); out.push(`${r.n} (${s&&s.g||''})`); has.add(r.n); });
+  return out; }
+let BR_ON=false;
+async function brListen(){
+  if(BR_ON) return; BR_ON=true;
+  try{ const {dbm,rdb}=await secureDb();
+    dbm.onValue(dbm.ref(rdb,'portal/bogeret/secure/bodrole'),s=>{ window.BR=s.val()||{}; Object.keys(CMP_RES).forEach(k=>delete CMP_RES[k]);
+      try{ if(window.bodPaint) bodPaint(); if(window.cmpRender) cmpRender(); if(window.wkRender) wkRender(); }catch(e){} },
+      e=>{ console.warn('bodrole',e); BR_ON=false; });
+  }catch(e){ BR_ON=false; console.warn('bodrole',e); } }
+window.brListen=brListen;
+async function brWrite(k,n,v){
+  try{ const {dbm,rdb}=await secureDb();
+    await dbm.set(dbm.ref(rdb,`portal/bogeret/secure/bodrole/${k}/${brKey(n)}`),Object.assign({n},v,{by:ME.id,at:Date.now()})); return true; }
+  catch(e){ alert('השמירה נכשלה'+(String(e&&e.code||'').includes('PERMISSION')?' — אין הרשאה':' — בדקו חיבור ונסו שוב')); return false; } }
+function brLayer(e){ const n=cmpResolve(e); const s=n&&brPool().find(x=>x.n===n);
+  if(!s) return 'x'; if(GROUPS_YA.includes(s.g)) return 'ya'; if(/יב/.test(s.g||'')) return 'yb'; return 'x'; }
+window.brEdit=function(k,n){
+  if(!brCan()) return; const b=BODIES.find(x=>x.k===k), r=brOf(k,n)||{}, E=lbEsc;
+  let m=document.getElementById('brDlg'); if(!m){ m=document.createElement('div'); m.id='brDlg'; document.body.appendChild(m); }
+  m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:Heebo,sans-serif';
+  m.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:400px;width:100%;padding:18px 20px;border-top:6px solid ${b.clr}">
+    <b style="font-size:16px">${b.icon} ${E(n)}</b><div style="font-size:12px;color:var(--text3);margin-bottom:10px">גוף ה${E(b.label)}</div>
+    <label style="display:block;font-size:13px;font-weight:700;margin-bottom:4px">תפקיד בגוף</label>
+    <select id="brRole" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;font-family:Heebo;font-size:14px;margin-bottom:10px">${BR_ROLES.map(([v,l])=>`<option value="${v}"${(r.role||'')===v?' selected':''}>${l}</option>`).join('')}</select>
+    <label style="display:block;font-size:13px;font-weight:700;margin-bottom:4px">שיבוץ / הערה</label>
+    <input id="brNote" value="${E(r.note||'')}" placeholder="למשל: מוביל כפר, מוביל קבוצה ז׳" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--border);border-radius:8px;font-family:Heebo;font-size:14px;margin-bottom:14px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="brSave('${k}','${brQ(n)}')">שמירה</button>
+      <button class="btn btn-secondary" onclick="brOut('${k}','${brQ(n)}')" style="color:#b91c1c">הוצאה מהגוף</button>
+      <button class="btn btn-secondary" onclick="document.getElementById('brDlg').remove()">ביטול</button></div></div>`;
+  m.onclick=ev=>{ if(ev.target===m) m.remove(); };
+};
+window.brSave=async function(k,n){ const role=document.getElementById('brRole').value, note=document.getElementById('brNote').value.trim();
+  if(await brWrite(k,n,{role,note})) document.getElementById('brDlg').remove(); };
+window.brOut=async function(k,n){ if(!confirm(`להוציא את ${n} מהגוף?`)) return; if(await brWrite(k,n,{out:1})) document.getElementById('brDlg').remove(); };
+window.brAdd=async function(k,sel){ const n=sel.value; if(!n) return; const r=brOf(k,n)||{}; await brWrite(k,n,{role:r.role||'',note:r.note||''}); };
+/* הזנה מרוכזת (לרכז): שורה לכל חניך/ה — "שם | תפקיד | שיבוץ". תפקיד: ראש / סגן / ריק */
+window.brBulk=async function(k){
+  const ta=document.getElementById('brBulk-'+k); if(!ta) return; const lines=ta.value.split('\n').map(x=>x.trim()).filter(Boolean); if(!lines.length) return;
+  const pool=brPool(); let ok=0; const miss=[];
+  for(const ln of lines){ const [nm,rl,nt]=ln.split('|').map(x=>(x||'').trim()); if(!nm) continue;
+    const n=cmpResolve(nm)||nm; if(!pool.some(s=>s.n===n)) miss.push(nm);
+    const role=/ראש|מפקד/.test(rl||'')?'head':/סגנ/.test(rl||'')?'dep':'';
+    if(await brWrite(k,n,{role,note:nt||''})) ok++; }
+  ta.value=''; alert(`נשמרו ${ok} חניכים`+(miss.length?`\nלא זוהו ברשימת החניכים (נשמרו בכל זאת, מופיעים תחת "אחר"): ${miss.join(', ')}`:'')); };
+function brMembersHtml(b,mm){
+  const E=lbEsc, can=brCan();
+  const card=e=>{ const n=brName(e), r=brOf(b.k,n)||{}, c=memberCard(e,b.clr);
+    const badge=(r.role||r.note)?`<div style="font-size:11.5px;font-weight:700;color:${b.clr};padding:3px 6px 0">${r.role?BR_ROLES.find(x=>x[0]===r.role)[1]:''}${r.role&&r.note?' · ':''}${E(r.note||'')}</div>`:'';
+    const btn=can?`<button class="fx-btn" title="תפקיד ושיבוץ" aria-label="עריכת תפקיד של ${E(n)}" onclick="event.stopPropagation();brEdit('${b.k}','${brQ(n)}')" style="position:absolute;top:8px;left:6px;padding:2px 8px">✏️</button>`
+      :(window.fixCanBod&&fixCanBod(n)?`<button class="fx-btn" style="position:absolute;top:8px;left:6px;padding:2px 8px" title="הסרה מהגוף" aria-label="הסרת ${E(n)} מהגוף" onclick="event.stopPropagation();bodDrop('${b.k}','${brQ(n)}',this)">✕</button>`:'');
+    return `<div style="position:relative">${c}${badge}${btn}</div>`; };
+  const rk=e=>BR_RANK[(brOf(b.k,brName(e))||{}).role||''];
+  const sortR=a=>a.slice().sort((x,y)=>(rk(x)-rk(y))||brName(x).localeCompare(brName(y),'he'));
+  const parts=[['ya',"שכבת יא'"],['yb',"שכבת יב'"],['x','אחר / לא זוהה ברשימת החניכים']].map(([l,t])=>{ const L=sortR(mm.filter(e=>brLayer(e)===l)); if(!L.length) return '';
+    return `<div style="font-weight:800;font-size:13.5px;margin:12px 0 8px;color:${b.clr}">${t} · ${L.length}</div><div class="lb-grid">${L.map(card).join('')}</div>`; }).join('');
+  let add='';
+  if(can){ const have=new Set(mm.map(brName)); const L=STUDENTS_DATA.filter(s=>!have.has(s.n)&&(GROUPS_YA.includes(s.g)||/יב/.test(s.g||''))).sort((x,y)=>x.n.localeCompare(y.n,'he'));
+    add=`<label class="fx-add" style="display:block;margin-bottom:8px">➕ הוספת חניך/ה: <select onchange="brAdd('${b.k}',this)"><option value="">בחירה מהרשימה</option>${L.map(s=>`<option value="${E(s.n)}">${E(s.n)} · ${E(s.g)}</option>`).join('')}</select></label>`
+     +`<div style="font-size:12px;color:var(--text3);margin-bottom:6px">✏️ ליד כל חניך/ה — תפקיד (ראש הגוף / סגן / חבר) ושיבוץ.</div>`
+     +(ME.mode==='admin'?`<details style="margin-bottom:8px"><summary style="cursor:pointer;font-size:12.5px;color:var(--text2)">📋 הזנה מרוכזת</summary>
+       <div style="font-size:12px;color:var(--text3);margin:6px 0">שורה לכל חניך/ה: שם | תפקיד (ראש / סגן / ריק) | שיבוץ</div>
+       <textarea id="brBulk-${b.k}" rows="6" style="width:100%;box-sizing:border-box;font-family:Heebo;border:1px solid var(--border);border-radius:8px;padding:8px"></textarea>
+       <button class="btn" onclick="brBulk('${b.k}')" style="margin-top:6px">שמירה</button></details>`:''); }
+  return add+(parts||'<div style="font-size:13px;color:var(--text3);padding:10px 0">עוד אין חברים בגוף.</div>'); }
 
 function memberCard(entry, clr){
   const m = String(entry).match(/^(.*?)\s*\(([^)]*)\)\s*(.*)$/);
@@ -7399,8 +7517,8 @@ function viewBody(b){
       <div style="font-size:11.5px;color:var(--text3);margin-top:10px;">${b.staff.length?'מתוך שיבוץ הנע"ת של מדריכי הבוגרת, תשפ"ז.':'אין מדריך בוגרת משובץ לגוף זה בנע"ת תשפ"ז.'}</div>
     </div></div>
     <div class="panel"><div class="panel-h"><h2>${b.icon} חברי הגוף (${mm.length})</h2></div><div class="panel-b">
-      ${window.bodAddHtml?bodAddHtml(b):''}
-      ${mm.length ? `<div class="lb-grid">${mm.map(m=>{ const n=cmpResolve(m), c=memberCard(m,b.clr); return n&&window.fixCanBod&&fixCanBod(n)?`<div style="position:relative">${c}<button class="fx-btn" style="position:absolute;top:50%;left:6px;transform:translateY(-50%);padding:4px 10px" title="הסרה מהגוף" aria-label="הסרת ${lbEsc(n)} מהגוף" onclick="bodDrop('${b.k}','${lbEsc(n.replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}',this)">✕</button></div>`:c; }).join('')}</div>`
+      ${brCan()?'':(window.bodAddHtml?bodAddHtml(b):'')}
+      ${mm.length||brCan() ? brMembersHtml(b,mm)
         : `<div style="background:var(--card-alt);border:2px dashed var(--border);border-radius:12px;padding:30px 20px;text-align:center;">
              <div style="font-size:34px;margin-bottom:6px;">📋</div>
              <div style="font-weight:700;color:var(--text);margin-bottom:3px;">ממתין לרשימת החברים</div>
@@ -7819,6 +7937,7 @@ function reorganize(){
   cpSt.innerHTML=info('👤','תוכנית מלווה — לפי חניך','לכל חניך/ה: הגופים שהוא/היא חבר/ה בהם, חוגי הפנאי והמעורבות החברתית. לחיצה על תגית מסננת, לחיצה על כרטיס פותחת את פרטי החניך/ה.')+'<div id="cmpBody"></div>';
   const cpHug=mkSub('cp-hugim');
   cpHug.innerHTML=info('🎨','חוגי פנאי','לוח החוגים השבועי של השכבה — מחובר לגיליון של פז ומתעדכן לבד. לחיצה על שם פותחת את פרטי החניך/ה.')
+    +`<div class="panel" style="margin-bottom:14px"><div class="panel-h"><h2>🏋️ חדר כושר</h2></div><div class="panel-b" id="gymBody"></div></div>`
     +`<div class="panel"><div class="panel-h"><h2>🗓️ לוח החוגים של פז</h2></div><div class="panel-b" id="hpBody"></div></div>`;
   while(old.pedagogy.firstChild) cpHug.appendChild(old.pedagogy.firstChild);
   const cpWk=mkSub('cp-week');
@@ -7840,7 +7959,14 @@ function reorganize(){
        <div class="panel-b" id="eduMainBody"></div></div>`;
   epPlan.appendChild(epTop);
   while(old.edu.firstChild) epPlan.appendChild(old.edu.firstChild);
-  ep.appendChild(epPlan);
+  /* לשוניות משנה: תכנון מול ביצוע · תוכניות ייחודיות (28.12.2026, בקשת יובל — התוכניות הייחודיות ייכנסו בהמשך) */
+  ep.appendChild(mkNav('ep',[{k:'plan',label:'📊 תכנון מול ביצוע'},{k:'uniq',label:'✨ תוכניות ייחודיות'}],k=>pickIn(ep,'ep')(k)));
+  const epUniq=mkSub('ep-uniq');
+  epUniq.innerHTML=info('✨','תוכניות ייחודיות','תוכניות חינוכיות מיוחדות של השכבה, מעבר לתוכנית הקבועה: שם התוכנית, מטרה, אחראי/ת, תאריכים וקהל יעד.')
+    +`<div class="panel"><div class="panel-b"><div style="background:var(--card-alt);border:2px dashed var(--border);border-radius:12px;padding:30px 20px;text-align:center;">
+      <div style="font-size:34px;margin-bottom:6px;">✨</div><div style="font-weight:700;margin-bottom:3px;">עוד אין תוכניות ייחודיות פעילות</div>
+      <div style="font-size:12.5px;color:var(--text2);">כשתתחיל תוכנית ייחודית היא תופיע כאן.</div></div></div></div>`;
+  ep.appendChild(epPlan); ep.appendChild(epUniq);
   main.appendChild(ep); main.appendChild(epTopics);
 
   /* ---------- נוכחות — לשונית ראשית ---------- */
@@ -7865,6 +7991,8 @@ function reorganize(){
   navRender();
   renderGoals();
   if(window.refreshEduMain) refreshEduMain();
+  if(window.eduCloudLoad) eduCloudLoad();
+  if(window.brListen) brListen();
   if(window.refreshMedMain) refreshMedMain();
   if(window.refreshDietMain) refreshDietMain();
   if(window.refreshEvac) refreshEvac();

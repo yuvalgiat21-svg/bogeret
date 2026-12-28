@@ -2,7 +2,8 @@
    חוגי פנאי — סנכרון מהגיליון של פז ("לוח חוגים לפי שכבות (ז'-יב')", לשונית "שכבה בוגרת")
    רץ בגיטהאב יחד עם שרת ההתראות (.github/workflows/push.yml), קריאה בלבד — הגיליון לא משתנה.
    נכתב לפורטל רק כשמשהו השתנה:
-     portal/bogeret/secure/hugim_paz = JSON {at, src, items:[{day, name, time, notes:[], st:[{f,l,g,note}]}]}
+     portal/bogeret/secure/hugim_paz = JSON {at, src, items:[{day, name, time, notes:[], st:[{f,l,g,note}]}], gym:[{day, hours, who, notes}]}
+   חדר כושר (28.12.2026): לשונית "חדר כושר" באותו גיליון — שורת כותרת, ואז: יום | שעות פתיחה | מדריך/ה | הערות. אם אין לשונית — gym ריק.
    מספרי טלפון מהגיליון לא מועתקים.
    הגיליון צריך להיות משותף (צפייה מספיקה) עם חשבון השרת firebase-adminsdk-fbsvc@yudbet-almog.iam.gserviceaccount.com.
    ═══════════════════════════════════════════════════════════════ */
@@ -40,6 +41,18 @@ export function parse(values) {
   items.forEach(h => { if (h.time && !/\d{1,2}:\d\d/.test(h.time)) { h.notes.unshift(h.time); h.time = ''; } });
   return items;
 }
+/* חדר כושר: יום | שעות פתיחה | מדריך/ה | הערות (טלפונים לא מועתקים) */
+export function parseGym(values) {
+  const out = [];
+  for (const r0 of (values || []).slice(1)) {
+    const r = (r0 || []).map(T); if (!r.some(Boolean)) continue;
+    const [day, hours, who, ...rest] = r;
+    const notes = rest.filter(x => x && !isPhone(x)).join(' · ');
+    if (!day && !hours && !who) continue;
+    out.push({ day: day.replace(/^יום\s+/, ''), hours: hours || '', who: isPhone(who || '') ? '' : (who || ''), ...(notes ? { notes } : {}) });
+  }
+  return out;
+}
 
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('hugim.mjs')) {
   if (!process.env.FIREBASE_SA) { console.log('no FIREBASE_SA'); process.exit(0); }
@@ -53,11 +66,17 @@ if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith
     if (!r.ok) throw new Error(`sheets ${r.status}: ${(j.error && j.error.message) || ''}`.slice(0, 200));
     const items = parse(j.values);
     if (!items.length) throw new Error('no items — the tab layout may have changed');
+    let gym = [];
+    try {
+      const rg = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET}/values/${encodeURIComponent(`'חדר כושר'!A1:F60`)}`, { headers: { Authorization: `Bearer ${token}` } });
+      if (rg.ok) gym = parseGym((await rg.json()).values); else console.log('hugim: no gym tab yet');
+    } catch (e) { console.log('hugim gym:', e.message); }
     const ref = admin.database().ref(PATH);
     const old = (await ref.get()).val();
-    const same = old && JSON.stringify(JSON.parse(old).items) === JSON.stringify(items);
-    console.log(`hugim: ${items.length} clubs, ${items.reduce((a, h) => a + h.st.length, 0)} entries${same ? ' (no change)' : ''}`);
-    if (!same && !DRY) await ref.set(JSON.stringify({ at: new Date().toISOString(), src: 'לוח חוגים לפי שכבות — פז', items }));
+    const oj = old ? JSON.parse(old) : null;
+    const same = oj && JSON.stringify(oj.items) === JSON.stringify(items) && JSON.stringify(oj.gym || []) === JSON.stringify(gym);
+    console.log(`hugim: ${items.length} clubs, ${items.reduce((a, h) => a + h.st.length, 0)} entries, gym ${gym.length} rows${same ? ' (no change)' : ''}`);
+    if (!same && !DRY) await ref.set(JSON.stringify({ at: new Date().toISOString(), src: 'לוח חוגים לפי שכבות — פז', items, gym }));
   } catch (e) { console.log('hugim error:', e.message); }
   process.exit(0);
 }
