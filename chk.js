@@ -54,6 +54,8 @@ const C0=(()=>{ const d=new Date(), h=d.getHours(), y=new Date(d.getTime()-864e5
 const C={date:C0.date, slot:C0.slot, grp:'', ans:{}, ver:{}, cfg:null, codes:null, edits:{}, open:false, codesOpen:false, unsub:[]};
 
 function students(){ return [...(typeof STUDENTS_DATA!=="undefined"?STUDENTS_DATA:[]), ...(typeof ACAD_STUDENTS!=="undefined"?ACAD_STUDENTS:[])].filter(s=>s&&s.n); }
+/* 🏀 קבוצות בלי בדיקת "בכפר / לא בכפר" (בקשת יובל 28.12.2026): לא מתבקשות לענות, לא מחכות לאישור ולא נספרות כ"בלי דיווח". במונה החי — לפי יציאות מאושרות בלבד */
+const noChk=g=>g==='אקדמיה';
 function grade(s){ return String(s.l||'').replace(/['׳"]/g,''); }
 function allGroups(){ return [...new Set(students().map(s=>s.g).filter(Boolean))].sort(); }
 /* אילו קבוצות המשתמש/ת רואה — כמו במרכז הלמידה */
@@ -137,7 +139,7 @@ function liveOf(s){
 }
 function liveHtml(gs){
   const list=students().filter(s=>gs.includes(s.g)), rows=list.map(s=>({s,v:liveOf(s)}));
-  const out=rows.filter(r=>r.v.out), xo=out.filter(r=>r.v.x).length, unk=rows.filter(r=>r.v.unk).length, inn=list.length-out.length;
+  const out=rows.filter(r=>r.v.out), xo=out.filter(r=>r.v.x).length, unk=rows.filter(r=>r.v.unk&&!noChk(r.s.g)).length, inn=list.length-out.length;
   const [d,sl]=L.slot.split('_'), slotTxt=L.slot?`${sl==='m'?'בוקר':'ערב'} ${d.split('-').reverse().slice(0,2).map(Number).join('.')}`:'';
   const per=gs.map(g=>{ const r=rows.filter(x=>x.s.g===g), o=r.filter(x=>x.v.out).length; return `<span class="ad-chip" style="background:#fff;border:1px solid #F3C2B0;border-radius:99px;padding:3px 10px;font-size:13px;white-space:nowrap"><b>${esc(g)}</b> ${r.length-o}/${r.length}</span>`; }).join(' ');
   const till=t=>{ const x=new Date(t), same=isoOf(x)===isoToday(); return (same?'':x.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' ')+pad2(x.getHours())+':00'; };
@@ -151,7 +153,7 @@ function liveHtml(gs){
     ${out.length?`<div style="margin-top:10px;cursor:pointer;font-weight:700;color:#8E033C" data-lvt>${L.open?'▾':'◂'} מי לא בכפר עכשיו (${out.length})</div>`:''}
     ${L.open&&out.length?`<div style="overflow-x:auto"><table class="tbl" style="margin-top:6px"><thead><tr><th>חניך/ה</th><th>קבוצה</th><th>למה</th><th>חוזר/ת</th></tr></thead><tbody>
       ${out.sort((a,b)=>(a.s.g||'').localeCompare(b.s.g||'','he')||a.s.n.localeCompare(b.s.n,'he')).map(r=>`<tr><td>${esc(r.s.n)}</td><td>${esc(r.s.g)}</td><td>${esc(r.v.why)}${r.v.d?` <small class="ad-mut">${esc(r.v.d)}</small>`:''}</td><td>${r.v.till?till(r.v.till):'<span class="ad-mut">—</span>'}</td></tr>`).join('')}</tbody></table></div>`:''}
-    <div class="ad-mut" style="font-size:12px;margin-top:8px">מתעדכן לבד. יציאה וחזרה נספרות כרגע לפי השעות שאושרו בבקשת היציאה (בהמשך: סריקה בשער). "לא בכפר" — לפי הבדיקה האחרונה (${esc(slotTxt)}).</div>
+    <div class="ad-mut" style="font-size:12px;margin-top:8px">מתעדכן לבד. יציאה וחזרה נספרות כרגע לפי השעות שאושרו בבקשת היציאה (בהמשך: סריקה בשער). "לא בכפר" — לפי הבדיקה האחרונה (${esc(slotTxt)}).${gs.some(noChk)?' האקדמיה לכדורסל בלי בדיקת נוכחות, ונספרת לפי יציאות מאושרות בלבד.':''}</div>
   </div></div>`;
 }
 function paintLive(){ const el=document.getElementById('chklive'); if(!el||!ME) return; el.innerHTML=liveHtml(myGroups());
@@ -160,6 +162,7 @@ function paintLive(){ const el=document.getElementById('chklive'); if(!el||!ME) 
 function boardHtml(gs){
   const due=new Date(C.date+'T'+(C.slot==='m'?'09':'21')+':00:00').getTime(), on=C.cfg&&C.cfg.on, admin=ME.mode==='admin';
   const cards=gs.map(g=>{
+    if(noChk(g)) return `<div style="border:1px solid #E5DAD6;background:#faf7f5;border-radius:12px;padding:12px;min-width:0"><div style="display:flex;justify-content:space-between;gap:6px;align-items:center"><b style="font-size:16px">${esc(g)}</b><span class="ad-mut" style="font-size:12.5px">${students().filter(s=>s.g===g).length} חניכים</span></div><div class="ad-mut" style="margin-top:6px;font-size:13.5px">בלי בדיקת נוכחות. החניכים לא מתבקשים לענות, ואין רשימה לאישור.</div></div>`;
     const list=students().filter(s=>s.g===g), ks=list.map(s=>kOf(s.n)), gv=(C.ver._g||{})[g];
     const fin=k=>C.ver[k]||C.ans[k], inn=ks.filter(k=>fin(k)&&fin(k).h).length, out=ks.filter(k=>fin(k)&&!fin(k).h).length, none=ks.length-inn-out, ansN=ks.filter(k=>C.ans[k]).length;
     const st=gv?`<div style="color:#15803d;font-weight:800">✓ אושר${gv.at>due?' <span style="color:#b45309">(באיחור)</span>':''}</div><div class="ad-mut" style="font-size:12.5px">${esc(gv.by||'')} · ${hm(gv.at)}</div>`
@@ -184,7 +187,7 @@ function paint(){
   const gs=myGroups(); if(!gs.length){ el.innerHTML=''; return; }
   /* מצב "מחובר/ת לאפליקציה" מתרענן בכל פתיחה של המסך אם עברה יותר מדקה (תיקון 14.12.2026) */
   if((SEEN==null||Date.now()-SEENat>SEEN_TTL)&&!SEENp){ const was=JSON.stringify(SEEN); window.stuSeenLoad().then(()=>{ if(JSON.stringify(SEEN)!==was) paint(); }); }
-  if(!C.grp||!gs.includes(C.grp)) C.grp=gs[0];
+  const gc=gs.filter(g=>!noChk(g)); if(!gc.includes(C.grp)){ C.grp=gc[0]||gs[0]; if(!gc.length) C.open=false; }
   const list=students().filter(s=>s.g===C.grp).sort((a,b)=>a.n.localeCompare(b.n,'he'));
   const ks=list.map(s=>kOf(s.n)), away=ks.filter(k=>{const f=finalOf(k);return f&&!f.h}).length;
   const done=(C.ver._g||{})[C.grp], canEdit=(ME.mode!=='view'&&!ME.limited)&&!grpRO(C.grp);
@@ -194,7 +197,7 @@ function paint(){
     const foot=canEdit?`<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn" data-approve style="background:#FC5028;color:#fff;border-color:#FC5028">✓ אישור הרשימה של ${esc(C.grp)}</button>
       <span class="ad-mut" style="font-size:12.5px">תשובה שלא תוקנה נשמרת כמו שהחניך/ה ענה/תה. מי שלא ענה/תה — צריך לבחור לו/ה סטטוס.</span></div>`:'';
     panel=`<div class="panel" style="margin-bottom:16px" id="chkpanel"><div class="panel-h"><h2>📝 ${esc(C.grp)} · ${SLOT_L[C.slot]} · ${C.date.split('-').reverse().join('.')}</h2><button class="btn" data-close>✕ סגירה</button></div><div class="panel-b">
-      <div class="ad-filt">${gs.length>1?`<select class="ad-sel" data-grp>${gs.map(g=>`<option ${C.grp===g?'selected':''}>${esc(g)}</option>`).join('')}</select>`:''}
+      <div class="ad-filt">${gc.length>1?`<select class="ad-sel" data-grp>${gc.map(g=>`<option ${C.grp===g?'selected':''}>${esc(g)}</option>`).join('')}</select>`:''}
       <small class="ad-mut">בכפר ${ks.length-away-ks.filter(k=>!finalOf(k)).length} · לא בכפר ${away} · בלי סטטוס ${ks.filter(k=>!finalOf(k)).length}${done?` · ✓ אושר (${esc(done.by)} ${hm(done.at)})`:''}</small></div>${tbl}${foot}</div></div>`;
   }
   el.innerHTML='<div id="chklive"></div>'+boardHtml(gs)+panel;

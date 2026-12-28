@@ -196,6 +196,8 @@ const first = n => String(n || '').split(' ')[0];
 const NIGHTS = JSON.parse(readFileSync(new URL('./nights.json', import.meta.url), 'utf8'));
 const NIGHT_IN = new Set(NIGHTS.in || []);
 const dayBefore = s => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+/* 🏀 האקדמיה לכדורסל בלי בדיקת "בכפר / לא בכפר" ובלי ההתראות שלה (בקשת יובל 28.12.2026) */
+const NO_CHK = new Set(['אקדמיה']);
 const atPnim = sl => NIGHT_IN.has(sl === 'e' ? today : dayBefore(today));
 if (today > NIGHTS.to) console.warn(`nights.json נגמר ב-${NIGHTS.to} — צריך לעדכן את לוח הלילות לשנה הבאה`);
 if (cfg.on) {
@@ -206,7 +208,7 @@ if (cfg.on) {
     if (!first_ && !remind) continue;
     const c = `${today}_${sl}`, ans = (await db.ref(`${ROOT}/chk/${c}`).get()).val() || {};
     for (const [k, u] of Object.entries(stu)) {
-      if (!u || !u.p || ans[k] || !stuDevs(k) || awayOnExit(u, t0)) continue;
+      if (!u || !u.p || NO_CHK.has(u.p.g) || ans[k] || !stuDevs(k) || awayOnExit(u, t0)) continue;
       if (first_) add(`st_${k}`, `c_${c}_${k}`, `📍 ${label} — ${first(u.p.n)}, איפה את/ה?`, 'לחיצה אחת: בכפר / לא בכפר', ME_URL);
       else add(`st_${k}`, `cr_${c}_${k}`, '⏰ עוד לא ענית על בדיקת הנוכחות', 'זה לוקח שנייה — בכפר / לא בכפר', ME_URL);
     }

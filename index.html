@@ -5942,6 +5942,7 @@ async function attdLoadPortal(){
       if(vv){ const at=gv&&gv.at||vv.at; const due=new Date(d+'T'+ATT_DUE[sl]+':00').getTime();
         row=[sl,s.g,s.n,vv.h?1:0,vv.h?'':(vv.r||'אחר'),String(vv.d||'').slice(0,120),vv.by||'',at?(at<=due?1:0):-1,at?hmOf(at):''];
       } else if(aa){ row=[sl,s.g,s.n,aa.h?1:0,aa.h?'':(aa.r||'אחר'),String(aa.d||'').slice(0,120),'',-1,'']; }
+      else if(s.g==='אקדמיה') return;   /* 🏀 בלי בדיקת נוכחות (28.12.2026) — לא נספרים כ"לא דווח" */
       else if(exitOn(s.n,d)) row=[sl,s.g,s.n,0,'יציאה מאושרת','','',-1,''];
       else row=[sl,s.g,s.n,-1,'','','',-1,''];
       (days[d]=days[d]||[]).push(row); }); });
@@ -10575,7 +10576,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=14"></script>
 <script src="grp.js?v=1"></script>
-<script src="chk.js?v=13"></script>
+<script src="chk.js?v=14"></script>
 <script src="fam.js?v=11"></script>
 <script src="rooms.js?v=1"></script>
 <script src="push.js?v=6"></script>
