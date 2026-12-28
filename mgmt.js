@@ -267,10 +267,11 @@ window.tdPaint=paint;
 /* ═════════════ 📝 פרוטוקול פורום מוביל ═════════════ */
 function fprotHtml(){ return `<div class="td-top"><div><h2>📝 מחולל פרוטוקול — פורום מוביל</h2><small>הפרוטוקול החי של ישיבות פורום מוביל: נוכחות, דיווח לפי בעלי תפקידים, משימות, מעקב וארכיון</small></div>
    <div class="td-sel"><button class="td-b" onclick="window.open('${FORUM_URL}','_blank')">↗️ פתיחה בחלון נפרד</button>
-   <button class="td-b" onclick="fpStaff()">📣 עדכוני הצוות שכבר בפורטל</button></div></div>
-   <div class="td-note">לפרוטוקול יש כניסה משלו (בגוגל או בקוד שקיבלת), והוא נשמר בנפרד מהפורטל. אם המסגרת לא נטענת כאן, פותחים בחלון נפרד.</div>
+   <button class="td-b p" onclick="forumEdit()">📣 שיתוף עדכון עם הצוות</button>
+   <button class="td-b" onclick="fpStaff()">🗃️ העדכונים בשימור ידע</button></div></div>
+   <div class="td-note"><b>שיתוף עם הצוות:</b> כותבים או מדביקים את העדכון ושומרים, והוא מופיע אצל כל הצוות בלשונית 🗃️ שימור ידע. הפרוטוקול עצמו לא נחשף לצוות.<br>לפרוטוקול יש כניסה משלו (בגוגל או בקוד שקיבלת), והוא נשמר בנפרד מהפורטל. אם המסגרת לא נטענת כאן, פותחים בחלון נפרד.</div>
    <iframe id="fpFrame" title="פרוטוקול חי — פורום מוביל" allow="clipboard-write" style="width:100%;height:calc(100vh - 230px);min-height:560px;border:1px solid #D9C59A;border-radius:14px;background:#fff;display:block"></iframe>`; }
-window.fpStaff=function(){ show('prof'); setTimeout(()=>{ const b=document.querySelector('#prSubnav button[data-k="forum"]'); if(b) b.click(); },80); };
+window.fpStaff=function(){ show('know'); setTimeout(()=>{ const b=document.querySelector('#prSubnav button[data-k="forum"]'); if(b) b.click(); },80); };
 
 /* ═════════════ הרכבה ═════════════ */
 window.mgmtMount=function(){ if(!isAdmin()) return; const main=document.getElementById('mainContent'); if(!main) return;

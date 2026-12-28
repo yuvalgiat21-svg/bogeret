@@ -96,7 +96,7 @@ window.forumEdit=function(id){
       if(inTasks){ const [task,who,due]=l.split('|').map(s=>(s||'').trim()); o.tasks.push({task,who:who||'',due:due||''}); return; }
       if(!cur){ cur={role:'כללי',who:'',points:[]}; o.sections.push(cur); } cur.points.push(l); });
     const key=id||idOf(o,'f');
-    try{ const {dbm,rdb}=await db(); await dbm.set(dbm.ref(rdb,PATH+'/forum/items/'+key),o); toast('✓ נשמר'); bg.remove(); }catch(e){ toast('⚠️ השמירה נכשלה'); }
+    try{ const {dbm,rdb}=await db(); await dbm.set(dbm.ref(rdb,PATH+'/forum/items/'+key),o); toast(id?'✓ נשמר':'✓ נשמר. כל הצוות רואה את העדכון בשימור ידע'); bg.remove(); }catch(e){ toast('⚠️ השמירה נכשלה'); }
   };
 };
 window.forumDel=async function(id){ if(!isAdmin()) return; const x=(F.items||{})[id]; if(!x||!confirm(`למחוק את העדכון מ-${dmy(x.date)}?`)) return;
@@ -155,7 +155,7 @@ window.forumDates=async()=>{ const {dbm,rdb}=await db(); return Object.values((a
 window.waFilesToDownload=()=>Object.entries(F.wa||{}).filter(([k,x])=>x.kind==='file'&&x.dl).map(([k,x])=>({id:k,...x}));
 
 /* ---------- תצוגה ----------
-   פורום מוביל: #forumBody (חומרים מקצועיים ← עדכון לצוות). מהווצאפ: #waBody (לשונית ראשית "עדכוני ווצאפ", רכז בלבד) */
+   פורום מוביל: #forumBody (שימור ידע ← עדכון לצוות). מהווצאפ: #waBody (לשונית ראשית "עדכוני ווצאפ", רכז בלבד) */
 function keepFocus(el,id,fn){ const ae=document.activeElement, had=ae&&ae.id===id, pos=had?ae.selectionStart:0; fn();
   const q=el.querySelector('#'+id); if(q&&had){ q.focus(); try{ q.setSelectionRange(pos,pos); }catch(e){} } return q; }
 function paint(){
@@ -171,7 +171,7 @@ function paint(){
     const g=w.querySelector('#waG'); if(g) g.onchange=()=>{ F.waGrp=g.value; paint(); }; }
 }
 window.forumMount=function(){ if(!me()||me().lcOnly) return;
-  /* האזור יושב בתוך חומרים מקצועיים ← עדכון לצוות (pr-forum) */
+  /* האזור יושב בתוך שימור ידע ← עדכון לצוות (pr-forum) */
   if(false&&isAdmin()&&!document.getElementById('sec-wa')){ /* הלשונית הוסרה (22.12.2026): הסוכן כותב ישר לתיקים ולניהול קבוצה (waRoute ב-tik.js) */ const sw=document.createElement('div'); sw.className='sec'; sw.id='sec-wa'; sw.innerHTML='<div id="waBody" class="wa-body"></div>'; document.getElementById('mainContent').appendChild(sw); }
   if(!document.getElementById('forumBody')&&!document.getElementById('waBody')) return;
   paint(); listen().catch(e=>{ console.warn('forum',e); F.items=F.items||{}; paint(); relisten(); });

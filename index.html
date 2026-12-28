@@ -622,8 +622,8 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
 .wx-ev{padding:8px 10px;border-right:4px solid #15803d;background:#f0fdf4;border-radius:8px;margin-bottom:8px;line-height:1.6}
 .wx-ev.bad{border-color:#b45309;background:#fffbeb}
 @media(max-width:600px){.wx-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.wx-recs{grid-template-columns:1fr}}
-#epSubnav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}#epSubnav button{min-width:0;padding:8px 6px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;height:auto;min-height:40px}
-@media(max-width:1200px){#epSubnav{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:700px){#epSubnav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#epSubnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#epSubnav button{min-width:0;padding:8px 6px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;height:auto;min-height:40px}
+@media(max-width:700px){#epSubnav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #prSubnav button{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;height:auto;min-height:40px}
 .fr-subnav{margin-bottom:12px}
 .fr-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}.fr-bar .lb-search{flex:1 1 220px;min-width:0}
@@ -1480,9 +1480,9 @@ const USERS = [
   {id:'ido', eh:'166a5fee68c21c3a87e35091a2e19fafbdddeb2ea223de8c8897c91c1544d1f4', em:'id***@gmail.com',     n:'עידו ניסן',    r:'שינשין שחף',           mode:'view',  scope:'ya'},
   {id:'ami', eh:'54d4ed0cdec59959340a6fba5e5578059c8844db7d6db8559aa31450d7bfa67d', em:'am***@gmail.com',     n:'עמי גרינגרס',  r:'מדריך אקדמיה לכדורסל', mode:'edit',  scope:'academy'},
   /* חני מירו — מנהלת מרכז הלמידה (נוספה 9.12.2026 בבקשת יובל). תצוגה מוגבלת: מרכז למידה, נוכחות, הודעות ויומן — בלי המידע הרגיש. המייל כבר בכללי האבטחה מ-27.11 */
-  {id:'hani', eh:'5d116c0f8ce104a73a546fb51592ea47890a732eecee336af129e84a8af95de7', em:'ha***@atidplus.com', n:'חני מירו', r:'מנהלת מרכז הלמידה', mode:'edit', scope:'all', lc:'manager', limited:true, noStaffMsg:true, limAll:true, tabs:['lc','attendance','msg','calendar']},   /* limAll = צפייה בלבד במצב הלימודי, בנורות האדומות ובמאסטר של כל השכבה (21.12.2026) */
+  {id:'hani', eh:'5d116c0f8ce104a73a546fb51592ea47890a732eecee336af129e84a8af95de7', em:'ha***@atidplus.com', n:'חני מירו', r:'מנהלת מרכז הלמידה', mode:'edit', scope:'all', lc:'manager', limited:true, noStaffMsg:true, limAll:true, tabs:['lc','attendance','msg','calendar','know']},   /* limAll = צפייה בלבד במצב הלימודי, בנורות האדומות ובמאסטר של כל השכבה (21.12.2026) */
   /* פז רוזן — רכזת המח"מ וההדרכה (נוספה 22.12.2026 בבקשת יובל): יומן (כולל הזנה ישירה ליומן הפנימייה — calPnim), תוכנית מלווה ותוכנית חינוכית, והסרגל הצדי. roster = רשימת חניכים מצומצמת (שם, קבוצה) בלי המידע הרגיש */
-  {id:'paz', eh:'43777b91a952fe59bb7dbafe512127fee073cbc3e52c9e9925a4d5e5b55781c6', em:'pa***@m-yam.org.il', n:'פז רוזן', r:'רכזת המח"מ וההדרכה', mode:'edit', scope:'all', limited:true, calPnim:true, roster:true, stuMsg:true, bodEdit:true, tabs:['calendar','msg','companion','eduplan']},   /* stuMsg = הודעות לחניכים בקשר ומעקב (28.12.2026) */
+  {id:'paz', eh:'43777b91a952fe59bb7dbafe512127fee073cbc3e52c9e9925a4d5e5b55781c6', em:'pa***@m-yam.org.il', n:'פז רוזן', r:'רכזת המח"מ וההדרכה', mode:'edit', scope:'all', limited:true, calPnim:true, roster:true, stuMsg:true, bodEdit:true, tabs:['calendar','msg','companion','eduplan','know']},   /* stuMsg = הודעות לחניכים בקשר ומעקב (28.12.2026) */
 ];
 /* מרכז למידה — כשיגיעו המיילים יתווספו כאן (lcOnly = רואות רק את לשונית מרכז הלמידה):
    {id:'lc_manager', eh:'<hash>', em:'..***@..', n:'<שם>', r:'מנהלת מרכז למידה', mode:'edit', scope:'all', lc:'manager', lcOnly:true},
@@ -1931,7 +1931,7 @@ function applyPerms(){
     if(first){ first.click(); }
   }
   // לשוניות ראשיות שאינן רלוונטיות
-  ['graduates','prof'].forEach(k=>{
+  ['graduates'].forEach(k=>{
     const b=document.getElementById('tab-'+k); if(b && ME.mode==='view') b.remove();
   });
   if(ME.mode==='view'){
@@ -2431,16 +2431,16 @@ const NEW_TABS = [
   {id:'teudot',   icon:'🎓', label:'מחולל תעודות',   tier:'main', grp:'mgmt', admin:true},
   {id:'fprot',    icon:'📝', label:'פרוטוקול פורום מוביל', tier:'main', grp:'mgmt', admin:true},
   {id:'maps',     icon:'🗺️', label:'מיפויים',        tier:'main', grp:'mgmt', admin:true},
-  {id:'meets',    icon:'🗂️', label:'ישיבות בוגרת',   tier:'main', grp:'mgmt', admin:true},   /* 28.12.2026: עברו מחומרים מקצועיים; מי שאין לו את הלשונית רואה אותם שם */
   {id:'bluebook', icon:'📘', label:'הספר הכחול',     tier:'main', grp:'mgmt', admin:true},
   {id:'pedagogy', icon:'🏫', label:'בית ספר',        tier:'more'},
   {id:'graduates',icon:'🎖️', label:'בוגרים',         tier:'more'},
   {id:'evacplan', icon:'🚨', label:'פינוי בחירום',   tier:'more', danger:true},
   {id:'safety',   icon:'⛑️', label:'בטיחות וטיולים', tier:'more'},
+  {id:'know',     icon:'🗃️', label:'שימור ידע',      tier:'main'},   /* 28.12.2026: ישיבות בוגרת + עדכוני פורום מוביל, לכל הצוות. החליפה את "חומרים מקצועיים" */
   {id:'users',    icon:'🔐', label:'משתמשים',        tier:'more', admin:true},
 ];
 /* סדר הסרגל הקודם (כפי שהיה באוויר לפני השינוי) */
-const CLASSIC_ORDER = ['overview','calendar','teudot','fprot','maps','meets','bluebook','msg','attendance','groups','pedagogy','lc','eduplan','companion','tik','parents','graduates','evacplan','safety','sums','users'];
+const CLASSIC_ORDER = ['overview','calendar','teudot','fprot','maps','bluebook','msg','attendance','groups','pedagogy','lc','eduplan','companion','tik','parents','graduates','evacplan','safety','know','sums','users'];
 const NAV_MODE_KEY='bogeret_nav_mode', NAV_MODE_PATH='portal/bogeret/secure/settings/nav_mode';
 let NAV_MODE=(()=>{ try{ return localStorage.getItem(NAV_MODE_KEY)==='classic'?'classic':'new'; }catch(e){ return 'new'; } })();
 
@@ -6530,9 +6530,6 @@ const TOOLS=[
   {ic:'📁',t:'קבצים חשובים',d:'הקבצים לשימוש קבוע של הצוות',go:"show('files')"},
   {ic:'🏘️',t:'שריון מתחמים',d:'לוח המתחמים — מחובר לגיליון של פז',go:"show('rooms')"},
   {ic:'📚',t:'מאגר חינוך',d:'חומרים מוכנים לפעולות מהדרייב',go:"show('edutopics');renderEduTopics()",on:()=>!navHas('eduplan')},
-  {ic:'📂',t:'חומרים מקצועיים',get d(){ return PR_ITEMS().map(x=>x.short||x.label.replace(/^\S+\s/,'')).join(', '); },go:"show('prof');prAgain()"},
-  {ic:'🪖',t:'הכנה לצבא',d:'צו ראשון, ראיון אישי, פרופיל, נתוני צה"ל ויחידות — כמו שהחניכים רואים',go:"show('prof');setTimeout(()=>{const b=document.querySelector('#prSubnav [data-k=army]');if(b)b.click()},0)",on:()=>!navHas('eduplan')},
-  {ic:'🧭',t:'מכינות ושנות שירות',d:'מכינות קדם-צבאיות, שנת שירות, השוואה ואיך נרשמים',go:"show('prof');setTimeout(()=>{const b=document.querySelector('#prSubnav [data-k=mech]');if(b)b.click()},0)",on:()=>!navHas('eduplan')},
   {ic:'📌',t:'גאנט שנתי',d:'כל אירועי השנה על ציר הזמן',go:"calTool('gantt')"},
   {ic:'🗓️',t:'לוח שבתות ואירועים',d:'שבתות, חופשות ואירועי תשפ"ז',go:"calTool('events')"},
   {ic:'🌦️',t:'מזג אוויר',d:'תחזית חזאי לשבועיים במבואות ים ומכמורת, כולל ים והמלצות',go:"wxOpen()"},
@@ -7624,11 +7621,11 @@ window.refreshAggregates=function(){
   if(red) red.textContent = RAMZOR_DATA_NEW.filter(r=>r.s&&Object.values(r.s).includes('red')).length;
 };
 
-/* חומרים מקצועיים: רק מה שאין לו מקום אחר בסרגל של המשתמש/ת */
-function PR_ITEMS(){ const ep=navHas('eduplan');
-  return [!navHas('safety')&&{k:'safety',label:'⛑️ בטיחות וטיולים'},{k:'forum',label:'📣 עדכון לצוות על הנעשה בישיבת פורום מוביל',short:'עדכוני פורום מוביל'},
-    ...(ep?[]:EDU_DOCS),{k:'drive',label:'🚗 נהיגה בטוחה'},!navHas('meets')&&{k:'meetings',label:'🗂️ ישיבות בוגרת'},!navHas('bluebook')&&{k:'bluebook',label:'📘 הספר הכחול'}].filter(Boolean); }
-const EDU_DOCS=[{k:'army',label:'🪖 הכנה לצבא'},{k:'mech',label:'🧭 מכינות ושנות שירות'},{k:'sex',label:'💛 מיניות בריאה ומוגנות'},{k:'drug',label:'🧠 אלכוהול, סמים ואידוי'}];
+/* שימור ידע: ישיבות בוגרת ועדכוני פורום, ועוד מה שאין לו מקום אחר בסרגל של המשתמש/ת */
+function PR_ITEMS(){
+  return [{k:'meetings',label:'🗂️ ישיבות בוגרת'},{k:'forum',label:'📣 עדכון לצוות על הנעשה בישיבת פורום מוביל'},
+    !navHas('bluebook')&&{k:'bluebook',label:'📘 הספר הכחול'},!navHas('safety')&&{k:'safety',label:'⛑️ בטיחות וטיולים'},...(navHas('eduplan')?[]:EDU_DOCS)].filter(Boolean); }
+const EDU_DOCS=[{k:'army',label:'🪖 הכנה לצבא'},{k:'mech',label:'🧭 מכינות ושנות שירות'},{k:'sex',label:'💛 מיניות בריאה ומוגנות'},{k:'drug',label:'🧠 אלכוהול, סמים ואידוי'},{k:'drive',label:'🚗 נהיגה בטוחה'}];
 const prDocLoad=k=>{ const f=document.getElementById('prIf-'+k); if(f&&!f.src) f.src=f.dataset.src; };
 window.prAgain=()=>{ const b=document.querySelector('#prSubnav button.active'); if(b) b.click(); };
 function reorganize(){
@@ -7680,7 +7677,7 @@ function reorganize(){
   wk.innerHTML=`<div class="panel" style="border:2px solid #f0c674;margin-bottom:16px;"><div class="panel-h" style="background:linear-gradient(90deg,#fff7e6,#fff);"><h2>💡 סיכום שבועי ותובנות</h2>
     <select id="wiWeek" class="btn" style="max-width:220px;" onchange="renderWeeklyInsights(this.value)"></select></div>
     <div class="panel-b" id="wiBody"><div style="color:var(--text2);font-size:13px;">טוען…</div></div></div>`;
-  sGen.appendChild(wk); /* הנתונים הכלליים למעלה, התובנות אחריהם. ישיבת בוגרת נמצאת בהנהלה */
+  sGen.appendChild(wk); /* הנתונים הכלליים למעלה, התובנות אחריהם. ישיבת בוגרת נמצאת בשימור ידע */
   loadWeeklyInsights();
   const sApp=mkSub('ov-app'); sApp.innerHTML='<div id="chkadmin"></div>';
   const sMaps=mkSub('ov-maps'); if(MAPS_ON()) sMaps.innerHTML='<div data-mapall="1"></div>';
@@ -7880,9 +7877,9 @@ function reorganize(){
   while(old.graduates.firstChild) gd.appendChild(old.graduates.firstChild);
   main.appendChild(gd);
 
-  /* ---------- 5. חומרים מקצועיים ---------- */
-  const pr=mkSec('prof');
-  /* 28.12.2026 (בקשת יובל): בטיחות וטיולים — לשונית ראשית · ישיבות בוגרת והספר הכחול — הנהלה · הכנה לצבא, מכינות, מיניות וסמים — תוכנית חינוכית · קבצים חשובים — הסרגל הצדי.
+  /* ---------- 5. שימור ידע ---------- */
+  const pr=mkSec('know');
+  /* 28.12.2026 (בקשת יובל): ישיבות בוגרת ועדכוני פורום — כאן · בטיחות וטיולים — לשונית ראשית · הספר הכחול — הנהלה · הכנה לצבא, מכינות, מיניות, סמים ונהיגה — תוכנית חינוכית · קבצים חשובים — הסרגל הצדי.
      למי שאין את הלשונית החדשה (navHas) המסך נשאר כאן, כדי שאיש צוות לא יאבד גישה */
   const prItems=PR_ITEMS();
   pr.appendChild(mkNav('pr',prItems,k=>{ pickIn(pr,'pr')(k);
@@ -7929,9 +7926,9 @@ function reorganize(){
   /* 💛🧠🚗 שלושה נושאים בשתי גרסאות (בקשת יובל 28.12.2026): כאן דף הצוות (docs/*-tzevet.html), ובאפליקציה דף החניכים (safeCard ב-me.html). מיניות לחניכים נפתחת רק אחרי אישור עו"ס/יועצת: להעלות docs/miniyut.html, להחליף כאן '' בקישור, ו-SAFE_SEX=true ב-me.html */
   const pSx=prDoc('sex','docs/miniyut-tzevet.html','💛','מיניות בריאה ומוגנות',''), pDg=prDoc('drug','docs/samim-tzevet.html','🧠','אלכוהול, סמים ואידוי','docs/samim.html'), pDv=prDoc('drive','docs/nehiga-tzevet.html','🚗','נהיגה בטוחה','docs/nehiga.html');
   const own=(id,x)=>{ const d=mkSec(id); x.classList.add('active'); d.appendChild(x); main.appendChild(d); };   /* מסך עצמאי ללשונית */
-  own('files',pF); if(navHas('safety')) own('safety',pS); if(navHas('meets')) own('meets',pM); if(navHas('bluebook')) own('bluebook',pB);
-  const epDocs={army:pAr,mech:pMe,sex:pSx,drug:pDg}; if(navHas('eduplan')) Object.keys(epDocs).forEach(k=>epDocs[k].id='ep-'+k);
-  const prSubs={safety:pS,forum:pFo,...epDocs,drive:pDv,meetings:pM,bluebook:pB};
+  own('files',pF); if(navHas('safety')) own('safety',pS); if(navHas('bluebook')) own('bluebook',pB);
+  const epDocs={army:pAr,mech:pMe,sex:pSx,drug:pDg,drive:pDv}; if(navHas('eduplan')) Object.keys(epDocs).forEach(k=>epDocs[k].id='ep-'+k);
+  const prSubs={safety:pS,forum:pFo,...epDocs,meetings:pM,bluebook:pB};
   prItems.forEach((it,i)=>{ prSubs[it.k].classList.toggle('active',!i); pr.appendChild(prSubs[it.k]); });
   main.appendChild(pr);
   const lk=mkSec('links'); lk.innerHTML=viewLinks(); main.appendChild(lk);
@@ -8667,9 +8664,9 @@ function lcMount(){
 /* ── סרגל לשוניות עם לשוניות אב ותפריט נפתח ── */
 /* סרגל לפי תפקיד: מה בשורה הראשית ומה תחת "עוד" */
 const NAV_LAYOUT={
-  admin:['home','overview','calendar','teudot','fprot','maps','meets','bluebook','msg','attendance','groups','pedagogy','lc','eduplan','companion','rakaz','nfl','tik','parents','graduates','evacplan','safety','sums','users','privacy'],
+  admin:['home','overview','calendar','teudot','fprot','maps','bluebook','msg','attendance','groups','pedagogy','lc','eduplan','companion','rakaz','nfl','tik','parents','graduates','evacplan','safety','know','sums','users','privacy'],
   /* בקשת יובל 22.12.2026: למדריך/ה — ניהול קבוצה, יומן, צוות והורים. נוכחות, קשר ומעקב וסיכומי שיחות נכנסו לתוך ניהול קבוצה; השאר תחת "עוד" */
-  staff:['groups','calendar','team','parents']
+  staff:['groups','calendar','team','parents','know']
 };
 const navRole=()=>ME&&ME.mode==='admin'?'admin':'staff';
 /* האם לשונית קיימת בסרגל של המשתמש/ת. לפי זה נקבע איפה יושבים המסכים שיצאו מחומרים מקצועיים (28.12.2026) */
@@ -8806,7 +8803,7 @@ function show(id) {
   if (id==='calendar'){ document.querySelectorAll('#sec-calendar .subsec').forEach(x=>x.classList.toggle('active',x.id==='cal-board')); setTimeout(()=>{ if(window.pcalRender) pcalRender(); },60); }
   if (id==='sums' && window.renderSumLib) setTimeout(renderSumLib,0);
   if (id==='privacy' && window.privRender) setTimeout(privRender,0);
-  if (id==='safety') setTimeout(renderTripLib,0); if (id==='meets') setTimeout(renderMeetArchive,0); if (id==='files') setTimeout(renderImportant,0);
+  if (id==='safety') setTimeout(renderTripLib,0); if (id==='know') setTimeout(prAgain,0); if (id==='files') setTimeout(renderImportant,0);
   if (id==='lc'){ const f=document.getElementById('lcFrame'); if(f && !f.getAttribute('src')){ f.dataset.mode=NAV_MODE; f.setAttribute('src',lcSrc()); } }
   if (id!=='lc' && typeof lcMsgPark==='function') lcMsgPark(false);
   document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
@@ -10594,7 +10591,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="msg.js?v=23"></script>
 <script src="fix.js?v=2"></script>
 <script src="tik.js?v=47"></script>
-<script src="forum.js?v=6"></script>
+<script src="forum.js?v=7"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=14"></script>
 <script src="grp.js?v=1"></script>
@@ -10605,7 +10602,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="where.js?v=4"></script>
 <script src="svy.js?v=2"></script>
 <script src="maps.js?v=16"></script>
-<script src="mgmt.js?v=5"></script>
+<script src="mgmt.js?v=6"></script>
 <script src="ai-chat.js?v=1"></script>
 </body>
 </html>
