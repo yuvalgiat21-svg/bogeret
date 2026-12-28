@@ -8222,7 +8222,7 @@ const SYNC = (() => {
   async function retry(){ status('מתחבר…'); const ok=await connect(); status(); if(ok){ offlineClear(); banner('החיבור הצליח ✓'); setTimeout(()=>location.reload(),900);} else offlineWarn(); }
 
   async function init(){
-    if(window.ME && ME.limited){ return; }   /* בעלי תפקידים לא מקבלים את המאגר המשותף (רפואי, דמי כיס וכו') */
+    if(window.ME && ME.limited){ const sb=document.getElementById('syncBtn'); if(sb) sb.style.display='none'; return; }   /* בעלי תפקידים לא רואים את כפתור הסנכרון — אצלם הוא רק הציג "אין חיבור לענן" (פז, 28.12.2026). בעלי תפקידים לא מקבלים את המאגר המשותף (רפואי, דמי כיס וכו') */
     metaLoad();
     if(window.ME && ME.n) setUser(ME.n);
     else if(!localStorage.getItem(USER_KEY)) setUser('מדריך');
