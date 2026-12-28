@@ -110,6 +110,13 @@ else try{
         try{ await dbM.set(dbM.ref(rdb,`${MSG}/${kind}/${id}/${path}/${rid()}`),{u:ME,at:Date.now(),x}); if(after) await after(); }
         catch(e){ sessionStorage.setItem('msgv_rx_'+id,x); const r=$('#rx'); if(r) r.value=x; alert('התגובה לא נשלחה. נסו שוב או פתחו את הפורטל.'); const bb=$('#rs'); if(bb) bb.disabled=false; } }; }
 
+    /* 📎 קובץ מצורף (p.f) — נטען בלחיצה מ-secure/msgf/<i> */
+    let fUrl='';
+    function fileBox(f){ return f&&f.i?`<div style="margin-top:12px;overflow-wrap:anywhere"><b>📎 ${E(f.n)}</b>${fUrl?`<a class="btn sec" style="text-decoration:none" href="${fUrl}" target="_blank" rel="noopener">📄 פתיחה</a> <a class="btn sec" style="text-decoration:none" href="${fUrl}" download="${E(f.n)}">⬇️ הורדה</a>`:'<button class="btn sec" id="fl">📄 הצגת הקובץ</button>'}</div>`:''; }
+    function bindFile(f){ const b=$('#fl'); if(!b) return; b.onclick=async()=>{ b.disabled=true; b.textContent='⏳ טוען…';
+      try{ const v=(await dbM.get(dbM.ref(rdb,`${MSG.replace(/\/msg$/,'')}/msgf/${f.i}`))).val(); if(!v||!v.d) throw new Error('חסר');
+        fUrl=URL.createObjectURL(new Blob([Uint8Array.from(atob(v.d),c=>c.charCodeAt(0))],{type:'application/pdf'})); const d=b.parentElement; if(d) d.outerHTML=fileBox(f); }
+      catch(e){ b.disabled=false; b.textContent='📄 הצגת הקובץ'; alert('לא הצלחתי לפתוח את הקובץ. נסו שוב או פתחו את הפורטל.'); } }; }
     function paintPost(p){
       const lastR=Math.max(0,...Object.values(p.rep||{}).filter(r=>r&&r.u!==ME).map(r=>+r.at||0)), joined=p.by===ME||Object.values(p.rep||{}).some(r=>r&&r.u===ME);
       if(ME&&joined&&lastR>(+(p.rs||{})[ME]||0)&&lastR>rsAt){ rsAt=Date.now(); put('rs',{[ME]:rsAt}).catch(()=>{}); }   /* התגובות נקראו — גם בפורטל */
@@ -117,10 +124,11 @@ else try{
       app.innerHTML=`<div class="card${p.urgent?' urg':''}">
         <div class="h">${av(p.by)}<div class="who"><b>${E(nm(p.by))}</b> <small>${E(rl(p.by))}</small><div class="mut">${at(p.at)}</div></div></div>
         ${p.urgent?'<span class="tag" style="background:#fee2e2;color:#b91c1c">🔴 דחוף</span>':''}
-        ${p.title?`<div class="t">${LK(p.title)}</div>`:''}<div class="body">${LK(p.body)}</div>
+        ${p.title?`<div class="t">${LK(p.title)}</div>`:''}<div class="body">${LK(p.body)}</div>${fileBox(p.f)}
         ${need?'<button class="btn pri" id="ack">✓ קראתי</button>':acked?'<div class="btn ok">✓ אישרת קריאה</div>':''}
         ${(()=>{ const A=Object.entries(p.acks||{}).filter(([u])=>u!==p.by).sort((a,b)=>b[1]-a[1]); return p.by===ME&&p.ack!==false?`<div style="margin-top:12px"><b>${A.length?`✓ אישרו קריאה (${A.length})`:'עוד אין אישורי קריאה'}</b><br>${A.map(([u,t])=>`<span class="tag" style="background:#ecfdf5;color:#047857">${E(nm(u))} · ${at(t)}</span>`).join('')}</div>`:''; })()}
         ${reps(p.rep)}${replyBox('תגובה לכל מי שקיבל את ההודעה…')}</div>`;
+      bindFile(p.f);
       const a=$('#ack'); if(a) a.onclick=async()=>{ a.disabled=true; try{ await put('acks',{[ME]:Date.now()}); }catch(e){ a.disabled=false; alert('לא נשמר. נסו שוב.'); } };
       bindReply('rep',()=>need?put('acks',{[ME]:Date.now()}):null);
     }

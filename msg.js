@@ -139,7 +139,7 @@ window.msgReply=async function(id){ const i=document.getElementById('rep-'+id), 
   delete M.rd[id]; if(i){ i.value=''; i.blur(); } M.op[id]=1;
   if(!(p.acks||{})[me().id]&&p.by!==me().id) msgAck(id);
   if(!await put('posts/'+id+'/rep/'+uid(),{u:me().id,at:Date.now(),x})){ M.rd[id]=x; msgRender(); } };
-window.msgDelPost=function(id){ const p=M.posts[id]; if(!p||!(isAdmin()||p.by===me().id)) return; if(confirm('למחוק את ההודעה?')) del('posts/'+id); };
+window.msgDelPost=function(id){ const p=M.posts[id]; if(!p||!(isAdmin()||p.by===me().id)) return; if(confirm('למחוק את ההודעה?')){ if(p.f&&p.f.i&&isAdmin()) db().then(({dbm,rdb})=>dbm.remove(dbm.ref(rdb,'portal/bogeret/secure/msgf/'+p.f.i))).catch(()=>{}); del('posts/'+id); } };
 window.msgSend=async function(){
   const d=M.dr||DR0(), body=d.body.trim(), title=d.title.trim();
   if(!body&&!title){ msgToast('כתבו תוכן להודעה'); return; }
@@ -205,6 +205,14 @@ window.msgTog=function(id){ const p=M.posts[id]&&Object.assign({id},M.posts[id])
 window.msgOpenPost=function(id){ M.pf={k:'all',q:''}; M.op[id]=1; const p=M.posts[id]; if(p) markReps(Object.assign({id},p)); M.pl=999; msgView('posts');
   setTimeout(()=>{ const e=document.getElementById('post-'+id); if(e) e.scrollIntoView({block:'center'}); },80); };
 window.msgKey=function(e,id){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); msgReply(id); } };
+/* 📎 קובץ מצורף להודעה (גרסה 117): p.f={i,n,s}. ה-PDF עצמו ב-secure/msgf/<i>={d:base64} — קריאה לצוות המדריכים, כתיבה לרכז בלבד. נטען רק בלחיצה */
+const MFU={}, mfLinks=f=>`<a class="m-btn2 sm" style="text-decoration:none" href="${MFU[f.i]}" target="_blank" rel="noopener">📄 פתיחה</a> <a class="m-btn2 sm" style="text-decoration:none" href="${MFU[f.i]}" download="${E(f.n)}">⬇️ הורדה</a>`;
+const mfBox=p=>p.f&&p.f.i?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><b style="overflow-wrap:anywhere;min-width:0">📎 ${E(p.f.n)}</b>${MFU[p.f.i]?mfLinks(p.f):`<button class="m-btn2 sm" onclick="msgFile('${p.id}',this)">📄 הצגת הקובץ</button>`}</div>`:'';
+window.msgFile=async function(id,b){ const f=(M.posts[id]||{}).f; if(!f) return; b.disabled=true; b.textContent='⏳ טוען…';
+  try{ if(!MFU[f.i]){ const {dbm,rdb}=await db(), v=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/msgf/'+f.i))).val(); if(!v||!v.d) throw new Error('חסר');
+      MFU[f.i]=URL.createObjectURL(new Blob([Uint8Array.from(atob(v.d),c=>c.charCodeAt(0))],{type:'application/pdf'})); }
+    if(b.isConnected) b.outerHTML=mfLinks(f); else msgRender();
+  }catch(e){ console.warn('msg file',e); msgToast('לא הצלחתי לפתוח את הקובץ. בדקו חיבור ונסו שוב'); if(b.isConnected){ b.disabled=false; b.textContent='📄 הצגת הקובץ'; } } };
 function postCard(p){
   const mine=p.by===me().id, own=mine||isAdmin(), aud=audUsers(p), acks=p.acks||{}, nAck=aud.filter(u=>acks[u.id]).length, need=needAck(p), open=postOpen(p);
   const reps=list(p.rep).sort((a,b)=>a.at-b.at), nr=newReps(p), track=p.ack!==false&&own&&aud.length>0;
@@ -218,6 +226,7 @@ function postCard(p){
   const yes=aud.filter(u=>acks[u.id]).sort((a,b)=>acks[b.id]-acks[a.id]), no=aud.filter(u=>!acks[u.id]);
   return `<div class="${cls}" id="post-${p.id}">${head}<div class="mp-in">
     ${hasLk(p.title)?`<div class="m-post-b">${LK(p.title)}</div>`:''}${p.title||String(p.body||'').includes('\n')||String(p.body||'').length>80||hasLk(p.body)?`<div class="m-post-b">${LK(p.body).replace(/\n/g,'<br>')}</div>`:''}
+    ${mfBox(p)}
     ${need?`<button class="m-ack mp-ack" onclick="msgAck('${p.id}')">✓ קראתי</button>`:''}
     ${track?`<div class="mp-tr"><div class="mp-trh"><b>אישרו קריאה: ${nAck} מתוך ${aud.length}</b></div><div class="mp-pb"><i style="width:${Math.round(nAck/aud.length*100)}%"></i></div>
       ${no.length?`<div class="m-ackl"><small>עוד לא אישרו:</small>${no.map(u=>`<span class="n">${E(u.n)}</span>`).join('')}</div>`:''}
