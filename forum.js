@@ -26,11 +26,16 @@ const markSeen=d=>{ try{ if(d&&d>seen()) localStorage.setItem(SEEN_KEY,d); }catc
 /* מיד אחרי הכניסה החיבור לפעמים עוד לא מוכן ומתקבל "אין הרשאה" — מנסים שוב כמה פעמים */
 let TRIES=0;
 function relisten(){ F.unsub.forEach(u=>{ try{ u&&u(); }catch(e){} }); F.unsub=[]; if(TRIES++<12) setTimeout(()=>listen().catch(()=>relisten()),2500); }
+/* עדכון שנשמר עם טקסט או אובייקט במקום רשימה עצר את כל המסך על "טוען" (תוקן 28.12.2026). מיישרים בתצוגה בלבד, הענן לא משתנה */
+const arr=v=>Array.isArray(v)?v.filter(x=>x!=null):typeof v==='string'?v.split('\n').map(x=>x.trim()).filter(Boolean):v&&typeof v==='object'?Object.values(v):[];
+const str=v=>typeof v==='string'?v:v==null?'':typeof v==='object'?Object.values(v).join(' '):String(v);
+const norm=o=>Object.fromEntries(Object.entries(o||{}).filter(([,x])=>x&&typeof x==='object').map(([k,x])=>[k,{...x,notes:arr(x.notes).map(str),
+  tasks:arr(x.tasks).map(t=>typeof t==='string'?{task:t}:t),sections:arr(x.sections).map(s=>typeof s==='string'?{role:'',points:[s]}:{...s,points:arr(s.points).map(str)})}]));
 async function listen(){
   if(F.unsub.length) return;
   const {dbm,rdb}=await db();
   const ok=()=>{ TRIES=0; };
-  F.unsub.push(dbm.onValue(dbm.ref(rdb,PATH+'/forum/items'),s=>{ ok(); F.items=s.val()||{}; paint(); badge(); },()=>{ if(F.items===null) F.items={}; paint(); relisten(); }));
+  F.unsub.push(dbm.onValue(dbm.ref(rdb,PATH+'/forum/items'),s=>{ ok(); F.items=norm(s.val()); paint(); badge(); },()=>{ if(F.items===null) F.items={}; paint(); relisten(); }));
   if(isAdmin()){
     F.unsub.push(dbm.onValue(dbm.ref(rdb,PATH+'/wa/items'),s=>{ F.wa=s.val()||{}; paint(); },()=>{ if(F.wa===null) F.wa={}; paint(); }));
     F.unsub.push(dbm.onValue(dbm.ref(rdb,PATH+'/wa/state'),s=>{ F.waState=s.val()||{}; paint(); },()=>{}));
