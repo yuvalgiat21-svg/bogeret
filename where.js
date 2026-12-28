@@ -138,7 +138,7 @@ async function mbSet(k,id,val){
 function clReqs(gs){
   const out=[], from=Date.now()-8*864e5;
   students().filter(s=>gs.includes(s.g)).forEach(s=>{ const k=kOf(s.n), u=(W.stu||{})[k]; if(!u) return;
-    Object.entries(((u.rep||{})._cl)||{}).forEach(([id,r])=>{ if(!r||!r.at||r.at<from) return; out.push({s,k,id,at:r.at,d:(u.cls||{})[id]||{}}); }); });
+    Object.entries(((u.rep||{})._cl)||{}).forEach(([id,r])=>{ if(!r||!r.at||r.at<from||r.t==='cx') return; /* cx = החניך/ה ביטל/ה */ out.push({s,k,id,at:r.at,d:(u.cls||{})[id]||{}}); }); });
   return out.sort((a,b)=>b.at-a.at);
 }
 function clHtml(gs,st){

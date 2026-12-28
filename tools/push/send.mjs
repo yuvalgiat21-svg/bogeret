@@ -341,6 +341,10 @@ for (const [k, u] of Object.entries(stu)) {
   for (const [id, r] of Object.entries(((u.rep || {})._cl) || {})) {
     if (!r || !r.at || r.at < START || now - r.at > 36 * 36e5) continue;
     const s = (u.cls || {})[id] || {};
+    if (r.t === 'cx') {   /* החניך/ה ביטל/ה: מעדכנים רק מדריך/ה שכבר קיבל/ה את ההתראה */
+      for (const c of counselors(u.p.g, u.p.l)) if (sent[`cl_${id}_${c}`]) add(c, `clcx_${id}_${c}`, `↩️ ${u.p.n}: הבקשה לבדיקת חדר בוטלה`, 'סומן בטעות, אין צורך לבוא לבדוק', BASE);
+      continue;
+    }
     if (!s.st) for (const c of counselors(u.p.g, u.p.l)) add(c, `cl_${id}_${c}`, `🧹 ${u.p.n}: החדר מוכן לבדיקה`, 'עשה/תה מסדר ניקיון יסודי בחדר ומחכה לבדיקה שלך', BASE);
     if (s.st === 'ok') add(`st_${k}`, `clok_${id}`, `✅ ${first(u.p.n)}, החדר נבדק ואושר`, s.by ? `בדק/ה: ${s.by}` : 'כל הכבוד!', ME_URL);
     if (s.st === 'no') add(`st_${k}`, `clno_${id}`, '🔁 צריך להשלים את הניקיון', String(s.note || 'המדריך/ה ביקש/ה להשלים כמה דברים').slice(0, 120), ME_URL);

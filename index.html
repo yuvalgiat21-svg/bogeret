@@ -7244,6 +7244,10 @@ function rmInner(kind, opts){
     </div>` : '';
   return tools + unBox + body;
 }
+/* שיבוץ שהגיע מהענן (מדריך/ה אחר/ת, או בפתיחת הפורטל): מציירים מחדש את החדרים, חוץ מרשימה שנמצאים בה באמצע בחירה (28.12.2026) */
+window.rmRepaint=function(){ document.querySelectorAll('[data-rmhost]').forEach(h=>{ const a=document.activeElement;
+  if(a&&h.contains(a)&&/^(INPUT|SELECT)$/.test(a.tagName)) return;
+  try{ h.innerHTML=rmInner(h.dataset.rmhost, JSON.parse(h.dataset.rmopt||'{}')); }catch(e){ console.warn('rooms',e); } }); };
 function rmHost(kind, opts){
   return `<div data-rmhost="${kind}" data-rmopt="${rmEsc(JSON.stringify(opts||{}))}">${rmInner(kind, opts||{})}</div>`;
 }
@@ -8231,6 +8235,7 @@ const SYNC = (() => {
       if(!s.exists()) return;
       if(mergeCloud(s.val(), fromLyr)){
         baseline();
+        if(window.rmRepaint) rmRepaint();
         /* לא לטעון מחדש באמצע עבודה: חלון פתוח או הקלדה בשדה (תיקון 14.12.2026 — ארבל איבד הערכת רמזור) */
         /* 💾 (23.12.2026, חיסכון בהורדות מ-Firebase): כל טעינה מחדש מורידה שוב את כל הנתונים, ולכן טוענים מחדש לבד
            לכל היותר פעם ב-10 דקות. בין לבין — פס "הפורטל עודכן" עם כפתור רענון. */
@@ -8399,6 +8404,7 @@ const SYNC = (() => {
     if(!ok){ baseline(); offlineWarn(); }
     hook();
     status();
+    if(ok&&window.rmRepaint) rmRepaint();
     if(ok&&window.ramzorRepaint) ramzorRepaint();   /* סימונים שהגיעו עכשיו מהענן */
     if(ok&&Object.keys(pend).length) schedule();   /* שינויים שנשארו מהפעם הקודמת או נעשו לפני החיבור */
     const flush=()=>{ if(timer){ clearTimeout(timer); timer=null; push(); } };
@@ -10600,7 +10606,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="fam.js?v=11"></script>
 <script src="rooms.js?v=1"></script>
 <script src="push.js?v=6"></script>
-<script src="where.js?v=5"></script>
+<script src="where.js?v=6"></script>
 <script src="svy.js?v=2"></script>
 <script src="maps.js?v=18"></script>
 <script src="mgmt.js?v=6"></script>

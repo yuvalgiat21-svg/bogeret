@@ -380,7 +380,7 @@ function bindHome(){
   document.querySelectorAll('[data-marj]').forEach(b=>b.onclick=()=>marJoin(b.dataset.marj,+b.dataset.j));
   document.querySelectorAll('[data-lccx]').forEach(b=>b.onclick=()=>lcCancel(b.dataset.lccx));
   document.querySelectorAll('[data-mbcx]').forEach(b=>b.onclick=()=>mbCancel(b.dataset.mbcx));
-  on('clGo',clMark);
+  on('clGo',clMark); on('clCx',clCancel);
   on('homeGo',homeMark); on('homeStay',()=>homeMark(null,'🛏️ נשארתי בכפר')); on('homeChg',()=>{HMCHG=true;render();});
   on('homeOther',()=>{ const w=prompt('איפה את/ה? (למשל: אצל סבתא בחיפה)',''); if(w===null) return; if(!w.trim()) return toast('צריך לכתוב איפה'); homeMark(null,'📍 במקום אחר: '+w.trim().slice(0,120)); });
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=e=>{ e.preventDefault(); goTab(b.dataset.tab); });
@@ -511,14 +511,19 @@ async function homeMark(ev,txt){
    החניך/ה לוחץ/ת "עשיתי מסדר ניקיון יסודי בחדר שלי, אני מוכן/ה לבדיקה" → stu/<k>/rep/_cl/<id> = {t,at}.
    המדריך/ה של הקבוצה מקבל/ת התראה (send.mjs) ובודק/ת בפורטל (where.js): stu/<k>/cls/<id> = {st:'ok'|'no', by, at, note}. */
 const CL_T='🧹 עשיתי מסדר ניקיון יסודי בחדר שלי, אני מוכן/ה לבדיקה';
-function clLast(){ const L=Object.entries(((REP||{})._cl)||{}).filter(([,r])=>r&&r.at).sort((a,b)=>b[1].at-a[1].at); return L.length?{id:L[0][0],at:L[0][1].at}:null; }
+function clLast(){ const L=Object.entries(((REP||{})._cl)||{}).filter(([,r])=>r&&r.at&&r.t!=='cx').sort((a,b)=>b[1].at-a[1].at); return L.length?{id:L[0][0],at:L[0][1].at}:null; }
 function clCard(){
   const L=clLast(), d=L?(CLS[L.id]||{}):{}, fresh=L&&Date.now()-L.at<36*36e5, t=x=>new Date(x).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
   const btn=(l,cls)=>`<button class="btn ${cls||'pri'}" id="clGo">${l}</button>`;
-  if(fresh&&!d.st) return `<div class="card done"><h2>🧹 החדר מוכן לבדיקה ✓</h2><div class="mut">נשלח למדריך/ה ב-${t(L.at)}. מחכים שיבוא/תבוא לבדוק.</div></div>`;
+  if(fresh&&!d.st) return `<div class="card done"><h2>🧹 החדר מוכן לבדיקה ✓</h2><div class="mut">נשלח למדריך/ה ב-${t(L.at)}. מחכים שיבוא/תבוא לבדוק.</div><button class="btn sec" id="clCx" style="padding:9px;font-size:15px">↩️ נלחץ בטעות? ביטול</button></div>`;
   if(fresh&&d.st==='ok') return `<div class="card done"><h2>✅ החדר נבדק ואושר</h2><div class="mut">${d.by?esc(d.by)+' · ':''}${d.at?t(d.at):''}. כל הכבוד! 🙂</div>${btn('🧹 מוכן/ה לבדיקה נוספת','sec')}</div>`;
   if(fresh&&d.st==='no') return `<div class="card" style="border:2px solid var(--o)"><h2>🔁 צריך להשלים את הניקיון</h2><div class="mut">${d.note?esc(d.note):'המדריך/ה ביקש/ה להשלים כמה דברים.'}${d.by?' · '+esc(d.by):''}</div>${btn(CL_T)}</div>`;
   return `<div class="card"><h2>🧹 מסדר ניקיון בחדר</h2><div class="mut">סיימת מסדר ניקיון יסודי? לוחצים כאן, והמדריך/ה יקבל/תקבל הודעה שהחדר מוכן לבדיקה.</div>${btn(CL_T)}</div>`;
+}
+/* ביטול לחיצה בטעות (בקשת הפיילוט, 28.12.2026): אותו מזהה עם t='cx' — יורד מהרשימה של המדריך/ה */
+async function clCancel(){ const L=clLast(), b=$('#clCx'); if(!L||(CLS[L.id]||{}).st) return; if(b) b.disabled=true;
+  try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_cl/${L.id}`),{t:'cx',at:Date.now()}); render(); toast('✓ בוטל — החדר כבר לא מסומן כמוכן לבדיקה'); }
+  catch(e){ if(b) b.disabled=false; alert('הביטול נכשל — בדקו אינטרנט ונסו שוב'); }
 }
 async function clMark(){ const b=$('#clGo'); if(b) b.disabled=true;
   try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_cl/c${Date.now().toString(36)}`),{t:CL_T,at:Date.now()}); render(); toast('✓ נשלח — המדריך/ה יקבל/תקבל הודעה שהחדר מוכן לבדיקה'); }
