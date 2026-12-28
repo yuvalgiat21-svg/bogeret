@@ -2175,7 +2175,8 @@ async function loadSecure(){
       a:ACAD_STUDENTS.filter(x=>x&&x.n).map(x=>({n:x.n,l:x.l||'',g:'אקדמיה',cls:'',acad:true}))});
     const rr=dbm.ref(rdb,'portal/bogeret/secure/roster'), cur=await dbm.get(rr);
     let old=null; try{ old=cur.exists()?JSON.parse(cur.val()):null; }catch(e){}
-    const tv=JSON.parse(t); if(!old||JSON.stringify({s:old.s,a:old.a})!==JSON.stringify(tv)){ if(old&&old.x) tv.x=old.x; await dbm.set(rr,JSON.stringify(tv)); }   /* x = העותק המצומצם של התיק (rosterXPush ב-tik.js) — נשמר */
+    const tv=JSON.parse(t); if(!old||JSON.stringify({s:old.s,a:old.a})!==JSON.stringify(tv)){ if(old&&old.x) tv.x=old.x; await dbm.set(rr,JSON.stringify(tv)); old=tv; }
+    window.ROSTER_RAW={at:Date.now(),v:old};   /* x = העותק המצומצם של התיק (rosterXPush ב-tik.js) — נשמר */
   }catch(e){ console.warn('roster copy',e); }
   visCloudStart(dbm,rdb).catch(e=>console.warn('visits',e));   /* ☁️ ביקורי בית מהענן (21.12.2026) */
   try{ medCloudStart(dbm,rdb); }catch(e){ console.warn('med',e); }   /* 🔒 מידע רפואי — רק לקבוצה (20.12.2026) */
@@ -4881,8 +4882,12 @@ async function libSaveSplit(dbm,rdb,obj){
   await dbm.set(dbm.ref(rdb,LIB_SEC_PATH), JSON.stringify(pub));
   return pub;
 }
+let LIBSEC_P=null;   /* 💾 טעינה אחת משותפת לכל המסכים שמבקשים יחד */
 async function libLoadSec(){
   if(window.SECLIB!==undefined) return window.SECLIB;
+  return LIBSEC_P||(LIBSEC_P=libLoadSec1().finally(()=>{ LIBSEC_P=null; }));
+}
+async function libLoadSec1(){
   try{
     const {dbm,rdb}=await secureDb(); const s=await dbm.get(dbm.ref(rdb,LIB_SEC_PATH));
     let L=s.exists()?JSON.parse(s.val()):null;
@@ -5602,17 +5607,18 @@ window.pazCalImport=async function(P){
   pazApply(P); return P.events.length;
 };
 function evtRows(){ return EVENTS_5787.map(e=>`<tr class="k-${e.k} evt-r" data-k="${e.k}"><td>${e.d}</td><td style="font-weight:600;">${e.t}</td><td>${e.r?`<span class="pill">${e.r}</span>`:'<span style="color:var(--text3)">—</span>'}</td><td>${e.duty?`<span class="pill">${e.duty}</span>`:'<span style="color:var(--text3)">—</span>'}</td></tr>`).join(''); }
-async function pcLoadCustom(){
+const pcOnce=(k,fn)=>()=>PC['_p'+k]||(PC['_p'+k]=fn().finally(()=>{ PC['_p'+k]=null; }));   /* 💾 שני מסכים שמבקשים יחד מקבלים אותה הורדה */
+const pcLoadCustom=pcOnce('c',async()=>{
   try{ const {dbm,rdb}=await secureDb(); const s=await dbm.get(dbm.ref(rdb,PCAL_PATH)); const v=s.exists()?s.val():{};
     PC.custom=Object.entries(v).map(([id,x])=>({...x, k:'c_'+id, id, l:pcGrpL(x.grp), src:pcSrcOf(x)}));
   }catch(e){ PC.custom=[]; }
-}
+});
 /* 👤 יומן רכז בוגרת — היומן של יובל באאוטלוק, מהשרת (tools/push/outlook.mjs). אירוע "פנוי" לא מוצג */
-async function pcLoadRakaz(){
+const pcLoadRakaz=pcOnce('r',async()=>{
   try{ const {dbm,rdb}=await secureDb(); const s=await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/cal_rakaz')); const J=s.exists()?JSON.parse(s.val()):null;
     PC.rakaz=((J&&J.ev)||[]).filter(x=>x&&x.s&&!x.fr).map((x,i)=>({...x, e:x.e||x.s, k:'rk'+i, l:'rakaz', src:'היומן של יובל באאוטלוק'+(x.pv?' (פרטי)':'')})); PC.rkAt=J&&J.at||null;
   }catch(e){ PC.rakaz=[]; }
-}
+});
 /* ליומן הקבוצה (tik.js): טעינת היומן של יובל פעם אחת, גם בלי לפתוח את לשונית היומן */
 window.pcRakazGet=function(cb){ if(PC.rakaz) return PC.rakaz; if(!PC._rkL){ PC._rkL=1; pcLoadRakaz().then(()=>{ if(cb) cb(); }); } return null; };
 window.pcCustomGet=function(cb){ if(PC.custom) return PC.custom; if(PC.custom===null&&typeof ME!=='undefined'&&ME){ PC.custom=undefined; pcLoadCustom().then(()=>{ if(cb) cb(); const c=document.getElementById('sec-calendar'); if(c&&c.classList.contains('active')&&window.pcalRender) pcalRender(); }); } return null; };
@@ -5874,9 +5880,9 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&(PC.pop||PC.form)&
    כל יום בצומת משלו באזור המוגן (portal/bogeret/secure/att_sc/days/<תאריך>). העלאה חוזרת מעדכנת את הימים שבקובץ. */
 const ATTD_PATH='portal/bogeret/secure/att_sc';
 const ATTD_OK_REASONS=['מוצדקת','חופש/חג','בבית / חופשה','יציאה מאושרת','פעילות מחוץ לכפר'];   // לא נספרות כהיעדרות מדאיגה (הכרעת יובל 23.11.2026; השלוש האחרונות — מהבדיקה בפורטל)
-const ATTD_SRC_KEY='bogeret_att_src';
+try{ localStorage.removeItem('bogeret_att_src'); }catch(e){}   /* 💾 (28.12.2026) הבחירה בקובץ סמרט קמפוס לא נשמרת יותר: כל כניסה מתחילה מהבדיקה בפורטל, והקובץ הישן (1.6MB) יורד רק בלחיצה */
 const ATTD={days:null, meta:null, period:14, group:'', slot:'', day:null, q:'', open:null, sc:null,
-  src:(()=>{ try{ return localStorage.getItem(ATTD_SRC_KEY)||'auto'; }catch(e){ return 'auto'; } })()};
+  src:'auto', cmp:false};
 const adEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const adPct=(a,b)=>b?Math.round(a*100/b):null;
 const adFp=v=>v==null?'—':v+'%';
@@ -5916,16 +5922,27 @@ async function attdLoadPortal(){
   const ks=Object.keys(days).sort();
   return {meta:ks.length?{portal:1,updated:new Date().toISOString(),from:ks[0],to:ks[ks.length-1]}:null, days};
 }
-async function attdLoad(force){
-  if(ATTD.days&&!force) return;
-  /* "auto" (ברירת מחדל): הפורטל אם יש בו נתונים, אחרת קובץ סמרט קמפוס — כדי שהדשבורד לא יתרוקן עד שהבדיקה מהטלפון תופעל */
-  try{ let r, used=ATTD.src;
-    if(ATTD.src==='sc') r=await attdLoadSC();
-    else { r=await attdLoadPortal(); if(ATTD.src==='auto'&&!Object.keys(r.days).length){ r=await attdLoadSC(); used='sc'; } else used='portal'; }
-    ATTD.meta=r.meta; ATTD.days=r.days; ATTD.used=used; ATTD.err=''; }
-  catch(e){ ATTD.days={}; ATTD.err=String(e.message||e); }
+/* 💾 טעינה אחת משותפת: מסך הבית ולשונית הנוכחות מבקשים יחד, וההורדה נעשית פעם אחת. קובץ סמרט קמפוס נשמר בזיכרון (ATTD.sc) עד העלאה חדשה */
+let ATTD_P=null;
+function attdLoad(force){
+  if(ATTD.days&&!force) return Promise.resolve();
+  if(ATTD_P&&!force&&ATTD_P.src===ATTD.src) return ATTD_P;
+  const p=attdLoad1(ATTD.src,force,()=>ATTD_P===p); p.src=ATTD.src; ATTD_P=p;
+  const done=()=>{ if(ATTD_P===p) ATTD_P=null; }; p.then(done,done);
+  return p;
 }
-window.attdSetSrc=function(v){ ATTD.src=v; try{ localStorage.setItem(ATTD_SRC_KEY,v); }catch(e){} ATTD.days=null; ATTD.day=null; ATTD.sc=null; attdRender(); };
+async function attdSC(force){ if(force||!ATTD.sc) ATTD.sc=await attdLoadSC(); return ATTD.sc; }
+async function attdLoad1(src,force,mine){
+  /* "auto" (ברירת מחדל): הפורטל אם יש בו נתונים, אחרת קובץ סמרט קמפוס — כדי שהדשבורד לא יתרוקן עד שהבדיקה מהטלפון תופעל */
+  try{ let r, used=src;
+    if(src==='sc') r=await attdSC(force);
+    else { r=await attdLoadPortal(); if(src==='auto'&&!Object.keys(r.days).length){ r=await attdSC(force); used='sc'; } else used='portal'; }
+    if(!mine()) return ATTD_P||undefined;   /* בינתיים התחילה טעינה חדשה (החלפת מקור / רענון) — היא הקובעת */
+    ATTD.meta=r.meta; ATTD.days=r.days; ATTD.used=used; ATTD.err=''; }
+  catch(e){ if(!mine()) return ATTD_P||undefined; ATTD.days={}; ATTD.err=String(e.message||e); }
+}
+window.attdSetSrc=function(v){ ATTD.src=v; ATTD.days=null; ATTD.day=null; attdRender(); };
+window.attdCompare=async function(b){ if(b){ b.disabled=true; b.textContent='⏳ טוען את הקובץ מסמרט קמפוס…'; } try{ await attdSC(); }catch(e){ alert('הטעינה נכשלה: '+(e.message||e)); return attdRender(); } ATTD.cmp=true; attdRender(); };
 /* השוואה לסמרט קמפוס בתקופת ההרצה במקביל: לכל יום שיש בשני המקורות — אחוז נוכחות בכל אחד וכמה חניכים מסומנים אחרת */
 function adCompare(){
   const P=ATTD.days||{}, S=(ATTD.sc&&ATTD.sc.days)||{};
@@ -6087,8 +6104,8 @@ window.attdRender=async function(){
     staff=`<div class="panel"><div class="panel-h"><h2>🧑‍🏫 משמעת דיווח — צוות (לרכז בלבד)</h2></div><div class="panel-b ad-scroll"><table class="ad-tbl"><thead><tr><th>מדווח/ת</th><th>דיווחים (משבצות)</th><th>בזמן</th><th>באיחור</th></tr></thead><tbody>
       ${Object.values(R).sort((a,b)=>b.days.size-a.days.size).map(s=>{ const v=adPct(s.o,s.o+s.l); return `<tr><td><b>${adEsc(s.n)}</b></td><td>${s.days.size}</td><td><b class="${v<60?'bad':v<85?'mid':'ok'}">${adFp(v)}</b></td><td>${s.l}</td></tr>`; }).join('')}
       </tbody></table><div class="ad-mut" style="font-size:12px;margin-top:6px">${ATTD.used==='sc'?'"בזמן / באיחור" לפי סמרט קמפוס: האם הדיווח מולא בזמן שנקבע לו.':'"בזמן" = רשימת הקבוצה אושרה בפורטל עד 09:00 (בוקר) או עד 21:00 (ערב).'}</div></div></div>`;
-    if(ATTD.used==='portal'){ if(!ATTD.sc){ try{ ATTD.sc=await attdLoadSC(); }catch(e){ ATTD.sc={days:{}}; } }
-      staff+=`<div class="panel"><div class="panel-h"><h2>🔍 השוואה לסמרט קמפוס (בתקופת ההרצה במקביל)</h2></div><div class="panel-b">${adCompare()}</div></div>`; } }
+    if(ATTD.used==='portal'){
+      staff+=`<div class="panel"><div class="panel-h"><h2>🔍 השוואה לסמרט קמפוס (בתקופת ההרצה במקביל)</h2></div><div class="panel-b">${ATTD.cmp?adCompare():'<button class="btn" onclick="attdCompare(this)">🔍 הצגת ההשוואה</button>'}</div></div>`; } }
   el.innerHTML=head+filt+`<div class="cards">
       ${kpi('✅',adFp(pres),'נוכחות (בלי מוצדקות)',pres<85?'bad':pres<92?'mid':'ok',`כולל מוצדקות: ${adFp(presAll)}`)}
       ${kpi('🔴',c.a,'היעדרויות מדאיגות','bad','בלי "מוצדקת" ו"חופש/חג"')}
@@ -10386,17 +10403,17 @@ window.syncRamzorFromSheet = async function() {
 };
 </script>
 <script src="school.js?v=1"></script>
-<script src="msg.js?v=19"></script>
+<script src="msg.js?v=20"></script>
 <script src="fix.js?v=2"></script>
-<script src="tik.js?v=43"></script>
+<script src="tik.js?v=44"></script>
 <script src="forum.js?v=6"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=14"></script>
 <script src="grp.js?v=1"></script>
-<script src="chk.js?v=11"></script>
+<script src="chk.js?v=12"></script>
 <script src="fam.js?v=10"></script>
 <script src="rooms.js?v=1"></script>
-<script src="push.js?v=3"></script>
+<script src="push.js?v=4"></script>
 <script src="where.js?v=4"></script>
 <script src="svy.js?v=2"></script>
 <script src="maps.js?v=16"></script>

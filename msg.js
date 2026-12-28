@@ -13,7 +13,7 @@ const AREAS=['רווחה ורמזור','לימודים','נוכחות','משפח
 const PRI={low:{l:'רגיל',c:'#7A6A66'},high:{l:'חשוב',c:'#b45309'},urgent:{l:'דחוף',c:'#b91c1c'}};
 const STS={open:{l:'פתוחה',c:'#8496ab'},doing:{l:'בעבודה',c:'#c2410c'},done:{l:'הושלמה',c:'#047857'}};
 const AUD={all:'כל הצוות',ya:"צוות י\"א",yb:"צוות י\"ב",academy:'צוות האקדמיה',pick:'אנשים מסוימים'};
-const M={tasks:{},posts:{},phones:{},smsg:{},logs:{},stu:null,lf:null,sF:{g:'',q:'',w:'rot'},wa:null,sf:{},ok:false,err:'',view:'mine',f:{st:'active',who:'',area:'',q:''},open:null,form:null,started:false,notified:{}};
+const M={tasks:{},posts:{},phones:{},smsg:{},logs:{},stu:null,lf:null,sF:{g:'',q:'',w:'rot'},wa:null,sf:{},ok:false,err:'',view:'mine',f:{st:'active',who:'',area:'',q:''},open:null,form:null,started:false,notified:{},op:{},nr:{},rd:{},dr:null,cOpen:false,pl:20};
 window.MSG=M;
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* כתובת אתר בתוך הודעה = קישור לחיץ (אחרי E, לכן בטוח) */
@@ -114,7 +114,7 @@ const active=()=>{ const s=document.getElementById('sec-msg'); return s&&s.class
 
 /* ---------- התראות: מונה על הלשונית + התראת דפדפן כשהפורטל פתוח ---------- */
 function myCount(){ if(!me()) return 0;
-  return list(M.posts).filter(needAck).length + list(M.tasks).filter(t=>mineT(t)&&t.st!=='done'&&(!t.seen||!t.seen[me().id]||isLate(t))).length; }
+  return list(M.posts).filter(p=>needAck(p)||(inAud(p)&&newReps(p).length)).length + list(M.tasks).filter(t=>mineT(t)&&t.st!=='done'&&(!t.seen||!t.seen[me().id]||isLate(t))).length; }
 function badge(){ const b=document.getElementById('tab-msg'); if(!b) return; let s=b.querySelector('.msg-badge'); const n=myCount();
   if(!s){ s=document.createElement('span'); s.className='msg-badge'; b.appendChild(s); } s.textContent=n; s.style.display=n?'':'none';
   document.title=(n?`(${n}) `:'')+document.title.replace(/^\(\d+\)\s*/,''); }
@@ -131,17 +131,20 @@ function msgToast(txt){ let t=document.getElementById('msgToast'); if(!t){ t=doc
   t.textContent=txt; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),4200); }
 
 /* ---------- פעולות ---------- */
-window.msgAck=function(id){ const p=M.posts[id]; if(!p) return; patch('posts/'+id+'/acks',{[me().id]:Date.now()}); };
-window.msgReply=function(id){ const i=document.getElementById('rep-'+id); const x=(i&&i.value||'').trim(); if(!x) return;
-  put('posts/'+id+'/rep/'+uid(),{u:me().id,at:Date.now(),x}); i.value=''; if(!(M.posts[id].acks||{})[me().id]&&M.posts[id].by!==me().id) msgAck(id); };
+window.msgAck=function(id){ const p=M.posts[id]; if(!p) return; if(M.view==='posts') M.op[id]=1; patch('posts/'+id+'/acks',{[me().id]:Date.now()}); };
+window.msgReply=async function(id){ const i=document.getElementById('rep-'+id), x=String(i&&i.value||'').trim(), p=M.posts[id]; if(!x||!p) return;
+  delete M.rd[id]; if(i){ i.value=''; i.blur(); } M.op[id]=1;
+  if(!(p.acks||{})[me().id]&&p.by!==me().id) msgAck(id);
+  if(!await put('posts/'+id+'/rep/'+uid(),{u:me().id,at:Date.now(),x})){ M.rd[id]=x; msgRender(); } };
 window.msgDelPost=function(id){ const p=M.posts[id]; if(!p||!(isAdmin()||p.by===me().id)) return; if(confirm('למחוק את ההודעה?')) del('posts/'+id); };
-window.msgSend=function(){
-  const g=k=>document.getElementById('mp-'+k); const body=g('body').value.trim(), title=g('title').value.trim();
+window.msgSend=async function(){
+  const d=M.dr||DR0(), body=d.body.trim(), title=d.title.trim();
   if(!body&&!title){ msgToast('כתבו תוכן להודעה'); return; }
-  let to=g('to').value; if(to==='pick'){ to=[...document.querySelectorAll('.mp-pick:checked')].map(x=>x.value); if(!to.length){ msgToast('בחרו למי לשלוח'); return; } }
-  const id=uid(), wa=g('wa').checked; put('posts/'+id,{title,body,to,urgent:g('urgent').checked,ack:g('ack').checked,by:me().id,at:Date.now()});
-  g('body').value=''; g('title').value=''; g('urgent').checked=false; g('wa').checked=false; msgToast('📢 ההודעה נשלחה בפורטל');
-  if(wa){ M.wa={k:'staff',id,p:{title,body,to,by:me().id}}; msgRender(); }
+  const to=d.to==='pick'?d.pick.slice():d.to; if(d.to==='pick'&&!to.length){ msgToast('בחרו למי לשלוח'); return; }
+  const id=uid(); M.dr=null; M.cOpen=false; msgRender();
+  if(!await put('posts/'+id,{title,body,to,urgent:d.urgent,ack:d.ack,by:me().id,at:Date.now()})){ M.dr=d; M.cOpen=true; msgRender(); return; }   /* לא נשמר — הטיוטה חוזרת */
+  msgToast('📢 ההודעה נשלחה בפורטל');
+  if(d.wa){ M.wa={k:'staff',id,p:{title,body,to,by:me().id}}; msgRender(); }
 };
 window.msgTaskSt=function(id,st){ const t=M.tasks[id]; if(!t||!canEditSt(t)) return;
   const ch={st,upd:Date.now()}; if(st==='done'){ ch.doneAt=Date.now(); ch.doneBy=me().id; } else { ch.doneAt=null; ch.doneBy=null; }
@@ -169,7 +172,7 @@ window.msgSaveTask=function(){
   else { const id=uid(); put('tasks/'+id,Object.assign(o,{st:'open',by:me().id,at:Date.now()})); msgToast('✅ המשימה נשלחה ל'+who.map(uName).join(', ')); }
   M.form=null; msgRender();
 };
-window.msgView=function(v){ M.view=v; M.open=null; M.stu=null; msgRender(); };
+window.msgView=function(v){ M.nr={}; M.view=v; M.open=null; M.stu=null; msgRender(); };
 window.msgF=function(k,v){ M.f[k]=v; msgRender(); };
 window.msgNotifOn=async function(){ try{ const r=await Notification.requestPermission(); msgToast(r==='granted'?'🔔 התראות בדפדפן הופעלו':'ההתראות לא אושרו בדפדפן'); msgRender(); }catch(e){ msgToast('הדפדפן לא תומך בהתראות'); } };
 window.msgStu=function(name){ const i=stuIdx(name); if(i>=0&&window.showStudentDetails) showStudentDetails(i); };
@@ -188,31 +191,56 @@ function taskCard(t){
     <div class="m-task-f"><span class="m-avs">${(t.who||[]).map(w=>av(w,24)).join('')}</span><small>${E((t.who||[]).map(uName).join(', '))}</small>
       <span class="m-st" style="--c:${s.c}">${s.l}</span></div></div>`;
 }
+/* 📢 הודעות לצוות — תצוגת תיבה (עדכון גרסה מס' 96, 28.12.2026): הודעה שמחכה לי פתוחה, השאר בשורה אחת שנפתחת בלחיצה.
+   תגובה חדשה = תגובה של מישהו אחר בהודעה ששלחתי או שהגבתי בה, אחרי הפעם האחרונה שפתחתי אותה (posts/<id>/rs/<אני> = זמן) */
+const REP_WIN=14*864e5;
+function newReps(p){ const u=me().id, R=list(p.rep), mineR=R.filter(r=>r.u===u).map(r=>r.at); if(p.by!==u&&!mineR.length) return [];
+  const from=Math.max(+((p.rs||{})[u])||0,Date.now()-REP_WIN,...mineR); return R.filter(r=>r.u!==u&&r.at>from); }
+const postOpen=p=>{ const o=M.op[p.id]; return o===undefined?needAck(p):!!o; };
+const markReps=p=>{ if(p&&newReps(p).length){ const t=Date.now(); M.nr[p.id]=1; (p.rs=p.rs||{})[me().id]=t; patch('posts/'+p.id+'/rs',{[me().id]:t}); } };
+window.msgTog=function(id){ const p=M.posts[id]&&Object.assign({id},M.posts[id]); if(!p) return; const o=!postOpen(p); M.op[id]=o?1:0; if(o) markReps(p); msgRender(); };
+window.msgOpenPost=function(id){ M.pf={k:'all',q:''}; M.op[id]=1; const p=M.posts[id]; if(p) markReps(Object.assign({id},p)); M.pl=999; msgView('posts');
+  setTimeout(()=>{ const e=document.getElementById('post-'+id); if(e) e.scrollIntoView({block:'center'}); },80); };
+window.msgKey=function(e,id){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); msgReply(id); } };
 function postCard(p){
-  const mine=p.by===me().id, aud=audUsers(p), acks=p.acks||{}, nAck=aud.filter(u=>acks[u.id]).length, need=needAck(p);
-  const reps=list(p.rep).sort((a,b)=>a.at-b.at);
-  const audTxt=Array.isArray(p.to)?p.to.map(uName).join(', '):AUD[p.to||'all'];
-  return `<div class="m-post${p.urgent?' urgent':''}${need?' need':''}">
-    <div class="m-post-h">${av(p.by,34)}<div style="flex:1;min-width:0"><b>${E(uName(p.by))}</b> <small>${E(uRole(p.by))}</small><div class="m-sub">${fmtAt(p.at)} · אל: ${E(audTxt)}</div></div>
-      ${p.urgent?'<span class="m-urg">🔴 דחוף</span>':''}${(mine||isAdmin())?`<button class="m-x" title="שליחה גם בוואטסאפ" onclick="msgWa('staff','${p.id}')">📲</button><button class="m-x" title="מחיקה" onclick="msgDelPost('${p.id}')">🗑️</button>`:''}</div>
-    ${p.title?`<div class="m-post-t">${E(p.title)}</div>`:''}<div class="m-post-b">${LK(p.body).replace(/\n/g,'<br>')}</div>
-    <div class="m-post-a">${need?`<button class="m-ack" onclick="msgAck('${p.id}')">✓ קראתי</button>`:(p.ack!==false&&!mine&&acks[me().id]?`<span class="m-acked">✓ אישרת קריאה</span>`:'')}
-      ${p.ack!==false&&(mine||isAdmin())&&aud.length?`<details class="m-ackd"><summary>✓ ${nAck}/${aud.length} אישרו קריאה</summary><div class="m-ackl">
-        ${aud.map(u=>`<span class="${acks[u.id]?'y':'n'}">${acks[u.id]?'✓':'⏳'} ${E(u.n)}${acks[u.id]?` <small>${fmtAt(acks[u.id])}</small>`:''}</span>`).join('')}</div></details>`:''}</div>
-    ${reps.length?`<div class="m-reps">${reps.map(r=>`<div class="m-rep">${av(r.u,22)}<div><b>${E(uName(r.u))}</b> <small>${fmtAt(r.at)}</small><div>${E(r.x).replace(/\n/g,'<br>')}</div></div></div>`).join('')}</div>`:''}
-    <div class="m-repbox"><input id="rep-${p.id}" placeholder="תגובה…" onkeydown="if(event.key==='Enter')msgReply('${p.id}')"><button onclick="msgReply('${p.id}')">שליחה</button></div></div>`;
+  const mine=p.by===me().id, own=mine||isAdmin(), aud=audUsers(p), acks=p.acks||{}, nAck=aud.filter(u=>acks[u.id]).length, need=needAck(p), open=postOpen(p);
+  const reps=list(p.rep).sort((a,b)=>a.at-b.at), nr=newReps(p), track=p.ack!==false&&own&&aud.length>0;
+  const audTxt=Array.isArray(p.to)?p.to.map(uName).join(', '):AUD[p.to||'all'], ttl=p.title||String(p.body||'').split('\n')[0].slice(0,80);
+  const wait=p.pub&&p.pub>Date.now();
+  const tags=`${p.urgent?'<span class="mp-tag r">🔴 דחוף</span>':''}${wait?`<span class="mp-tag g">🕗 תישלח ${fmtAt(p.pub)}</span>`:''}${need?'<span class="mp-tag o">מחכה לאישור שלך</span>':''}${nr.length?`<span class="mp-tag b">💬 ${nr.length===1?'תגובה חדשה':nr.length+' תגובות חדשות'}</span>`:reps.length?`<span class="mp-tag g">💬 ${reps.length}</span>`:''}${track?`<span class="mp-tag ${nAck===aud.length?'v':'g'}">✓ ${nAck}/${aud.length}</span>`:(!mine&&acks[me().id]?'<span class="mp-tag v">✓ קראתי</span>':'')}`;
+  const head=`<button class="mp-h" aria-expanded="${open}" onclick="msgTog('${p.id}')">${av(p.by,38)}<span class="mp-hx"><span class="mp-w"><b>${E(uName(p.by))}</b> <small>${fmtAt(p.pub||p.at)} · אל: ${E(audTxt)}</small></span>
+      <span class="mp-t">${E(ttl)}</span>${!open&&p.title&&p.body?`<span class="mp-pv">${E(String(p.body).replace(/\s+/g,' ').slice(0,160))}</span>`:''}<span class="mp-tags">${tags}</span></span><span class="mp-ar">${open?'▴':'▾'}</span></button>`;
+  const cls=`mp-c${p.urgent?' urgent':''}${need?' need':''}${nr.length?' new':''}${open?' open':''}`;
+  if(!open) return `<div class="${cls}" id="post-${p.id}">${head}</div>`;
+  const yes=aud.filter(u=>acks[u.id]).sort((a,b)=>acks[b.id]-acks[a.id]), no=aud.filter(u=>!acks[u.id]);
+  return `<div class="${cls}" id="post-${p.id}">${head}<div class="mp-in">
+    ${p.title||String(p.body||'').includes('\n')||String(p.body||'').length>80?`<div class="m-post-b">${LK(p.body).replace(/\n/g,'<br>')}</div>`:''}
+    ${need?`<button class="m-ack mp-ack" onclick="msgAck('${p.id}')">✓ קראתי</button>`:''}
+    ${track?`<div class="mp-tr"><div class="mp-trh"><b>אישרו קריאה: ${nAck} מתוך ${aud.length}</b></div><div class="mp-pb"><i style="width:${Math.round(nAck/aud.length*100)}%"></i></div>
+      ${no.length?`<div class="m-ackl"><small>עוד לא אישרו:</small>${no.map(u=>`<span class="n">${E(u.n)}</span>`).join('')}</div>`:''}
+      ${yes.length?`<div class="m-ackl"><small>אישרו:</small>${yes.map(u=>`<span class="y">✓ ${E(u.n)} <small>${fmtAt(acks[u.id])}</small></span>`).join('')}</div>`:''}</div>`:''}
+    ${reps.length?`<div class="mp-reps">${reps.map(r=>`<div class="mp-r${r.u===me().id?' me':''}">${av(r.u,26)}<div class="mp-bb"><b>${E(uName(r.u))}</b> <small>${fmtAt(r.at)}</small><div>${LK(r.x).replace(/\n/g,'<br>')}</div></div></div>`).join('')}</div>`:''}
+    <div class="mp-box"><textarea id="rep-${p.id}" rows="1" placeholder="${mine?'תגובה לכל מי שקיבל את ההודעה…':'תגובה…'}" oninput="MSG.rd['${p.id}']=this.value" onkeydown="msgKey(event,'${p.id}')">${E(M.rd[p.id]||'')}</textarea><button onclick="msgReply('${p.id}')">שליחה</button></div>
+    ${own?`<div class="mp-ft"><button class="m-btn2 sm" onclick="msgWa('staff','${p.id}')">📲 שליחה גם בוואטסאפ</button><button class="m-btn2 sm red" onclick="msgDelPost('${p.id}')">🗑️ מחיקה</button></div>`:''}</div></div>`;
 }
+/* כתיבת הודעה: סגורה בכפתור אחד; הטיוטה נשמרת בזיכרון, כך שעדכון שמגיע באמצע לא מוחק אותה */
+const DR0=()=>({title:'',body:'',to:'all',pick:[],ack:true,urgent:false,wa:false});
+window.msgDr=function(k,v,re){ (M.dr=M.dr||DR0())[k]=v; if(re) msgRender(); else { const c=document.getElementById('mp-cnt'); if(c) c.textContent=drCnt(); } };
+window.msgDrPick=function(id,on){ const d=M.dr=M.dr||DR0(); d.pick=d.pick.filter(x=>x!==id).concat(on?[id]:[]); msgDr('pick',d.pick); };
+window.msgCompose=function(on){ M.cOpen=on; if(!on) M.dr=null; msgRender(); if(on) setTimeout(()=>{ const b=document.getElementById('mp-body'); if(b) b.focus(); },50); };
+const drCnt=()=>{ const d=M.dr||DR0(), n=audUsers({by:me().id,to:d.to==='pick'?d.pick:d.to}).length; return n?`תגיע ל-${n} אנשי צוות`:'עוד לא נבחרו נמענים'; };
 function composeBox(){
-  const opts=Object.entries(AUD).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
-  return `<div class="m-compose"><div class="m-ch">📢 הודעה חדשה לצוות</div>
-    <input id="mp-title" placeholder="כותרת (לא חובה)">
-    <textarea id="mp-body" placeholder="מה רוצים להגיד לצוות?"></textarea>
-    <div class="m-crow"><label>אל: <select id="mp-to" onchange="document.getElementById('mp-pickbox').style.display=this.value==='pick'?'flex':'none'">${opts}</select></label>
-      <label class="m-cb"><input type="checkbox" id="mp-ack" checked> לבקש אישור קריאה</label>
-      <label class="m-cb"><input type="checkbox" id="mp-urgent"> 🔴 דחוף</label>
-      <label class="m-cb"><input type="checkbox" id="mp-wa"> 📲 גם בוואטסאפ</label>
-      <button class="m-btn" onclick="msgSend()">שליחה</button></div>
-    <div id="mp-pickbox" class="m-pick" style="display:none">${staff().filter(u=>u.id!==me().id).map(u=>`<label><input type="checkbox" class="mp-pick" value="${u.id}"> ${E(u.n)} <small>${E(u.r)}</small></label>`).join('')}</div></div>`;
+  if(!M.cOpen) return `<button class="mp-new" onclick="msgCompose(true)">✏️ הודעה חדשה לצוות</button>`;
+  const d=M.dr=M.dr||DR0();
+  return `<div class="m-compose"><div class="m-ch" style="display:flex;align-items:center">📢 הודעה חדשה לצוות<span style="flex:1"></span><button class="m-x" title="ביטול" onclick="msgCompose(false)">✕</button></div>
+    <div class="mp-lb">למי?</div><div class="mp-aud">${Object.entries(AUD).map(([k,v])=>`<button class="m-f${d.to===k?' on':''}" onclick="msgDr('to','${k}',1)">${v}</button>`).join('')}</div>
+    ${d.to==='pick'?`<div class="m-pick">${staff().filter(u=>u.id!==me().id).map(u=>`<label><input type="checkbox" class="mp-pick" value="${u.id}" ${d.pick.includes(u.id)?'checked':''} onchange="msgDrPick('${u.id}',this.checked)"> ${E(u.n)} <small>${E(u.r)}</small></label>`).join('')}</div>`:''}
+    <input id="mp-title" placeholder="כותרת (לא חובה)" value="${E(d.title)}" oninput="msgDr('title',this.value)">
+    <textarea id="mp-body" placeholder="מה רוצים להגיד לצוות?" oninput="msgDr('body',this.value)">${E(d.body)}</textarea>
+    <div class="m-crow"><label class="m-cb"><input type="checkbox" ${d.ack?'checked':''} onchange="msgDr('ack',this.checked)"> לבקש אישור קריאה</label>
+      <label class="m-cb"><input type="checkbox" ${d.urgent?'checked':''} onchange="msgDr('urgent',this.checked)"> 🔴 דחוף</label>
+      <label class="m-cb"><input type="checkbox" ${d.wa?'checked':''} onchange="msgDr('wa',this.checked)"> 📲 גם בוואטסאפ</label></div>
+    <div class="m-crow"><span class="m-sub" id="mp-cnt">${drCnt()}</span><button class="m-btn" onclick="msgSend()">שליחה</button></div></div>`;
 }
 function taskForm(){
   const f=M.form; const sl=(id,opts,val)=>`<select id="tf-${id}">${opts.map(([k,l])=>`<option value="${E(k)}" ${k===val?'selected':''}>${E(l)}</option>`).join('')}</select>`;
@@ -257,6 +285,7 @@ function vMine(){
   const late=T.filter(isLate).length;
   return `<div class="m-hello">שלום ${E((me().n||'').split(' ')[0])} 👋 ${!P.length&&!T.length?'אין לך כרגע משהו פתוח. יום טוב!':`יש לך <b>${P.length}</b> הודעות שמחכות לאישור קריאה ו-<b>${T.length}</b> משימות פתוחות${late?` (<b style="color:#b91c1c">${late} באיחור</b>)`:''}.`}</div>
     ${P.length?`<h3 class="m-h">📢 הודעות שמחכות לאישור שלך</h3>${P.map(postCard).join('')}`:''}
+    ${(()=>{ const L=list(M.posts).filter(p=>inAud(p)&&!needAck(p)&&(newReps(p).length||M.nr[p.id])).sort((a,b)=>b.at-a.at); return L.length?`<h3 class="m-h">💬 תגובות חדשות להודעות שלך</h3>${L.map(postCard).join('')}`:''; })()}
     ${(()=>{ const n=list(M.posts).filter(p=>inAud(p)&&readByMe(p)).length; return n?`<div style="margin:-4px 0 12px"><button class="m-f" onclick="msgArch()">📂 הודעות שכבר קראתי (${n})</button></div>`:''; })()}
     <h3 class="m-h">✅ המשימות שלי ${canTask()?`<button class="m-btn sm" onclick="msgNewTask()">➕ משימה חדשה</button>`:''}</h3>
     ${T.length?[['⏰ באיחור',t=>isLate(t)],['📌 להיום',t=>t.due&&dayDiff(t.due)===0],['📅 השבוע',t=>t.due&&dayDiff(t.due)>0&&dayDiff(t.due)<=7],['🗂️ בהמשך / בלי תאריך',t=>!t.due||dayDiff(t.due)>7]].map(([l,fn])=>{ const L=T.filter(fn); return L.length?`<div class="m-qh">${l} <b>${L.length}</b></div><div class="m-grid">${L.map(taskCard).join('')}</div>`:''; }).join(''):'<div class="m-empty">אין משימות פתוחות 🎉</div>'}
@@ -284,13 +313,19 @@ const readByMe=p=>!!(p.acks&&p.acks[me().id]);
 function vPosts(){
   const pf=M.pf||(M.pf={k:'all',q:''}), q=pf.q.trim();
   const All=list(M.posts).filter(p=>inAud(p)).sort((a,b)=>b.at-a.at);
-  const flt={all:()=>true,need:needAck,arch:readByMe,mine:p=>p.by===me().id};
-  const P=All.filter(flt[pf.k]||flt.all).filter(p=>!q||[p.title,p.body,uName(p.by)].join(' ').includes(q));
-  const bar=`<div class="m-bar">${[['all','הכל'],['need','מחכות לאישורי'],['arch','📂 ארכיון: קראתי'],['mine','ששלחתי']].map(([k,l])=>`<button class="m-f${pf.k===k?' on':''}" onclick="msgPF('k','${k}')">${l} <b>${All.filter(flt[k]).length}</b></button>`).join('')}
+  const flt={all:()=>true,need:needAck,rep:p=>newReps(p).length>0,arch:readByMe,mine:p=>p.by===me().id};
+  const P=All.filter(flt[pf.k]||flt.all).filter(p=>!q||[p.title,p.body,uName(p.by)].concat(list(p.rep).map(r=>r.x)).join(' ').includes(q));
+  const bar=`<div class="m-bar">${[['all','הכל'],['need','מחכות לאישורי'],['rep','💬 תגובות חדשות'],['mine','📤 ששלחתי'],['arch','📂 ארכיון: קראתי']].map(([k,l])=>`<button class="m-f${pf.k===k?' on':''}" onclick="msgPF('k','${k}')">${l} <b>${All.filter(flt[k]).length}</b></button>`).join('')}
     <input class="m-q" placeholder="🔍 חיפוש בהודעות" value="${E(pf.q)}" onchange="msgPF('q',this.value)"></div>`;
-  return composeBox()+bar+(P.map(postCard).join('')||`<div class="m-empty">${q?'לא נמצאו הודעות':pf.k==='arch'?'עוד אין הודעות שסימנת "קראתי"':'אין הודעות'}</div>`);
+  if(!P.length) return composeBox()+bar+`<div class="m-empty">${q?'לא נמצאו הודעות':pf.k==='arch'?'עוד אין הודעות שסימנת "קראתי"':pf.k==='rep'?'אין תגובות חדשות':pf.k==='need'?'אין הודעות שמחכות לך 👏':'אין הודעות'}</div>`;
+  /* למעלה מה שמחכה לי, ואחר כך לפי זמן */
+  const hot=pf.k==='all'?P.filter(p=>needAck(p)||newReps(p).length):[], rest=P.filter(p=>!hot.includes(p)), L=rest.slice(0,M.pl);
+  const grp=p=>{ const n=-dayDiff((d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`)(new Date(p.at))); return n<=0?'היום':n===1?'אתמול':n<7?'השבוע':'מוקדם יותר'; };
+  let cur='', h=''; L.forEach(p=>{ const g=grp(p); if(g!==cur){ cur=g; h+=`<div class="m-qh">${g}</div>`; } h+=postCard(p); });
+  return composeBox()+bar+(hot.length?`<div class="m-qh mp-hot">⚡ מחכות לך <b>${hot.length}</b></div>${hot.map(postCard).join('')}`:'')+h
+    +(rest.length>L.length?`<button class="m-btn2" style="width:100%" onclick="MSG.pl+=20;msgRender()">הצגת הודעות ישנות יותר (${rest.length-L.length})</button>`:'');
 }
-window.msgPF=function(k,v){ (M.pf||(M.pf={k:'all',q:''}))[k]=v; msgRender(); };
+window.msgPF=function(k,v){ M.pl=20; (M.pf||(M.pf={k:'all',q:''}))[k]=v; msgRender(); };
 window.msgArch=function(){ M.pf={k:'arch',q:''}; msgView('posts'); };
 function vTrack(){
   const T=list(M.tasks), P=list(M.posts), wk=Date.now()-7*864e5;
@@ -315,13 +350,13 @@ window.msgRender=function(){
   const el=document.getElementById('msgBody'); if(!el||!me()) return;
   badge();
   if(!M.ok){ el.innerHTML=M.err?`<div class="m-err">${E(M.err)}</div>`:'<div class="m-empty">טוען…</div>'; msgStart(); return; }
-  const nP=list(M.posts).filter(needAck).length, nT=list(M.tasks).filter(t=>mineT(t)&&t.st!=='done').length;
+  const nP=list(M.posts).filter(needAck).length, nR=list(M.posts).filter(p=>inAud(p)&&(needAck(p)||newReps(p).length)).length, nT=list(M.tasks).filter(t=>mineT(t)&&t.st!=='done').length;
   const nA=openAlerts().filter(a=>myStudents().some(s=>s.n===a.stu)).length;
   /* בעלי תפקידים בתצוגה מוגבלת (מרכז הלמידה) — בלי תיעוד קשר עם חניכים ובלי הודעות לחניכים (אין להם גישה לשם, 21.12.2026) */
   const lim=!!me().limited, la=!!me().limAll&&!isAdmin();
   /* מנהלת מרכז הלמידה (בקשת יובל 22.12.2026): העיקר — הודעות לחניכים לפי קבוצה או ליחידים; משימות ושאר הקשר פחות רלוונטיים */
   if(la&&!M._la){ M._la=1; if(M.view==='mine') M.view='stu'; }
-  const tabs=la?[['stu','🎓 הודעות לחניכים',0],['mine','📥 ההודעות שלי',nP+nT]]:[['mine','📥 היום שלי',nP+nT],['tasks','✅ משימות',0]].concat(lim?[]:[['students','🧑‍🎓 חניכים',nA]]).concat([['posts','📢 הודעות',nP]]).concat(canTask()&&!lim?[['stu','🎓 הודעות לחניכים',0]]:[]).concat(isAdmin()?[['track','📊 מעקב',0]]:[]);
+  const tabs=la?[['stu','🎓 הודעות לחניכים',0],['mine','📥 ההודעות שלי',nP+nT]]:[['mine','📥 היום שלי',nP+nT],['tasks','✅ משימות',0]].concat(lim?[]:[['students','🧑‍🎓 חניכים',nA]]).concat([['posts','📢 הודעות',nR]]).concat(canTask()&&!lim?[['stu','🎓 הודעות לחניכים',0]]:[]).concat(isAdmin()?[['track','📊 מעקב',0]]:[]);
   const nb=window.Notification&&Notification.permission==='default'?'<button class="m-btn2 sm" onclick="msgNotifOn()">🔔 הפעלת התראות בדפדפן</button>':'';
   const body=M.view==='tasks'?vTasks():M.view==='students'&&!lim?vStudents():M.view==='posts'?vPosts():M.view==='stu'&&canTask()&&(!lim||la)?vStu():M.view==='track'&&isAdmin()?vTrack():vMine();
   const t=M.open&&M.tasks[M.open]?Object.assign({id:M.open},M.tasks[M.open]):null;
@@ -384,7 +419,7 @@ function stuGroups(){ const all=[...new Set(students().map(s=>s.g).filter(Boolea
 function stuTargets(m){ const to=m.to||{}; return students().filter(s=>(to.n||[]).includes(s.n)||(to.g||[]).includes(s.g)); }
 const sKey=n=>typeof sha256hex==='function'?sha256hex('stu:'+n).slice(0,12):'';
 let STU_ACC=null;
-async function stuAcc(){ if(STU_ACC) return STU_ACC; try{ const {dbm,rdb}=await db(); STU_ACC=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/stu'))).val()||{}; }catch(e){ STU_ACC={}; } setTimeout(()=>{STU_ACC=null},60000); return STU_ACC; }
+async function stuAcc(){ if(STU_ACC) return STU_ACC; try{ STU_ACC=await window.stuAll(); }catch(e){ STU_ACC={}; } setTimeout(()=>{STU_ACC=null},60000); return STU_ACC; }
 /* מי קרא ומה ענו (בקשת יובל 13.12.2026): קריאה = stu/<k>/inr/<id>, תשובות = stu/<k>/rep/<id>/<rid> = {t,at} (נכתב ב-me.html) */
 function stuEcho(m){
   if(!STU_ACC){ if(!M.accW){ M.accW=1; stuAcc().then(()=>{ M.accW=0; if(M.view==='stu') msgRender(); }); } return ''; }
@@ -400,7 +435,7 @@ function stuEcho(m){
   return `<div class="m-sub" style="margin-top:8px">👀 קראו באפליקציה: <b>${rd.length}</b> מתוך ${got.length}${notRd.length&&notRd.length<=8?` · עוד לא קראו: ${notRd.map(s=>E(s.n)).join(', ')}`:''} · <a href="#" onclick="msgStuEcho();return false">🔄 רענון</a></div>
     ${reps.length?`<div style="margin-top:8px;border-top:1px dashed #F3C2B0;padding-top:8px"><b>💬 תשובות (${reps.length})</b>${reps.map(r=>`<div style="background:#FFF1EB;border-radius:10px;padding:8px 10px;margin-top:6px"><b>${typeof stuLink==='function'?stuLink(r.n):E(r.n)}</b> <small class="m-sub">${fmtAt(r.at)}</small><div style="white-space:pre-wrap">${E(r.t)}</div></div>`).join('')}</div>`:''}`;
 }
-window.msgStuEcho=function(){ STU_ACC=null; M.accW=0; msgRender(); };
+window.msgStuEcho=function(){ STU_ACC=null; stuAllDrop(); M.accW=0; msgRender(); };
 function vStu(){
   const gs=stuGroups(), f=M.sf; if(!f.g) f.g=[];
   const L=list(M.smsg).filter(m=>stuTargets(m).some(s=>gs.includes(s.g))).sort((a,b)=>b.at-a.at);
@@ -442,7 +477,7 @@ async function stuSendCore({title,body,to,task,due}){
   m.inApp=n;
   const ok=await put('smsg/'+id,m); if(!ok) return null;
   if(n) await run((dbm,rdb)=>dbm.update(dbm.ref(rdb,'portal/bogeret/secure/stu'),up),'⚠️ השליחה לאפליקציה נכשלה');
-  M.smsg[id]=m; STU_ACC=null; return {id,n};
+  M.smsg[id]=m; STU_ACC=null; stuAllDrop(); return {id,n};
 }
 const DONE_MARK='✅ ביצעתי';
 const taskDone=(m,s)=>{ const u=STU_ACC&&STU_ACC[sKey(s.n)]; return !!(u&&Object.values(((u.rep)||{})[m.id]||{}).some(r=>r&&String(r.t||'').startsWith('✅'))); };
@@ -725,6 +760,26 @@ const css=document.createElement('style'); css.textContent=`
 .m-avs{display:flex}.m-avs .m-av{margin-inline-start:-6px;border:2px solid #fff}.m-avs .m-av:first-child{margin-inline-start:0}
 .m-av{width:var(--s);height:var(--s);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:800 calc(var(--s) * .4) Heebo,sans-serif;flex:none;vertical-align:middle}
 .m-st{font-size:11.5px;font-weight:700;color:#fff;background:var(--c);border-radius:6px;padding:2px 8px;}
+.mp-new{display:block;width:100%;border:0;border-radius:14px;background:linear-gradient(135deg,#FC5028,#8E033C);color:#fff;padding:13px;font:800 16px Heebo,sans-serif;cursor:pointer;margin-bottom:14px}
+.mp-lb{font:700 13px Heebo,sans-serif;color:#7A6A66}.mp-aud{display:flex;flex-wrap:wrap;gap:6px}
+.mp-hot{color:#8E033C}
+.mp-c{background:#fff;border:1px solid #F3C2B0;border-inline-start:4px solid #F3C2B0;border-radius:14px;margin-bottom:8px;overflow:hidden}
+.mp-c.need,.mp-c.new{border-inline-start-color:#FC5028}.mp-c.urgent{border-inline-start-color:#b91c1c}.mp-c.open{box-shadow:0 3px 14px rgba(142,3,60,.09)}
+.mp-h{display:flex;gap:10px;align-items:flex-start;width:100%;border:0;background:none;padding:11px 13px;text-align:start;font:inherit;color:inherit;cursor:pointer}.mp-h:hover{background:#FFF9F6}
+.mp-h:focus-visible{outline:2px solid #FC5028;outline-offset:-2px}
+.mp-hx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.mp-w{font-size:13.5px}.mp-w small{color:#7A6A66;font-size:12px}
+.mp-t{font:700 15.5px Heebo,sans-serif;color:#2b1d1a;overflow-wrap:anywhere}.mp-pv{font-size:13.5px;color:#7A6A66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}.mp-tags:empty{display:none}.mp-ar{color:#8E033C;font-size:15px}
+.mp-tag{border-radius:999px;padding:1px 9px;font:700 12px Heebo,sans-serif}.mp-tag.r{background:#fee2e2;color:#b91c1c}.mp-tag.o{background:#FFF1EB;color:#c2410c}.mp-tag.b{background:#8E033C;color:#fff}.mp-tag.g{background:#f3f4f6;color:#52637a}.mp-tag.v{background:#ecfdf5;color:#047857}
+.mp-in{padding:0 13px 13px;overflow-wrap:anywhere}.mp-ack{display:block;margin-top:12px;width:100%;max-width:340px;padding:11px}
+.mp-tr{background:#FFF9F6;border-radius:11px;padding:10px 12px;margin-top:12px;font-size:13.5px}.mp-pb{height:7px;border-radius:99px;background:#F3C2B0;overflow:hidden;margin:6px 0}.mp-pb i{display:block;height:100%;background:#047857;border-radius:99px}
+.mp-tr .m-ackl{align-items:center}.mp-tr .m-ackl>small{color:#7A6A66;font-weight:700}
+.mp-reps{display:flex;flex-direction:column;gap:8px;margin-top:12px}.mp-r{display:flex;gap:7px;align-items:flex-end;max-width:88%}.mp-r.me{align-self:flex-end;flex-direction:row-reverse}
+.mp-bb{background:#f6f7f9;border-radius:13px;padding:7px 12px;font-size:14px;min-width:0}.mp-r.me .mp-bb{background:#FFF1EB}.mp-bb small{color:#7A6A66;font-size:11.5px}
+.mp-box{display:flex;gap:7px;margin-top:12px;align-items:flex-end}.mp-box textarea{flex:1;min-width:0;border:1px solid #F3C2B0;border-radius:13px;padding:9px 13px;font:15px Assistant,Heebo,sans-serif;resize:none;field-sizing:content;max-height:140px;box-sizing:border-box}
+.mp-box button{border:0;background:#8E033C;color:#fff;border-radius:12px;padding:10px 16px;font:700 14px Heebo,sans-serif;cursor:pointer}
+.mp-ft{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:600px){.mp-ack{max-width:none}.mp-h{padding:11px 10px}.mp-in{padding:0 10px 12px}.mp-box textarea,.m-compose input,.m-compose textarea{font-size:16px}#sec-msg .m-q{width:100%!important}}
 .m-post{background:#fff;border:1px solid #F3C2B0;border-radius:14px;padding:12px 14px;margin-bottom:10px;}
 .m-post.urgent{border:2px solid #b91c1c;}.m-post.need{box-shadow:0 0 0 3px #FFF1EB}
 .m-post-h{display:flex;gap:9px;align-items:center;}.m-post-h small{color:#7A6A66}.m-sub{font-size:12px;color:#8496ab}

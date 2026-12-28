@@ -187,8 +187,10 @@ window.rosterXPush=async function(){ if(!isAdmin()) return;
     const aft=typeof aftLoad==='function'?((aftLoad()[s.n]||{}).d||[]):[]; if(aft.length) o.aft=aft.map(d=>typeof d==='number'&&typeof DAYS5!=='undefined'?DAYS5[d]:String(d));
     const PZ=typeof window.hpOf==='function'?window.hpOf(s.n):[]; if(PZ.length) o.pz=PZ.map(z=>[z.day||'',z.time||'',z.name||'']);
     if(Object.keys(o).length) x[s.n]=o; });
-  const {dbm,rdb}=await db(), ref=dbm.ref(rdb,'portal/bogeret/secure/roster'), cur=await dbm.get(ref); if(!cur.exists()) return 0;
-  const v=JSON.parse(cur.val()); if(JSON.stringify(v.x||{})===JSON.stringify(x)) return 0;
+  const {dbm,rdb}=await db(), ref=dbm.ref(rdb,'portal/bogeret/secure/roster'), RR=window.ROSTER_RAW; window.ROSTER_RAW=null;
+  let v=RR&&RR.v&&Date.now()-RR.at<120000?RR.v:null;   /* 💾 loadSecure כבר קרא את הרשימה לפני רגע — לא מורידים שוב */
+  if(!v){ const cur=await dbm.get(ref); if(!cur.exists()) return 0; v=JSON.parse(cur.val()); }
+  if(JSON.stringify(v.x||{})===JSON.stringify(x)) return 0;
   v.x=x; await dbm.set(ref,JSON.stringify(v)); return Object.keys(x).length; };
 function clubsLite(s){ const x=RXo(s.n);
   return `${(x.pz||[]).length?`<div class="tk-box"><h3>🗓️ בלוח החוגים של פז</h3>${x.pz.map(([d,t,n])=>row(`${E(d)}${t?' · '+E(t):''}`,E(n))).join('')}</div>`:''}

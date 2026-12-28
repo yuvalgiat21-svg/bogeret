@@ -18,11 +18,20 @@ const kOf=n=>sha256hex('stu:'+n).slice(0,12);
 window.stuKey=kOf;
 /* מי מחובר/ת לאפליקציית החניכים (בקשת יובל 13.12.2026): me.html שומר בכל כניסה stu/<k>/seen={at,nt}
    (או inr/_seen + inr/_nt אם כללי האבטחה לא מתירים). "מחובר/ת" = נכנס/ה לפחות פעם אחת; "מלא" = גם ההתראות פתוחות. */
+/* 💾 (28.12.2026) secure/stu יורד פעם אחת לכל המסכים (כאן ו-stuAcc ב-msg.js) ונשמר דקה; stuAllDrop = להוריד מחדש אחרי שליחה או רענון */
+let ALL=null;
+window.stuAll=function(){
+  if(ALL&&(!ALL.at||Date.now()-ALL.at<60000)) return ALL.p;
+  const a=ALL={at:0}; a.p=(async()=>{ const {dbm,rdb}=await db(); return (await dbm.get(dbm.ref(rdb,`${ROOT}/stu`))).val()||{}; })();
+  a.p.then(()=>{ a.at=Date.now(); },()=>{ if(ALL===a) ALL=null; }); return a.p;
+};
+window.stuAllDrop=()=>{ ALL=null; };
+const SEEN_TTL=600000;   /* "מי מחובר/ת" מתרענן כל 10 דקות (עד 28.12.2026: כל דקה, וכל רענון הוריד את כל התיקים) */
 let SEEN=null, SEENat=0, SEENp=null;
 window.stuSeenLoad=function(){
-  if(SEEN&&Date.now()-SEENat<60000) return Promise.resolve(SEEN);
+  if(SEEN&&Date.now()-SEENat<SEEN_TTL) return Promise.resolve(SEEN);
   if(SEENp) return SEENp;
-  return SEENp=(async()=>{ try{ const {dbm,rdb}=await db(), v=(await dbm.get(dbm.ref(rdb,`${ROOT}/stu`))).val()||{}, o={};
+  return SEENp=(async()=>{ try{ const v=await window.stuAll(), o={};
       for(const [k,u] of Object.entries(v)){ if(!u) continue; const a=u.seen||{}, r=u.inr||{}, at=Math.max(+a.at||0,+r._seen||0);
         if(at) o[k]={at,nt:(+a.at||0)>=(+r._seen||0)?+a.nt||0:+r._nt||0}; }
       SEEN=o; SEENat=Date.now(); }catch(e){ console.warn('seen',e); SEEN=SEEN||{}; SEENat=Date.now(); }
@@ -174,7 +183,7 @@ function paint(){
   if(isLimited&&isLimited()&&!(ME.tabs||[]).includes('attendance')){ el.innerHTML=''; return; }
   const gs=myGroups(); if(!gs.length){ el.innerHTML=''; return; }
   /* מצב "מחובר/ת לאפליקציה" מתרענן בכל פתיחה של המסך אם עברה יותר מדקה (תיקון 14.12.2026) */
-  if((SEEN==null||Date.now()-SEENat>60000)&&!SEENp){ const was=JSON.stringify(SEEN); window.stuSeenLoad().then(()=>{ if(JSON.stringify(SEEN)!==was) paint(); }); }
+  if((SEEN==null||Date.now()-SEENat>SEEN_TTL)&&!SEENp){ const was=JSON.stringify(SEEN); window.stuSeenLoad().then(()=>{ if(JSON.stringify(SEEN)!==was) paint(); }); }
   if(!C.grp||!gs.includes(C.grp)) C.grp=gs[0];
   const list=students().filter(s=>s.g===C.grp).sort((a,b)=>a.n.localeCompare(b.n,'he'));
   const ks=list.map(s=>kOf(s.n)), away=ks.filter(k=>{const f=finalOf(k);return f&&!f.h}).length;

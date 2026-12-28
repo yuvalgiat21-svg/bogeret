@@ -117,7 +117,7 @@ const HEB_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מא�
 }
 
 const queue = [];
-const add = (uid, key, title, body, link) => { if (!sent[key] && devs(uid).length) queue.push({ uid, key, title, body, link }); };
+const add = (uid, key, title, body, link, keys) => { if (!sent[key] && devs(uid).length) queue.push({ uid, key, title, body, link, keys }); };   /* keys = כמה סימונים להתראה אחת מאוחדת */
 
 /* משימות חדשות */
 for (const [id, t] of Object.entries(tasks)) {
@@ -138,6 +138,26 @@ for (const [id, p] of Object.entries(posts)) {
   for (const u of Object.keys(push).filter(u => !u.startsWith('st_'))) {   /* הודעות צוות — לא לחניכים */
     if (u === p.by || (p.acks || {})[u] || !inAud(p, u, info(u))) continue;
     add(u, `p_${id}_${u}`, `📢 ${p.urgent ? 'דחוף — ' : ''}הודעה מ${nameOf(p.by)}`, String(p.title || '').slice(0, 120), `${BASE}msgv.html?p=${id}`);
+  }
+}
+/* 💬 תגובות ואישורי קריאה → מי ששלח/ה את ההודעה (עדכון גרסה מס' 96, 28.12.2026, בקשת יובל).
+   התראה אחת לכל הודעה בכל ריצה, גם אם כמה אנשים הגיבו או אישרו יחד. בין 23:00 ל-07:00 מחכים לבוקר (חוץ מהודעה דחופה). */
+{
+  let SN = {};   /* שמות הצוות גם למי שלא הפעיל/ה התראות: הרשימה STAFF ב-msgv.html */
+  try { for (const m of readFileSync(new URL('../../msgv.html', import.meta.url), 'utf8').matchAll(/\["(\w+)", "[0-9a-f]{64}", "((?:[^"\\]|\\.)*)"/g)) SN[m[1]] = JSON.parse(`"${m[2]}"`); } catch (e) { console.warn('staff names', e.message); }
+  const nm = u => SN[u] || nameOf(u), night = ilHour >= 23 || ilHour < 7, recent = at => fresh(at) && now - at < 14 * 36e5;
+  const names = L => L.length > 3 ? `${L.slice(0, 3).join(', ')} ועוד ${L.length - 3}` : L.join(', ');
+  for (const [id, p] of Object.entries(posts)) {
+    if (!p || typeof p !== 'object' || !p.by || !devs(p.by).length || (night && !p.urgent)) continue;
+    const seen = +(p.rs || {})[p.by] || 0;   /* תגובות שכבר נקראו בפורטל */
+    const R = Object.entries(p.rep || {}).filter(([r, x]) => x && x.x && x.u !== p.by && recent(x.at) && x.at > seen && !sent[`pr_${id}_${r}`]).sort((a, b) => a[1].at - b[1].at);
+    const who = new Set(R.map(([, x]) => x.u));
+    const A = Object.entries(p.acks || {}).filter(([u, at]) => u !== p.by && recent(at) && !sent[`pa_${id}_${u}`]).map(([u]) => u), onlyAck = A.filter(u => !who.has(u));
+    const keys = [...R.map(([r]) => `pr_${id}_${r}`), ...A.map(u => `pa_${id}_${u}`)]; if (!keys.length) continue;
+    const ttl = String(p.title || p.body || '').replace(/\s+/g, ' ').slice(0, 50), link = `${BASE}msgv.html?p=${id}`;
+    if (R.length) add(p.by, keys[0], R.length === 1 ? `💬 ${nm(R[0][1].u)}: תגובה להודעה שלך` : `💬 ${R.length} תגובות להודעה שלך`,
+      `${ttl} | ${R.slice(-2).map(([, x]) => (R.length > 1 ? nm(x.u) + ': ' : '') + String(x.x).replace(/\s+/g, ' ').slice(0, 80)).join(' · ')}${onlyAck.length ? ` | ✓ קראו: ${names(onlyAck.map(nm))}` : ''}`.slice(0, 220), link, keys);
+    else add(p.by, keys[0], `✓ ${A.length === 1 ? 'אישור קריאה: ' + nm(A[0]) : A.length + ' אישרו קריאה'}`, `${ttl}${A.length > 1 ? ' | ' + names(A.map(nm)) : ''}`, link, keys);
   }
 }
 /* תזכורת בוקר: משימות להיום ובאיחור */
@@ -626,7 +646,7 @@ for (const q of queue) {
       if (/registration-token-not-registered|invalid-registration-token|invalid-argument/.test(e.code || '')) upd[q.uid.startsWith('fam:') ? `fam/${q.uid.slice(4)}/tok/${dk}` : `push/${q.uid}/${dk}`] = null;
     }
   }
-  if (delivered) upd[`push_sent/${q.key}`] = now;
+  if (delivered) for (const k of q.keys || [q.key]) upd[`push_sent/${k}`] = now;
 }
 /* ── 🖼️ תמונות הפרסומים להורים (גרסה 67, 23.12.2026) ──
    פעם ביום: תמונות ישנות שנשמרו ב-fam/img… עוברות ל-secure/fam_img/<אותו קוד> (כך אזור ההורים נשאר קטן),

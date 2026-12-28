@@ -93,7 +93,7 @@ else try{
     const h=await sha(String(u.email||'').trim().toLowerCase()), st=STAFF.find(s=>s[1]===h||s[4]===h);
     const ME=st?st[0]:'';
     const put=(p,o)=>dbM.update(dbM.ref(rdb,`${MSG}/${kind}/${id}/${p}`),o);
-    let seenDone=false;
+    let seenDone=false, rsAt=0;
     const ref=dbM.ref(rdb,`${MSG}/${kind}/${id}`);
     dbM.onValue(ref,s=>{ const v=s.val(); if(!v){ msg('ההודעה לא נמצאה (אולי נמחקה). <a class="lnk" href="./">לפורטל</a>'); return; }
       if(kind==='tasks') paintTask(v); else paintPost(v); },
@@ -110,12 +110,15 @@ else try{
         catch(e){ sessionStorage.setItem('msgv_rx_'+id,x); const r=$('#rx'); if(r) r.value=x; alert('התגובה לא נשלחה. נסו שוב או פתחו את הפורטל.'); const bb=$('#rs'); if(bb) bb.disabled=false; } }; }
 
     function paintPost(p){
+      const lastR=Math.max(0,...Object.values(p.rep||{}).filter(r=>r&&r.u!==ME).map(r=>+r.at||0)), joined=p.by===ME||Object.values(p.rep||{}).some(r=>r&&r.u===ME);
+      if(ME&&joined&&lastR>(+(p.rs||{})[ME]||0)&&lastR>rsAt){ rsAt=Date.now(); put('rs',{[ME]:rsAt}).catch(()=>{}); }   /* התגובות נקראו — גם בפורטל */
       const acked=!!(p.acks||{})[ME], need=ME&&p.ack!==false&&p.by!==ME&&!acked;
       app.innerHTML=`<div class="card${p.urgent?' urg':''}">
         <div class="h">${av(p.by)}<div class="who"><b>${E(nm(p.by))}</b> <small>${E(rl(p.by))}</small><div class="mut">${at(p.at)}</div></div></div>
         ${p.urgent?'<span class="tag" style="background:#fee2e2;color:#b91c1c">🔴 דחוף</span>':''}
         ${p.title?`<div class="t">${E(p.title)}</div>`:''}<div class="body">${LK(p.body)}</div>
         ${need?'<button class="btn pri" id="ack">✓ קראתי</button>':acked?'<div class="btn ok">✓ אישרת קריאה</div>':''}
+        ${(()=>{ const A=Object.entries(p.acks||{}).filter(([u])=>u!==p.by).sort((a,b)=>b[1]-a[1]); return p.by===ME&&p.ack!==false?`<div style="margin-top:12px"><b>${A.length?`✓ אישרו קריאה (${A.length})`:'עוד אין אישורי קריאה'}</b><br>${A.map(([u,t])=>`<span class="tag" style="background:#ecfdf5;color:#047857">${E(nm(u))} · ${at(t)}</span>`).join('')}</div>`:''; })()}
         ${reps(p.rep)}${replyBox('תגובה לכל מי שקיבל את ההודעה…')}</div>`;
       const a=$('#ack'); if(a) a.onclick=async()=>{ a.disabled=true; try{ await put('acks',{[ME]:Date.now()}); }catch(e){ a.disabled=false; alert('לא נשמר. נסו שוב.'); } };
       bindReply('rep',()=>need?put('acks',{[ME]:Date.now()}):null);

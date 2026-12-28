@@ -85,7 +85,7 @@ window.pushAfterLogin=function(){
           if(w){ const b=[...document.querySelectorAll('#atSubnav button')].find(x=>x.textContent.includes(w)); if(b) b.click(); else if(window.whereRender) whereRender(); }
           else if(window.chkRender){ const t=document.querySelector('#chkdash [data-tg]'); if(t&&!document.querySelector('#chkdash [data-approve]')) t.click(); } },1200); }
       else { show('msg');
-      setTimeout(()=>{ if(k==='task'&&window.msgOpenTask) msgOpenTask(id); else if(k==='post'&&window.msgView) msgView('posts'); },1500); }
+      setTimeout(()=>{ if(k==='task'&&window.msgOpenTask) msgOpenTask(id); else if(k==='post'&&window.msgOpenPost) msgOpenPost(id); },1500); }
       history.replaceState(null,'',location.pathname); } }catch(e){}
   if(ready()&&supported()&&Notification.permission==='granted') register().then(pushUi).catch(e=>console.warn('push refresh',e));
 };
