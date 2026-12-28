@@ -7907,6 +7907,14 @@ const SYNC = (() => {
   const RETAIN_DAYS=14, MAX_LOCAL=30, ROOT='portal/bogeret';
   let rdb=null, fb=null, ready=false, applying=false, timer=null, lastTouch=0;
   let lastSent={}, meta={};
+  /* 🚦 שינויים שעוד לא הגיעו לענן (עדכון גרסה מס' 105, 28.12.2026): מפתח → זמן. נשמר במכשיר, ולכן נשלח גם אחרי סגירה או טעינה מחדש.
+     עד היום שינוי שנעשה לפני שהחיבור הושלם, או בזמן שהגיע עדכון מהענן, נדרס או סומן בטעות כ"כבר נשלח". */
+  const DIRTY_KEY='sync_dirty_v1'; let pend={}, say=false;
+  try{ pend=JSON.parse(localStorage.getItem(DIRTY_KEY)||'{}')||{}; }catch(e){}
+  const dirtySave=()=>{ try{ localStorage.setItem(DIRTY_KEY, JSON.stringify(pend)); }catch(e){} };
+  /* נקרא מהמסך בכל שינוי. לא תלוי בזיהוי השינוי דרך הדפדפן (hook), שלא עובד בכל דפדפן */
+  function touch(k, rk){ const mk=k+'\u0000'+rk, t=Date.now(); pend[mk]=t; meta[mk]=t; dirtySave(); metaSave(); lastTouch=t; say=true;
+    clearTimeout(timer); status('שינוי — נשמר בעוד רגע…'); timer=setTimeout(()=>{ timer=null; push(); }, 900); }
 
   const isOurKey = k => k && (k.startsWith('bogeret_') || k.startsWith('kn_') ||
       k.startsWith('knowledge_') || k==='emergency_url')
@@ -7961,7 +7969,7 @@ const SYNC = (() => {
     lastSent={};
     const st=snapshot();
     Object.entries(st).forEach(([k,raw])=>{
-      Object.entries(split(raw)).forEach(([rk,v])=>{ lastSent[k+'\u0000'+rk]=sig(v); });
+      Object.entries(split(raw)).forEach(([rk,v])=>{ const mk=k+'\u0000'+rk; if(!pend[mk]) lastSent[mk]=sig(v); });
     });
   }
 
@@ -8011,6 +8019,7 @@ const SYNC = (() => {
           if(!cell || typeof cell!=='object' || cell.v===undefined) return;
           const rk=dec(erk), mk=k+'\u0000'+rk;
           const localAt=meta[mk]||0;
+          if(pend[mk]){ if(pend[mk] >= (cell.at||0)) return; delete pend[mk]; dirtySave(); }   /* שינוי שלי שעוד לא נשלח — לא לדרוס */
           if((cell.at||0) >= localAt && sig(out[rk])!==sig(cell.v)){
             out[rk]=cell.v; meta[mk]=cell.at||0; dirty=true; changed++;
           }
@@ -8086,23 +8095,28 @@ const SYNC = (() => {
   async function push(note){
     const st=snapshot();
     pushLocal(st, note);
-    if(!ready){ status('לא מחובר'); return; }
-    const now=Date.now(), upd={}, lupd={}, sent={}, mine=lyrMine();
+    if(!ready){ status('לא מחובר'); if(say){ say=false; banner('⚠️ עוד אין חיבור לענן. השינוי שמור במכשיר ויישלח כשהחיבור יחזור'); } return; }
+    const now=Date.now(), upd={}, lupd={}, sent={}, sentL={}, mine=lyrMine(), told=say; let blocked=0; say=false;
     Object.entries(st).forEach(([k,raw])=>{
       Object.entries(split(raw)).forEach(([rk,v])=>{
         const mk=k+'\u0000'+rk, s2=sig(v);
-        if(lastSent[mk]===s2) return;
+        if(lastSent[mk]===s2){ delete pend[mk]; return; }
         const cell={v:v, at:now, by:user()};
-        if(isLyr(k)){ const l=lyrOf(rk); if(!mine.includes(l)) return; (lupd[l]=lupd[l]||{})[enc(k)+'/'+enc(rk)]=cell; }
-        else upd['m/'+enc(k)+'/'+enc(rk)]=cell;
-        sent[mk]=s2; meta[mk]=now;
+        if(isLyr(k)){ const l=lyrOf(rk); if(!mine.includes(l)){ if(pend[mk]) blocked++; return; } (lupd[l]=lupd[l]||{})[enc(k)+'/'+enc(rk)]=cell; sentL[mk]=s2; }
+        else { upd['m/'+enc(k)+'/'+enc(rk)]=cell; sent[mk]=s2; }
+        meta[mk]=now;
       });
     });
     const n=Object.keys(upd).length+Object.values(lupd).reduce((a,o)=>a+Object.keys(o).length,0);
-    if(!n){ status(); return; }
+    if(!n){ status(); dirtySave(); if(told&&blocked) banner('⚠️ השינוי לא נשמר: החניך/ה לא בשכבה שלך'); return; }
+    const done=o=>{ Object.assign(lastSent,o); Object.keys(o).forEach(mk=>{ if((pend[mk]||0)<=now) delete pend[mk]; }); dirtySave(); metaSave(); };
     try{
-      if(Object.keys(upd).length) await fb.update(fb.ref(rdb, ROOT), upd);
+      /* קודם המידע של החניכים, ורק אחר כך השאר — כדי שתקלה בהגדרה כללית לא תעצור אותו */
       for(const [l,o] of Object.entries(lupd)) await fb.update(fb.ref(rdb, LYR_ROOT+'/'+l), o);
+      done(sentL);
+      if(told) banner(blocked?'⚠️ חלק מהשינויים לא נשמרו: החניך/ה לא בשכבה שלך':'✅ השינוי נשמר');
+      if(Object.keys(upd).length) await fb.update(fb.ref(rdb, ROOT), upd);
+      done(sent);
       /* 💾 גרסת גיבוי בענן (עותק מלא של הכול): לכל היותר פעם בחצי שעה מכל מכשיר, או כששמירה עם הערה (שחזור וכו').
          עד 23.12.2026 נשמרה אחרי כל שינוי, וכל כניסה לפורטל הורידה את כולן. הגיבוי במכשיר (pushLocal) נשאר כמו שהיה. */
       let lastV=0; try{ lastV=+localStorage.getItem('sync_cloud_ver_at')||0; }catch(e){}
@@ -8112,9 +8126,10 @@ const SYNC = (() => {
           { state: JSON.stringify(vst), by:user(), at:now, note: note||'שמירה אוטומטית' });
         try{ localStorage.setItem('sync_cloud_ver_at', String(now)); }catch(e){}
       }
-      Object.assign(lastSent, sent); metaSave();
       status('נשמר ✓ ('+n+')'); setTimeout(()=>status(), 2500);
-    }catch(e){ status('השמירה נכשלה'); console.warn(e); }
+    }catch(e){ status('השמירה נכשלה'); console.warn(e);
+      if(told&&Object.keys(pend).length) banner('⚠️ השמירה נכשלה. השינוי שמור במכשיר, וננסה שוב לבד');
+      if(!timer&&Object.keys(pend).length) timer=setTimeout(()=>{ timer=null; push(); }, 20000); }
   }
 
   async function cloudVersions(){
@@ -8181,8 +8196,9 @@ const SYNC = (() => {
   }
 
   function hook(){
-    const orig = localStorage.setItem.bind(localStorage);
-    localStorage.setItem = function(k,v){ orig(k,v); if(!applying && isOurKey(k)){ lastTouch=Date.now(); schedule(); } };
+    /* על Storage.prototype ולא על localStorage עצמו: ההחלפה הישירה לא נתפסת בכל דפדפן (28.12.2026) */
+    const P=Storage.prototype, orig=P.setItem, ls=window.localStorage;
+    P.setItem = function(k,v){ orig.call(this,k,v); if(this===ls && !applying && isOurKey(k)){ lastTouch=Date.now(); schedule(); } };
   }
   function schedule(){
     clearTimeout(timer);
@@ -8232,7 +8248,13 @@ const SYNC = (() => {
     if(!ok){ baseline(); offlineWarn(); }
     hook();
     status();
-    window.addEventListener('beforeunload', ()=>{ if(timer){ clearTimeout(timer); push(); } });
+    if(ok&&window.ramzorRepaint) ramzorRepaint();   /* סימונים שהגיעו עכשיו מהענן */
+    if(ok&&Object.keys(pend).length) schedule();   /* שינויים שנשארו מהפעם הקודמת או נעשו לפני החיבור */
+    const flush=()=>{ if(timer){ clearTimeout(timer); timer=null; push(); } };
+    window.addEventListener('beforeunload', flush);
+    /* באייפון beforeunload לא תמיד נקרא: שולחים גם כשעוברים לאפליקציה אחרת */
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') flush(); });
   }
 
   /* הרכז: העברת המידע לפי שכבה מ-m לאזור הנעול, ומחיקתו מ-m ומגרסאות הגיבוי בענן.
@@ -8278,7 +8300,7 @@ const SYNC = (() => {
     return {records:cnt, byLayer:byL, versions:pv};
   }
 
-  return { init, push, connect, retry, user, setUser, localVersions, cloudVersions, lyrMigrate,
+  return { init, touch, push, connect, retry, user, setUser, localVersions, cloudVersions, lyrMigrate,
            recoverMerge, snapshot, isReady:()=>ready, status, banner,
            restoreState:(o)=>{ applying=true; try{
              for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i); if(isOurKey(k)) localStorage.removeItem(k);}
@@ -10225,7 +10247,7 @@ window.rzqSave=function(idx,month,st){
   const t=document.getElementById('rzq-nt'), nt=t?t.value.trim():'';
   if((st==='orange'||st==='red')&&!nt){ alert('בכתום או באדום צריך לכתוב הערכה קצרה'); if(t) t.focus(); return; }
   r.s[month]=st; r.nt[month]=(st==='green')?'':nt;
-  const S=ramzorStore(); const E=rzEntry(S,r.n); E.s[month]=st; E.nt[month]=r.nt[month]; ramzorPersist(S);
+  const S=ramzorStore(); const E=rzEntry(S,r.n); E.s[month]=st; E.nt[month]=r.nt[month]; ramzorPersist(S,r.n);
   rzqClose(); refreshRamzorCell(r,month); if(window.refreshAggregates) refreshAggregates();
   document.querySelectorAll(`[data-rz="${idx}|${month}"]`).forEach(d=>{ d.style.background=RCLR[st]; d.title=month+(r.nt[month]?': '+r.nt[month]:''); d.style.boxShadow=r.nt[month]?'0 0 0 2px #0f1e2e33':''; });
 };
@@ -10248,12 +10270,20 @@ const RAMZOR_KEY='bogeret_ramzor_v1';
 function ramzorStore(){ try{const r=localStorage.getItem(RAMZOR_KEY); if(r) return JSON.parse(r);}catch(e){} return {}; }
 /* רשומה שמורה ישנה יכולה להיות בלי s או בלי nt — משלימים כדי שהשמירה לא תיפול (תיקון 14.12.2026) */
 function rzEntry(S,n){ const e=S[n]=(S[n]&&typeof S[n]==='object')?S[n]:{}; if(!e.s||typeof e.s!=='object') e.s={}; if(!e.nt||typeof e.nt!=='object') e.nt={}; return e; }
-function ramzorPersist(o){ try{ localStorage.setItem(RAMZOR_KEY, JSON.stringify(o)); }catch(e){} }
+function ramzorPersist(o,n){ const j=JSON.stringify(o); let ok=false;
+  try{ localStorage.setItem(RAMZOR_KEY, j); ok=true; }
+  catch(e){ try{ localStorage.removeItem('bogeret_versions'); localStorage.setItem(RAMZOR_KEY, j); ok=true; }catch(e2){} }   /* הזיכרון במכשיר מלא: מפנים את הגיבויים המקומיים ומנסים שוב */
+  if(!ok){ alert('השינוי לא נשמר: הזיכרון של הדפדפן במכשיר הזה מלא'); return; }
+  if(n&&SYNC.touch) SYNC.touch(RAMZOR_KEY,n); }
+/* אחרי החיבור לענן: צביעת העיגולים לפי הסימונים המעודכנים */
+window.ramzorRepaint=function(){ ramzorRestore();
+  document.querySelectorAll('[data-rz]').forEach(d=>{ const a=d.dataset.rz.split('|'), r=RAMZOR_DATA_NEW[+a[0]]; if(!r) return; const m=a[1], nt=r.nt[m]||'';
+    d.style.background=RCLR[r.s[m]||'none']; d.title=m+(nt?': '+nt:''); d.style.boxShadow=nt?'0 0 0 2px #0f1e2e33':''; }); };
 
 window.setRamzor = function(month, val){
   const r = RAMZOR_DATA_NEW[window.ramzorIdx]; if(!r) return;
   r.s[month] = val;
-  const st=ramzorStore(); rzEntry(st,r.n).s[month]=val; ramzorPersist(st);
+  const st=ramzorStore(); rzEntry(st,r.n).s[month]=val; ramzorPersist(st,r.n);
   showRamzorDetails(window.ramzorIdx);
   refreshRamzorCell(r, month);
   if(window.refreshAggregates) refreshAggregates();
@@ -10261,7 +10291,7 @@ window.setRamzor = function(month, val){
 window.setRamzorNote = function(month, val){
   const r = RAMZOR_DATA_NEW[window.ramzorIdx]; if(!r) return;
   r.nt[month] = val;
-  const st=ramzorStore(); rzEntry(st,r.n).nt[month]=val; ramzorPersist(st);
+  const st=ramzorStore(); rzEntry(st,r.n).nt[month]=val; ramzorPersist(st,r.n);
   if(window.refreshAggregates) refreshAggregates();
 };
 function refreshRamzorCell(r, month){
