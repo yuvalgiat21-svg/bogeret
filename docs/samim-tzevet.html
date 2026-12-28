@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>אלכוהול, סמים ואידוי: מדריך לצוות — השכבה הבוגרת</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@500;700;800;900&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--or:#FC5028;--bd:#8E033C;--bg:#FFF1EB;--ln:#F3C2B0;--tx:#2b1f1c;--t2:#7A6A66;--gr:#1f8a4c;--bl:#1d5fa8;--pu:#6b3fa0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Assistant,Arial,sans-serif;color:var(--tx);background:#fff;line-height:1.6;font-size:17px}
+h1,h2,h3{font-family:Heebo,Arial,sans-serif;line-height:1.25;margin:0}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px 50px}
+header{background:linear-gradient(135deg,var(--or),var(--bd));color:#fff;padding:34px 18px 30px;text-align:center}
+header h1{font-size:clamp(28px,6vw,44px);font-weight:900}
+header p{margin:8px auto 0;max-width:640px;font-size:clamp(16px,3.6vw,19px);opacity:.95}
+.pill{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);border-radius:30px;padding:3px 14px;font-size:14px;margin-bottom:10px}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px 0 6px}
+nav.toc a{background:var(--bg);border:1px solid var(--ln);color:var(--bd);text-decoration:none;border-radius:30px;padding:6px 14px;font-weight:700;font-size:15px}
+nav.toc a:hover{background:var(--or);color:#fff;border-color:var(--or)}
+section{margin-top:38px}
+h2{font-size:clamp(22px,4.6vw,30px);color:var(--bd);display:flex;align-items:center;gap:10px;margin-bottom:14px}
+h2 .n{background:var(--or);color:#fff;border-radius:50%;width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.lead{font-size:18px;color:var(--t2);margin:-6px 0 16px}
+.formula{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.fbox{background:var(--bg);border:2px solid var(--ln);border-radius:18px;padding:18px 14px;text-align:center}
+.fbox .big{font-family:Heebo;font-weight:900;font-size:clamp(34px,7vw,46px);color:var(--or);line-height:1}
+.fbox b{display:block;font-family:Heebo;font-size:19px;margin:6px 0 4px;color:var(--bd)}
+.fbox span{color:var(--t2);font-size:15px}
+.plus{text-align:center;font-family:Heebo;font-weight:900;color:var(--bd);font-size:20px;margin:12px 0 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:12px}
+.card{min-width:0;border:1px solid var(--ln);border-radius:16px;padding:14px 15px;background:#fff;box-shadow:0 2px 0 var(--ln)}
+.card h3{font-size:18px;color:var(--bd);margin-bottom:4px}
+.card .u{display:inline-block;background:var(--or);color:#fff;border-radius:8px;padding:1px 9px;font-size:13px;font-weight:700;margin-bottom:6px}
+.card p{margin:0;font-size:15.5px}
+.bar{display:flex;height:26px;border-radius:8px;overflow:hidden;margin:8px 0 4px;font-size:12.5px;font-weight:700;color:#fff}
+.bar i{min-width:0;text-overflow:ellipsis;font-style:normal;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.c1{background:var(--or)}.c2{background:var(--bd)}.c3{background:var(--bl)}.c4{background:var(--gr)}
+.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.yr{border-radius:18px;padding:16px;color:#fff}
+.yr h3{font-size:24px;font-weight:900}
+.yr .s{opacity:.9;font-size:14.5px;margin-bottom:8px}
+.yr ul{margin:0;padding-inline-start:18px}
+.yr li{margin:3px 0}
+.y10{background:linear-gradient(160deg,#ff8a64,var(--or))}.y11{background:linear-gradient(160deg,var(--or),#c93a1f)}.y12{background:linear-gradient(160deg,#b3184f,var(--bd))}
+.season{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sea{border-radius:18px;padding:16px;border:2px solid}
+.sea.w{border-color:#9cc3ec;background:#f1f7fd}.sea.s{border-color:#f7c46a;background:#fff8ea}
+.sea h3{font-size:22px;margin-bottom:4px}
+.grade{background:var(--bg);border:2px solid var(--ln);border-radius:20px;padding:18px}
+.flow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.fl{background:#fff;border:2px solid var(--ln);border-radius:14px;padding:10px 14px;text-align:center;min-width:150px;flex:1}
+.fl b{display:block;font-family:Heebo;color:var(--bd);font-size:17px}
+.fl .p{font-family:Heebo;font-weight:900;font-size:28px;color:var(--or)}
+.arr{align-self:center;font-family:Heebo;font-weight:900;font-size:24px;color:var(--bd)}
+.note{background:#fff;border-right:5px solid var(--or);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:16px}
+.note.blue{border-color:var(--bl)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:10px}
+.gl{background:var(--bg);border-radius:14px;padding:11px 14px}
+.gl b{color:var(--bd);font-family:Heebo}
+.lvl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:12px}
+.lv{border-radius:16px;padding:14px;border:2px solid var(--ln);background:#fff}
+.lv h3{font-size:19px}
+.lv .t{font-size:13px;font-weight:700;border-radius:20px;padding:2px 10px;display:inline-block;margin:4px 0 6px;color:#fff}
+.chk{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.chk li{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:10px 14px 10px 14px;display:flex;gap:10px;align-items:flex-start}
+.chk li::before{content:"✓";background:var(--gr);color:#fff;border-radius:50%;width:24px;height:24px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-weight:900}
+.faq details{border:1px solid var(--ln);border-radius:12px;padding:10px 14px;margin-bottom:8px;background:#fff}
+.faq summary{cursor:pointer;font-weight:700;font-family:Heebo;color:var(--bd)}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tags span{background:#fff;border:1px solid var(--ln);border-radius:20px;padding:3px 12px;font-size:15px}
+footer{margin-top:40px;text-align:center;color:var(--t2);font-size:14px;border-top:1px solid var(--ln);padding-top:16px}
+@media (max-width:720px){
+  .formula,.tl,.season{grid-template-columns:1fr}
+  .arr{transform:rotate(90deg);width:100%;text-align:center}
+  body{font-size:16px}
+}
+@media print{nav.toc{display:none}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}section{break-inside:avoid}}
+.src{font-size:14px;color:var(--t2)}
+a.lnk{display:flex;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--ln);border-radius:14px;padding:11px 14px;text-decoration:none;color:var(--tx);margin-bottom:8px}
+a.lnk b{color:var(--bd);font-family:Heebo}a.lnk span.i{font-size:24px}a.lnk small{display:block;color:var(--t2)}
+table.t{width:100%;border-collapse:collapse;font-size:15.5px}table.t th,table.t td{border:1px solid var(--ln);padding:8px 10px;text-align:right;vertical-align:top}table.t th{background:var(--bg);font-family:Heebo;color:var(--bd)}
+.tw{overflow-x:auto}
+@media (max-width:720px){.arr{transform:rotate(-90deg)!important}}
+.sos{background:#fff1f0;border:2px solid #c62828;border-radius:18px;padding:16px 18px}.sos h3{color:#c62828;font-size:20px;margin-bottom:6px}.sos ol,.sos ul{margin:6px 0;padding-inline-start:22px}.sos li{margin:4px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.say{border-radius:16px;padding:14px 16px;border:2px solid}.say h3{font-size:18px;margin-bottom:4px}.say ul{margin:0;padding-inline-start:20px}.say li{margin:5px 0}.say.y{border-color:#a9d8bb;background:#f1fbf5}.say.y h3{color:var(--gr)}.say.x{border-color:#eab8b8;background:#fff6f6}.say.x h3{color:#b3261e}
+.tel{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:10px}.tel a,.tel div{background:var(--bg);border:1px solid var(--ln);border-radius:14px;padding:11px 14px;text-decoration:none;color:var(--tx)}.tel b{display:block;font-family:Heebo;font-size:22px;color:var(--or)}
+.only{background:#8E033C;color:#fff;border-radius:10px;padding:8px 14px;text-align:center;font-weight:700;margin-top:14px}
+a.lnk>span:last-child,a.lnk .g{min-width:0}@media (max-width:720px){.two{grid-template-columns:1fr}}</style>
+</head>
+<body>
+<header><div class="pill">🧠 מבואות ים · תשפ"ז · לצוות</div><h1>אלכוהול, סמים ואידוי: מדריך לצוות</h1><p>מה לזהות, מה עושים ברגע האמת, ואיך פותחים שיחה שהחניכים לא בורחים ממנה.</p></header>
+<div class="wrap">
+<nav class="toc"><a href="#sos">חירום</a><a href="#signs">סימנים</a><a href="#talk">השיחה</a><a href="#found">מצאנו חומר</a><a href="#act">פעילות</a><a href="#mat">חומרים</a></nav>
+<section id="sos"><h2><span class="n">1</span>אירוע חירום</h2>
+<p class="lead">מצב רפואי קודם לכל בירור משמעתי.</p>
+<div class="sos"><h3>🚨 מישהו שתה או לקח משהו ומשהו לא בסדר?</h3>
+<b>סימני סכנה:</b> לא מתעורר/ת או מבולבל/ת מאוד · נשימה איטית או לא סדירה · עור קר, חיוור או כחלחל · הקאות בלי הכרה מלאה · פרכוס.<br>
+<b>מספיק סימן אחד. לא מחכים לשאר.</b>
+<ol><li>מתקשרים <a href="tel:101"><b>101</b></a> וקוראים מיד למבוגר/ת.</li><li>משכיבים על הצד, כדי שלא ייחנק/תיחנק מהקאה.</li><li>נשארים ליד עד שמגיעה עזרה. לא משאירים לבד "לישון את זה".</li><li>אומרים לצוות הרפואי את האמת: מה, כמה ומתי.</li></ol>
+קפה, מקלחת קרה והליכה לא עוזרים. לא גורמים להקאה.</div><ul class="chk"><li><span>במקביל ל־101 מעדכנים את הרכז/ת ואת מנהל הפנימייה, ופועלים לפי נוהל החירום של הכפר.</span></li><li><span>איש צוות אחד נשאר עם החניך/ה כל הזמן. איש צוות אחר מרחיק את הקבוצה.</span></li><li><span>שומרים אריזה או שאריות של החומר לצוות הרפואי. לא זורקים.</span></li></ul>
+</section>
+<section id="signs"><h2><span class="n">2</span>סימנים שכדאי לשים לב אליהם</h2>
+<p class="lead">סימן בודד לא מוכיח כלום. מחפשים <b>שינוי</b> מהרגיל וכמה סימנים יחד.</p>
+<div class="gloss"><div class="gl"><b>😴 בגוף</b><br>עיניים אדומות, אישונים חריגים, ריח, שינה בשעות לא רגילות, שינוי בתיאבון או במשקל.</div><div class="gl"><b>🎭 בהתנהגות</b><br>הסתגרות, עצבנות, תנודות במצב הרוח, שקרים קטנים, חברים חדשים שלא מדברים עליהם.</div><div class="gl"><b>📉 בתפקוד</b><br>ירידה בנוכחות ובלימודים, ויתור על תחביבים, איחורים מיציאות.</div><div class="gl"><b>💸 בסביבה</b><br>כסף שנעלם או מופיע, אביזרי אידוי, טיפות עיניים, אריזות וכדורים שלא שייכים לחניך/ה.</div></div><div class="note">אותם סימנים יכולים להעיד גם על דיכאון, חרדה או מצוקה בבית. לכן שואלים, ולא מאשימים.</div>
+</section>
+<section id="talk"><h2><span class="n">3</span>איך פותחים שיחה</h2>
+<p class="lead">ביחידות, ברוגע, וכשהחניך/ה לא תחת השפעה.</p>
+<div class="two"><div class="say y"><h3>✅ עוזר</h3><ul><li>"שמתי לב שבשבועיים האחרונים קשה לך לקום. מה קורה?"</li><li>"אני שואל/ת כי אכפת לי, לא כדי לתפוס אותך."</li><li>"מה זה נותן לך? ומה זה לוקח?"</li><li>לומר מראש: "אם יש סכנה, אצטרך לשתף את העו"ס. נעשה את זה יחד."</li></ul></div><div class="say x"><h3>❌ סוגר את השיחה</h3><ul><li>"אני יודע/ת שאתה מעשן, אל תשקר לי."</li><li>הפחדות והרצאות. הם מכירים מישהו ש"לא קרה לו כלום".</li><li>הבטחה לשמור סוד.</li><li>סיפורים אישיים על מה שעשיתם בגילם.</li></ul></div></div>
+</section>
+<section id="found"><h2><span class="n">4</span>מצאנו חומר, או שיש חשד</h2>
+<ul class="chk"><li><span>לא מטפלים לבד. מעדכנים מיד את הרכז/ת, והמשך הטיפול לפי נוהלי הכפר ומשרד החינוך.</span></li><li><span>לא עורכים חיפוש על הגוף או בחפצים אישיים על דעת עצמכם.</span></li><li><span>לא מצלמים חניכים, ולא כותבים שמות בקבוצת וואטסאפ.</span></li><li><span>מתעדים בקצרה ובעובדות: מה ראיתי, מתי, מי היה. בלי פרשנות.</span></li><li><span>העו"ס מוביל/ה את ההמשך: שיחה עם ההורים, אבחון, הפניה לטיפול.</span></li></ul><div class="note blue">📌 השלבים כאן כלליים. אם הם שונים מנוהל הכפר, הנוהל קובע.</div>
+</section>
+<section id="act"><h2><span class="n">5</span>פעילות לקבוצה, 45 דקות</h2>
+<p class="lead">לא צריך מומחיות. צריך להקשיב.</p>
+<div class="flow"><div class="fl"><b>פתיחה</b>10 דק' · "נכון או לא נכון" מתוך דף החניכים. זזים לצד שבוחרים</div><div class="arr">←</div><div class="fl"><b>מקרה</b>15 דק' · "חבר שתה הרבה ונרדם במסיבה. מישהו אומר: עזבו, שיישן." מה עושים?</div><div class="arr">←</div><div class="fl"><b>תרגול</b>10 דק' · בזוגות: מציעים ומסרבים. מחפשים משפט שמתאים לכל אחד</div><div class="arr">←</div><div class="fl"><b>סיכום</b>10 דק' · סימני הסכנה, 101, ולמי פונים אצלנו</div></div><div class="note">לא שואלים בקבוצה "מי ניסה". מי שמשתף/ת משהו אישי: עוצרים בעדינות וממשיכים ביחידות.</div>
+</section>
+<section id="mat"><h2><span class="n">6</span>חומרים וקישורים</h2>
+<a class="lnk" href="samim.html" target="_blank" rel="noopener"><span class="i">👀</span><span><b>דף החניכים</b><small>מה שהחניכים רואים באפליקציה</small></span></a><a class="lnk" href="https://drive.google.com/open?id=1SQJaTyp28oxOJtslddHJ2pnybYAwBtST" target="_blank" rel="noopener"><span class="i">🎬</span><span><b>"אבודים לרגע"</b><small>סרט חינוכי בנושא סמים, ממאגר החינוך. לצפות לבד לפני שמקרינים</small></span></a><a class="lnk" href="https://drive.google.com/open?id=12Ph3yAah1QAZQtLaAlrwoMlmJYHKPGK2" target="_blank" rel="noopener"><span class="i">🚭</span><span><b>מניעת עישון בפנימייה</b><small>תוכנית הפעלה ממאגר החינוך. התוכנית ותחנות הפעילות טובות, הנתונים ישנים</small></span></a><a class="lnk" href="https://www.gov.il/he/pages/faq-smoking" target="_blank" rel="noopener"><span class="i">⚖️</span><span><b>מוצרי עישון ואידוי: מה אומר החוק</b><small>משרד הבריאות, שאלות ותשובות</small></span></a><a class="lnk" href="https://www.kolzchut.org.il/he/סיוע_לנוער_עם_בעיית_סמים" target="_blank" rel="noopener"><span class="i">🤝</span><span><b>סיוע לנוער עם בעיית סמים</b><small>כל זכות: לאן אפשר להפנות</small></span></a><a class="lnk" href="https://nida.nih.gov/research-topics/adolescent-brain" target="_blank" rel="noopener"><span class="i">🧠</span><span><b>המוח המתבגר וחומרים</b><small>NIDA, באנגלית</small></span></a>
+</section>
+
+<footer>מידע כללי מאת צוות השכבה הבוגרת · מבואות ים, רשת עתיד · תשפ"ז · עודכן בדצמבר 2026<br><span class="src">מקורות: המכון הלאומי האמריקאי לחקר סמים (NIDA), משרד הבריאות, כל זכות, הרשות הלאומית לבטיחות בדרכים. המידע כללי ואינו תחליף לייעוץ רפואי או משפטי.</span></footer>
+</div>
+</body>
+</html>

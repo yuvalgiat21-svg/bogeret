@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>נהיגה בטוחה: מדריך לצוות — השכבה הבוגרת</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@500;700;800;900&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--or:#FC5028;--bd:#8E033C;--bg:#FFF1EB;--ln:#F3C2B0;--tx:#2b1f1c;--t2:#7A6A66;--gr:#1f8a4c;--bl:#1d5fa8;--pu:#6b3fa0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Assistant,Arial,sans-serif;color:var(--tx);background:#fff;line-height:1.6;font-size:17px}
+h1,h2,h3{font-family:Heebo,Arial,sans-serif;line-height:1.25;margin:0}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px 50px}
+header{background:linear-gradient(135deg,var(--or),var(--bd));color:#fff;padding:34px 18px 30px;text-align:center}
+header h1{font-size:clamp(28px,6vw,44px);font-weight:900}
+header p{margin:8px auto 0;max-width:640px;font-size:clamp(16px,3.6vw,19px);opacity:.95}
+.pill{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);border-radius:30px;padding:3px 14px;font-size:14px;margin-bottom:10px}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px 0 6px}
+nav.toc a{background:var(--bg);border:1px solid var(--ln);color:var(--bd);text-decoration:none;border-radius:30px;padding:6px 14px;font-weight:700;font-size:15px}
+nav.toc a:hover{background:var(--or);color:#fff;border-color:var(--or)}
+section{margin-top:38px}
+h2{font-size:clamp(22px,4.6vw,30px);color:var(--bd);display:flex;align-items:center;gap:10px;margin-bottom:14px}
+h2 .n{background:var(--or);color:#fff;border-radius:50%;width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.lead{font-size:18px;color:var(--t2);margin:-6px 0 16px}
+.formula{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.fbox{background:var(--bg);border:2px solid var(--ln);border-radius:18px;padding:18px 14px;text-align:center}
+.fbox .big{font-family:Heebo;font-weight:900;font-size:clamp(34px,7vw,46px);color:var(--or);line-height:1}
+.fbox b{display:block;font-family:Heebo;font-size:19px;margin:6px 0 4px;color:var(--bd)}
+.fbox span{color:var(--t2);font-size:15px}
+.plus{text-align:center;font-family:Heebo;font-weight:900;color:var(--bd);font-size:20px;margin:12px 0 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:12px}
+.card{min-width:0;border:1px solid var(--ln);border-radius:16px;padding:14px 15px;background:#fff;box-shadow:0 2px 0 var(--ln)}
+.card h3{font-size:18px;color:var(--bd);margin-bottom:4px}
+.card .u{display:inline-block;background:var(--or);color:#fff;border-radius:8px;padding:1px 9px;font-size:13px;font-weight:700;margin-bottom:6px}
+.card p{margin:0;font-size:15.5px}
+.bar{display:flex;height:26px;border-radius:8px;overflow:hidden;margin:8px 0 4px;font-size:12.5px;font-weight:700;color:#fff}
+.bar i{min-width:0;text-overflow:ellipsis;font-style:normal;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.c1{background:var(--or)}.c2{background:var(--bd)}.c3{background:var(--bl)}.c4{background:var(--gr)}
+.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.yr{border-radius:18px;padding:16px;color:#fff}
+.yr h3{font-size:24px;font-weight:900}
+.yr .s{opacity:.9;font-size:14.5px;margin-bottom:8px}
+.yr ul{margin:0;padding-inline-start:18px}
+.yr li{margin:3px 0}
+.y10{background:linear-gradient(160deg,#ff8a64,var(--or))}.y11{background:linear-gradient(160deg,var(--or),#c93a1f)}.y12{background:linear-gradient(160deg,#b3184f,var(--bd))}
+.season{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sea{border-radius:18px;padding:16px;border:2px solid}
+.sea.w{border-color:#9cc3ec;background:#f1f7fd}.sea.s{border-color:#f7c46a;background:#fff8ea}
+.sea h3{font-size:22px;margin-bottom:4px}
+.grade{background:var(--bg);border:2px solid var(--ln);border-radius:20px;padding:18px}
+.flow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.fl{background:#fff;border:2px solid var(--ln);border-radius:14px;padding:10px 14px;text-align:center;min-width:150px;flex:1}
+.fl b{display:block;font-family:Heebo;color:var(--bd);font-size:17px}
+.fl .p{font-family:Heebo;font-weight:900;font-size:28px;color:var(--or)}
+.arr{align-self:center;font-family:Heebo;font-weight:900;font-size:24px;color:var(--bd)}
+.note{background:#fff;border-right:5px solid var(--or);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:16px}
+.note.blue{border-color:var(--bl)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:10px}
+.gl{background:var(--bg);border-radius:14px;padding:11px 14px}
+.gl b{color:var(--bd);font-family:Heebo}
+.lvl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:12px}
+.lv{border-radius:16px;padding:14px;border:2px solid var(--ln);background:#fff}
+.lv h3{font-size:19px}
+.lv .t{font-size:13px;font-weight:700;border-radius:20px;padding:2px 10px;display:inline-block;margin:4px 0 6px;color:#fff}
+.chk{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.chk li{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:10px 14px 10px 14px;display:flex;gap:10px;align-items:flex-start}
+.chk li::before{content:"✓";background:var(--gr);color:#fff;border-radius:50%;width:24px;height:24px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-weight:900}
+.faq details{border:1px solid var(--ln);border-radius:12px;padding:10px 14px;margin-bottom:8px;background:#fff}
+.faq summary{cursor:pointer;font-weight:700;font-family:Heebo;color:var(--bd)}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tags span{background:#fff;border:1px solid var(--ln);border-radius:20px;padding:3px 12px;font-size:15px}
+footer{margin-top:40px;text-align:center;color:var(--t2);font-size:14px;border-top:1px solid var(--ln);padding-top:16px}
+@media (max-width:720px){
+  .formula,.tl,.season{grid-template-columns:1fr}
+  .arr{transform:rotate(90deg);width:100%;text-align:center}
+  body{font-size:16px}
+}
+@media print{nav.toc{display:none}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}section{break-inside:avoid}}
+.src{font-size:14px;color:var(--t2)}
+a.lnk{display:flex;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--ln);border-radius:14px;padding:11px 14px;text-decoration:none;color:var(--tx);margin-bottom:8px}
+a.lnk b{color:var(--bd);font-family:Heebo}a.lnk span.i{font-size:24px}a.lnk small{display:block;color:var(--t2)}
+table.t{width:100%;border-collapse:collapse;font-size:15.5px}table.t th,table.t td{border:1px solid var(--ln);padding:8px 10px;text-align:right;vertical-align:top}table.t th{background:var(--bg);font-family:Heebo;color:var(--bd)}
+.tw{overflow-x:auto}
+@media (max-width:720px){.arr{transform:rotate(-90deg)!important}}
+.sos{background:#fff1f0;border:2px solid #c62828;border-radius:18px;padding:16px 18px}.sos h3{color:#c62828;font-size:20px;margin-bottom:6px}.sos ol,.sos ul{margin:6px 0;padding-inline-start:22px}.sos li{margin:4px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.say{border-radius:16px;padding:14px 16px;border:2px solid}.say h3{font-size:18px;margin-bottom:4px}.say ul{margin:0;padding-inline-start:20px}.say li{margin:5px 0}.say.y{border-color:#a9d8bb;background:#f1fbf5}.say.y h3{color:var(--gr)}.say.x{border-color:#eab8b8;background:#fff6f6}.say.x h3{color:#b3261e}
+.tel{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:10px}.tel a,.tel div{background:var(--bg);border:1px solid var(--ln);border-radius:14px;padding:11px 14px;text-decoration:none;color:var(--tx)}.tel b{display:block;font-family:Heebo;font-size:22px;color:var(--or)}
+.only{background:#8E033C;color:#fff;border-radius:10px;padding:8px 14px;text-align:center;font-weight:700;margin-top:14px}
+a.lnk>span:last-child,a.lnk .g{min-width:0}@media (max-width:720px){.two{grid-template-columns:1fr}}</style>
+</head>
+<body>
+<header><div class="pill">🚗 מבואות ים · תשפ"ז · לצוות</div><h1>נהיגה בטוחה: מדריך לצוות</h1><p>חלק מהחניכים מתחילים לנהוג, וכמעט כולם נוסעים עם חברים. כמה דקות של שיחה לפני יציאה שוות הרבה.</p></header>
+<div class="wrap">
+<nav class="toc"><a href="#why">למה זה שלנו</a><a href="#rules">הכללים</a><a href="#before">לפני יציאה</a><a href="#talk">השיחה</a><a href="#act">פעילות</a><a href="#mat">חומרים</a></nav>
+<section id="why"><h2><span class="n">1</span>למה זה שלנו</h2>
+<div class="formula"><div class="fbox"><div class="big">459</div><b>הרוגים ב־2025</b><span>בתאונות דרכים בישראל, כ־20% יותר מהממוצע בשנים 2022–2024</span></div><div class="fbox"><div class="big">🧑‍🤝‍🧑</div><b>רכב מלא חברים</b><span>חוסר ניסיון, נטייה לקחת סיכון והסחות דעת. לכן החוק מגביל את מספר הנוסעים</span></div><div class="fbox"><div class="big">🌙</div><b>לילה וסופי שבוע</b><span>חזרה מבילוי, עייפות ואלכוהול. בדיוק הזמן שבו החניכים בבית</span></div></div>
+</section>
+<section id="rules"><h2><span class="n">2</span>הכללים בקצרה</h2>
+<p class="lead">כדי שתדעו לענות.</p>
+<div class="tw"><table class="t"><tr><th>מתי</th><th>מה מותר</th></tr>
+<tr><td><b>חודשים 1–3 מקבלת ההיתר</b></td><td>נוהגים רק עם מלווה, ביום ובלילה</td></tr>
+<tr><td><b>חודשים 4–6</b></td><td>ביום אפשר לבד. בלילה, בין 21:00 ל־06:00, רק עם מלווה</td></tr>
+<tr><td><b>בסיום חצי השנה</b></td><td>לפחות 50 שעות עם מלווה: 20 בעיר, 15 בין־עירוני, 15 בלילה. ואז ממלאים הצהרה באתר</td></tr>
+<tr><td><b>שנתיים מהטסט</b></td><td>"נהג חדש": שלט בשמשה האחורית, ועבירה חמורה עלולה להאריך את התקופה ולחייב מבחנים מחדש</td></tr>
+<tr><td><b>עד גיל 21, כל עוד נהג/ת חדש/ה</b></td><td>לא יותר משני נוסעים, אלא אם מלווה יושב/ת לידכם</td></tr></table></div><div class="note">🍺 נהג/ת חדש/ה או מתחת לגיל 24: הסף הוא 50 מיקרוגרם לליטר אוויר נשוף. המסר לחניכים הוא אפס אלכוהול.</div>
+</section>
+<section id="before"><h2><span class="n">3</span>שלוש שאלות לפני יציאה לבית</h2>
+<p class="lead">דקה אחת, ליד הדלת או בשיחה הקבוצתית של יום חמישי.</p>
+<ul class="chk"><li><span>"איך את/ה מגיע/ה הביתה, ומי נוהג?"</span></li><li><span>"יוצאים השבוע? איך חוזרים?"</span></li><li><span>"למי תתקשר/י אם מי שנוהג שתה?"</span></li></ul><div class="note blue">📌 נסיעת חניכים ברכב של חניך/ה אחר/ת, וחניך/ה שמגיע/ה לכפר עם רכב: פועלים לפי נוהלי הכפר ואישור ההורים. לא מאשרים על דעת עצמכם.</div>
+</section>
+<section id="talk"><h2><span class="n">4</span>איך מדברים על זה</h2>
+<div class="two"><div class="say y"><h3>✅ עובד</h3><ul><li>לדבר על תוכנית: "מה תעשה/י אם..."</li><li>לתת תפקיד לנוסע/ת: לענות לטלפון, לנווט, לומר "תאט".</li><li>לחגוג רישיון חדש, ואז לעבור יחד על הכללים.</li><li>להיות דוגמה: חגורה, מהירות ובלי טלפון גם כשאתם נוהגים.</li></ul></div><div class="say x"><h3>❌ פחות עובד</h3><ul><li>תמונות קשות והפחדות.</li><li>"אתם חושבים שאתם בלתי מנוצחים."</li><li>להניח שמי שאין לו רישיון לא צריך את השיחה.</li></ul></div></div>
+</section>
+<section id="act"><h2><span class="n">5</span>פעילות לקבוצה, 45 דקות</h2>
+<div class="flow"><div class="fl"><b>ניסוי</b>10 דק' · כותבים הודעה של שלוש שניות. מחשבים: כמה מטרים עברנו ב־100 קמ"ש? (83)</div><div class="arr">←</div><div class="fl"><b>מודדים</b>10 דק' · יוצאים החוצה וצועדים 83 מטר. רואים כמה זה</div><div class="arr">←</div><div class="fl"><b>מקרה</b>15 דק' · "החבר שנהג שתה בירה אחת ואומר שהוא בסדר. ארבעה כבר באוטו."</div><div class="arr">←</div><div class="fl"><b>חוזה</b>10 דק' · כל אחד כותב למי הוא מתקשר, ומה המשפט שלו לנהג</div></div><div class="note">💛 ייתכן שיש בקבוצה מי שאיבד/ה אדם קרוב בתאונה. בודקים עם העו"ס לפני הפעילות.</div>
+</section>
+<section id="mat"><h2><span class="n">6</span>חומרים וקישורים</h2>
+<a class="lnk" href="nehiga.html" target="_blank" rel="noopener"><span class="i">👀</span><span><b>דף החניכים</b><small>מה שהחניכים רואים באפליקציה</small></span></a><a class="lnk" href="https://drive.google.com/open?id=1-Mqlk1I8Diw-nyfAkCq7nbUoEe_0ijCI" target="_blank" rel="noopener"><span class="i">📽️</span><span><b>זהירות בדרכים</b><small>מצגת מהדרייב. ישנה, ולכן בודקים את הנתונים והחוקים לפני שמציגים</small></span></a><a class="lnk" href="https://drive.google.com/open?id=1KiuOC6c3mVNm6ZuKHNAg2BjJGwMR-IsX" target="_blank" rel="noopener"><span class="i">📽️</span><span><b>זהירות בדרכים, נגישות ואורח חיים בטוח</b><small>מצגת מהדרייב, 2024. קובץ כבד</small></span></a><a class="lnk" href="https://drive.google.com/open?id=1aDxt8BnRxrQskVBqy7i3QvSXQuYSJyjV" target="_blank" rel="noopener"><span class="i">📄</span><span><b>קורס ביטחון ובטיחות משולב זהירות בדרכים</b><small>הנחיות, מהדרייב</small></span></a><a class="lnk" href="https://www.gov.il/he/pages/mehashvim_maslul_mechadash" target="_blank" rel="noopener"><span class="i">🧭</span><span><b>מחשבים מסלול מחדש</b><small>תוכנית לתלמידי תיכון של הרשות הלאומית לבטיחות בדרכים</small></span></a><a class="lnk" href="https://www.gov.il/he/pages/2025_summary_ralbad" target="_blank" rel="noopener"><span class="i">📊</span><span><b>תאונות דרכים: סיכום 2025</b><small>הרשות הלאומית לבטיחות בדרכים</small></span></a><a class="lnk" href="https://www.gov.il/he/pages/new_driver" target="_blank" rel="noopener"><span class="i">🚦</span><span><b>נהג חדש ומלווה</b><small>משרד התחבורה</small></span></a>
+</section>
+
+<footer>מידע כללי מאת צוות השכבה הבוגרת · מבואות ים, רשת עתיד · תשפ"ז · עודכן בדצמבר 2026<br><span class="src">מקורות: משרד התחבורה ("נהג חדש ומלווה", עודכן 9.9.2026), כל זכות נוער, הרשות הלאומית לבטיחות בדרכים. הכללים משתנים, ולכן בודקים באתר משרד התחבורה לפני שמסתמכים.</span></footer>
+</div>
+</body>
+</html>

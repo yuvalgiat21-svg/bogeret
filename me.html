@@ -232,11 +232,11 @@ function render(){
    :TAB==='lc'?`${lcCard()}${crsCard()}${marCard()}`
    :TAB==='cal'?stuCalCard()
    :TAB==='rk'?(rkCard()||'<div class="card mut" style="text-align:center">עוד לא נפתחו שיחות רכז לצפייה</div>')
-   :TAB==='army'?armyCard():TAB==='mech'?mechCard():TAB==='gcal'?calCard():TAB==='push'?pushCard()
+   :TAB==='army'?armyCard():TAB==='mech'?mechCard():TAB==='safe'?safeCard():TAB==='gcal'?calCard():TAB==='push'?pushCard()
    :`${chkCard()}${homeCard()}${todayCard(B)}${supported()&&pushOnState()?'':pushCard()}`;
   $('#app').innerHTML=`<div class="top"><h1>שלום ${esc(first)} 👋</h1><small>${esc(P.g||'')} · השכבה הבוגרת, מבואות ים</small></div>
    <nav class="tabs">${tb('home','🏠','ראשי')}${tb('msg','📩','הודעות',B.msg)}${tb('out','🚪','יציאות',B.out)}${tb('sch','🏫','בית ספר')}${tb('lc','📚','מרכז למידה')}${tb('cal','📅','יומן')}<button class="tb" id="menuOpen" title="עוד" aria-label="עוד"><span class="ti">☰</span><span class="tl">עוד</span></button></nav>
-   ${['army','mech','gcal','push','rk'].includes(TAB)?'<a href="#" data-tab="home" class="mut" style="display:inline-block;margin-bottom:10px;font-weight:700;text-decoration:none">→ חזרה לראשי</a>':''}
+   ${['army','mech','safe','gcal','push','rk'].includes(TAB)?'<a href="#" data-tab="home" class="mut" style="display:inline-block;margin-bottom:10px;font-weight:700;text-decoration:none">→ חזרה לראשי</a>':''}
    ${body}
    ${MENU?menuHtml(B):''}`;
   if(keep&&$('#dt')){ $('#rs').value=keep.r; $('#dt').value=keep.d; }
@@ -254,6 +254,18 @@ function armyCard(){
    ${ARMY_LINKS.map(l=>a(l.u,l.icon,l.t,l.d)).join('')}
    ${a('https://www.mitgaisim.idf.il/','🪖','מתגייסים — האתר של צה"ל','הנתונים שלך, המנילה והזימונים')}</div>
    <div class="card"><h2>🧭 שנה לפני הצבא?</h2><div class="mut">מכינה קדם-צבאית או שנת שירות — מה ההבדל ואיך מתחילים.</div><button class="btn sec" data-tab="mech">למכינות ולשנות שירות ←</button></div>`;
+}
+/* 🛟 שומרים על עצמנו (28.12.2026): דפי החניכים. דפי הצוות בפורטל, חומרים מקצועיים. SAFE_SEX נפתח רק אחרי אישור עו"ס/יועצת */
+const SAFE_SEX=false;
+function safeCard(){
+  const a=(u,i,t,d)=>`<a class="btn sec" href="${u}" target="_blank" rel="noopener" style="text-decoration:none;text-align:right;display:flex;gap:10px;align-items:center"><span style="font-size:24px">${i}</span><span style="flex:1"><span style="display:block">${esc(t)}</span><span class="mut" style="display:block;font:400 13px/1.35 Assistant,sans-serif;margin-top:2px">${esc(d)}</span></span><span>↗</span></a>`;
+  return `<div class="card"><h2>🛟 שומרים על עצמנו</h2><div class="mut">מידע אמין ובלי הטפות. אפשר לקרוא לבד, ואפשר לשאול כל איש/אשת צוות.</div>
+   ${a('docs/samim.html#sos','🚨','חבר/ה שתה או לקח משהו ולא מרגיש/ה טוב?','סימני סכנה ומה עושים עכשיו')}
+   ${a('docs/samim.html','🧠','אלכוהול, סמים ואידוי','מה זה עושה באמת, ואיך אומרים לא')}
+   ${a('docs/nehiga.html','🚗','נהיגה בטוחה','נהגים חדשים, נוסעים, אופניים וקורקינט')}
+   ${SAFE_SEX?a('docs/miniyut.html','💛','מיניות, גוף וקשרים','מידע שאפשר לסמוך עליו'):''}</div>
+   <div class="card"><h2>📞 צריך/ה לדבר עם מישהו?</h2><div class="mut">המדריך/ה, העו"ס והיועצת כאן בשבילך. אפשר גם בלי למסור שם:</div>
+   <div class="row2"><a class="btn sec" href="tel:1201" style="text-decoration:none">1201 · ער"ן</a><a class="btn sec" href="tel:101" style="text-decoration:none">101 · חירום</a></div></div>`;
 }
 function mechCard(){
   const L=[['#mechina','🎒','מכינות קדם-צבאיות','שנה של למידה ומנהיגות לפני הצבא'],['#shana','🤲','שנת שירות','שנה של נתינה, הדרכה וקהילה'],['#compare','⚖️','השוואה מהירה','מה ההבדל, כמה עולה, מתי נרשמים'],['#steps','👣','איך מתחילים','צעד אחר צעד, עד דחיית השירות']];
@@ -332,7 +344,7 @@ function menuHtml(B){
    ${it('rk','🎤','שיחות רכז — מצגות ודפי עבודה')}
    <a class="mi" href="docs/bagrut.html" target="_blank" rel="noopener"><span>📘</span><span style="flex:1">מסלול הבגרות — מורה נבוכים</span></a>
    <a class="mi" href="docs/study/index.html" target="_blank" rel="noopener"><span>📖</span><span style="flex:1">מאגר ידע ללמידה עצמאית</span></a>
-   <div class="mh">עוד</div>${it('cal','📅','היומן שלי')}${it('army','🪖','הכנה לצבא — צו ראשון, ראיון, פרופיל ויחידות')}${it('mech','🧭','מכינות ושנות שירות')}${it('gcal','🔗','חיבור ליומן הגוגל שלי')}${it('push','🔔','התראות לטלפון')}
+   <div class="mh">עוד</div>${it('cal','📅','היומן שלי')}${it('army','🪖','הכנה לצבא — צו ראשון, ראיון, פרופיל ויחידות')}${it('mech','🧭','מכינות ושנות שירות')}${it('safe','🛟','שומרים על עצמנו — סמים ואלכוהול, נהיגה בטוחה')}${it('gcal','🔗','חיבור ליומן הגוגל שלי')}${it('push','🔔','התראות לטלפון')}
    <a class="mi" href="docs/demos/student.html" target="_blank" rel="noopener"><span>🎬</span><span style="flex:1">איך זה עובד? לומדה קצרה</span></a>
    <a class="mi" href="docs/guides/privacy.html" target="_blank" rel="noopener"><span>🛡️</span><span style="flex:1">איך שומרים על המידע שלך</span></a>
    <button class="mi" id="lo" style="color:var(--err)"><span>↩️</span><span style="flex:1">יציאה מהחשבון</span></button></aside>`;

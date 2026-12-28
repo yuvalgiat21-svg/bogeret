@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>מיניות בריאה ומוגנות: מדריך לצוות — השכבה הבוגרת</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@500;700;800;900&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--or:#FC5028;--bd:#8E033C;--bg:#FFF1EB;--ln:#F3C2B0;--tx:#2b1f1c;--t2:#7A6A66;--gr:#1f8a4c;--bl:#1d5fa8;--pu:#6b3fa0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Assistant,Arial,sans-serif;color:var(--tx);background:#fff;line-height:1.6;font-size:17px}
+h1,h2,h3{font-family:Heebo,Arial,sans-serif;line-height:1.25;margin:0}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px 50px}
+header{background:linear-gradient(135deg,var(--or),var(--bd));color:#fff;padding:34px 18px 30px;text-align:center}
+header h1{font-size:clamp(28px,6vw,44px);font-weight:900}
+header p{margin:8px auto 0;max-width:640px;font-size:clamp(16px,3.6vw,19px);opacity:.95}
+.pill{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);border-radius:30px;padding:3px 14px;font-size:14px;margin-bottom:10px}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px 0 6px}
+nav.toc a{background:var(--bg);border:1px solid var(--ln);color:var(--bd);text-decoration:none;border-radius:30px;padding:6px 14px;font-weight:700;font-size:15px}
+nav.toc a:hover{background:var(--or);color:#fff;border-color:var(--or)}
+section{margin-top:38px}
+h2{font-size:clamp(22px,4.6vw,30px);color:var(--bd);display:flex;align-items:center;gap:10px;margin-bottom:14px}
+h2 .n{background:var(--or);color:#fff;border-radius:50%;width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.lead{font-size:18px;color:var(--t2);margin:-6px 0 16px}
+.formula{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.fbox{background:var(--bg);border:2px solid var(--ln);border-radius:18px;padding:18px 14px;text-align:center}
+.fbox .big{font-family:Heebo;font-weight:900;font-size:clamp(34px,7vw,46px);color:var(--or);line-height:1}
+.fbox b{display:block;font-family:Heebo;font-size:19px;margin:6px 0 4px;color:var(--bd)}
+.fbox span{color:var(--t2);font-size:15px}
+.plus{text-align:center;font-family:Heebo;font-weight:900;color:var(--bd);font-size:20px;margin:12px 0 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:12px}
+.card{min-width:0;border:1px solid var(--ln);border-radius:16px;padding:14px 15px;background:#fff;box-shadow:0 2px 0 var(--ln)}
+.card h3{font-size:18px;color:var(--bd);margin-bottom:4px}
+.card .u{display:inline-block;background:var(--or);color:#fff;border-radius:8px;padding:1px 9px;font-size:13px;font-weight:700;margin-bottom:6px}
+.card p{margin:0;font-size:15.5px}
+.bar{display:flex;height:26px;border-radius:8px;overflow:hidden;margin:8px 0 4px;font-size:12.5px;font-weight:700;color:#fff}
+.bar i{min-width:0;text-overflow:ellipsis;font-style:normal;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.c1{background:var(--or)}.c2{background:var(--bd)}.c3{background:var(--bl)}.c4{background:var(--gr)}
+.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.yr{border-radius:18px;padding:16px;color:#fff}
+.yr h3{font-size:24px;font-weight:900}
+.yr .s{opacity:.9;font-size:14.5px;margin-bottom:8px}
+.yr ul{margin:0;padding-inline-start:18px}
+.yr li{margin:3px 0}
+.y10{background:linear-gradient(160deg,#ff8a64,var(--or))}.y11{background:linear-gradient(160deg,var(--or),#c93a1f)}.y12{background:linear-gradient(160deg,#b3184f,var(--bd))}
+.season{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sea{border-radius:18px;padding:16px;border:2px solid}
+.sea.w{border-color:#9cc3ec;background:#f1f7fd}.sea.s{border-color:#f7c46a;background:#fff8ea}
+.sea h3{font-size:22px;margin-bottom:4px}
+.grade{background:var(--bg);border:2px solid var(--ln);border-radius:20px;padding:18px}
+.flow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.fl{background:#fff;border:2px solid var(--ln);border-radius:14px;padding:10px 14px;text-align:center;min-width:150px;flex:1}
+.fl b{display:block;font-family:Heebo;color:var(--bd);font-size:17px}
+.fl .p{font-family:Heebo;font-weight:900;font-size:28px;color:var(--or)}
+.arr{align-self:center;font-family:Heebo;font-weight:900;font-size:24px;color:var(--bd)}
+.note{background:#fff;border-right:5px solid var(--or);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:16px}
+.note.blue{border-color:var(--bl)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:10px}
+.gl{background:var(--bg);border-radius:14px;padding:11px 14px}
+.gl b{color:var(--bd);font-family:Heebo}
+.lvl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:12px}
+.lv{border-radius:16px;padding:14px;border:2px solid var(--ln);background:#fff}
+.lv h3{font-size:19px}
+.lv .t{font-size:13px;font-weight:700;border-radius:20px;padding:2px 10px;display:inline-block;margin:4px 0 6px;color:#fff}
+.chk{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.chk li{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:10px 14px 10px 14px;display:flex;gap:10px;align-items:flex-start}
+.chk li::before{content:"✓";background:var(--gr);color:#fff;border-radius:50%;width:24px;height:24px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-weight:900}
+.faq details{border:1px solid var(--ln);border-radius:12px;padding:10px 14px;margin-bottom:8px;background:#fff}
+.faq summary{cursor:pointer;font-weight:700;font-family:Heebo;color:var(--bd)}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tags span{background:#fff;border:1px solid var(--ln);border-radius:20px;padding:3px 12px;font-size:15px}
+footer{margin-top:40px;text-align:center;color:var(--t2);font-size:14px;border-top:1px solid var(--ln);padding-top:16px}
+@media (max-width:720px){
+  .formula,.tl,.season{grid-template-columns:1fr}
+  .arr{transform:rotate(90deg);width:100%;text-align:center}
+  body{font-size:16px}
+}
+@media print{nav.toc{display:none}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}section{break-inside:avoid}}
+.src{font-size:14px;color:var(--t2)}
+a.lnk{display:flex;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--ln);border-radius:14px;padding:11px 14px;text-decoration:none;color:var(--tx);margin-bottom:8px}
+a.lnk b{color:var(--bd);font-family:Heebo}a.lnk span.i{font-size:24px}a.lnk small{display:block;color:var(--t2)}
+table.t{width:100%;border-collapse:collapse;font-size:15.5px}table.t th,table.t td{border:1px solid var(--ln);padding:8px 10px;text-align:right;vertical-align:top}table.t th{background:var(--bg);font-family:Heebo;color:var(--bd)}
+.tw{overflow-x:auto}
+@media (max-width:720px){.arr{transform:rotate(-90deg)!important}}
+.sos{background:#fff1f0;border:2px solid #c62828;border-radius:18px;padding:16px 18px}.sos h3{color:#c62828;font-size:20px;margin-bottom:6px}.sos ol,.sos ul{margin:6px 0;padding-inline-start:22px}.sos li{margin:4px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.say{border-radius:16px;padding:14px 16px;border:2px solid}.say h3{font-size:18px;margin-bottom:4px}.say ul{margin:0;padding-inline-start:20px}.say li{margin:5px 0}.say.y{border-color:#a9d8bb;background:#f1fbf5}.say.y h3{color:var(--gr)}.say.x{border-color:#eab8b8;background:#fff6f6}.say.x h3{color:#b3261e}
+.tel{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:10px}.tel a,.tel div{background:var(--bg);border:1px solid var(--ln);border-radius:14px;padding:11px 14px;text-decoration:none;color:var(--tx)}.tel b{display:block;font-family:Heebo;font-size:22px;color:var(--or)}
+.only{background:#8E033C;color:#fff;border-radius:10px;padding:8px 14px;text-align:center;font-weight:700;margin-top:14px}
+a.lnk>span:last-child,a.lnk .g{min-width:0}@media (max-width:720px){.two{grid-template-columns:1fr}}</style>
+</head>
+<body>
+<header><div class="pill">💛 מבואות ים · תשפ"ז · לצוות</div><h1>מיניות בריאה ומוגנות: מדריך לצוות</h1><p>הפניות לחומרים המקצועיים של "מידע אמין על מין" לגיל 15–18, ומה עושים אצלנו.</p></header>
+<div class="wrap">
+<nav class="toc"><a href="#start">איך מתחילים</a><a href="#norm">תקין או מדאיג</a><a href="#net">רשת ופורנו</a><a href="#prev">מניעה</a><a href="#out">יציאות</a><a href="#event">קרה משהו</a><a href="#mail">מהמיילים</a><a href="#mat">מהמאגר שלנו</a></nav>
+<section id="start"><h2><span class="n">1</span>איך מתחילים לדבר</h2>
+<p class="lead">לא צריך להיות מומחים. צריך להיות מבוגר שאפשר לשאול אותו.</p>
+<div class="two"><div class="say y"><h3>✅ כן</h3><ul><li>לדבר בכבוד, בלי ציניות ובלי בדיחות.</li><li>לשאול "מה חשבתם על זה?" על ידיעה בחדשות או סרט.</li><li>לומר "לא יודע/ת, אבדוק ואחזור", ולחזור.</li><li>לדבר על הסכמה וכבוד עם בנים ובנות באותה מידה.</li></ul></div><div class="say x"><h3>❌ לא</h3><ul><li>לשתף בחיים האישיים שלכם.</li><li>לשאול חניך/ה על ניסיון מיני, או לפתוח נושא אישי בקבוצה.</li><li>לשבת לשיחה רגישה בחדר סגור או בצ'אט פרטי.</li><li>להבטיח סודיות.</li></ul></div></div><div style="margin-top:14px"><a class="lnk" href="https://www.minamin.org/b/5youth" target="_blank" rel="noopener"><span class="i">❓</span><span><b>5 שאלות לפתיחת שיחה</b><small>שאלות מוכנות שעוזרות להבין מה החניכים יודעים</small></span></a><a class="lnk" href="https://www.minamin.org/a/bonker" target="_blank" rel="noopener"><span class="i">🧱</span><span><b>מתבגר/ת שלא מדבר/ת</b><small>דרכים להגיע למי שעונה במילה אחת</small></span></a><a class="lnk" href="https://www.minamin.org/copy-of-%D7%9E%D7%94-%D7%9C%D7%9C%D7%9E%D7%93-12-18" target="_blank" rel="noopener"><span class="i">📋</span><span><b>על מה לדבר בכיתות י–יב</b><small>רשימת נושאים. מיועד למבוגרים, לא לתת לחניכים כמו שהוא</small></span></a></div>
+</section>
+<section id="norm"><h2><span class="n">2</span>מה תקין לגיל, ומה מדאיג</h2>
+<a class="lnk" href="https://www.minamin.org/ramzor-15-18" target="_blank" rel="noopener"><span class="i">🚦</span><span><b>הרמזור לכיתות י–יב</b><small>ירוק, צהוב או אדום: כלי שעוזר להעריך התנהגות</small></span></a><a class="lnk" href="https://www.minamin.org/nurot-adumot" target="_blank" rel="noopener"><span class="i">🔴</span><span><b>סימנים שיכולים להעיד על פגיעה</b><small>הסימנים מופיעים גם במצוקות אחרות, ולכן מתייעצים</small></span></a><a class="lnk" href="https://www.minamin.org/b/gvul" target="_blank" rel="noopener"><span class="i">🧭</span><span><b>מבוגר בעל סמכות שחוצה גבולות</b><small>איך מזהים מוקדם. חשוב במיוחד בפנימייה</small></span></a><a class="lnk" href="https://www.minamin.org/b/new-f" target="_blank" rel="noopener"><span class="i">🧊</span><span><b>למה לא תמיד מתנגדים</b><small>תגובות הגוף בזמן פגיעה, כדי שלא נשאל "למה לא צעקת?"</small></span></a>
+</section>
+<section id="net"><h2><span class="n">3</span>רשת, תמונות ופורנוגרפיה</h2>
+<a class="lnk" href="https://www.minamin.org/porn-teen" target="_blank" rel="noopener"><span class="i">🎞️</span><span><b>איך מדברים על פורנוגרפיה</b><small>מה החשיפה עושה, ואיך פותחים את הנושא</small></span></a><a class="lnk" href="https://www.minamin.org/a/sirtonim" target="_blank" rel="noopener"><span class="i">⚖️</span><span><b>מה חוקי לצלם ולהפיץ</b><small>דף שאפשר לעבור עליו יחד עם החניכים</small></span></a><a class="lnk" href="https://www.minamin.org/a/sexting" target="_blank" rel="noopener"><span class="i">📱</span><span><b>כללים לסקסטינג</b><small>גישה של צמצום נזק. לצוות בלבד, ובתיאום עם העו"ס</small></span></a><a class="lnk" href="https://www.minamin.org/a/ai" target="_blank" rel="noopener"><span class="i">🤖</span><span><b>פגיעה בעזרת בינה מלאכותית</b><small>תמונות מזויפות והמחיר שלהן</small></span></a><a class="lnk" href="https://www.minamin.org/a/hafatza" target="_blank" rel="noopener"><span class="i">🌀</span><span><b>הופצה תמונה בסביבה שלנו</b><small>שאלות לשיחה עם מי שראה, קיבל או העביר</small></span></a><a class="lnk" href="https://www.minamin.org/b/support" target="_blank" rel="noopener"><span class="i">🫶</span><span><b>איך תומכים במי שתמונתו/ה הופצה</b><small>גם לחברים מסביב</small></span></a>
+</section>
+<section id="prev"><h2><span class="n">4</span>מניעת פגיעה</h2>
+<a class="lnk" href="https://www.minamin.org/napa" target="_blank" rel="noopener"><span class="i">👥</span><span><b>פגיעה בקבוצה</b><small>איך נוצרת דינמיקה כזו, ואיך עוצרים אותה. תוכן קשה</small></span></a><a class="lnk" href="https://www.minamin.org/a/how" target="_blank" rel="noopener"><span class="i">🧑</span><span><b>ללמד בנים לא לפגוע</b><small>כלים מעשיים, בלי להאשים</small></span></a><a class="lnk" href="https://www.minamin.org/b/kal" target="_blank" rel="noopener"><span class="i">🌱</span><span><b>קל לגדל בנים טובים</b><small>אמפתיה ויחסי כוח ביום־יום</small></span></a><a class="lnk" href="https://www.minamin.org/a/sister" target="_blank" rel="noopener"><span class="i">👭</span><span><b>מבחן אחותך</b><small>תרגיל אמפתיה קצר לקבוצה</small></span></a><a class="lnk" href="https://www.minamin.org/b/youth-rape" target="_blank" rel="noopener"><span class="i">🗞️</span><span><b>פגיעה שקרתה בסביבה</b><small>איך מדברים כשכולם מכירים את המעורבים</small></span></a>
+</section>
+<section id="out"><h2><span class="n">5</span>לפני מסיבה, חופשה וסילבסטר</h2>
+<a class="lnk" href="https://www.minamin.org/a/party" target="_blank" rel="noopener"><span class="i">🎉</span><span><b>נוער, מסיבות ואלכוהול</b><small>שאלות לשאול לפני שיוצאים</small></span></a><a class="lnk" href="https://www.minamin.org/a/eilat" target="_blank" rel="noopener"><span class="i">🏖️</span><span><b>נסיעה משותפת לאילת או לחו"ל</b><small>כללים לקבוצה שנוסעת יחד</small></span></a><a class="lnk" href="https://www.minamin.org/b/bus" target="_blank" rel="noopener"><span class="i">🚌</span><span><b>הטרדה באוטובוס</b><small>סימני אזהרה ומה עושים. רלוונטי לנסיעות הביתה</small></span></a>
+</section>
+<section id="event"><h2><span class="n">6</span>חניך/ה סיפר/ה, או שיש חשד</h2>
+<div class="sos"><h3>מה עושים</h3><ol><li><b>מקשיבים.</b> "טוב שסיפרת לי. זו לא אשמתך."</li><li><b>לא חוקרים.</b> לא שואלים שאלות מובילות, לא מעמתים ולא מבקשים לחזור על הסיפור.</li><li><b>לא מבטיחים סוד.</b> "אני חייב/ת לשתף מי שיודע לעזור."</li><li><b>מעדכנים מיד</b> את העו"ס או היועצת ואת מנהל הפנימייה. לא מחכים לבוקר.</li><li><b>כותבים</b> את הדברים במילים של החניך/ה. לא בוואטסאפ.</li><li>סכנה מיידית: <a href="tel:100"><b>100</b></a> או <a href="tel:101"><b>101</b></a>.</li></ol></div><div class="note">⚖️ <b>חובת דיווח:</b> על אנשי חינוך חלה חובה בחוק לדווח לעו"ס לחוק הנוער או למשטרה בנסיבות שהחוק מגדיר. מי שמדווח/ת לא צריך/ה להוכיח שהפגיעה קרתה. עדכון של ממונה לא תמיד מספיק, ולכן מוודאים שהדיווח באמת יצא.</div><div style="margin-top:12px"><a class="lnk" href="https://apps.education.gov.il/Mankal/Horaa.aspx?siduri=425" target="_blank" rel="noopener"><span class="i">📜</span><span><b>חובת הדיווח: הוראת משרד החינוך</b><small>מי מדווח, למי ואיך</small></span></a><div class="tel"><a href="tel:1202"><b>1202</b>מרכזי הסיוע לנפגעות ולנפגעי תקיפה מינית: עונות נשים</a><a href="tel:1203"><b>1203</b>אותו קו: עונים גברים</a><a href="tel:105"><b>105</b>המוקד להגנה על ילדים ונוער ברשת</a></div></div>
+</section>
+<section id="mail"><h2><span class="n">7</span>מהמיילים שהגיעו מהם</h2>
+<p class="lead">הנבחרים לגיל שלנו, מהחדש לישן. פונים להורים ולצוות, וכוללים גם פרסומות לקורסים.</p>
+<a class="lnk" href="https://minamin.org/so/8dQAylVN7" target="_blank" rel="noopener"><span class="i">📧</span><span><b>הכנה לסילבסטר</b><small>שאלות וכללים לפני המסיבה · 28.12.2026</small></span></a><a class="lnk" href="https://minamin.org/so/b5Q95BIEm" target="_blank" rel="noopener"><span class="i">📧</span><span><b>אוכל, משקל ודימוי גוף</b><small>איך לא להעיר על הגוף, גם לא בחנוכה · 5.12.2026</small></span></a><a class="lnk" href="https://minamin.org/so/63Q8hrX_M" target="_blank" rel="noopener"><span class="i">📧</span><span><b>אחרי פגיעה קבוצתית בחדשות</b><small>פתיחת שיחה עם נערים ונערות · 30.11.2026</small></span></a><a class="lnk" href="https://minamin.org/so/82Q7oCvyG" target="_blank" rel="noopener"><span class="i">📧</span><span><b>GTA 6</b><small>מה יש במשחק ועל מה כדאי לדבר · 19.11.2026</small></span></a><a class="lnk" href="https://minamin.org/so/89Q4C4ZJK" target="_blank" rel="noopener"><span class="i">📧</span><span><b>הפעם הראשונה</b><small>סרטונים ונקודות לשיחה · 5.10.2026</small></span></a><a class="lnk" href="https://minamin.org/so/36P_Ziaa8" target="_blank" rel="noopener"><span class="i">📧</span><span><b>כשמבוגר מוכר פוגע</b><small>איך נראה תהליך של פיתוי והתקרבות · 27.7.2026</small></span></a><a class="lnk" href="https://minamin.org/so/24PfP5id6" target="_blank" rel="noopener"><span class="i">📧</span><span><b>זיהוי נפגעים</b><small>סימנים, דיווח וגורמי טיפול · 6.11.2025</small></span></a><a class="lnk" href="https://minamin.org/so/76PWE4r1_" target="_blank" rel="noopener"><span class="i">📧</span><span><b>ספרות אירוטית לנוער</b><small>מה קוראים, ואיך מדברים על זה · 19.7.2025</small></span></a><a class="lnk" href="https://minamin.org/so/d1PQ0ljPK" target="_blank" rel="noopener"><span class="i">📧</span><span><b>אחרי הפצה של סרטוני עירום</b><small>תמיכה בנפגעים ואחריות של מי שראה · 29.4.2025</small></span></a><a class="lnk" href="https://minamin.org/so/d9PMkMC77" target="_blank" rel="noopener"><span class="i">📧</span><span><b>איך בנים אומרים "לא"</b><small>הלחץ על בנים לרצות תמיד · 19.3.2025</small></span></a><a class="lnk" href="https://minamin.org/so/b1P1OerEC" target="_blank" rel="noopener"><span class="i">📧</span><span><b>נסיעה לאילת או לחו"ל</b><small>כללים לקבוצה · 27.6.2024</small></span></a><a class="lnk" href="https://minamin.org/so/5bO_ptnjk" target="_blank" rel="noopener"><span class="i">📧</span><span><b>לחץ חברתי ומגע בקבוצה</b><small>ניתוח מקרה ותגובת צוות. מתאים לפנימייה · 26.5.2024</small></span></a>
+</section>
+<section id="mat"><h2><span class="n">8</span>מהמאגר שלנו</h2>
+<p class="lead">קובצי דרייב. נפתחים למי שיש לו הרשאה.</p>
+<a class="lnk" href="https://drive.google.com/open?id=1npPmV07qPiDzkoDjI5vbKbR-PoTQwpVa" target="_blank" rel="noopener"><span class="i">🏡</span><span><b>מרחב בטוח מבואות ים תשפ"ז</b><small>הכללים שלנו, והפרטים של הממונה על מניעת הטרדה מינית</small></span></a><a class="lnk" href="https://drive.google.com/open?id=1d54WnVk8wCXEu15yxLLPZUxSgAdamwit" target="_blank" rel="noopener"><span class="i">📜</span><span><b>תקנון מניעת הטרדה מינית</b><small>נובמבר 2024</small></span></a><a class="lnk" href="https://drive.google.com/open?id=1eplp6hBxQumqFpILh-XV1gNdc1FLhgza" target="_blank" rel="noopener"><span class="i">🎤</span><span><b>שיחת רכז: מערכות יחסים</b><small>המצגת</small></span></a><a class="lnk" href="https://drive.google.com/open?id=1XVfkVkmGbeaAW1Ne6URkaE4FczHPQV_k" target="_blank" rel="noopener"><span class="i">📘</span><span><b>מדריך מנחה למפגש</b><small></small></span></a><a class="lnk" href="https://drive.google.com/open?id=1pTSu51vuMkP4wGWtTB2UT1vrysPBhRDZ" target="_blank" rel="noopener"><span class="i">📝</span><span><b>דף עבודה למפגש</b><small></small></span></a><a class="lnk" href="https://drive.google.com/open?id=15cS_Kww_-5MTqS1TqJRUSaV7rKIq2vMA" target="_blank" rel="noopener"><span class="i">📅</span><span><b>שבוע מניעת אלימות מינית</b><small>רקע והצעות לפעילות</small></span></a><a class="lnk" href="https://www.minamin.org/16-18" target="_blank" rel="noopener"><span class="i">📚</span><span><b>כל החומרים לכיתות י–יב</b><small>העמוד המרכז באתר "מידע אמין על מין"</small></span></a><a class="lnk" href="https://www.minamin.org/podcast" target="_blank" rel="noopener"><span class="i">🎧</span><span><b>הפודקאסט</b><small>פרקים להורים ולאנשי חינוך</small></span></a>
+</section>
+
+<footer>מידע כללי מאת צוות השכבה הבוגרת · מבואות ים, רשת עתיד · תשפ"ז · עודכן בדצמבר 2026<br><span class="src">הקריאה עצמה באתר "מידע אמין על מין", המרכז הישראלי לחינוך מיני (minamin.org). כאן יש רק הפניות, במילים שלנו. כל הזכויות על החומרים שמורות להם.</span></footer>
+</div>
+</body>
+</html>
