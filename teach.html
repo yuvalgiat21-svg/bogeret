@@ -121,7 +121,7 @@ function render(){
         <button class="btn pri" data-wsv="${esc(key)}" style="padding:9px;font-size:15px">שמירת נוכחות</button>`:`<div class="mut">${w.sids.map(esc).join(' · ')}</div>`}</div>`}).join('')}</div>`;
     h+=L.length?L.map(it=>{const nx=it.syl.find(x=>x.d>=td),open=it.syl.filter((x,i)=>x.d<=td&&!eff(it,i).done).length;
       return `<div class="card"><h2>${it.k==='c'?'🎓':'🎯'} ${esc(it.k==='c'?it.title:'שיעור פרטני — '+(it.sid||''))}</h2>
-       <div class="mut">${esc(it.sub||'')}${it.lvl?' · '+it.lvl+' יח"ל':''} · ${it.k==='c'?`כל יום ${DAYS[it.dy]||''} ${esc(it.f)}–${esc(it.u)}`:`יום ${DAYS[it.dy]||''} ${pad(it.h)}:00`}${it.room?' · 📍 '+esc(it.room):''}</div>
+       <div class="mut">${esc(it.sub||'')}${it.lvl?' · '+it.lvl+' יח"ל':''} · ${it.k==='c'?`${(it.dys||[it.dy]).length>1?'בימים':'כל יום'} ${(it.dys||[it.dy]).map(d=>DAYS[d]||'').join(', ')} ${esc(it.f)}–${esc(it.u)}`:`יום ${DAYS[it.dy]||''} ${pad(it.h)}:00`}${it.room?' · 📍 '+esc(it.room):''}</div>
        ${nx?`<div style="margin-top:6px">📅 הבא: <b>${dayN(nx.d)} ${fmt(nx.d)}</b>${nx.t?' — '+esc(nx.t):''}</div>`:''}
        ${open?`<div style="margin-top:4px;color:#A02128">✏️ ${open} מפגשים שעבר זמנם ועוד לא סומנו</div>`:''}
        <button class="btn pri" data-op="${it.k+it.id}">פתיחה</button></div>`}).join('')
@@ -138,7 +138,7 @@ function render(){
      ${(it.bank||[]).length?`<div style="margin-top:8px"><b>📚 מאגר שאלות</b>${it.bank.map(b=>`<div><a href="${esc(b.u)}" target="_blank" rel="noopener">📄 ${esc(b.t)}</a></div>`).join('')}</div>`:''}</div>
      <div class="card"><h2>📋 סילבוס, נוכחות ותכנון מול ביצוע</h2><div class="mut">לכל מפגש: הנושא המתוכנן, ואחרי המפגש — נוכחות, "התקיים" ומה בוצע בפועל. נשמר במרכז הלמידה תוך כמה דקות.</div>
      ${show.map(i=>{const x=eff(it,i),key=it.k+'|'+it.id+'|'+x.d,d=DR[key]||(DR[key]={t:x.t||'',n:x.n||'',done:x.done?1:0,att:Object.assign({},x.att||{})}),past=x.d<=td;
-       return `<div class="ses ${x.d===td?'today':''}"><b>${i+1}. ${dayN(x.d)} ${fmt(x.d)}</b>${x._p?' <span class="tag">⏳ נשלח</span>':x.done?' <span class="tag ok">✓ התקיים</span>':past?' <span class="tag e">לא סומן</span>':''}${x.ev?` <span class="mut">⚠️ ${esc(x.ev)}</span>`:''}
+       return `<div class="ses ${x.d===td?'today':''}"><b>${i+1}. ${dayN(x.d)} ${fmt(x.d)}</b>${x.x?` <span class="tag">⭐ ${esc(x.f||'')}–${esc(x.u||'')}</span>`:''}${x._p?' <span class="tag">⏳ נשלח</span>':x.done?' <span class="tag ok">✓ התקיים</span>':past?' <span class="tag e">לא סומן</span>':''}${x.ev?` <span class="mut">⚠️ ${esc(x.ev)}</span>`:''}
         <input class="tin" data-k="${esc(key)}" data-f="t" maxlength="120" placeholder="נושא מתוכנן" value="${esc(d.t)}">
         ${past?`<div class="att">${sids.map(s=>`<button class="${d.att[s]===1?'y':d.att[s]===0?'n':''}" data-k="${esc(key)}" data-s="${esc(s)}">${d.att[s]===1?'✓':d.att[s]===0?'✗':'·'} ${esc(s)}</button>`).join('')}</div>
         <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" data-k="${esc(key)}" data-f="done" ${d.done?'checked':''}> המפגש התקיים</label>

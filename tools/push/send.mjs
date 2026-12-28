@@ -488,8 +488,8 @@ if (LC_DUE) {
     for (const [key, s0] of Object.entries(sess)) { const p = key.split('|'); if (p[3] !== t.id || !s0 || !(s0.students || []).length) continue; const d = addD(p[0], +p[1]); if (d < old(14) || d > addD(today, 7)) continue;
       v.w['w' + (wi++)] = { id: key, d, h: +p[2], sub: s0.subject || '', lvl: s0.level || 0, sids: s0.students, att: s0.att || {}, note: String(s0.note || '').slice(0, 200), pv: s0.priv ? 1 : 0 }; }
     for (const c of courses) if (c && c.tid === t.id && c.end >= old(30) && /^[a-z0-9]{4,40}$/.test(String(c.id)))
-      v.c[c.id] = { id: c.id, title: c.title || '', sub: c.sub || '', lvl: c.lvl || 0, room: c.room || '', dy: +c.d || 0, f: c.f || '', u: c.u || '', st: c.start, en: c.end, why: c.why || '', sids: c.sids || [],
-        bank: (c.bank || []).filter(b => b && /^https?:\/\//.test(String(b.u || ''))), syl: (c.syl || []).map(x => ({ d: x.d, t: x.t || '', done: x.done ? 1 : 0, n: x.n || '', att: x.att || {}, ev: x.ev || '' })) };
+      v.c[c.id] = { id: c.id, title: c.title || '', sub: c.sub || '', lvl: c.lvl || 0, room: c.room || '', dy: +c.d || 0, dys: (Array.isArray(c.ds) && c.ds.length ? c.ds : [+c.d || 0]), f: c.f || '', u: c.u || '', st: c.start, en: c.end, why: c.why || '', sids: c.sids || [],
+        bank: (c.bank || []).filter(b => b && /^https?:\/\//.test(String(b.u || ''))), syl: (c.syl || []).map(x => Object.assign({ d: x.d, t: x.t || '', done: x.done ? 1 : 0, n: x.n || '', att: x.att || {}, ev: x.ev || '' }, x.x ? { x: 1, f: x.f || '', u: x.u || '' } : {})) };
     for (const g of groups) if (g && g.kind === 'priv' && g.tid === t.id && (g.end || '') >= old(30) && /^[a-z0-9]{4,40}$/.test(String(g.id)))
       v.p[g.id] = { id: g.id, sub: g.subject || '', lvl: g.level || 0, room: g.room || '', dy: +g.d || 0, h: +g.h || 0, sid: (g.sids || [])[0] || '', topic: g.topic || '', goal: g.goal || '', cur: g.cur || '', st: (g.syl || [])[0] ? g.syl[0].d : '', en: g.end || '',
         syl: (g.syl || []).map(x => ({ d: x.d, t: x.t || '', done: x.done ? 1 : 0, n: x.n || '', att: {} })) };
@@ -587,7 +587,7 @@ if (MASTER_DUE) {
 
 /* ── 🎓 קורסים לפני בגרות (בקשת יובל, 21.12.2026) ──
    מרכז הלמידה שומר ב-secure/lc/courses (JSON). כאן מעתיקים לכל משתתף/ת את מה שצריך לראות באפליקציה: stu/<k>/crs/<id> =
-   {t,sub,lvl,tn,room,dy,f,u,st,en,de,bank:[{t,u}],nx:{d,t},up:[{d,t}],y,of,min}. המשתתפים מזוהים לפי השם (u.p.n). התראה כשמצטרפים לקורס. */
+   {t,sub,lvl,tn,room,dy,dys:[ימים],rq:[חובה בכל מפגש],f,u,st,en,de:דגשים,bank:[{t,u}],nx:{d,t,f?,u?,x?},up:[{d,t,f?,u?,x?}],y,of,min} (x = שיעור בתאריך מיוחד). המשתתפים מזוהים לפי השם (u.p.n). התראה כשמצטרפים לקורס. */
 if (LC_DUE) {
   const lc3 = await getLc(), upC = {};
   let crs = [], tch = []; try { crs = JSON.parse(lc3.courses || '[]') || []; } catch (e) { } try { tch = JSON.parse(lc3.teachers || '[]') || []; } catch (e) { }
@@ -596,20 +596,23 @@ if (LC_DUE) {
   for (const c of crs) {
     if (!c || !/^[a-z0-9]{4,40}$/.test(String(c.id)) || !c.end || c.end < today) continue;
     const syl = Array.isArray(c.syl) ? c.syl : [], tn = ((tch.find(t => t && t.id === c.tid) || {}).name || '');
-    const nx = syl.find(x => x && x.d >= today), up = syl.filter(x => x && x.d >= today).slice(0, 6).map(x => ({ d: x.d, t: String(x.t || '').slice(0, 120) }));
+    const nx = syl.find(x => x && x.d >= today), up = syl.filter(x => x && x.d >= today).slice(0, 6).map(x => x.x ? { d: x.d, t: String(x.t || '').slice(0, 120), f: String(x.f || ''), u: String(x.u || ''), x: 1 } : { d: x.d, t: String(x.t || '').slice(0, 120) });
+    const dys = (Array.isArray(c.ds) && c.ds.length ? c.ds : [+c.d || 0]).map(Number).filter(d => d >= 0 && d <= 4).sort();
+    const REQ = { early: 'הגעה 5 דקות לפני תחילת המפגש', nb: 'מחברת', book: 'ספר / חוברת הלימוד', pen: 'כלי כתיבה', calc: 'מחשבון', dict: 'מילונית' };
+    const rq = (Array.isArray(c.req) ? c.req : ['early', 'nb', 'book', 'pen']).map(k => REQ[k]).filter(Boolean);
     for (const sid of c.sids || []) {
       const k = byName[sid]; if (!k) continue;
       const m = syl.filter(x => x && x.d <= today && x.done && x.att && x.att[sid] !== undefined), y = m.filter(x => x.att[sid]).length;
-      (mineC[k] = mineC[k] || {})[c.id] = { t: String(c.title || '').slice(0, 80), sub: String(c.sub || ''), lvl: c.lvl || 0, tn, room: String(c.room || '').slice(0, 40), dy: +c.d || 0,
+      (mineC[k] = mineC[k] || {})[c.id] = { t: String(c.title || '').slice(0, 80), sub: String(c.sub || ''), lvl: c.lvl || 0, tn, room: String(c.room || '').slice(0, 40), dy: dys[0] || 0, dys, rq,
         f: String(c.f || ''), u: String(c.u || ''), st: c.start, en: c.end, de: String(c.desc || '').slice(0, 200),
         bank: (Array.isArray(c.bank) ? c.bank : []).filter(b => b && /^https?:\/\//.test(String(b.u || ''))).slice(0, 30).map(b => ({ t: String(b.t || '').slice(0, 80), u: String(b.u).slice(0, 400) })),
-        nx: nx ? { d: nx.d, t: String(nx.t || '').slice(0, 120) } : null, up, y, of: m.length, min: 80 };
+        nx: nx ? (nx.x ? { d: nx.d, t: String(nx.t || '').slice(0, 120), f: String(nx.f || ''), u: String(nx.u || ''), x: 1 } : { d: nx.d, t: String(nx.t || '').slice(0, 120) }) : null, up, y, of: m.length, min: 80 };
     }
   }
   for (const [k, u] of Object.entries(stu)) {
     if (!u || !u.p || !/^[0-9a-f]{12}$/.test(k)) continue;
     const mine = mineC[k] || {};
-    for (const [id, c] of Object.entries(mine)) if (!(u.crs || {})[id]) add(`st_${k}`, `crs_${id}_${k}`, `🎓 ${first(u.p.n)}, צורפת לקורס ${c.t}`, `כל יום ${['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי'][c.dy] || ''} ${c.f}–${c.u}. המחויבות: 80% נוכחות. הפרטים ומאגר השאלות באפליקציה`, ME_URL);
+    for (const [id, c] of Object.entries(mine)) if (!(u.crs || {})[id]) add(`st_${k}`, `crs_${id}_${k}`, `🎓 ${first(u.p.n)}, צורפת לקורס ${c.t}`, `${(c.dys || [c.dy]).length > 1 ? 'בימים' : 'כל יום'} ${(c.dys || [c.dy]).map(d => ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי'][d] || '').join(', ')} ${c.f}–${c.u}. המחויבות: 80% נוכחות. הפרטים ומאגר השאלות באפליקציה`, ME_URL);
     if (!same(u.crs, mine)) upC[`stu/${k}/crs`] = Object.keys(mine).length ? mine : null;
   }
   if (Object.keys(upC).length) { if (DRY) console.log('DRY courses', Object.keys(upC).length); else { await db.ref(ROOT).update(upC); console.log('courses synced', Object.keys(upC).length); } }

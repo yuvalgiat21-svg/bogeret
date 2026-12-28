@@ -627,20 +627,22 @@ function rkCard(){
      <div class="row2"><a class="btn sec" href="decks/rakaz/${x.l==='yb'?'yb':'ya'}-${pad(x.n)}.html" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;font-size:15px;padding:11px">▶️ המצגת</a>${x.ws?`<a class="btn sec" href="${esc(x.ws)}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;font-size:15px;padding:11px">📝 דף העבודה</a>`:''}</div></div>`).join('')}</div>`;
 }
 /* ── 🎓 הקורסים שלי (בקשת יובל, 21.12.2026) ──
-   השרת כותב ל-stu/<k>/crs/<id> = {t,sub,lvl,tn,room,dy,f,u,st,en,de,bank:[{t,u}],nx:{d,t},up:[{d,t}],y,of,min}. קריאה בלבד. */
+   השרת כותב ל-stu/<k>/crs/<id> = {t,sub,lvl,tn,room,dy,dys,rq,f,u,st,en,de,bank:[{t,u}],nx:{d,t,f?,u?,x?},up:[{d,t,f?,u?,x?}],y,of,min}. קריאה בלבד.
+   dys = כמה ימים בשבוע, rq = מה חובה בכל מפגש, de = דגשים נוספים, x = שיעור בתאריך מיוחד (עם שעות משלו). */
 function crsCard(){
   const td=iso(new Date()), L=Object.entries(CRS||{}).filter(([id,c])=>c&&c.en>=td);
   if(!L.length) return '';
-  const DN=['ראשון','שני','שלישי','רביעי','חמישי'];
+  const DN=['ראשון','שני','שלישי','רביעי','חמישי'], dl=c=>{const a=Array.isArray(c.dys)&&c.dys.length?c.dys:[c.dy];return (a.length>1?'בימים ':'כל יום ')+a.map(d=>DN[d]||'').join(', ')}, sx=x=>x&&x.x?` <span class="tag w">⭐ שיעור מיוחד ${esc(x.f||'')}–${esc(x.u||'')}</span>`:'';
   return `<div class="card"><h2>🎓 הקורסים שלי</h2><div class="mut">קורס ממוקד לקראת הבגרות. המחויבות: לפחות 80% נוכחות, כמו באוניברסיטה.</div>
    ${L.map(([id,c])=>{ const pct=c.of?Math.round(c.y/c.of*100):null, ok=pct===null||pct>=c.min, op=CRSOPEN===id;
-     return `<div class="ex"><b>${esc(c.t)}</b><div class="mut">${esc(c.sub)}${c.lvl?' · '+c.lvl+' יח"ל':''} · כל יום ${DN[c.dy]||''} ${esc(c.f)}–${esc(c.u)}${c.room?' · 📍 '+esc(c.room):''}${c.tn?' · '+esc(c.tn):''} · עד ${fmt(c.en)}</div>
-       ${c.nx?`<div style="margin-top:4px">📅 המפגש הבא: <b>${dayN(c.nx.d)} ${fmt(c.nx.d)}</b>${c.nx.t?' — '+esc(c.nx.t):''}</div>`:''}
+     return `<div class="ex"><b>${esc(c.t)}</b><div class="mut">${esc(c.sub)}${c.lvl?' · '+c.lvl+' יח"ל':''} · ${dl(c)} ${esc(c.f)}–${esc(c.u)}${c.room?' · 📍 '+esc(c.room):''}${c.tn?' · '+esc(c.tn):''} · עד ${fmt(c.en)}</div>
+       ${c.nx?`<div style="margin-top:4px">📅 המפגש הבא: <b>${dayN(c.nx.d)} ${fmt(c.nx.d)}</b>${sx(c.nx)}${c.nx.t?' — '+esc(c.nx.t):''}</div>`:''}
        <div style="margin-top:4px">${pct===null?'<span class="tag">עוד לא נרשמה נוכחות</span>':`<span class="tag ${ok?'ok':'e'}">נוכחות ${pct}% (${c.y} מתוך ${c.of})</span>${ok?'':' <span class="mut" style="font-size:13px">מתחת ל-80% — כדאי לדבר עם מרכז הלמידה</span>'}`}</div>
-       ${c.de?`<div class="mut" style="font-size:14px">${esc(c.de)}</div>`:''}
+       ${(c.rq||[]).length?`<div style="font-size:14px;margin-top:4px">✅ <b>חובה בכל מפגש:</b> ${c.rq.map(esc).join(' · ')}</div>`:''}
+       ${c.de?`<div class="mut" style="font-size:14px">⭐ ${esc(c.de)}</div>`:''}
        <button class="btn sec" data-crso="${id}" style="padding:9px;font-size:15px">${op?'סגירה':'📚 מאגר שאלות והמפגשים הבאים'}</button>
        ${op?`<div style="margin-top:8px">${(c.bank||[]).length?'<b>📚 מאגר שאלות וחומרים</b>'+c.bank.map(b=>`<div><a href="${esc(b.u)}" target="_blank" rel="noopener">📄 ${esc(b.t)}</a></div>`).join(''):'<div class="mut">עוד לא הועלו חומרים</div>'}
-         ${(c.up||[]).length?'<div style="margin-top:8px"><b>🗓️ המפגשים הבאים</b></div>'+c.up.map(x=>`<div class="mut">${dayN(x.d)} ${fmt(x.d)}${x.t?' — '+esc(x.t):''}</div>`).join(''):''}</div>`:''}</div>`; }).join('')}</div>`;
+         ${(c.up||[]).length?'<div style="margin-top:8px"><b>🗓️ המפגשים הבאים</b></div>'+c.up.map(x=>`<div class="mut">${dayN(x.d)} ${fmt(x.d)}${sx(x)}${x.t?' — '+esc(x.t):''}</div>`).join(''):''}</div>`:''}</div>`; }).join('')}</div>`;
 }
 
 /* ── 🏃 מרתונים (בקשת יובל, 21.12.2026) ──
