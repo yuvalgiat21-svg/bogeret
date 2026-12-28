@@ -128,6 +128,8 @@ function notifyNew(){
   out.forEach(([a,b])=>{ msgToast(a); try{ if(window.Notification&&Notification.permission==='granted') new Notification(a,{body:b,icon:'icons/icon-192.png',lang:'he',dir:'rtl'}); }catch(e){} });
 }
 let toastT=null;
+/* window.msgToast — בלי זה הדפדפן מחזיר את האלמנט #msgToast, וקריאה מ-push.js/chk.js נופלת ("msgToast is not a function", 28.12.2026) */
+window.msgToast=(...a)=>msgToast(...a);
 function msgToast(txt){ let t=document.getElementById('msgToast'); if(!t){ t=document.createElement('div'); t.id='msgToast'; document.body.appendChild(t); }
   t.textContent=txt; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),4200); }
 

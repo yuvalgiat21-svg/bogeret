@@ -46,7 +46,7 @@ window.stuConnBadge=function(n,big){ const c=window.stuConn(n); if(c==null) retu
 };
 const isoToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const hm=t=>t?new Date(t).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}):'';
-const toast=m=>window.msgToast?msgToast(m):alert(m);
+const toast=m=>typeof window.msgToast==='function'?msgToast(m):alert(m);
 
 /* ברירת מחדל = הבדיקה האחרונה שכבר התחילה (08:00 / 20:00; לפני 08:00 = ערב אתמול) */
 const C0=(()=>{ const d=new Date(), h=d.getHours(), y=new Date(d.getTime()-864e5), f=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');

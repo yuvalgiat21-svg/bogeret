@@ -37,7 +37,7 @@ async function register(){
     {t:tok, at:Date.now(), n:u.n||'', r:u.r||'', scope:u.scope||'', mode:u.mode||'', ua:(navigator.userAgent||'').slice(0,120)});
   try{ localStorage.setItem('bogeret_push_on','1'); }catch(e){}
   /* הודעה כשהפורטל פתוח — מוצגת בתוך הפורטל */
-  mm.onMessage(m,p=>{ const n=(p&&p.notification)||{}; if(window.msgToast) msgToast((n.title||'')+(n.body?' — '+n.body:'')); });
+  mm.onMessage(m,p=>{ const n=(p&&p.notification)||{}; if(typeof window.msgToast==='function') msgToast((n.title||'')+(n.body?' — '+n.body:'')); });
   return true;
 }
 /* כפתור ההפעלה */
@@ -52,7 +52,7 @@ window.pushEnable=async function(){
     const r=await Notification.requestPermission();
     if(r!=='granted') return alert('ההתראות לא אושרו. אפשר לאשר בהגדרות האתר בדפדפן ולנסות שוב.');
     await register();
-    window.msgToast ? msgToast('🔔 ההתראות לטלפון הופעלו במכשיר הזה') : alert('ההתראות הופעלו');
+    typeof window.msgToast==='function' ? msgToast('🔔 ההתראות לטלפון הופעלו במכשיר הזה') : alert('ההתראות הופעלו');
     pushUi();
   }catch(e){ console.warn('push',e); alert('ההפעלה נכשלה: '+(e&&e.message||e)); }
 };
