@@ -84,6 +84,46 @@ const rf=r=>fDec((cont(r)||{}).f), rtr=r=>(cont(r)||{}).tr||'';
 /* קישור לסיכום בדרייב (בקשת יובל 14.12.2026): נשמר בתוך השדות (f.__drive), כך שבשיחות חסויות גם הקישור חסוי */
 const DRV='__drive', drv=r=>String(rf(r)[DRV]||'').trim();
 const drvBtn=(u,cls)=>u?`<a class="${cls||'tk-docbtn'}" href="${E(u)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📄 פתיחת הסיכום מהדרייב</a>`:'';
+/* 📎 קובץ מצורף לרשומה (בקשת צוות 28.12.2026, עדכון גרסה מס' 110). הקובץ מוצפן בדפדפן (AES-GCM) ונשמר ב-bogeret_tik/<שכבה>/files/<id> = {d,by,at}.
+   המפתח נשמר בתוך שדות הרשומה (f.__file = JSON{i,l,n,ty,s,k}), ולכן בשיחה חסויה רק מי שרשאי לקרוא אותה יכול לפתוח את הקובץ. לא נטען מראש — רק בלחיצה. */
+const FIL='__file', FTY={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',heic:'image/heic',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'};
+const FMAX=4*1024*1024, FURL={};
+const filD=x=>{ try{ const o=JSON.parse(x||''); return o&&/^[a-z0-9]{6,40}$/.test(o.i||'')&&/^(ya|yb|acad|other)$/.test(o.l||'')&&Object.values(FTY).includes(o.ty)&&o.k?o:null; }catch(e){ return null; } };
+const fil=r=>filD(rf(r)[FIL]);
+const b64e=u=>{ let t=''; for(let i=0;i<u.length;i+=32768) t+=String.fromCharCode.apply(null,u.subarray(i,i+32768)); return btoa(t); };
+const b64d=t=>{ const x=atob(t), u=new Uint8Array(x.length); for(let i=0;i<x.length;i++) u[i]=x.charCodeAt(i); return u; };
+const fSize=n=>n>=1048576?(n/1048576).toFixed(1)+' מ"ב':Math.max(1,Math.round(n/1024))+' ק"ב';
+/* הכנה: PDF ו-Word כמו שהם (עד 4MB); תמונה מוקטנת ל-1800 פיקסלים */
+async function filPrep(f){ const ext=(String(f.name||'').match(/\.([a-z0-9]+)$/i)||[])[1], ty=FTY[String(ext||'').toLowerCase()]||(Object.values(FTY).includes(f.type)?f.type:''), n=String(f.name||'קובץ').slice(0,120);
+  if(!ty) throw new Error('אפשר לצרף PDF, Word או תמונה');
+  if(!/^image/.test(ty)){ if(f.size>FMAX) throw new Error('הקובץ גדול מ-4 מ"ב. אפשר לשמור אותו בדרייב ולהדביק קישור'); return {n,ty,u:new Uint8Array(await f.arrayBuffer())}; }
+  const src=URL.createObjectURL(f); try{ const im=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>no(new Error('לא הצלחתי לפתוח את התמונה')); i.src=src; });
+    const m=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*m); c.height=Math.round(im.naturalHeight*m);
+    const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
+    const bl=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.82)); if(!bl) throw new Error('לא הצלחתי להכין את התמונה');
+    return {n:n.replace(/\.[^.]+$/,'')+'.jpg',ty:'image/jpeg',u:new Uint8Array(await bl.arrayBuffer())}; } finally{ URL.revokeObjectURL(src); } }
+/* העלאה: מחזיר את התיאור לשמירה ברשומה, או '' בכישלון */
+async function filUp(x,l){ const iv=crypto.getRandomValues(new Uint8Array(12)), raw=crypto.getRandomValues(new Uint8Array(32)), key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,x.u)), out=new Uint8Array(12+ct.length); out.set(iv); out.set(ct,12); const i=uid();
+  return await run((dbm,rdb)=>dbm.set(dbm.ref(rdb,`${TROOT}/${l}/files/${i}`),{d:b64e(out),by:me().id,at:Date.now()}))?JSON.stringify({i,l,n:x.n,ty:x.ty,s:x.u.length,k:b64e(raw)}):''; }
+const filRm=o=>o?run((dbm,rdb)=>dbm.remove(dbm.ref(rdb,`${TROOT}/${o.l}/files/${o.i}`))):null;
+const filLinks=o=>`<a class="tk-docbtn" href="${FURL[o.i]}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📄 פתיחה</a> <a class="tk-docbtn" href="${FURL[o.i]}" download="${E(o.n)}" onclick="event.stopPropagation()">⬇️ הורדה</a>`;
+const filBtn=(r,o)=>o?`<span class="tk-fil" style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:100%"><small style="overflow-wrap:anywhere;min-width:0">📎 ${E(o.n)}</small>${FURL[o.i]?filLinks(o):`<button class="tk-docbtn" style="cursor:pointer;border:0;font-family:inherit" onclick="event.stopPropagation();tikFile('${E(r.id)}',this)">📄 הצגת הקובץ</button>`}</span>`:'';
+window.tikFile=async function(id,btn){ const r0=T.r[id]; if(!r0) return; const r=Object.assign({id},r0); if(!canSee(r)) return; const o=fil(r); if(!o) return;
+  if(btn){ btn.disabled=true; btn.textContent='⏳ טוען…'; }
+  try{ if(!FURL[o.i]){ const {dbm,rdb}=await db(), v=(await dbm.get(dbm.ref(rdb,`${TROOT}/${o.l}/files/${o.i}`))).val(); if(!v||!v.d) throw new Error('חסר');
+      const u=b64d(v.d), key=await crypto.subtle.importKey('raw',b64d(o.k),'AES-GCM',false,['decrypt']);
+      FURL[o.i]=URL.createObjectURL(new Blob([await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))],{type:o.ty})); if(window.auditLog&&r.conf) auditLog('conf',r.stu||'',{t:r.t||''}); }
+    if(btn&&btn.isConnected) btn.outerHTML=filLinks(o); else refresh();
+  }catch(e){ console.warn('tik file',e); toast('⚠️ לא הצלחתי לפתוח את הקובץ. בדקו חיבור ונסו שוב'); if(btn&&btn.isConnected){ btn.disabled=false; btn.textContent='📄 הצגת הקובץ'; } } };
+/* הקובץ שנבחר בטופס נשמר על T.ed כשדה שלא נכנס לטיוטה (לא ניתן למנייה) */
+window.tikFilPick=async function(inp){ const f=inp.files&&inp.files[0], e=T.ed; if(!f||!e) return; edRead(); T.fbusy=e; toast('⏳ מכין את הקובץ…');
+  try{ const x=await filPrep(f); T.fbusy=null; if(T.ed!==e) return; Object.defineProperty(e,'_file',{value:x,enumerable:false,writable:true,configurable:true}); edRead(); edRender(); toast('📎 הקובץ מוכן. הוא יישמר כשתלחצו "שמירה"'); }
+  catch(x){ T.fbusy=null; inp.value=''; toast('⚠️ '+(x.message||'לא הצלחתי לקרוא את הקובץ')); } };
+window.tikFilOff=function(){ const e=T.ed; if(!e) return; edRead(); if(e._file) e._file=null; else delete e.f[FIL]; edRender(); };
+const filBox=e=>{ const o=e._file?{n:e._file.n,s:e._file.u.length}:filD(e.f[FIL]);
+  return `<label>📎 קובץ מהמחשב או מהטלפון (לא חובה)${o?'':`<input id="te-fl" type="file" accept=".pdf,.doc,.docx,image/*" onchange="tikFilPick(this)">`}</label>${o?`<div class="tk-acts" style="margin:0;align-items:center"><b style="overflow-wrap:anywhere;min-width:0">${E(o.n)}</b><small>${fSize(o.s||0)}${e._file?' · יישמר בלחיצה על "שמירה"':''}</small><button type="button" class="tk-btn2" onclick="tikFilOff()">✕ הסרה</button></div>`:''}
+      <div class="tk-note">PDF, Word או תמונה, עד 4 מ"ב.${TYPES[e.t].priv?' הקובץ חסוי כמו השיחה: רק מי שרשאי לראות אותה יכול לפתוח אותו.':''}</div>`; };
 const myEmail=()=>{ try{ const u=(typeof FBAUTH!=='undefined'&&FBAUTH&&FBAUTH.a&&FBAUTH.a.currentUser)||(typeof FBUSER!=='undefined'&&FBUSER); return String(u&&u.email||'').trim().toLowerCase(); }catch(e){ return ''; } };
 
 /* ---- ענן ---- */
@@ -269,7 +309,7 @@ function infoTab(s){
 }
 function quick(s){ if(!canEdit()) return '';
   return `<div class="tk-quick">${['personal','discipline','parents','events','contracts'].map(t=>`<button onclick="tikNew('${t}','${jq(s.n)}')">➕ ${TYPES[t].i} ${TYPES[t].l}</button>`).join('')}
-    <button onclick="tikNew('personal','${jq(s.n)}',undefined,undefined,1)">📎 צירוף סיכום מהדרייב</button>
+    <button onclick="tikNew('personal','${jq(s.n)}',undefined,undefined,1)">📎 צירוף סיכום (קובץ או קישור)</button>
     ${window.msgLog?`<button onclick="msgLog('${jq(s.n)}')">➕ 📝 תיעוד מגע קצר</button>`:''}</div>`; }
 const MK={stu:'🗣️ שיחה עם החניך/ה',par:'📞 שיחה עם הורים',meet:'🤝 פגישה',home:'🏠 ביקור בית',msg:'💬 הודעה',note:'📝 הערה',alert:'⚠️ דאגה / התרעה'};
 function logLine(l){ const d=l.on||new Date(l.at).toISOString().slice(0,10);
@@ -358,8 +398,8 @@ function diaryList(s){
 }
 function recLine(r){ const t=TYPES[r.t], see=canSee(r);
   const sev=r.t==='events'&&EV_SEV[r.sev]?`<span class="tk-pill" style="--c:${EV_SEV[r.sev].c}">${EV_SEV[r.sev].l}</span>`:'';
-  const first=see?Object.entries(rf(r)).filter(([k,v])=>v&&k!==DRV&&!(t.mk&&k==='נושא הפגישה')).slice(0,2).map(([k,v])=>`<div><small>${E(k)}:</small> ${E(String(v).slice(0,220))}${String(v).length>220?'…':''}</div>`).join('')||(rtr(r)?`<div><small>תמלול:</small> ${E(rtr(r).slice(0,220))}${rtr(r).length>220?'…':''}</div>`:''):'<div class="tk-lock">🔒 חסוי — התוכן גלוי רק למדריך/ה של הקבוצה, לעו"ס של השכבה ולרכז</div>';
-  return `<div class="tk-ev" ${see?`onclick="tikView('${r.id}')"`:''}><div class="tk-evh"><b>${t.mk?`${MT_I[r.cat]||t.i} ${E(String(rf(r)['נושא הפגישה']||'').slice(0,90)||t.l)}`:`${t.i} ${t.l}`}${r.cat?' · '+E(r.cat):''}</b>${t.priv?'<span class="tk-pill" style="--c:#7A6A66">🔒 חסוי</span>':''}${sev}<small>${fmtD(r.d)} · ${E(uName(r.by))}${see&&rtr(r)?' · 🎙️':''}</small></div>${first}${see&&drv(r)?`<div style="margin-top:6px">${drvBtn(drv(r))}</div>`:''}</div>`; }
+  const first=see?Object.entries(rf(r)).filter(([k,v])=>v&&k!==DRV&&k!==FIL&&!(t.mk&&k==='נושא הפגישה')).slice(0,2).map(([k,v])=>`<div><small>${E(k)}:</small> ${E(String(v).slice(0,220))}${String(v).length>220?'…':''}</div>`).join('')||(rtr(r)?`<div><small>תמלול:</small> ${E(rtr(r).slice(0,220))}${rtr(r).length>220?'…':''}</div>`:''):'<div class="tk-lock">🔒 חסוי — התוכן גלוי רק למדריך/ה של הקבוצה, לעו"ס של השכבה ולרכז</div>';
+  return `<div class="tk-ev" ${see?`onclick="tikView('${r.id}')"`:''}><div class="tk-evh"><b>${t.mk?`${MT_I[r.cat]||t.i} ${E(String(rf(r)['נושא הפגישה']||'').slice(0,90)||t.l)}`:`${t.i} ${t.l}`}${r.cat?' · '+E(r.cat):''}</b>${t.priv?'<span class="tk-pill" style="--c:#7A6A66">🔒 חסוי</span>':''}${sev}<small>${fmtD(r.d)} · ${E(uName(r.by))}${see&&rtr(r)?' · 🎙️':''}</small></div>${first}${see&&drv(r)?`<div style="margin-top:6px">${drvBtn(drv(r))}</div>`:''}${see&&fil(r)?`<div style="margin-top:6px">${filBtn(r,fil(r))}</div>`:''}</div>`; }
 function recTab(s,types){
   const L=sortD(recs().filter(r=>r.stu===s.n&&types.includes(r.t)));
   return `<div class="tk-acts">${canEdit()?types.map(t=>`<button class="tk-btn" onclick="tikNew('${t}','${jq(s.n)}')">➕ ${TYPES[t].l}</button>`).join(''):''}</div>${fmtPanel(types)}
@@ -513,7 +553,7 @@ function ttHtml(TT){ if(!TT) return '<div class="tk-empty">מערכת השעות
     return `<div class="tk-tblw"><table class="tk-tbl tk-tt"><tr><th>שעה</th>${days.map(d=>`<th>${E(d)}</th>`).join('')}</tr>${hrs.map((h,i)=>`${i&&BREAK[+hrs[i-1]]&&+h>+hrs[i-1]?`<tr class="tk-ttb"><td colspan="${days.length+1}">☕ ${BREAK[+hrs[i-1]]}</td></tr>`:''}<tr><td style="white-space:nowrap">${bellCell(h)}</td>${days.map(d=>{ const c=TT.filter(r=>r[0]===d&&r[1]===h); return `<td>${c.map(r=>`<b>${E(r[2])}</b>${r[3]?`<br><small>${E(r[3])}</small>`:''}${r[4]?`<br><small>חדר ${E(r[4])}</small>`:''}`).join('<hr>')}</td>`; }).join('')}</tr>`).join('')}</table></div><div class="tk-note">🔔 השעות לפי לוח הצלצולים של רמות ים · ביום ראשון מתחילים ב-9:50 בשחרית, ואחריה שיעור 3</div>`; }
   return '<div class="tk-empty">מערכת השעות לא בפורמט מוכר</div>'; }
 /* ═══════════ עורך רשומה (כולל הקלטה ותמלול) ═══════════ */
-window.tikNew=function(t,stu,g,ph,dr){ if(!canEdit()) return; const dft=window.tikDraftGet(); if(dft&&dft.e&&dft.e.t===t&&(!stu||dft.e.stu===stu)&&confirm('יש טיוטה שלא נשמרה ('+(TYPES[t]||{}).l+(dft.e.stu?' — '+dft.e.stu:'')+'). לשחזר אותה?')){ T.ed=Object.assign({},dft.e); edRender(); return; } T.ed={id:null,drv:dr?1:0,t,stu:stu||'',g:g||(stuBy(stu)||{}).g||'',d:todayIso(),f:{},cat:'',sev:'1',tr:'',ph:t==='personal'?(ph===undefined?phOfDate(todayIso()):ph):''}; edRender(); if(dr){ const x=document.getElementById('te-dr'); if(x) x.focus(); } };
+window.tikNew=function(t,stu,g,ph,dr){ if(!canEdit()) return; const dft=window.tikDraftGet(); if(dft&&dft.e&&dft.e.t===t&&(!stu||dft.e.stu===stu)&&confirm('יש טיוטה שלא נשמרה ('+(TYPES[t]||{}).l+(dft.e.stu?' — '+dft.e.stu:'')+'). לשחזר אותה?')){ T.ed=Object.assign({},dft.e); edRender(); return; } T.ed={id:null,drv:dr?1:0,t,stu:stu||'',g:g||(stuBy(stu)||{}).g||'',d:todayIso(),f:{},cat:'',sev:'1',tr:'',ph:t==='personal'?(ph===undefined?phOfDate(todayIso()):ph):''}; edRender(); if(dr){ const x=document.getElementById('te-dr'); if(x) x.scrollIntoView({block:'center'}); } };
 window.tikEdit=function(id){ const r0=T.r[id]; if(!r0) return; const r=Object.assign({id},r0); if(r.conf&&!cont(r)){ toast('🔒 אין הרשאה לתוכן החסוי'); return; }
   T.ed=Object.assign({id},JSON.parse(JSON.stringify(r0)),{f:Object.assign({},rf(r)),tr:rtr(r)}); T.ed.sev=String(r.sev||1); edRender(); };
 function edRead(){ const e=T.ed, g=k=>document.getElementById('te-'+k); if(!e) return;
@@ -533,7 +573,7 @@ function edRender(){
       ${t.ev?`<label>סוג האירוע<select id="te-cat">${EV_CAT.map(c=>`<option ${e.cat===c?'selected':''}>${c}</option>`).join('')}</select></label>
         <label>חומרה<select id="te-sev">${Object.entries(EV_SEV).map(([k,v])=>`<option value="${k}" ${String(e.sev)===k?'selected':''}>${v.l}</option>`).join('')}</select></label>`:''}</div>
     ${e.drv&&!e.id&&TYPES[e.t].stu?`<label>סוג הסיכום<select id="te-typ" onchange="tikEdType(this.value)">${['personal','discipline','parents','contracts'].map(k=>`<option value="${k}" ${e.t===k?'selected':''}>${TYPES[k].i} ${TYPES[k].l}</option>`).join('')}</select></label>`:''}
-    <div class="tk-recbox" style="${e.drv?'border-color:#FC5028;background:#fff7ed':''}"><label>📎 קישור לסיכום בדרייב${e.drv?'':' (לא חובה)'}<input id="te-dr" type="url" dir="ltr" placeholder="https://drive.google.com/…" value="${E(e.f[DRV]||'')}"></label>
+    <div class="tk-recbox" style="${e.drv?'border-color:#FC5028;background:#fff7ed':''}">${filBox(e)}<label>🔗 או קישור לסיכום בדרייב${e.drv?'':' (לא חובה)'}<input id="te-dr" type="url" dir="ltr" placeholder="https://drive.google.com/…" value="${E(e.f[DRV]||'')}"></label>
       <div class="tk-note">בדרייב (בטלפון או במחשב): על הקובץ ← ⋮ ← "העתקת קישור", ומדביקים כאן. הקובץ נשאר בדרייב שלך, ונשמר כאן רק הקישור${t.priv?' (חסוי, כמו השיחה)':''}. כדי שהרכז והמדריכים יוכלו לפתוח אותו, צריך לשתף איתם את הקובץ או את התיקייה בדרייב.${e.drv?' שאר השדות לא חובה.':''}</div></div>
     ${(t.priv||e.t==='meetings')&&!e.drv?`<div class="tk-recbox">
       <div class="tk-rech"><b>🎙️ הקלטה ותמלול</b>${sr?'':'<small> — התמלול עובד בכרום במחשב ובאנדרואיד. באייפון אפשר להשתמש בכפתור המיקרופון של המקלדת בתוך השדה.</small>'}</div>
@@ -557,28 +597,33 @@ window.tikEdClose=function(){ if(T.rec) tikRecStop(); T.ed=null; edRender(); ref
 window.tikTrTo=function(){ const ta=document.getElementById('te-tr'), el=document.getElementById('te-f'+(document.getElementById('te-trk')||{}).value); if(!ta||!el) return;
   const x=(ta.selectionEnd>ta.selectionStart?ta.value.slice(ta.selectionStart,ta.selectionEnd):ta.value).trim(); if(!x){ toast('אין עדיין תמלול'); return; }
   el.value=(el.value.trim()?el.value.replace(/\s+$/,'')+'\n':'')+x; edRead(); el.style.height=Math.min(el.scrollHeight+4,260)+'px'; el.scrollIntoView({block:'center',behavior:'smooth'}); toast('✅ הועתק לשדה. אפשר לערוך, ובסוף לשמור'); };
-window.tikSave=function(){ recFlush(); edRead(); const e=T.ed, t=TYPES[e.t];
+window.tikSave=function(){ if(T.fbusy&&T.fbusy===T.ed){ toast('⏳ הקובץ עוד בהכנה. רגע ואפשר לשמור'); return; } recFlush(); edRead(); const e=T.ed, t=TYPES[e.t];
   if(e.stu&&!stuBy(e.stu)){ toast('בחרו חניך/ה מהרשימה'); return; }
   if(t.stu&&!e.stu){ toast('צריך לשייך לחניך/ה — כך זה נכנס לתיק האישי'); return; }
   const du=String(e.f[DRV]||'').trim(); if(!du) delete e.f[DRV];
   if(du&&!/^https:\/\/\S+$/.test(du)){ toast('הקישור צריך להתחיל ב-https:// — מעתיקים אותו מהדרייב'); return; }
-  if(e.drv&&!du){ toast('הדביקו את הקישור לסיכום מהדרייב'); return; }
-  if(!Object.values(e.f).some(v=>String(v).trim())&&!e.tr.trim()){ toast('מלאו לפחות שדה אחד'); return; }
+  if(e.drv&&!du&&!e._file&&!filD(e.f[FIL])){ toast('בחרו קובץ, או הדביקו קישור לסיכום מהדרייב'); return; }
+  if(!Object.values(e.f).some(v=>String(v).trim())&&!e.tr.trim()&&!e._file){ toast('מלאו לפחות שדה אחד'); return; }
   if(T.rec) tikRecStop();
-  const keep=TYPES[e.t].f.concat([DRV]); Object.keys(e.f).forEach(k=>{ if(!keep.includes(k)) delete e.f[k]; });
+  const keep=TYPES[e.t].f.concat([DRV,FIL]); Object.keys(e.f).forEach(k=>{ if(!keep.includes(k)) delete e.f[k]; });
   const s=stuBy(e.stu), o={t:e.t,stu:e.stu||'',g:s?s.g:(e.g||''),d:e.d||todayIso(),f:fEnc(e.f),upd:Date.now()};
   if(e.tr.trim()) o.tr=e.tr.trim(); if(t.ev){ o.cat=e.cat||'אחר'; o.sev=+e.sev||1; } if(t.mk) o.cat=e.cat||'אחר'; if(e.t==='personal') o.ph=e.ph===undefined?phOfDate(o.d):(e.ph||'');
   const id=e.id||uid(), old=e.id?(T.r[e.id]||{}):null; o.by=old?old.by||me().id:me().id; o.at=old?old.at||Date.now():Date.now();
   /* שמירה בטוחה (תיקון 15.12.2026, אחרי שסיכום משמעת של מדריך "נעלם"): קודם טיוטה במכשיר, החלון נסגר רק אחרי שהשמירה בענן הצליחה,
      ובכישלון הטופס נשאר פתוח עם כל מה שנכתב */
   e.id=id; edDraft(e); const btn=document.querySelector('#tikEd .tk-dlf .tk-btn'), b2=document.getElementById('te-trs'), b2t=b2?b2.textContent:''; [btn,b2].forEach(b=>{ if(b){ b.disabled=true; b.textContent='⏳ שומר…'; } });
-  (async()=>{ let ok;
+  const oldF=old?fil(Object.assign({id},old)):null;
+  (async()=>{ let ok=true, up='';
+    if(e._file){ try{ up=await filUp(e._file,recL(o)); }catch(x){ console.warn('tik file',x); } if(up){ o.f=fEnc(Object.assign({},e.f,{[FIL]:up})); } else ok=false; }
+    if(!ok){} else
     if(t.priv&&o.g){ const c={f:o.f,tr:o.tr||'',bm:(old&&old.conf&&cont(Object.assign({id},old))||{}).bm||myEmail(),at:o.at};
       ok=await run((dbm,rdb)=>dbm.set(dbm.ref(rdb,CONF+'/'+o.g+'/'+id),c));
       if(ok){ T.mine[id]=c; const o2=Object.assign({},o); delete o2.f; delete o2.tr; o2.conf=1; ok=await putRec(id,o2);
         if(ok&&old&&old.conf&&old.g&&old.g!==o.g) run((dbm,rdb)=>dbm.remove(dbm.ref(rdb,CONF+'/'+old.g+'/'+id))); }
     } else ok=await putRec(id,o);
+    if(!ok&&up) filRm(filD(up));
     if(!ok){ if(btn){ btn.disabled=false; btn.textContent='שמירה'; } if(b2){ b2.disabled=false; b2.textContent=b2t; } toast('⚠️ השמירה לא הצליחה — מה שכתבתם לא נמחק: הוא נשאר בטופס ונשמר כטיוטה במכשיר. נסו שוב, או העתיקו ושלחו לרכז'); return; }
+    const nf=filD(up||e.f[FIL]); if(oldF&&(!nf||nf.i!==oldF.i)) filRm(oldF);
     edDraft(null); if(e.legacy&&!old) knLegacyDone(e.legacy);
     T.ed=null; edRender(); toast(`✅ נשמר${o.stu?' בתיק של '+o.stu:''}`); refresh(); })(); };
 /* טיוטה במכשיר: נשמרת בכל שמירה ומוצעת לשחזור כשפותחים שוב טופס לאותו חניך/ה */
@@ -588,7 +633,7 @@ function edDraft(e){ try{ if(!e) localStorage.removeItem(DRAFT); else localStora
 window.tikBusy=function(){ return {rec:!!T.rec, ed:!!T.ed}; };
 window.tikDraftNow=function(){ try{ if(T.ed){ edRead(); edDraft(T.ed); } }catch(x){} };
 window.tikDraftGet=function(){ try{ const d=JSON.parse(localStorage.getItem(DRAFT)||'null'); return d&&Date.now()-d.at<14*864e5?d:null; }catch(x){ return null; } };
-window.tikDel=function(id){ if(!confirm('למחוק את הרשומה? אי אפשר לשחזר.')) return; const r=T.r[id];
+window.tikDel=function(id){ if(!confirm('למחוק את הרשומה? אי אפשר לשחזר.')) return; const r=T.r[id]; if(r) filRm(fil(Object.assign({id},r)));
   if(r&&r.conf&&r.g) run((dbm,rdb)=>dbm.remove(dbm.ref(rdb,CONF+'/'+r.g+'/'+id))); putRec(id,null); T.ed=null; edRender(); };
 window.tikView=function(id){ const r0=T.r[id]; if(!r0||!canSee(Object.assign({id},r0))) return; if(window.auditLog&&r0.conf) auditLog('conf',r0.stu||'',{t:r0.t||''}); const t=TYPES[r0.t]; const r=Object.assign({},r0,{f:rf(Object.assign({id},r0)),tr:rtr(Object.assign({id},r0))});
   let m=document.getElementById('tikEd'); if(!m){ m=document.createElement('div'); m.id='tikEd'; m.className='tik-modal'; document.body.appendChild(m); }
@@ -596,6 +641,7 @@ window.tikView=function(id){ const r0=T.r[id]; if(!r0||!canSee(Object.assign({id
     <div class="tk-sub">${fmtD(r.d)} · ${E(uName(r.by))}${r.cat?' · '+E(r.cat):''}${r.t==='events'&&EV_SEV[r.sev]?' · '+EV_SEV[r.sev].l:''}</div>
     ${t.f.map(k=>r.f&&r.f[k]?`<div class="tk-fv"><small>${E(k)}</small><div>${E(r.f[k]).replace(/\n/g,'<br>')}</div></div>`:'').join('')}
     ${r.f&&r.f[DRV]?`<div class="tk-fv"><small>סיכום בדרייב</small><div>${drvBtn(r.f[DRV])}</div></div>`:''}
+    ${filD(r.f&&r.f[FIL])?`<div class="tk-fv"><small>קובץ מצורף</small><div>${filBtn(r0.id?r0:Object.assign({id},r0),filD(r.f[FIL]))}</div></div>`:''}
     ${r.tr?`<details class="tk-trd" ${t.f.some(k=>r.f&&r.f[k])?'':'open'}><summary>🎙️ התמלול המלא</summary><div>${E(r.tr).replace(/\n/g,'<br>')}</div></details>`:''}
     <div class="tk-dlf">${canEdit()?`<button class="tk-btn" onclick="tikEdit('${id}')">✏️ עריכה</button>`:''}<button class="tk-btn2" onclick="tikDoc('${r.t}','${id}')">📄 מסמך להדפסה / PDF</button>
       <button class="tk-btn2" onclick="tikDoc('${r.t}','${id}','word')">⬇️ Word</button>${myFmts(r.t).map(f=>`<button class="tk-btn2" onclick="tikFill('${f.id}','${id}')">📎 ${E(f.name)}</button>`).join('')}</div></div>`; };
@@ -683,13 +729,13 @@ const GT={meetings:'meetings',contracts:'contracts',weekly:'weekly',personal_tal
 function scopeStu(scope){ const S=students(); if(scope==='yb') return S.filter(s=>sGrade(s)==='יב'); if(scope==='acad') return S.filter(s=>s.g==='אקדמיה'); return S.filter(s=>s.g===scope); }
 /* פגישות של הקבוצה: פתיחה מהירה לפי סוג, סינון, ורשימה */
 const MF={};
-window.tikMeet=function(cat,scope,dr){ tikNew('meetings','',scope,undefined,dr); if(T.ed&&!T.ed.id&&!T.ed.cat){ T.ed.cat=cat; edRender(); const x=document.getElementById(dr?'te-dr':'te-f0'); if(x) x.focus(); } };
+window.tikMeet=function(cat,scope,dr){ tikNew('meetings','',scope,undefined,dr); if(T.ed&&!T.ed.id&&!T.ed.cat){ T.ed.cat=cat; edRender(); const x=document.getElementById(dr?'te-dr':'te-f0'); if(x) x.scrollIntoView({block:'center'}); } };
 window.tikMeetF=function(scope,c){ MF[scope]=c; document.querySelectorAll('[data-tikgrp]').forEach(el=>{ if(el.dataset.tikgrp===scope&&el.dataset.tikt==='meetings') el.innerHTML=grpHtml(scope,'meetings'); }); };
 function meetHtml(scope,L,legacy){
   const sq=jq(scope), cOf=r=>MT_CAT.includes(r.cat)?r.cat:'אחר', used=MT_CAT.filter(c=>L.some(r=>cOf(r)===c));
   const f=used.includes(MF[scope])?MF[scope]:'', V=f?L.filter(r=>cOf(r)===f):L;
   return `${canEdit()?`<div class="tk-note" style="margin:0 0 7px">סיכום של פגישה שלא קשורה לחניך/ה מסוים/ת. בוחרים סוג וכותבים:</div>
-    <div class="tk-acts">${MT_CAT.map(c=>`<button class="tk-btn2" onclick="tikMeet('${jq(c)}','${sq}')">➕ ${MT_I[c]} ${E(c)}</button>`).join('')}<button class="tk-btn2" onclick="tikMeet('אחר','${sq}',1)">📎 צירוף סיכום מהדרייב</button></div>`:''}
+    <div class="tk-acts">${MT_CAT.map(c=>`<button class="tk-btn2" onclick="tikMeet('${jq(c)}','${sq}')">➕ ${MT_I[c]} ${E(c)}</button>`).join('')}<button class="tk-btn2" onclick="tikMeet('אחר','${sq}',1)">📎 צירוף סיכום (קובץ או קישור)</button></div>`:''}
     ${used.length>1?`<div class="tk-acts"><button class="tk-btn2 sm" ${f?'':'style="background:#8E033C;color:#fff"'} onclick="tikMeetF('${sq}','')">הכל (${L.length})</button>${used.map(c=>`<button class="tk-btn2 sm" ${f===c?'style="background:#8E033C;color:#fff"':''} onclick="tikMeetF('${sq}','${jq(c)}')">${MT_I[c]} ${E(c)} (${L.filter(r=>cOf(r)===c).length})</button>`).join('')}</div>`:''}
     ${V.map(r=>`<div class="tk-wr">${r.stu?`<a class="tk-who" href="#" onclick="tikOpen('${jq(r.stu)}');return false">🧑‍🎓 ${E(r.stu)}</a>`:''}${recLine(r)}</div>`).join('')||'<div class="tk-empty">עוד אין סיכומי פגישות</div>'}
     ${legacy.length?`<div class="tk-box tk-leg"><h3>🗂️ סיכומים ישנים שנשמרו במכשיר הזה (${legacy.length})</h3>${legacy.map(it=>`<div class="tk-ev"><div class="tk-evh"><b>${E(it.title)}</b><small>${E(it.date)}</small></div><div>${E(it.content)}</div></div>`).join('')}</div>`:''}${fmtPanel(['meetings'])}`;
@@ -705,7 +751,7 @@ function grpHtml(scope,kt){
     extra=`<div class="tk-box"><h3>📊 מונה אירועים לפי חניך/ה</h3><div class="tk-tblw"><table class="tk-tbl"><tr><th>חניך/ה</th><th>סה"כ</th><th>חמורים</th><th>הנפוץ ביותר</th></tr>
       ${Object.entries(per).sort((a,b)=>b[1].length-a[1].length).map(([n,a])=>`<tr><td><a href="#" onclick="tikOpen('${jq(n)}','events');return false">${E(n)}</a></td><td><b>${a.length}</b></td><td>${a.filter(r=>+r.sev===3).length||''}</td><td>${E((evCounts(a)[0]||[''])[0])}</td></tr>`).join('')}</table></div></div>`; }
   const sq=JSON.stringify(scope).replace(/"/g,'&quot;');
-  return `<div class="tk-acts">${canEdit()&&!ty.auto?types.map(x=>`<button class="tk-btn" onclick="tikNew('${x}','',${sq})">➕ ${TYPES[x].l}</button>`).join('')+`<button class="tk-btn2" onclick="tikNew('${types[0]}','',${sq},undefined,1)">📎 צירוף ${ty.stu?'סיכום':TYPES[t].l} מהדרייב</button>`:''}</div>${ty.auto?'<div class="tk-note">🤖 נכתב אוטומטית בכל ערב על ידי סוכן הווצאפ (קבוצות הצוות וההורים). מידע על חניך/ה מסוים/ת נכנס ישר לתיק האישי שלו/ה.</div>':fmtPanel(types)}
+  return `<div class="tk-acts">${canEdit()&&!ty.auto?types.map(x=>`<button class="tk-btn" onclick="tikNew('${x}','',${sq})">➕ ${TYPES[x].l}</button>`).join('')+`<button class="tk-btn2" onclick="tikNew('${types[0]}','',${sq},undefined,1)">📎 צירוף ${ty.stu?'סיכום':TYPES[t].l} (קובץ או קישור)</button>`:''}</div>${ty.auto?'<div class="tk-note">🤖 נכתב אוטומטית בכל ערב על ידי סוכן הווצאפ (קבוצות הצוות וההורים). מידע על חניך/ה מסוים/ת נכנס ישר לתיק האישי שלו/ה.</div>':fmtPanel(types)}
     ${ty.stu?'<div class="tk-note">כל רשומה משויכת לחניך/ה ונשמרת גם בתיק האישי שלו/ה (לשונית חניכים).</div>':''}${extra}
     ${L.map(r=>`<div class="tk-wr">${r.stu?`<a class="tk-who" href="#" onclick="tikOpen('${jq(r.stu)}');return false">🧑‍🎓 ${E(r.stu)}</a>`:''}${recLine(r)}</div>`).join('')||'<div class="tk-empty">אין עדיין רשומות</div>'}
     ${legacy.length?`<div class="tk-box tk-leg"><h3>🗂️ רשומות ישנות שעוד לא שויכו (${legacy.length})</h3><div class="tk-note">נכתבו לפני התיק האישי. ${ty.stu?'לחצו "שיוך לחניך/ה" כדי להעביר לתיק.':''}</div>
