@@ -115,7 +115,8 @@ function dHug(n){ if(typeof HP!=='undefined'&&!HP.items) return {c:'',t:'הלו�
   return {c:'g',t:L.map(h=>h.name).join(', '),in:1,sc:L.length}; }
 function dLead(n){ let L=[]; try{ L=typeof cmpBodiesOf==='function'?cmpBodiesOf(n):[]; }catch(e){}
   if(!L.length) return {c:'',t:'לא בגוף מנהיגות'};
-  return {c:'g',t:L.map(b=>b.icon+' '+b.label).join(' · '),in:1,sc:L.length}; }
+  const rl=b=>{ const x=typeof brOf==='function'?brOf(b.k,n):null; if(!x) return ''; return String(x.note||'').trim()||(x.role==='head'?'ראש הגוף':x.role==='dep'?'סגן/ית':''); };   /* תפקיד ושיבוץ מהגופים (secure/bodrole) */
+  return {c:'g',t:L.map(b=>b.icon+' '+b.label+(rl(b)?` (${rl(b)})`:'')).join(' · '),in:1,sc:L.length}; }
 function dEs(n,M){ const c=worst([M.emo||'',M.soc||'']); if(!c) return {c:'',t:'עוד לא מופה'};
   const bits=[]; if(M.emo) bits.push('רגשי: '+LBL[M.emo]); if(M.soc) bits.push('חברתי: '+LBL[M.soc]);
   return {c,t:bits.join(' · '),x:[M.emoN,M.socN].filter(Boolean).join(' · '),in:1,sc:RANK[M.emo||'']+RANK[M.soc||'']}; }
@@ -159,11 +160,11 @@ function rowOf(s,AB){ const n=s.n, k=gOf(s), M=(MP.d[k]&&MP.d[k].st&&MP.d[k].st[
   const tags=Array.isArray(M.tags)?M.tags:[];
   if(LOOK(k)){ const v={emo:{c:M.emo||'',t:M.emo?'רגשי: '+LBL[M.emo]:''},soc:{c:M.soc||'',t:M.soc?'חברתי: '+LBL[M.soc]:''},lim:d.lim||{c:'',t:''},rz:d.rz||{c:'',t:''}};
     const why=YBC.filter(x=>RANK[v[x].c]>=3).map(x=>({D:{k:x,ic:YBL[x].split(' ')[0],l:YBL[x]},v:v[x]})).sort((a,b)=>RANK[b.v.c]-RANK[a.v.c]);
-    return {n,k,s,d,tags,note:M.note||'',all:ybAll(YBC.map(x=>v[x].c)),why,sc:YBC.reduce((t,x)=>t+RANK[v[x].c],0)}; }
+    return {n,dn:String(M.dn||'').trim(),k,s,d,tags,note:M.note||'',all:ybAll(YBC.map(x=>v[x].c)),why,sc:YBC.reduce((t,x)=>t+RANK[v[x].c],0)}; }
   const cs=CONCERN.filter(x=>d[x]).map(x=>(x==='lc'||x==='trk')?(RANK[d[x].c]>=3?d[x].c:''):d[x].c);
   let all=worst(cs); if(tags.includes('risk')) all=worst([all,'o']);
   const why=DOM.filter(D=>d[D.k]&&RANK[d[D.k].c]>=3&&CONCERN.includes(D.k)).map(D=>({D,v:d[D.k]})).sort((a,b)=>RANK[b.v.c]-RANK[a.v.c]);
-  return {n,k,s,d,tags,note:M.note||'',all,why,sc:why.reduce((t,w)=>t+RANK[w.v.c],0)}; }
+  return {n,dn:String(M.dn||'').trim(),k,s,d,tags,note:M.note||'',all,why,sc:why.reduce((t,w)=>t+RANK[w.v.c],0)}; }
 function rowsOf(keys){ const AB=attBad(); AFR=null; return keys.flatMap(k=>namesOf(k).map(s=>rowOf(s,AB))); }
 
 /* סיכום אריח */
@@ -404,7 +405,7 @@ function attPct(names){ if(typeof ATTD==='undefined'||!ATTD.days) return null; c
   Object.entries(ATTD.days).forEach(([d,rows])=>{ if(d<a||d>b) return; (rows||[]).forEach(r=>{ if(!set.has(r[2])) return; t++; if(r[3]===1||OK.includes(r[4])) p++; }); });
   return t?Math.round(p/t*100):null; }
 const lines=t=>String(t||'').split(/\n+/).map(x=>x.replace(/^[\s•\-–·*]+/,'').trim()).filter(Boolean);
-function people(L,why){ return L.length?`<div class="dk-pp">${L.map(r=>`<div class="dk-p" style="--c:${CLR[r.all]}">${avatar(r.s,96,CLR[r.all])}<b>${E(r.n)}</b>${why?`<small>${E(why(r))}</small>`:''}</div>`).join('')}</div>`:''; }
+function people(L,why){ return L.length?`<div class="dk-pp">${L.map(r=>`<div class="dk-p" style="--c:${CLR[r.all]}">${avatar(r.s,96,CLR[r.all])}<b>${E(r.dn||r.n)}</b>${why?`<small>${E(why(r))}</small>`:''}</div>`).join('')}</div>`:''; }
 const empty=t=>`<div class="dk-empty">${t}</div>`;
 /* מחזיר [{key,h}] לפי מבנה המצגת. hidden=true — כולל שקפים מוסתרים (לא בשימוש בהצגה) */
 function deckSlides(k){ const rows=rowsOf([k]), doms=domsFor(k), d=MP.d[k]||{}, p=d.prof||{}, cv=coverOf(k), n=rows.length, T=gName(k), hide=d.hide||{}, ce=canEd(k), im=MP.img[k]||{};
@@ -455,44 +456,52 @@ function deckSlides(k){ const rows=rowsOf([k]), doms=domsFor(k), d=MP.d[k]||{}, 
 /* ═════════ השקפים של יב — כל שקף נכנס במסך אחד (.dk-fit: הגדלים ב-em, ו-fitDeck מתאים את הגודל למסך) ═════════ */
 const splitN=(L,n)=>{ const out=[], z=Math.ceil(L.length/n); for(let i=0;i<L.length;i+=z) out.push(L.slice(i,i+z)); return out; };
 const fitS=h=>`<div class="dk-fit">${h}</div>`;
-function faces(L,why,nc){ const c=nc?nc:L.length<=4?Math.max(L.length,1):L.length<=10?Math.ceil(L.length/2):Math.min(7,Math.ceil(L.length/2));
-  return `<div class="yf-pp" style="--n:${c}">${L.map(r=>{ const w=why?why(r):''; return `<div class="yf-p" style="--c:${CLR[r.all]}">${avatar(r.s,96,CLR[r.all])}<b>${E(r.n)}</b>${w?`<small>${E(w)}</small>`:''}</div>`; }).join('')}</div>`; }
+/* o.clr = צבע קבוע לכל הכרטיסים (במקום הצבע הכללי) · o.html = why מחזיר HTML · o.cls = מחלקה נוספת לכרטיס */
+function faces(L,why,nc,o){ o=o||{}; const c=nc?nc:L.length<=4?Math.max(L.length,1):L.length<=10?Math.ceil(L.length/2):Math.min(7,Math.ceil(L.length/2));
+  return `<div class="yf-pp" style="--n:${c}">${L.map(r=>{ const w=why?why(r):'', cl=o.clr||CLR[r.all]; return `<div class="yf-p ${o.cls||''}" style="--c:${cl}">${avatar(r.s,96,cl)}<b>${E(r.dn||r.n)}</b>${w?(o.html?w:`<small>${E(w)}</small>`):''}</div>`; }).join('')}</div>`; }
 function ybSlides(rows,d,hdr,ce,doms,k){ const n=rows.length, Y={}, p=d.prof||{}, byN=(a,b)=>a.n.localeCompare(b.n,'he');
-  const pages=(key,L,max,ttl,why)=>splitN(L,Math.max(1,Math.ceil(L.length/max))).map((P,i,A)=>({key:i?key+'~'+(i+1):key,h:fitS(hdr(ttl+(A.length>1?` <em>${i+1} מתוך ${A.length}</em>`:''))+faces(P,why))}));
+  const pages=(key,L,max,ttl,why,o)=>splitN(L,Math.max(1,Math.ceil(L.length/max))).map((P,i,A)=>({key:i?key+'~'+(i+1):key,h:fitS(hdr(ttl+(A.length>1?` <em>${i+1} מתוך ${A.length}</em>`:''))+faces(P,why,0,o))}));
   const avg=r=>{ const l=limOf(r.n); return l?+l['ממוצע']||0:0; }, ex=rows.filter(r=>avg(r)>=85).sort((a,b)=>avg(b)-avg(a)||byN(a,b));
+  /* סכנת בגרות (יב): "לא בגרותי/ת" מסומנים בתגית; בסכנה = ממוצע מתחת ל-55 או 2 נכשלים ומעלה. משמש גם לאריח "במצב לימודי מדאיג" ביב (בקשת יובל 28.12.2026) */
+  const fl=r=>{ const l=limOf(r.n); return l?String(l['ציונים_נמוכים']||'').split(' · ').filter(Boolean):[]; };
+  const nob=rows.filter(r=>r.tags.includes('nobag')).sort(byN), dg=rows.filter(r=>!nob.includes(r)&&((avg(r)&&avg(r)<55)||fl(r).length>=2)).sort((a,b)=>fl(b).length-fl(a).length||(avg(a)||100)-(avg(b)||100)||byN(a,b));
   /* מספרים — בלי נורות אדומות ובלי חוגים */
   const all=allSum(rows), T=x=>{ const D=doms.find(q=>q.k===x); return D?tileSum(D,rows):null; };
   const dist=c=>['r','o','y','g'].map(x=>`${c[x]} ${LBL[x]}`).join(' · ')+(c['']?` · ${c['']} אין מידע`:'');
   const big=(ic,l,num,txt,c,cc)=>`<div class="yf-n" style="--c:${CLR[c]}"><div class="yf-nt">${ic} ${l}</div><div class="yf-nn">${num}</div><div class="yf-ns">${E(txt)}</div>${cc?bar(cc,n):''}</div>`;
-  const rz=T('rz'), lm=T('lim'), af=T('af'), lc=T('lc'), ld=T('lead'), nb=[big('👥','חניכים',n,dist(all.c),'',all.c).replace('--c:'+CLR[''],'--c:#8E033C')];
-  if(rz) nb.push(big('🚦','רמזור נשירה: אדום או כתום',rz.a,rz.has?dist(rz.c):'עוד לא סומן',rz.tone,rz.c));
-  if(lm) nb.push(big('📚','במצב לימודי מדאיג',lm.a,dist(lm.c),lm.tone,lm.c));
+  const rz=T('rz'), lm=T('lim'), af=T('af'), lc=T('lc'), ld=T('lead'), nb=[big('👥','חניכים',n,'','',null).replace('--c:'+CLR[''],'--c:#8E033C')];   /* בלי סרגל ובלי פירוט (בקשת יובל 28.12.2026) */
+  if(rz) nb.push(big('🚦','רמזור נשירה: אדום או כתום',rz.a,rz.has?`${rz.c.r} אדום · ${rz.c.o} כתום`:'עוד לא סומן',rz.tone,rz.has?{r:rz.c.r,o:rz.c.o,y:0,g:0}:null));
+  if(lm) nb.push(k==='yb'?big('📚','במצב לימודי מדאיג',dg.length,'',dg.length?'r':'g',null):big('📚','במצב לימודי מדאיג',lm.a,'',lm.tone,lm.c));
   if(lm&&lm.has) nb.push(big('🏆','מצטיינים בלימודים',ex.length,'ממוצע 85 ומעלה',ex.length?'g':'',{r:0,o:0,y:0,g:ex.length}));
-  if(ld) nb.push(big('🏅','בגופי המנהיגות',ld.inv,`${n-ld.inv} עוד לא בגוף מנהיגות`,ld.inv?'g':'',{r:0,o:0,y:0,g:ld.inv}));
-  if(af) nb.push(big('🎖️','ביקשו עזרה ב"היום שאחרי"',af.a,af.txt,af.tone,af.c));
+  if(ld) nb.push(big('🏅','בגופי המנהיגות',ld.inv,'',ld.inv?'g':'',{r:0,o:0,y:0,g:ld.inv}));
+  if(af) nb.push(big('🎖️','היום שאחרי',af.a,'ביקשו עזרה ביום שאחרי',af.tone,af.c));
   const ps=lc?presSum(rows):null, pn=(c,num,l)=>`<div style="--c:${CLR[c]}"><b>${num}</b><span>${l}</span></div>`;
-  if(ps) nb.push(`<div class="yf-n" style="--c:#8E033C"><div class="yf-nt">📖 מרכז למידה</div><div class="yf-3">${pn('g',ps.act,'פעילים')}${pn('y',ps.half,'פעילים למחצה')}${pn('r',ps.none,'לא פעילים')}</div><div class="yf-ns">${ps.nv} לא קבעו אף פעם${ps.none-ps.nv?` · ${ps.none-ps.nv} קבעו ולא הגיעו`:''}${ps.unk?` · ${ps.unk} בלי סימון נוכחות`:''}</div></div>`);
-  else if(lc) nb.push(big('📖','פעילים במרכז הלמידה',lc.inv,lc.c.o?`${lc.c.o} חלשים במקצוע ובלי תגבור`:lc.txt,lc.inv?'g':'o',null));
-  Y.nums=[{key:'nums',h:fitS(`${hdr('📊 הקבוצה במספרים')}<div class="yf-nums ${nb.length===6?'n6':''}">${nb.join('')}</div>`)}];
+  if(ps) nb.push(`<div class="yf-n" style="--c:#8E033C"><div class="yf-nt">📖 מרכז למידה</div><div class="yf-3">${pn('g',ps.act,'פעילים')}${pn('y',ps.half,'פעילים למחצה')}${pn('r',ps.none,'לא פעילים')}</div></div>`);
+  else if(lc) nb.push(big('📖','פעילים במרכז הלמידה',lc.inv,'',lc.inv?'g':'o',null));
+  Y.nums=[{key:'nums',h:fitS(`${hdr('📊 הקבוצה במספרים')}<div class="yf-nums ${nb.length===6?'n6':nb.length===7?'n7':''}">${nb.join('')}</div>`)}];
   /* מצטיינים: ממוצע 85 ומעלה בסמרט סקול */
   Y.exc=ex.length?pages('exc',ex,14,'🏆 מצטיינים בלימודים',r=>'ממוצע '+Math.round(avg(r)*10)/10):[{key:'exc',h:fitS(hdr('🏆 מצטיינים בלימודים')+empty('אין כרגע ממוצע של 85 ומעלה'))}];
   const lead=rows.filter(r=>r.tags.includes('lead')).sort(byN);
   Y.lead=lead.length?pages('lead',lead,14,'⭐ חניכים מובילים',r=>r.d.lead&&r.d.lead.in?r.d.lead.t:''):[{key:'lead',h:fitS(hdr('⭐ חניכים מובילים')+empty('עוד לא סומנו.'+(ce?' לוחצים למטה על ✏️ עריכת השקף.':'')))}];
   /* מעסיקים אותנו: אדומים ואז כתומים, כל צבע בשקף שלו */
-  const wh=r=>r.why.map(w=>`${w.D.l.split(' ').slice(1).join(' ')}: ${LBL[w.v.c]}`).join(' · '), srt=(a,b)=>b.sc-a.sc||byN(a,b), con=[];
-  [['r','אדום'],['o','כתום']].forEach(([c,l])=>{ const L=rows.filter(r=>r.all===c).sort(srt); if(L.length) con.push(...pages(con.length?'con~'+c:'con',L,14,`🚨 חניכים שמעסיקים אותנו: ${l}`,wh)); });
+  /* מתחת לשם: ארבע שורות — לימודי, רגשי, חברתי ורמזור נשירה, עם עיגול בצבע (בקשת יובל 28.12.2026) */
+  const WL=[['lim','לימודי'],['emo','רגשי'],['soc','חברתי'],['rz','רמזור נשירה']], wc=(r,x)=>{ const M=(d.st&&d.st[r.n])||{}; return x==='emo'||x==='soc'?(M[x]||''):((r.d[x]||{}).c||''); };
+  const wh=r=>`<ul class="yf-4">${WL.map(([x,l])=>{ const c=wc(r,x); return `<li><i style="background:${CLR[c]}"></i>${l}</li>`; }).join('')}</ul>`, srt=(a,b)=>b.sc-a.sc||byN(a,b), con=[];
+  [['r','אדום'],['o','כתום']].forEach(([c,l])=>{ const L=rows.filter(r=>r.all===c).sort(srt); if(L.length) con.push(...pages(con.length?'con~'+c:'con',L,14,`🚨 חניכים שמעסיקים אותנו: ${l}`,wh,{html:1})); });
   Y.con=con.length?con:[{key:'con',h:fitS(hdr('🚨 חניכים שמעסיקים אותנו')+empty('אין כרגע חניכים באדום או בכתום 🙌'))}];
   /* 🎓 סכנת בגרות (בקשת יובל, 27.12.2026): מי שסומנו "לא בגרותי/ת", ומי שהממוצע שלהם מתחת ל-55 או שיש להם 2 נכשלים ומעלה */
-  if(k==='yb'){ const fl=r=>{ const l=limOf(r.n); return l?String(l['ציונים_נמוכים']||'').split(' · ').filter(Boolean):[]; }, HB='🎓 סכנת בגרות';
-    const nob=rows.filter(r=>r.tags.includes('nobag')).sort(byN), dg=rows.filter(r=>!nob.includes(r)&&((avg(r)&&avg(r)<55)||fl(r).length>=2)).sort((a,b)=>fl(b).length-fl(a).length||(avg(a)||100)-(avg(b)||100)||byN(a,b));
+  if(k==='yb'){ const HB='🎓 סכנת בגרות';
     const sb=r=>{ const f=fl(r), nm=f.map(x=>x.replace(/[\s:]*\d+(\.\d+)?\s*$/,'')); return [avg(r)?'ממוצע '+Math.round(avg(r)*10)/10:'אין ממוצע',f.length?(f.length===1?'נכשל אחד: ':f.length+' נכשלים: ')+nm.slice(0,3).join(', ')+(nm.length>3?' ועוד':''):''].filter(Boolean).join(' · '); };
+    const BAG_B='#8E033C', BAG_R='#E11D48';   /* בורדו = לא בגרותיים · אדום בהיר = בסכנת בגרות (בקשת יובל 28.12.2026) */
     const P=dg.length?splitN(dg,Math.ceil(dg.length/12)):[[]], nc=nob.length>3?2:1, side=nob.length||ce;
-    Y.bag=nob.length||dg.length||ce?P.map((L,i)=>{ const dc=L.length<=3?Math.max(L.length,1):L.length<=8?4:Math.ceil(L.length/2), h3=`<h3>⚠️ בסכנת בגרות (${dg.length})</h3>`, body=L.length?faces(L,sb,dc):empty('אין כרגע חניכים עם ממוצע שלילי או 2 נכשלים ומעלה');
+    Y.bag=nob.length||dg.length||ce?P.map((L,i)=>{ const dc=L.length<=3?Math.max(L.length,1):L.length<=8?4:Math.ceil(L.length/2), h3=`<h3>⚠️ בסכנת בגרות (${dg.length})</h3>`, body=L.length?faces(L,sb,dc,{clr:BAG_R}):empty('אין כרגע חניכים עם ממוצע שלילי או 2 נכשלים ומעלה');
       return {key:i?'bag~'+(i+1):'bag',h:fitS(hdr(HB+(P.length>1?` <em>${i+1} מתוך ${P.length}</em>`:''))+(i||!side?`<div class="yf-two" style="--gc:minmax(0,1fr)"><div>${h3}${body}</div></div>`
-        :`<div class="yf-two" style="--gc:minmax(0,${nc*1.15}fr) minmax(0,${Math.max(dc,3)}fr)"><div><h3>לא בגרותיים (${nob.length})</h3>${nob.length?faces(nob,null,nc):empty('עוד לא סומנו. לוחצים למטה על ✏️ עריכת השקף.')}</div><div>${h3}${body}</div></div>`))}; }):[]; }
+        :`<div class="yf-two" style="--gc:minmax(0,${nc*1.15}fr) minmax(0,${Math.max(dc,3)}fr)"><div class="yf-nob"><h3>⛔ לא בגרותיים (${nob.length})</h3>${nob.length?faces(nob,()=>'לא בגרותי/ת',nc,{clr:BAG_B,cls:'nob'}):empty('עוד לא סומנו. לוחצים למטה על ✏️ עריכת השקף.')}</div><div>${h3}${body}</div></div>`))}; }):[]; }
   /* הצלחות ונסיגות */
-  const tg=t=>rows.filter(r=>r.tags.includes(t)).sort(byN), su=tg('succ'), re=tg('regr'), sy=tg('stay'), im=tg('impr');
-  Y.sv=su.length||re.length||sy.length||im.length?[{key:'sv',h:fitS(`${hdr('ההצלחות והנסיגות של השנה')}<div class="yf-two" style="--gc:minmax(0,${Math.max(2,Math.ceil(su.length/2))}fr) minmax(0,${Math.max(2,Math.ceil(re.length/2))}fr)"><div><h3>🌱 הצלחות</h3>${su.length?faces(su,null,Math.max(2,Math.ceil(su.length/2))):empty('עוד לא סומנו')}</div><div><h3>📉 נסיגות</h3>${re.length?faces(re,null,Math.max(2,Math.ceil(re.length/2))):empty('עוד לא סומנו')}</div></div>${im.length?`<div class="yf-stay"><b>📈 נמצאים בשיפור (${im.length})</b> ${im.map(r=>E(r.n)).join(' · ')}</div>`:''}${sy.length?`<div class="yf-stay"><b>⚓ שומרים על סטטוס (${sy.length})</b> ${sy.map(r=>E(r.n)).join(' · ')}</div>`:''}`)}]
+  const tg=t=>rows.filter(r=>r.tags.includes(t)).sort(byN), su=tg('succ'), re=tg('regr'), im=tg('impr');
+  /* הצלחות ונסיגות (28.12.2026): שני לוחות נפרדים בצבעים שונים, כרטיסים בצבע ניטרלי, בלי "שומרים על סטטוס" */
+  const NEU='#B8A9A4', sc2=L=>Math.max(2,Math.ceil(L.length/2));
+  Y.sv=su.length||re.length||im.length?[{key:'sv',h:fitS(`${hdr('ההצלחות והנסיגות של השנה')}<div class="yf-two yf-sv" style="--gc:minmax(0,${sc2(su)}fr) minmax(0,${sc2(re)}fr)"><div class="yf-sp up"><h3>🌱 הצלחות (${su.length})</h3>${su.length?faces(su,null,sc2(su),{clr:NEU}):empty('עוד לא סומנו')}</div><div class="yf-sp dn"><h3>📉 נסיגות (${re.length})</h3>${re.length?faces(re,null,sc2(re),{clr:NEU}):empty('עוד לא סומנו')}</div></div>${im.length?`<div class="yf-stay"><b>📈 נמצאים בשיפור (${im.length})</b> ${im.map(r=>E(r.dn||r.n)).join(' · ')}</div>`:''}`)}]
     :ce?[{key:'sv',h:fitS(hdr('ההצלחות והנסיגות של השנה')+empty('עוד לא סומנו. לוחצים למטה על ✏️ עריכת השקף.'))}]:[];
   const W=[['char','🧩 מאפייני הקבוצה'],['proc','🔄 תהליכים'],['chal','⛰️ אתגרים מרכזיים']].filter(([f])=>lines(p[f]).length);
   Y.group=W.length?[{key:'group',h:fitS(`${hdr('הקבוצה')}<div class="yf-cols" style="--n:${W.length}">${W.map(([f,l])=>`<div class="yf-col"><h3>${l}</h3><ul>${lines(p[f]).map(x=>`<li>${E(x)}</li>`).join('')}</ul></div>`).join('')}</div>`)}]:ce?[{key:'group',h:fitS(hdr('הקבוצה')+empty('עוד לא מולא. לוחצים למטה על ✏️ עריכת השקף.'))}]:[];
@@ -503,7 +512,7 @@ function ybSlides(rows,d,hdr,ce,doms,k){ const n=rows.length, Y={}, p=d.prof||{}
     const inf=(ic,l,t,off)=>`<div class="ys-i ${off?'off':''}"><span>${ic}</span><div><b>${l}</b><p>${E(t)}</p></div></div>`;
     const lr=limOf(r.n), ln=String(lr&&lr.__fx&&lr.__fx.note||'').trim();   /* הערת הצוות מ"תיקון נתון שגוי" (fix.js) */
     const rzv=v('rz'), le=v('lead'), a=v('af'), h=v('hug'), lv=v('lc');
-    return {key:'st:'+r.n,h:fitS(`<div class="ys" style="--c:${CLR[r.all]}"><div class="ys-id">${avatar(r.s,180,CLR[r.all])}<h1>${E(r.n)}</h1>
+    return {key:'st:'+r.n,h:fitS(`<div class="ys" style="--c:${CLR[r.all]}"><div class="ys-id">${avatar(r.s,180,CLR[r.all])}<h1>${E(r.dn||r.n)}</h1>
         <div class="ys-bd" style="background:${r.all?CLR[r.all]:'#7A6A66'}">${r.all?'מצב כללי: '+LBL[r.all]:'אין עדיין מספיק מידע'}</div>
         <div class="ys-tg">${TAGS.filter(([t])=>r.tags.includes(t)).map(([t,ic,l])=>`<span>${ic} ${l}</span>`).join('')}</div>
         <small>${i+1} מתוך ${n}</small>${ce?`<button class="mp-btn" onclick="mapOpen('${J(r.k)}','${J(r.n)}')">✏️ עריכה</button>`:''}</div>
@@ -590,6 +599,7 @@ function drawModal(){ let m=document.getElementById('mpModal');
    <div class="mp-cap">מהנתונים בפורטל</div>
    <div class="mp-dd">${auto.map(D=>{ const x=r.d[D.k]; return `<div class="mp-dom" style="--c:${CLR[x.c]};--b:${BG[x.c]}"><div class="mp-domh"><b>${D.ic} ${D.l}</b><span>${D.kind==='inv'&&x.c==='g'?'✓':LBL[x.c]}</span></div><div class="mp-dt">${E(x.t)}</div>${x.x&&D.k!=='red'?`<div class="mp-dx">${E(String(x.x).slice(0,220))}</div>`:''}${D.k==='el'&&window.tikEl&&tikEl(n)?`<div class="mp-dx">${tikEl(n).grades}</div>`:''}${D.k==='lim'&&window.limFixBtn?`${limFixNote(n)}<div style="margin-top:8px">${limFixBtn(n)}</div>`:''}${D.k==='red'&&window.fixLamps?fixLamps(n):''}${D.k==='hug'&&window.hugBtn?`<div style="margin-top:8px">${hugBtn(n)}</div>`:''}${D.k==='lead'&&window.bodBtn?`<div style="margin-top:8px">${bodBtn(n)}</div>`:''}</div>`; }).join('')}</div>
    <div class="mp-cap">תגיות</div><div class="mp-tg">${tagsOf(k).map(([t,ic,l])=>`<button class="${r.tags.includes(t)?'on':''}" onclick="mapSet('${J(k)}','${J(n)}','tag','${t}')" ${ad?'':'disabled'}>${ic} ${l}</button>`).join('')}</div>
+   <div class="mp-cap">שם במצגת (אם צריך לקצר או לתקן)</div><input class="mp-gn" style="width:100%;font:inherit;font-size:15px;border:1px solid #F3C2B0;border-radius:10px;padding:7px 9px;background:#FFFCFA" placeholder="${E(n)}" value="${E(M.dn||'')}" oninput="mapNote('${J(k)}','${J(n)}','dn',this)" ${ad?'':'disabled'}>
    <div class="mp-cap">הערה כללית למיפוי</div><textarea class="mp-gn" rows="3" placeholder="מה חשוב שהנהלה תדע" oninput="mapNote('${J(k)}','${J(n)}','note',this)" ${ad?'':'disabled'}>${E(M.note||'')}</textarea>
    <div class="mp-row2"><button class="mp-btn p" onclick="mapClose()">שמירה וסגירה</button>${window.tikOpen?`<button class="mp-btn" onclick="mapClose();tikOpen('${J(n)}')">📂 לתיק החניך/ה</button>`:''}</div>
    <div class="mp-foot">נשמר אוטומטית באזור המוגן בענן.</div></div></div>`; }
@@ -776,6 +786,10 @@ const css=document.createElement('style'); css.textContent=`
 .yf-two{display:grid;grid-template-columns:var(--gc);gap:2em}.yf-two>div{display:flex;flex-direction:column;gap:.6em;min-width:0}.yf-two h3{font-family:Heebo;color:#8E033C;font-size:1.6em;margin:0;text-align:center}.yf-two .yf-pp{flex:1}
 .yf-nums.n6{grid-template-columns:repeat(3,minmax(0,1fr))}.yf-goals.yf-b{gap:.6em}.yf-goals.yf-b li{padding:.65em 1.2em;font-size:1.35em}.yf-goals.yf-b li:before{content:'';width:.6em;height:.6em}
 .yf-stay{background:#fff;border-radius:1em;padding:.7em 1.1em;font-size:1.05em;line-height:1.5}.yf-stay b{color:#8E033C}
+.yf-nums.n7{grid-template-columns:repeat(8,minmax(0,1fr))}.yf-nums.n7>*{grid-column:span 2!important}.yf-nums.n7>:nth-child(5){grid-column:2/span 2!important}.yf-ns:empty{display:none}
+.yf-4{list-style:none;margin:.2em 0 0;padding:0;display:flex;flex-direction:column;gap:.18em;font-size:.95em;color:#3b2c29;text-align:right;align-self:center}.yf-4 li{display:flex;align-items:center;gap:.45em;line-height:1.2}.yf-4 i{width:.85em;height:.85em;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.12)}
+.yf-nob{background:#F7E6EC;border:.2em solid #8E033C;border-radius:1.2em;padding:.8em}.yf-nob h3{color:#8E033C!important}.yf-p.nob{background:#8E033C;color:#fff}.yf-p.nob small{color:#FCE7EF;font-weight:700}
+.yf-sv{gap:1.4em}.yf-sp{border-radius:1.2em;padding:.8em;border:.2em solid}.yf-sp.up{background:#E8F6EE;border-color:#047857}.yf-sp.up h3{color:#047857!important}.yf-sp.dn{background:#FDECEA;border-color:#C0261F}.yf-sp.dn h3{color:#C0261F!important}
 .yf-cols{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:1.2em}.yf-col{background:#fff;border-radius:1.2em;border-top:.4em solid #FC5028;padding:1.1em 1.3em}.yf-col h3{font-family:Heebo;color:#8E033C;font-size:1.6em;margin:0 0 .4em}.yf-col ul{margin:0;padding-inline-start:1.1em;font-size:1.25em;line-height:1.5}
 .yf-goals{list-style:none;margin:0;padding:0;counter-reset:g;display:flex;flex-direction:column;gap:1em;justify-content:center}.yf-goals li{counter-increment:g;display:flex;gap:1em;align-items:center;background:#fff;border-radius:1em;padding:1em 1.3em;font-size:1.5em;line-height:1.4}.yf-goals li:before{content:counter(g);flex:none;width:1.9em;height:1.9em;border-radius:50%;background:#FC5028;color:#fff;font-family:Heebo;font-weight:800;display:flex;align-items:center;justify-content:center}
 .ys{flex:1;display:grid;grid-template-columns:18em minmax(0,1fr);gap:1.4em;min-height:0}
@@ -790,6 +804,6 @@ const css=document.createElement('style'); css.textContent=`
 .ys-ns{flex:1;display:grid;gap:.8em}.ys-ns.two{grid-template-columns:repeat(2,minmax(0,1fr))}.ys-ns.two .ys-nt p{font-size:1.35em}.ys-nt{background:#fff;border-radius:1.2em;padding:1.1em 1.5em;display:flex;flex-direction:column;justify-content:center}.ys-nt h3{font-family:Heebo;color:#FC5028;font-size:1.25em;margin:0 0 .3em}.ys-nt p{margin:0;font-size:1.55em;line-height:1.5;color:#241a18}
 .ys-is{display:grid;grid-template-columns:repeat(var(--is,3),minmax(0,1fr));gap:.8em}.ys-i{background:#fff;border:1px solid #F3C2B0;border-radius:1.1em;padding:.8em 1em;display:flex;gap:.7em;align-items:flex-start;min-width:0}.ys-i>span{font-size:1.7em;line-height:1.1}.ys-i>div{min-width:0}.ys-i b{font-size:1.1em;color:#8E033C}.ys-i p{margin:.1em 0 0;font-size:1.02em;line-height:1.35;overflow-wrap:anywhere}.ys-i.off p{color:#7A6A66}.ys-i p{white-space:pre-line}
 .yf-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6em}.yf-3 b{display:block;font-family:Heebo;font-weight:900;font-size:3.6em;line-height:1;color:var(--c)}.yf-3 span{font-size:1.1em;font-weight:700;color:#5c4a46}
-@media(max-width:760px){.yf-nums>:first-child:nth-last-child(7){grid-column:auto}.dk-fit{font-size:14px}.yf-pp{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.yf-nums,.yf-nums.n6,.yf-two,.yf-cols,.ys,.ys-is,.ys-ns.two{grid-template-columns:minmax(0,1fr)}.ys-ms{grid-template-columns:repeat(2,minmax(0,1fr))}.yf-nn{font-size:3em}.ys-id [data-av]{width:9em!important;height:9em!important}.ys-nt p{font-size:1.25em}.yf-goals li{font-size:1.2em}}
+@media(max-width:760px){.yf-nums>:first-child:nth-last-child(7),.yf-nums.n7>*,.yf-nums.n7>:nth-child(5){grid-column:auto!important}.dk-fit{font-size:14px}.yf-pp{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.yf-nums,.yf-nums.n6,.yf-nums.n7,.yf-two,.yf-cols,.ys,.ys-is,.ys-ns.two{grid-template-columns:minmax(0,1fr)}.ys-ms{grid-template-columns:repeat(2,minmax(0,1fr))}.yf-nn{font-size:3em}.ys-id [data-av]{width:9em!important;height:9em!important}.ys-nt p{font-size:1.25em}.yf-goals li{font-size:1.2em}}
 `; document.head.appendChild(css);
 })();
