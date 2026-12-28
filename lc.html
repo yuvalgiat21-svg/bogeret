@@ -66,6 +66,7 @@ main{padding:20px 22px 60px;max-width:1500px;margin:0 auto}
 .cal .cell.blk{background:repeating-linear-gradient(-45deg,#FBF3EF,#FBF3EF 6px,#fff 6px,#fff 12px);color:var(--t2);font-size:12px;align-items:center;justify-content:center}
 .card{border-radius:10px;border:1px solid var(--ln);background:#fff;padding:6px 8px;border-inline-start:4px solid var(--c);cursor:pointer;transition:.15s;position:relative}
 .card:hover{box-shadow:var(--sh)}
+.card.crs{background:repeating-linear-gradient(135deg,#fff,#fff 8px,#FFF6F2 8px,#FFF6F2 16px);border-style:solid}
 .card .t{font-size:12px;font-weight:700;color:var(--t2);display:flex;gap:6px;align-items:center}
 .card .t .cnt{margin-inline-start:auto;font-family:Heebo}
 .card .s{font-family:Heebo;font-weight:700;font-size:13.5px;margin:2px 0 4px}
@@ -417,6 +418,7 @@ function candidates(r,weeks,o={}){
       const date=dateOf(w,d);
       if(r.exam&&date>r.exam)continue;
       if(blockers(r.sid,w,d,h).length)continue;
+      if(crsTchAt(t.id,date,h))continue;
       const key=sk(w,d,h,t.id);
       if(key===o.ignoreKey)continue;
       if(studentBusyAt(r.sid,w,d,h,o.ignoreKey))continue;
@@ -769,6 +771,14 @@ function runAuto(){
 }
 
 /* ============ לוח שבועי ============ */
+/* 🎓 מפגשי קורסים בלוח השיבוצים (בקשת יובל, 28.12.2026): מפגש קורס = שעות תפוסות של המורה ושל המשתתפים. */
+const hm=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:null};
+function crsAt(date,hr){const out=[];for(const c of S.courses||[]){if(!c||c.end<date&&!(c.ex||[]).some(e=>e.d===date))continue;const x=(c.syl||[]).find(y=>y.d===date);if(!x)continue;
+  const f=hm(x.x?x.f:c.f),u=hm(x.x?x.u:c.u);if(f==null||u==null)continue;if(f<(hr+1)*60&&u>hr*60)out.push({c,x,f:x.x?x.f:c.f,u:x.x?x.u:c.u})}return out}
+const crsTchAt=(tid,date,hr)=>crsAt(date,hr).find(o=>o.c.tid===tid);
+const crsStuAt=(sid,date,hr)=>crsAt(date,hr).find(o=>(o.c.sids||[]).includes(sid));
+function crsCard(o,cmp){const c=o.c,t=T(c.tid)||{color:'#bbb',name:'—'};
+  return `<div class="card crs" style="--c:${t.color}" onclick="crsOpen('${c.id}','att')" title="קורס · ${esc(o.f)}–${esc(o.u)}${o.x.t?' · '+esc(o.x.t):''}"><div class="t">🎓 ${esc(cmp?t.room||'':t.name)}<span class="cnt">${(c.sids||[]).length}/${c.cap}</span></div><div class="s">${o.x.x?'⭐ ':''}${esc(c.title)}</div><div class="muted" style="font-size:11.5px">${esc(o.f)}–${esc(o.u)}${o.x.t?' · '+esc(o.x.t):''}</div></div>`}
 function calGrid(o={}){
   const w=UI.week,td=todayIso(),hours=S.settings.hours;
   let h=`<div class="cal"><div class="ch"></div>`+DAYS.map((d,i)=>{const dt=dateOf(w,i);return `<div class="ch ${dt===td?'today':''}">${d}<small>${fmt(dt)}</small></div>`}).join('');
@@ -776,9 +786,10 @@ function calGrid(o={}){
     h+=`<div class="hr">${hh(hr)}</div>`;
     for(let d=0;d<5;d++){
       if(blocked(hr)){h+=`<div class="cell blk">ארוחת ערב · חסום</div>`;continue}
-      const past=isPast(w,d,hr);
+      const past=isPast(w,d,hr),dt=dateOf(w,d);
+      const crs=crsAt(dt,hr).filter(x=>(!o.tid||x.c.tid===o.tid)&&(!UI.f.t||o.tid||x.c.tid===UI.f.t)&&(!UI.f.s||o.tid||x.c.sub===UI.f.s));
       const ts=S.teachers.filter(t=>(!o.tid||t.id===o.tid)&&(!UI.f.t||o.tid||t.id===UI.f.t)&&(t.avail.includes(`${d}-${hr}`)||(S.sessions[sk(w,d,hr,t.id)]||{students:[]}).students.length));
-      const cards=ts.map(t=>{
+      const cards=crs.map(x=>crsCard(x,!!o.tid)).join('')+ts.map(t=>{
         const key=sk(w,d,hr,t.id),s=S.sessions[key];
         if(UI.f.s&&!o.tid&&!(s&&s.students.length&&s.subject===UI.f.s)&&!(!(s&&s.students.length)&&t.subjects[UI.f.s]!==undefined))return '';
         const dnd=o.noDnd?'':`ondragover="dOver(event)" ondragleave="dLeave(event)" ondrop="dDrop(event,'${key}')"`;
@@ -786,7 +797,7 @@ function calGrid(o={}){
           const full=s.students.length>=t.max;
           return `<div class="card ${full?'full':''}" style="--c:${t.color}" data-key="${key}" ${dnd} onclick="openSession('${key}')"><div class="t">${esc(o.tid?t.room:t.name)}<span class="cnt">${s.students.length}/${t.max}</span></div><div class="s">${esc(subjLabel(s.subject,s.level))}</div><div class="chips">${s.students.map(id=>`<span class="chip ${s.att[id]===true?'att1':s.att[id]===false?'att0':''}" ${o.noDnd?'':`draggable="true" ondragstart="dragChip(event,'${key}','${id}')" ondragend="dragEnd()"`}>${esc(ST(id).name)}</span>`).join('')}</div></div>`;
         }
-        if(past)return '';
+        if(past||crsTchAt(t.id,dt,hr))return '';
         return `<div class="card ghost" style="--c:${t.color}" data-key="${key}" ${dnd} title="${esc(t.name)} פנוי/ה · ${esc(Object.keys(t.subjects).join(', '))}"><div class="t">${o.tid?'זמין/ה':esc(t.name)}</div></div>`;
       }).join('');
       h+=`<div class="cell ${past?'past':''}">${cards}</div>`;
@@ -1054,12 +1065,13 @@ function stSend(){const sw=UI.sw;S.requests.push({id:uid(),sid:UI.sid,subject:sw
 function stCancel(key){if(!confirm('לבטל את התגבור? המקום יתפנה לחניכים אחרים.'))return;const r=reqAt(key,UI.sid);r?unassign(r.id,true):removeFromSession(key,UI.sid);log(`${ST(UI.sid).name} ביטל/ה תגבור`);commit('התגבור בוטל')}
 
 /* ============ יומן אישי מאוחד ============ */
-const TS={school:['#5A6B7B','שיעור'],act:['#8A4FD6','חוג'],tutor:['#FC5028','תגבור'],exit:['#D98E04','יציאה מאושרת'],exitp:['#D98E04','יציאה ממתינה'],meal:['#B9A9A3','ארוחה']};
+const TS={school:['#5A6B7B','שיעור'],act:['#8A4FD6','חוג'],tutor:['#FC5028','תגבור'],exit:['#D98E04','יציאה מאושרת'],exitp:['#D98E04','יציאה ממתינה'],meal:['#B9A9A3','ארוחה'],crs:['#8E033C','קורס']};
 function blockers(sid,w,d,h){
   const st=ST(sid),a=`${d}-${h}`,out=[],date=dateOf(w,d);
   if(st&&st.busy.includes(a))out.push({type:'school',label:'שיעור בבית הספר'});
   S.activities.forEach(ac=>{if(ac.slots.includes(a)&&ac.participants.includes(sid))out.push({type:'act',label:ac.name,id:ac.id})});
   S.exits.forEach(e=>{if(e.sid===sid&&e.status==='approved'&&exitCovers(e,date,h))out.push({type:'exit',label:'יציאה · '+e.reason,id:e.id})});
+  try{const cr=crsStuAt(sid,date,h);if(cr)out.push({type:'crs',label:'קורס · '+cr.c.title,id:cr.c.id})}catch(e){}
   if(LIVE&&date===todayIso()){const aw=awayToday(sid);if(aw)out.push({type:'exit',label:'לא בכפר היום · '+(aw.r||'בדיקת נוכחות')})}
   return out;
 }
@@ -1674,6 +1686,8 @@ function crsSave(ex){
   S.courses=S.courses||[];const i=S.courses.findIndex(x=>x.id===c.id);i<0?S.courses.push(c):S.courses[i]=c;
   log(`${ex?'עודכן':'נפתח'} קורס: ${c.title} (${c.syl.length} מפגשים, ${c.sids.length} משתתפים)`);if(!ex)notify('coord',`נפתח קורס: ${c.title}, ${crsDayL(c)} ${c.f}`);
   closeModal();save();render();crsOpen(c.id,'syl');toast(`נבנה סילבוס: ${c.syl.length} מפגשים${skip.length?`, ${skip.length} דולגו בגלל חופשות`:''}`,'ok');
+  try{const td=todayIso(),cf=Object.entries(S.sessions).filter(([k,se])=>{const q=pk(k);if(q.t!==c.tid||!se.students||!se.students.length)return false;const dt=dateOf(q.w,q.d);return dt>=td&&crsAt(dt,q.h).some(o=>o.c.id===c.id)});
+    if(cf.length)setTimeout(()=>toast(`⚠️ למורה יש ${cf.length} תגבורים שמתנגשים במפגשי הקורס — כדאי להעביר אותם בלוח השיבוצים`,'err'),1800)}catch(e){}
 }
 function crsRemove(id){const c=S.courses.find(x=>x.id===id);if(!confirm(`למחוק את הקורס "${c.title}" עם כל הנוכחות והסילבוס?`))return;S.courses=S.courses.filter(x=>x.id!==id);log(`נמחק קורס: ${c.title}`);closeModal();commit('נמחק')}
 function crsOpen(id,tab){
