@@ -127,9 +127,9 @@ window.DEMO={
        <div class="rec"><span class="tg">25.11</span><span style="flex:1"><b>שיחה עם הורים</b><div class="mut">רכז/ת</div></span><span class="lock">🔒 חסוי</span></div></div></div>`),
     talk:()=>frame('groups',`<div class="tk"><div class="tk-h"><span class="av">דד</span><div><b>שיחה אישית — ${nm(ST[0])}</b><small>הטופס נכנס לתיק של החניך/ה</small></div></div>
       <div class="tk-b"><label style="display:flex;gap:8px;align-items:center;font-size:14px" id="agree"><input type="checkbox" checked> המשתתפים יודעים ומסכימים להקלטה</label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" id="recb"><span class="bt pri">🎙️ התחלת הקלטה</span><span class="bt">📋 העתקה ל-Claude</span><span class="bt">📥 הדבקת הסיכום</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" id="recb"><span class="bt pri">🎙️ התחלת הקלטה</span><span class="bt ok" id="trsave">💾 שמירת התמלול בתיק</span><span class="bt">⬇️ העתקה לשדה</span></div>
       <div class="pn" style="margin-top:12px;background:#f8fafc" id="trans"><h2 style="font-size:14px;color:#52637a">תמלול (מופיע תוך כדי השיחה)</h2><div id="tx" style="min-height:44px;font-size:14px"></div></div>
-      <div class="mut">ההקלטה עצמה לא נשמרת — רק הטקסט. השם מוחלף לפני ההעתקה ל-Claude.</div>
+      <div class="mut">ההקלטה עצמה לא נשמרת — רק הטקסט.</div>
       <div style="margin-top:10px"><span class="bt ok" id="save">💾 שמירה בתיק</span></div></div></div>`),
     contact:()=>frame('groups',`<div class="pn">${GSUB('contact')}
       <h2>📞 3 שיחות אישיות בשנה</h2><table id="ct"><tr><th>חניך/ה</th><th>תחילת שנה</th><th>אמצע שנה</th><th>סוף שנה</th><th class="hide-ph">לא פורמלי</th></tr>
@@ -185,7 +185,7 @@ window.DEMO={
     {s:'tik',ch:'תיק חניך',t:'🔒 חסוי',x:'שיחות אישיות, משמעת והורים <b>חסויות</b>: התוכן גלוי רק לכותב/ת, למדריך/ה של הקבוצה, לעו"ס ולרכז. שאר הצוות רואה רק שהתקיימה שיחה.',sel:'#lock',bub:'רק למי שצריך',rad:8},
     {s:'tik',ch:'שיחה עם הקלטה',t:'שיחה אישית חדשה',x:'לוחצים <span class="k2">➕ שיחה אישית</span>.',sel:'#newtalk',bub:'פותחים שיחה',tap:true},
     {s:'talk',ch:'שיחה עם הקלטה',t:'הקלטה ותמלול',x:'מסמנים שהמשתתפים מסכימים ולוחצים <span class="k2">🎙️ התחלת הקלטה</span>. התמלול מופיע תוך כדי.',sel:'#trans',bub:'התמלול נכתב לבד',type:{sel:'#tx',text:'מדריך/ה: איך עובר עלייך השבוע? … חניך/ה: יותר טוב, הספקתי ללמוד למבחן.',speed:45}},
-    {s:'talk',ch:'שיחה עם הקלטה',t:'סיכום אוטומטי',x:'בסוף: <span class="k2">📋 העתקה ל-Claude</span>, מדביקים את התשובה ב-<span class="k2">📥 הדבקת הסיכום</span> — והשדות מתמלאים לבד. בודקים ו<b>שומרים בתיק</b>.',sel:'#recb',bub:'העתקה ← הדבקה ← שמירה',prep:v=>{v.querySelector('#tx').textContent='מדריך/ה: איך עובר עלייך השבוע? … חניך/ה: יותר טוב, הספקתי ללמוד למבחן.'}},
+    {s:'talk',ch:'שיחה עם הקלטה',t:'שמירת התמלול',x:'בסוף לוחצים <span class="k2">💾 שמירת התמלול בתיק</span>. רוצים סיכום מסודר? מסמנים קטע ולוחצים <span class="k2">⬇️ העתקה לשדה</span> לפני השמירה.',sel:'#recb',bub:'שמירה ישר בפורטל',prep:v=>{v.querySelector('#tx').textContent='מדריך/ה: איך עובר עלייך השבוע? … חניך/ה: יותר טוב, הספקתי ללמוד למבחן.'}},
     {s:'contact',ch:'ניהול קבוצה',t:'3 שיחות אישיות בשנה',x:'<span class="k2">👥 ניהול קבוצה ← 💬 שיחות אישיות</span>: תחילת שנה, אמצע שנה וסוף שנה. ✓ = התקיימה. חסרה? לוחצים <span class="k2">➕ תיעוד</span>.',sel:'#addct',bub:'השיחה הזו עוד חסרה'},
     {s:'plan',ch:'תוכניות אישיות',t:'🎯 תוכנית אישית',x:'בשיחה האישית בונים יחד עם החניך/ה <b>עד 3 יעדים</b>: תחום, יעד, צעד ראשון, מי עוזר/ת ותאריך. מסמנים מצב (בדרך / הושג / לא הושג / שונה) ומוסיפים <span class="k2">✏️ עדכון מעקב</span>. התוכנית מופיעה גם בתיק.',sel:'#pl1',bub:'יעדים ומעקב'},
     {s:'groups',ch:'ניהול קבוצה',t:'חניכי הקבוצה',x:'בלשונית 👥 חניכי הקבוצה: מתחת לכל שם כתוב <b>מה חסר</b> — לוחצים <span class="k2">✏️</span> ומשלימים.',sel:'#miss',bub:'משלימים פרטים חסרים'},

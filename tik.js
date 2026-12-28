@@ -358,7 +358,7 @@ function diaryList(s){
 }
 function recLine(r){ const t=TYPES[r.t], see=canSee(r);
   const sev=r.t==='events'&&EV_SEV[r.sev]?`<span class="tk-pill" style="--c:${EV_SEV[r.sev].c}">${EV_SEV[r.sev].l}</span>`:'';
-  const first=see?Object.entries(rf(r)).filter(([k,v])=>v&&k!==DRV&&!(t.mk&&k==='נושא הפגישה')).slice(0,2).map(([k,v])=>`<div><small>${E(k)}:</small> ${E(String(v).slice(0,220))}${String(v).length>220?'…':''}</div>`).join(''):'<div class="tk-lock">🔒 חסוי — התוכן גלוי רק למדריך/ה של הקבוצה, לעו"ס של השכבה ולרכז</div>';
+  const first=see?Object.entries(rf(r)).filter(([k,v])=>v&&k!==DRV&&!(t.mk&&k==='נושא הפגישה')).slice(0,2).map(([k,v])=>`<div><small>${E(k)}:</small> ${E(String(v).slice(0,220))}${String(v).length>220?'…':''}</div>`).join('')||(rtr(r)?`<div><small>תמלול:</small> ${E(rtr(r).slice(0,220))}${rtr(r).length>220?'…':''}</div>`:''):'<div class="tk-lock">🔒 חסוי — התוכן גלוי רק למדריך/ה של הקבוצה, לעו"ס של השכבה ולרכז</div>';
   return `<div class="tk-ev" ${see?`onclick="tikView('${r.id}')"`:''}><div class="tk-evh"><b>${t.mk?`${MT_I[r.cat]||t.i} ${E(String(rf(r)['נושא הפגישה']||'').slice(0,90)||t.l)}`:`${t.i} ${t.l}`}${r.cat?' · '+E(r.cat):''}</b>${t.priv?'<span class="tk-pill" style="--c:#7A6A66">🔒 חסוי</span>':''}${sev}<small>${fmtD(r.d)} · ${E(uName(r.by))}${see&&rtr(r)?' · 🎙️':''}</small></div>${first}${see&&drv(r)?`<div style="margin-top:6px">${drvBtn(drv(r))}</div>`:''}</div>`; }
 function recTab(s,types){
   const L=sortD(recs().filter(r=>r.stu===s.n&&types.includes(r.t)));
@@ -540,7 +540,10 @@ function edRender(){
       ${sr?(T.rec?`<button class="tk-btn red" onclick="tikRecStop()">⏹️ עצירת ההקלטה</button> <span class="tk-live">● מקליט… <span id="te-int"></span></span>`
         :`<label class="tk-cb"><input type="checkbox" id="te-ok"> המשתתפים יודעים שהשיחה מוקלטת ומסכימים</label><button class="tk-btn" onclick="tikRecStart()">🎙️ התחלת הקלטה</button>`):''}
       <label>תמלול<textarea id="te-tr" class="tk-tr" placeholder="התמלול יופיע כאן תוך כדי השיחה. אפשר גם להקליד או להדביק.">${E(e.tr)}</textarea></label>
-      <div class="tk-acts"><button class="tk-btn2" onclick="tikClaude()">📋 העתקה ל-Claude לסיכום</button><button class="tk-btn2" onclick="tikPasteSum()">📥 הדבקת הסיכום מ-Claude</button></div>
+      <div class="tk-acts" style="margin:0"><button class="tk-btn" id="te-trs" onclick="tikSave()">💾 שמירת התמלול${t.stu?' בתיק':''}</button>
+        <span class="tk-trto"><select id="te-trk" aria-label="לאיזה שדה להעתיק">${t.f.map((k,i)=>`<option value="${i}" ${i===(t.mk?2:e.t==='parents'?2:e.t==='discipline'?0:1)?'selected':''}>${E(k)}</option>`).join('')}</select><button class="tk-btn2" onclick="tikTrTo()">⬇️ העתקה לשדה</button></span></div>
+      <div class="tk-note" style="margin:0">אפשר לשמור את התמלול כמו שהוא. רוצים סיכום מסודר? מסמנים קטע בתמלול, בוחרים שדה ולוחצים "העתקה לשדה". בלי סימון מועתק כל התמלול.</div>
+      <details class="tk-ai"><summary>🤖 סיכום בעזרת Claude (לא חובה)</summary><div class="tk-acts"><button class="tk-btn2" onclick="tikClaude()">📋 העתקה ל-Claude לסיכום</button><button class="tk-btn2" onclick="tikPasteSum()">📥 הדבקת הסיכום מ-Claude</button></div></details>
       <div class="tk-note">${t.stu?'השם של החניך/ה מוחלף ב"החניך/ה" לפני ההעתקה. ':'אם עלו בפגישה שמות של חניכים — מחקו אותם מהתמלול לפני ההעתקה. '}ההקלטה עצמה לא נשמרת — רק הטקסט.</div></div>`:''}
     ${t.f.map((k,i)=>`<label>${E(k)}<textarea id="te-f${i}" rows="${i<2?3:2}">${E(e.f[k]||'')}</textarea></label>`).join('')}
     ${t.mk?`<details class="tk-fmtd" ${e.stu?'open':''}><summary>🧑‍🎓 הפגישה קשורה גם לחניך/ה? (לא חובה)</summary><label>חניך/ה<input id="te-stu" list="te-stul" value="${E(e.stu)}" placeholder="התחילו להקליד שם"><datalist id="te-stul">${students().map(s=>`<option value="${E(s.n)}">${E(s.g)}</option>`).join('')}</datalist></label></details>`:''}
@@ -550,7 +553,11 @@ function edRender(){
 }
 window.tikEdType=function(v){ edRead(); T.ed.t=v; if(v==='personal'&&T.ed.ph===undefined) T.ed.ph=phOfDate(T.ed.d); edRender(); };
 window.tikEdClose=function(){ if(T.rec) tikRecStop(); T.ed=null; edRender(); refresh(); };
-window.tikSave=function(){ edRead(); const e=T.ed, t=TYPES[e.t];
+/* קטע מסומן מהתמלול (או כולו) → לשדה בטופס, בלי AI (עדכון גרסה מס' 108) */
+window.tikTrTo=function(){ const ta=document.getElementById('te-tr'), el=document.getElementById('te-f'+(document.getElementById('te-trk')||{}).value); if(!ta||!el) return;
+  const x=(ta.selectionEnd>ta.selectionStart?ta.value.slice(ta.selectionStart,ta.selectionEnd):ta.value).trim(); if(!x){ toast('אין עדיין תמלול'); return; }
+  el.value=(el.value.trim()?el.value.replace(/\s+$/,'')+'\n':'')+x; edRead(); el.style.height=Math.min(el.scrollHeight+4,260)+'px'; el.scrollIntoView({block:'center',behavior:'smooth'}); toast('✅ הועתק לשדה. אפשר לערוך, ובסוף לשמור'); };
+window.tikSave=function(){ recFlush(); edRead(); const e=T.ed, t=TYPES[e.t];
   if(e.stu&&!stuBy(e.stu)){ toast('בחרו חניך/ה מהרשימה'); return; }
   if(t.stu&&!e.stu){ toast('צריך לשייך לחניך/ה — כך זה נכנס לתיק האישי'); return; }
   const du=String(e.f[DRV]||'').trim(); if(!du) delete e.f[DRV];
@@ -564,14 +571,14 @@ window.tikSave=function(){ edRead(); const e=T.ed, t=TYPES[e.t];
   const id=e.id||uid(), old=e.id?(T.r[e.id]||{}):null; o.by=old?old.by||me().id:me().id; o.at=old?old.at||Date.now():Date.now();
   /* שמירה בטוחה (תיקון 15.12.2026, אחרי שסיכום משמעת של מדריך "נעלם"): קודם טיוטה במכשיר, החלון נסגר רק אחרי שהשמירה בענן הצליחה,
      ובכישלון הטופס נשאר פתוח עם כל מה שנכתב */
-  e.id=id; edDraft(e); const btn=document.querySelector('#tikEd .tk-btn'); if(btn){ btn.disabled=true; btn.textContent='⏳ שומר…'; }
+  e.id=id; edDraft(e); const btn=document.querySelector('#tikEd .tk-dlf .tk-btn'), b2=document.getElementById('te-trs'), b2t=b2?b2.textContent:''; [btn,b2].forEach(b=>{ if(b){ b.disabled=true; b.textContent='⏳ שומר…'; } });
   (async()=>{ let ok;
     if(t.priv&&o.g){ const c={f:o.f,tr:o.tr||'',bm:(old&&old.conf&&cont(Object.assign({id},old))||{}).bm||myEmail(),at:o.at};
       ok=await run((dbm,rdb)=>dbm.set(dbm.ref(rdb,CONF+'/'+o.g+'/'+id),c));
       if(ok){ T.mine[id]=c; const o2=Object.assign({},o); delete o2.f; delete o2.tr; o2.conf=1; ok=await putRec(id,o2);
         if(ok&&old&&old.conf&&old.g&&old.g!==o.g) run((dbm,rdb)=>dbm.remove(dbm.ref(rdb,CONF+'/'+old.g+'/'+id))); }
     } else ok=await putRec(id,o);
-    if(!ok){ if(btn){ btn.disabled=false; btn.textContent='שמירה'; } toast('⚠️ השמירה לא הצליחה — מה שכתבתם לא נמחק: הוא נשאר בטופס ונשמר כטיוטה במכשיר. נסו שוב, או העתיקו ושלחו לרכז'); return; }
+    if(!ok){ if(btn){ btn.disabled=false; btn.textContent='שמירה'; } if(b2){ b2.disabled=false; b2.textContent=b2t; } toast('⚠️ השמירה לא הצליחה — מה שכתבתם לא נמחק: הוא נשאר בטופס ונשמר כטיוטה במכשיר. נסו שוב, או העתיקו ושלחו לרכז'); return; }
     edDraft(null); if(e.legacy&&!old) knLegacyDone(e.legacy);
     T.ed=null; edRender(); toast(`✅ נשמר${o.stu?' בתיק של '+o.stu:''}`); refresh(); })(); };
 /* טיוטה במכשיר: נשמרת בכל שמירה ומוצעת לשחזור כשפותחים שוב טופס לאותו חניך/ה */
@@ -589,18 +596,20 @@ window.tikView=function(id){ const r0=T.r[id]; if(!r0||!canSee(Object.assign({id
     <div class="tk-sub">${fmtD(r.d)} · ${E(uName(r.by))}${r.cat?' · '+E(r.cat):''}${r.t==='events'&&EV_SEV[r.sev]?' · '+EV_SEV[r.sev].l:''}</div>
     ${t.f.map(k=>r.f&&r.f[k]?`<div class="tk-fv"><small>${E(k)}</small><div>${E(r.f[k]).replace(/\n/g,'<br>')}</div></div>`:'').join('')}
     ${r.f&&r.f[DRV]?`<div class="tk-fv"><small>סיכום בדרייב</small><div>${drvBtn(r.f[DRV])}</div></div>`:''}
-    ${r.tr?`<details class="tk-trd"><summary>🎙️ התמלול המלא</summary><div>${E(r.tr).replace(/\n/g,'<br>')}</div></details>`:''}
+    ${r.tr?`<details class="tk-trd" ${t.f.some(k=>r.f&&r.f[k])?'':'open'}><summary>🎙️ התמלול המלא</summary><div>${E(r.tr).replace(/\n/g,'<br>')}</div></details>`:''}
     <div class="tk-dlf">${canEdit()?`<button class="tk-btn" onclick="tikEdit('${id}')">✏️ עריכה</button>`:''}<button class="tk-btn2" onclick="tikDoc('${r.t}','${id}')">📄 מסמך להדפסה / PDF</button>
       <button class="tk-btn2" onclick="tikDoc('${r.t}','${id}','word')">⬇️ Word</button>${myFmts(r.t).map(f=>`<button class="tk-btn2" onclick="tikFill('${f.id}','${id}')">📎 ${E(f.name)}</button>`).join('')}</div></div>`; };
 
 /* ---- הקלטה ותמלול חינמי של הדפדפן (כרום / אנדרואיד) ---- */
-let SR=null;
+let SR=null, SRI='';
+/* שמירה באמצע הקלטה: המילים האחרונות, שהדפדפן עוד לא סיים לעבד, נכנסות לתמלול */
+function recFlush(){ if(!T.rec||!SR) return; const ta=document.getElementById('te-tr'), x=SRI.trim(); SR.onresult=null; SRI=''; if(x&&ta) ta.value=(ta.value?ta.value.replace(/\s+$/,'')+' ':'')+x; }
 window.tikRecStart=function(){ edRead(); const ok=document.getElementById('te-ok'); if(ok&&!ok.checked){ toast('קודם מסמנים שהמשתתפים יודעים ומסכימים להקלטה'); return; }
   const C=window.SpeechRecognition||window.webkitSpeechRecognition; if(!C) return;
-  SR=new C(); SR.lang='he-IL'; SR.continuous=true; SR.interimResults=true; T.rec=true;
+  SR=new C(); SRI=''; SR.lang='he-IL'; SR.continuous=true; SR.interimResults=true; T.rec=true;
   SR.onresult=ev=>{ let fin='', intr=''; for(let i=ev.resultIndex;i<ev.results.length;i++){ const x=ev.results[i]; if(x.isFinal) fin+=x[0].transcript; else intr+=x[0].transcript; }
     const ta=document.getElementById('te-tr'); if(fin&&ta){ ta.value=(ta.value?ta.value.replace(/\s+$/,'')+' ':'')+fin.trim(); T.ed.tr=ta.value; ta.scrollTop=ta.scrollHeight; }
-    const it=document.getElementById('te-int'); if(it) it.textContent=intr.slice(-80); };
+    SRI=intr; const it=document.getElementById('te-int'); if(it) it.textContent=intr.slice(-80); };
   SR.onerror=e=>{ if(e.error==='not-allowed'){ toast('הדפדפן לא קיבל אישור למיקרופון'); T.rec=false; SR=null; edRead(); edRender(); } };
   SR.onend=()=>{ if(T.rec&&SR){ try{ SR.start(); }catch(e){} } };
   try{ SR.start(); }catch(e){ T.rec=false; toast('לא ניתן להתחיל הקלטה'); } edRender(); };
@@ -644,9 +653,9 @@ function docHtml(t,r){ const ty=TYPES[t], s=r&&stuBy(r.stu);
   <table><tr><td class="l">תאריך</td><td>${r?fmtD(r.d):''}</td></tr>${ty.stu?`<tr><td class="l">חניך/ה</td><td>${r?E(r.stu):''}</td></tr>`:''}
   <tr><td class="l">${t==='weekly'||t==='meetings'?'נכתב ע"י':'איש/אשת הצוות'}</td><td>${r?E(uName(r.by)):''}</td></tr>
   ${ty.ev?`<tr><td class="l">סוג האירוע</td><td>${r?E(r.cat):''}</td></tr><tr><td class="l">חומרה</td><td>${r&&EV_SEV[r.sev]?EV_SEV[r.sev].l:''}</td></tr>`:''}
-  ${ty.f.map(k=>`<tr><td class="l">${E(k)}</td><td class="v">${fld(k)}</td></tr>`).join('')}</table>
+  ${ty.f.map(k=>`<tr><td class="l">${E(k)}</td><td class="v">${fld(k)}</td></tr>`).join('')}${r&&r.tr&&!ty.f.some(k=>(r.f||{})[k])?`<tr><td class="l">תמלול</td><td class="v">${E(r.tr).replace(/\n/g,'<br>')}</td></tr>`:''}</table>
   ${t==='contracts'?'<div class="sig"><div>חתימת החניך/ה</div><div>חתימת המדריך/ה</div><div>חתימת הרכז</div></div>':''}</body></html>`; }
-window.tikDoc=function(t,id,mode){ let r=id?Object.assign({id},T.r[id]):null; if(r) r.f=rf(r); const h=docHtml(t,r);
+window.tikDoc=function(t,id,mode){ let r=id?Object.assign({id},T.r[id]):null; if(r){ r.tr=rtr(r); r.f=rf(r); } const h=docHtml(t,r);
   if(mode==='word'){ const b=new Blob(['﻿'+h],{type:'application/msword'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`${TYPES[t].l}${r&&r.stu?' - '+r.stu:''}.doc`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); return; }
   const w=window.open('','_blank'); if(!w){ toast('הדפדפן חסם חלון חדש — אפשרו חלונות קופצים'); return; } w.document.open(); w.document.write(h); w.document.close(); };
 /* פורמט משלי: קובץ Word (‎.docx) עם תגיות בסוגריים מסולסלים */
@@ -1300,6 +1309,7 @@ const css=document.createElement('style'); css.textContent=`
 .tk-dlg textarea{resize:vertical}.tk-dlh{display:flex;align-items:center;gap:10px}.tk-dlh b{flex:1;font:800 19px Heebo,sans-serif;color:#8E033C}.tk-dlh button{border:none;background:none;font-size:18px;cursor:pointer;opacity:.6}
 .tk-dlf{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}.tk-g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:9px}
 .tk-recbox{background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:7px}.tk-rech small{color:#52637a;font-weight:400}
+.tk-trto{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.tk-trto select{width:auto;max-width:190px;margin:0}.tk-ai summary{cursor:pointer;font-size:13px;color:#52637a}
 .tk-tr{min-height:110px;max-height:260px}.tk-live{color:#b91c1c;font-weight:800;font-size:13.5px}.tk-live span{color:#52637a;font-weight:400}
 .tk-cb{flex-direction:row!important;align-items:center;font-weight:600!important}.tk-cb input{width:auto!important}
 .tk-fv{border-bottom:1px solid #FFF1EB;padding:6px 0}.tk-fv small{color:#8E033C;font:700 12.5px Heebo,sans-serif}.tk-trd summary{cursor:pointer;font-weight:700;color:#52637a}.tk-trd div{font-size:13.5px;color:#334;max-height:260px;overflow:auto;margin-top:6px}
