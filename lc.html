@@ -193,6 +193,7 @@ const SUBJECTS=['מתמטיקה','אנגלית','לשון','היסטוריה','�
 /* תתי-נושאים למקצוע (בקשת יובל 28.12.2026): בפנייה בוחרים גם נושא */
 const TOPICS={'ימאות':['ניווט מכשירים','ניווט חופי','מכונאות','כללי']};
 /* איך השיעור: זום תמיד אפשרי; פרונטלי — לפי זמינות המורים בלוח השיבוצים */
+const LC_ZOOM='https://omer537.github.io/zoom-registration/';   /* טופס ההרשמה לזום (יובל, 28.12.2026) */
 const MODES={z:'💻 זום',f:'🏫 פרונטלי',a:'💻/🏫 זום או פרונטלי'};
 const LEVELED=['מתמטיקה','אנגלית'];
 const REASONS={'בגרות':25,'מבחן מועד מיוחד':22,'מבחן קרוב':20,'ציון נמוך':15,'עזרה בעבודה':12,'השלמת חומר':10,'חיזוק כללי':5};
@@ -1061,7 +1062,7 @@ function wizard(st){
     const tmp={id:'tmp',sid:st.id,subject:sw.subject,reason:sw.reason,exam:sw.exam,pref:[],created:Date.now()};
     const seen=new Set(),c=candidates(tmp,nextWeeks(3)).filter(o=>{const k=o.date+o.h;if(seen.has(k))return false;seen.add(k);return true}).slice(0,6);
     h+=`<div class="step">4. איך השיעור?</div>
-    <div class="opt" style="border-color:var(--o)"><div class="dt">💻<small>זום</small></div><div class="sp"><b>שיעור בזום — תמיד אפשר</b><div class="muted">שולחים בקשה, ומנהלת המרכז מתאמת מורה ושעה בזום</div></div><button class="btn pri" onclick="stSend('z')">בקשת זום</button></div>
+    <div class="opt" style="border-color:var(--o)"><div class="dt">💻<small>זום</small></div><div class="sp"><b>שיעור בזום — תמיד אפשר</b><div class="muted">שולחים בקשה, ומנהלת המרכז מתאמת מורה ושעה בזום</div></div><div class="row" style="flex-direction:column;gap:6px"><a class="btn pri" href="${LC_ZOOM}" target="_blank" rel="noopener" style="text-decoration:none">להרשמה לזום</a><button class="btn sm" onclick="stSend('z')">או בקשה למנהלת</button></div></div>
     <div class="step" style="font-size:14px">🏫 או שיעור פרונטלי במרכז הלמידה — לפי זמינות המורים בלוח השיבוצים</div><div class="muted" style="margin-bottom:8px">מוצגים רק זמנים שלא מתנגשים עם השיעורים והחוגים שלך${reqLevel(tmp)?`, ברמה של ${reqLevel(tmp)} יח"ל`:''}.</div>
     ${c.map(o=>`<div class="opt"><div class="dt">${DAYS[o.d]}<small>${fmt(o.date)} · ${hh(o.h)}</small></div><div class="sp"><b>${esc(o.t.name)}</b><div class="muted">${esc(o.t.room)} · ${o.n?`מצטרפים לעוד ${o.n}`:'תהיה/י ראשון/ה בקבוצה'} · נשארו ${o.t.max-o.n} מקומות</div></div><button class="btn pri" onclick="stBook('${o.key}')">שריון</button></div>`).join('')||'<div class="alert warn"><span>🤔</span><div>כרגע אין מורה פנוי/ה לשיעור פרונטלי שמתאים לך. אפשר לבקש שיעור בזום, או לשלוח בקשה ומנהלת המרכז תמצא פתרון.</div></div>'}
     <button class="btn big" style="margin-top:6px" onclick="stSend('f')">📨 אף זמן פרונטלי לא מתאים — שלחו בקשה למנהלת</button>`;

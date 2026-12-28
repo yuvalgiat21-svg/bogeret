@@ -669,6 +669,7 @@ async function marJoin(id,j){
    השרת מעביר למנהלת מרכז הלמידה, והתשובה חוזרת ל-stu/<k>/lcs/<מזהה> = {st:'wait'|'ok'|'no'|'cx', tx}. */
 const LC_SUB=['מתמטיקה','אנגלית','לשון','היסטוריה','תנ"ך','ספרות','אזרחות','פיזיקה','ביולוגיה','כימיה','מחשבים','ימאות'];
 /* tp = נושא (בימאות), md = z זום / f פרונטלי / a לא משנה (בקשת יובל 28.12.2026) */
+const LC_ZOOM='https://omer537.github.io/zoom-registration/';   /* טופס ההרשמה לזום של מרכז הלמידה (יובל, 28.12.2026) */
 const LC_TP={'ימאות':['ניווט מכשירים','ניווט חופי','מכונאות','כללי']};
 const LC_MD={z:['💻','בזום','תמיד אפשר — מתאמים מורה ושעה, והשיעור בזום'],f:['🏫','פרונטלי במרכז הלמידה','רק כשיש מורה פנוי/ה במקצוע, לפי לוח השיבוצים'],a:['🔀','לא משנה לי','מה שיתאפשר מהר יותר']};
 const LC_ND={w:['📝','עזרה בעבודה','למשל: עבודת חקר, עבודה מסכמת, הגשה'],e:['🎯','הכנה למבחן מועד מיוחד','מבחן שהחמצת או מועד ב׳'],f:['📖','השלמת חומר','נושא שפספסת או שלא הבנת']};
@@ -692,6 +693,7 @@ function lcForm(){
    <label>מקצוע</label><select id="lcSub"><option value="">בחירת מקצוע</option>${LC_SUB.map(x=>`<option ${f.sub===x?'selected':''}>${x}</option>`).join('')}</select>
    ${LC_TP[f.sub]?`<label>נושא</label><select id="lcTp"><option value="">בחירת נושא</option>${LC_TP[f.sub].map(x=>`<option ${f.tp===x?'selected':''}>${x}</option>`).join('')}</select>`:''}
    <label>איך השיעור?</label>${Object.entries(LC_MD).map(([k,[i,t,d]])=>`<button class="btn ${(f.md||'z')===k?'pri':'sec'}" data-lcmd="${k}" style="text-align:right;margin-top:6px">${i} ${t}<div style="font-size:13px;font-weight:400;opacity:.85">${d}</div></button>`).join('')}
+   ${(f.md||'z')!=='f'?`<a class="btn sec" href="${LC_ZOOM}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;margin-top:8px">💻 להרשמה לשיעור בזום ←</a>`:''}
    <label>${f.nd==='w'?'מועד ההגשה':'מועד המבחן'}${f.nd==='f'?' (אם יש)':''}</label><input type="date" id="lcEx" min="${td}" value="${esc(f.ex||'')}">
    <label>מה בדיוק צריך? (חובה)</label><textarea id="lcTx" maxlength="300" placeholder="${f.nd==='w'?'למשל: עבודת חקר בהיסטוריה, צריך עזרה במבנה ובמקורות':f.nd==='e'?'למשל: מבחן מועד ב׳ בפרקים 3–5':'למשל: לא הבנתי את הנושא של משוואות ריבועיות'}">${esc(f.tx||'')}</textarea>
    <label>באילו ימים נוח לך?</label><div class="row2" style="flex-wrap:wrap">${LC_D.map((d,i)=>`<button class="btn ${f.dy.includes(i)?'pri':'sec'}" data-lcdy="${i}" style="padding:9px;flex:1 0 17%;min-width:52px">${d}</button>`).join('')}</div>
