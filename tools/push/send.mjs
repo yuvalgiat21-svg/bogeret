@@ -369,6 +369,7 @@ for (const [k, u] of Object.entries(stu)) {
     const cur = (u.lcs || {})[q.srid] || {};
     if (cur.st !== pub.st || (cur.tx || '') !== pub.tx) up[`stu/${q.sk}/lcs/${q.srid}`] = pub;
     if (pub.st === 'ok') add(`st_${q.sk}`, `lcok_${q.srid}_${sha(pub.tx).slice(0, 8)}`, `📚 ${first(u.p && u.p.n)}, שובצת לשיעור ב${q.subject || ''}`, pub.tx, ME_URL);
+    if (pub.st === 'dn') add(`st_${q.sk}`, `lcdn_${q.srid}_${sha(pub.tx).slice(0, 8)}`, '📚 תשובה ממרכז הלמידה', pub.tx, ME_URL);
     if (pub.st === 'no') add(`st_${q.sk}`, `lcno_${q.srid}`, '📚 הבקשה לשיעור לא אושרה', pub.tx || 'אפשר לפנות למרכז הלמידה לפרטים', ME_URL);
   }
   if (Object.keys(up).length) { if (DRY) console.log('DRY lc requests', Object.keys(up)); else { await db.ref(ROOT).update(up); console.log('lc requests synced', Object.keys(up).length); } }

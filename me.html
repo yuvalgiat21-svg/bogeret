@@ -679,10 +679,10 @@ function lcCard(){
   return `<div class="card"><h2>📚 שיעור במרכז הלמידה</h2><div class="mut">צריך עזרה בעבודה, הכנה למבחן במועד מיוחד או השלמת חומר? שולחים בקשה, והמרכז מתאם לך שיעור.</div>
    <button class="btn sec" id="lcNew">בקשת שיעור</button>
    ${L.length?'<div style="margin-top:12px">'+L.map(x=>{ const s=LCS[x.id]||{}, nd=LC_ND[x.nd]||['📚',''];
-     const tag=x.cx||s.st==='cx'?'<span class="tag">בוטל</span>':s.st==='ok'?'<span class="tag ok">✓ שובץ/ה</span>':s.st==='no'?'<span class="tag e">✕ לא אושר</span>':'<span class="tag w">⏳ בבדיקה במרכז הלמידה</span>';
+     const tag=x.cx||s.st==='cx'?'<span class="tag">בוטל</span>':s.st==='ok'?'<span class="tag ok">✓ שובץ/ה</span>':s.st==='dn'?'<span class="tag ok">✓ טופל</span>':s.st==='no'?'<span class="tag e">✕ לא אושר</span>':'<span class="tag w">⏳ בבדיקה במרכז הלמידה</span>';
      return `<div class="ex"><b>${nd[0]} ${esc(x.sub)}${x.tp?' ('+esc(x.tp)+')':''} · ${esc(nd[1])}</b>${x.md&&LC_MD[x.md]?`<div class="mut" style="font-size:13px">${LC_MD[x.md][0]} ${LC_MD[x.md][1]}</div>`:''}${x.ex?`<div class="mut">${x.nd==='w'?'הגשה':'מבחן'} ב-${fmt(x.ex)}</div>`:''}<div>${tag}</div>
        ${s.tx?`<div style="font-size:14px;background:#FFF1EB;border-radius:10px;padding:6px 10px;margin-top:4px">${s.st==='ok'?'🗓️ ':'💬 <b>תשובה ממרכז הלמידה:</b> '}${esc(s.tx)}</div>`:''}
-       ${!x.cx&&s.st!=='no'&&s.st!=='cx'&&s.st!=='ok'?`<button class="btn sec" data-lccx="${x.id}" style="padding:9px;font-size:15px">ביטול הבקשה</button>`:''}</div>`; }).join('')+'</div>':''}</div>`;
+       ${!x.cx&&s.st!=='no'&&s.st!=='cx'&&s.st!=='ok'&&s.st!=='dn'?`<button class="btn sec" data-lccx="${x.id}" style="padding:9px;font-size:15px">ביטול הבקשה</button>`:''}</div>`; }).join('')+'</div>':''}</div>`;
 }
 function lcForm(){
   const td=iso(new Date()), f=LCNEW||(LCNEW={sub:'',nd:'',dy:[],md:'z'});

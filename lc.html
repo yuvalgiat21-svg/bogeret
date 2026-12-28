@@ -222,7 +222,7 @@ function sreqMerge(sq){
 function sreqPub(){
   for(const r of S.requests||[]){if(!r.sk)continue;let p;
     if(r.status==='assigned'&&r.key){const q=pk(r.key),t=T(q.t);p={st:'ok',tx:`יום ${DAYS[q.d]} ${fmt(dateOf(q.w,q.d))} בשעה ${hh(q.h)}${t?' עם '+t.name:''}${r.mode==='z'?' · בזום':''}${r.ans?' · '+r.ans:''}`.slice(0,200)}}
-    else if(r.status==='closed')p={st:r.cx?'cx':'no',tx:r.ans||''};
+    else if(r.status==='closed')p={st:r.cx?'cx':r.ans?'dn':'no',tx:r.ans||''};/* dn = טופל (נסגר עם תשובה) */
     else p={st:'wait',tx:r.ans||''};
     r.pub=p}
 }
