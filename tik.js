@@ -21,7 +21,7 @@ const TYPES={
   parents:{i:'📞',l:'שיחה עם הורים',stu:1,priv:1,f:['עם מי דיברנו','נושא השיחה','מה עלה','הסכמות','צעדים הבאים']},
   contracts:{i:'📜',l:'חוזה התנהגות',stu:1,f:['הרקע לחוזה','החניך/ה מתחייב/ת','הצוות מתחייב','תקופת החוזה ומועד בדיקה','מה קורה אם לא עומדים בחוזה']},
   events:{i:'📊',l:'אירוע',stu:1,ev:1,f:['מה קרה','מה נעשה']},
-  meetings:{i:'📋',l:'סיכום פגישה',f:['משתתפים','נושאים','החלטות','משימות ואחראים']},
+  meetings:{i:'📋',l:'סיכום פגישה',mk:1,f:['נושא הפגישה','משתתפים','נושאים','החלטות','משימות ואחראים']},
   weekly:{i:'📅',l:'סיכום שבועי',f:['מה היה השבוע','הצלחות','קשיים','חניכים במעקב','יעדים לשבוע הבא']},
   wa:{i:'🤖',l:'עדכון מהווצאפ',auto:1,f:['מה עלה','מקור']},
 };
@@ -31,6 +31,8 @@ const phOfDate=d=>{ const m=+String(d||'').slice(5,7); return !m?'':m>=9?'start'
 window.TIK_PH=PH; window.tikPhOfDate=phOfDate;
 /* לכל חניך/ה: השיחות האישיות עם השלב שלהן (לשונית "קשר עם חניכים" בניהול קבוצה) */
 window.tikPersonal=function(n){ return Object.entries(T.r||{}).filter(([,r])=>r&&r.t==='personal'&&r.stu===n).map(([id,r])=>({id,d:r.d,ph:r.ph===undefined?phOfDate(r.d):r.ph,by:r.by})).sort((a,b)=>String(a.d).localeCompare(String(b.d))); };
+/* סוגי פגישות שלא קשורות לחניך/ה מסוים/ת (עדכון גרסה מס' 103, 28.12.2026) — נשמר ב-cat */
+const MT_CAT=['פרויקט','אישור שבת קבוצה','תכנון פעילות / טיול','ישיבת צוות','עם גורם חוץ','אחר'], MT_I={'פרויקט':'🚀','אישור שבת קבוצה':'🕯️','תכנון פעילות / טיול':'🎒','ישיבת צוות':'👥','עם גורם חוץ':'🤝','אחר':'📋'};
 const EV_CAT=['איחור','היעדרות / יציאה בלי אישור','אלימות פיזית','אלימות מילולית','ונדליזם','עישון / אלכוהול','הפרעה בכיתה','טלפון ומסכים','סדר וניקיון בחדר','אחר'];
 const EV_SEV={1:{l:'קל',c:'#b45309'},2:{l:'בינוני',c:'#c2410c'},3:{l:'חמור',c:'#b91c1c'}};
 const CONF='bogeret_conf';
@@ -356,8 +358,8 @@ function diaryList(s){
 }
 function recLine(r){ const t=TYPES[r.t], see=canSee(r);
   const sev=r.t==='events'&&EV_SEV[r.sev]?`<span class="tk-pill" style="--c:${EV_SEV[r.sev].c}">${EV_SEV[r.sev].l}</span>`:'';
-  const first=see?Object.entries(rf(r)).filter(([k,v])=>v&&k!==DRV).slice(0,2).map(([k,v])=>`<div><small>${E(k)}:</small> ${E(String(v).slice(0,220))}${String(v).length>220?'…':''}</div>`).join(''):'<div class="tk-lock">🔒 חסוי — התוכן גלוי רק למדריך/ה של הקבוצה, לעו"ס של השכבה ולרכז</div>';
-  return `<div class="tk-ev" ${see?`onclick="tikView('${r.id}')"`:''}><div class="tk-evh"><b>${t.i} ${t.l}${r.cat?' · '+E(r.cat):''}</b>${t.priv?'<span class="tk-pill" style="--c:#7A6A66">🔒 חסוי</span>':''}${sev}<small>${fmtD(r.d)} · ${E(uName(r.by))}${see&&rtr(r)?' · 🎙️':''}</small></div>${first}${see&&drv(r)?`<div style="margin-top:6px">${drvBtn(drv(r))}</div>`:''}</div>`; }
+  const first=see?Object.entries(rf(r)).filter(([k,v])=>v&&k!==DRV&&!(t.mk&&k==='נושא הפגישה')).slice(0,2).map(([k,v])=>`<div><small>${E(k)}:</small> ${E(String(v).slice(0,220))}${String(v).length>220?'…':''}</div>`).join(''):'<div class="tk-lock">🔒 חסוי — התוכן גלוי רק למדריך/ה של הקבוצה, לעו"ס של השכבה ולרכז</div>';
+  return `<div class="tk-ev" ${see?`onclick="tikView('${r.id}')"`:''}><div class="tk-evh"><b>${t.mk?`${MT_I[r.cat]||t.i} ${E(String(rf(r)['נושא הפגישה']||'').slice(0,90)||t.l)}`:`${t.i} ${t.l}`}${r.cat?' · '+E(r.cat):''}</b>${t.priv?'<span class="tk-pill" style="--c:#7A6A66">🔒 חסוי</span>':''}${sev}<small>${fmtD(r.d)} · ${E(uName(r.by))}${see&&rtr(r)?' · 🎙️':''}</small></div>${first}${see&&drv(r)?`<div style="margin-top:6px">${drvBtn(drv(r))}</div>`:''}</div>`; }
 function recTab(s,types){
   const L=sortD(recs().filter(r=>r.stu===s.n&&types.includes(r.t)));
   return `<div class="tk-acts">${canEdit()?types.map(t=>`<button class="tk-btn" onclick="tikNew('${t}','${jq(s.n)}')">➕ ${TYPES[t].l}</button>`).join(''):''}</div>${fmtPanel(types)}
@@ -524,6 +526,7 @@ function edRender(){
   const t=TYPES[e.t], sr=window.SpeechRecognition||window.webkitSpeechRecognition;
   m.innerHTML=`<div class="tk-dlg"><div class="tk-dlh"><b>${t.i} ${e.id?'עריכת ':''}${t.l}${t.priv?' <span class="tk-pill" style="--c:#7A6A66" title="גלוי רק למי שכתב, למדריך/ה של הקבוצה, לעו&quot;ס ולרכז">🔒 חסוי</span>':''}</b><button onclick="tikEdClose()">✕</button></div>
     <div class="tk-g2">${t.stu?`<label>חניך/ה<input id="te-stu" list="te-stul" value="${E(e.stu)}" placeholder="חובה — התחילו להקליד שם"><datalist id="te-stul">${students().map(s=>`<option value="${E(s.n)}">${E(s.g)}</option>`).join('')}</datalist></label>`
+      :t.mk?`<label>סוג הפגישה<select id="te-cat">${MT_CAT.map(c=>`<option ${(e.cat||'אחר')===c?'selected':''}>${c}</option>`).join('')}</select></label>`
       :`<label>חניך/ה (לא חובה)<input id="te-stu" list="te-stul" value="${E(e.stu)}"><datalist id="te-stul">${students().map(s=>`<option value="${E(s.n)}">${E(s.g)}</option>`).join('')}</datalist></label>`}
       <label>תאריך<input type="date" id="te-d" value="${E(e.d)}"></label>
       ${e.t==='personal'?`<label>איזו שיחה<select id="te-ph">${Object.entries(PH).map(([k,l])=>`<option value="${k}" ${(e.ph===undefined?phOfDate(e.d):e.ph)===k?'selected':''}>שיחה אישית — ${l}</option>`).join('')}<option value="" ${(e.ph===undefined?phOfDate(e.d):e.ph)===''?'selected':''}>שיחה אישית נוספת</option></select></label>`:''}
@@ -538,8 +541,9 @@ function edRender(){
         :`<label class="tk-cb"><input type="checkbox" id="te-ok"> המשתתפים יודעים שהשיחה מוקלטת ומסכימים</label><button class="tk-btn" onclick="tikRecStart()">🎙️ התחלת הקלטה</button>`):''}
       <label>תמלול<textarea id="te-tr" class="tk-tr" placeholder="התמלול יופיע כאן תוך כדי השיחה. אפשר גם להקליד או להדביק.">${E(e.tr)}</textarea></label>
       <div class="tk-acts"><button class="tk-btn2" onclick="tikClaude()">📋 העתקה ל-Claude לסיכום</button><button class="tk-btn2" onclick="tikPasteSum()">📥 הדבקת הסיכום מ-Claude</button></div>
-      <div class="tk-note">השם של החניך/ה מוחלף ב"החניך/ה" לפני ההעתקה. ההקלטה עצמה לא נשמרת — רק הטקסט.</div></div>`:''}
+      <div class="tk-note">${t.stu?'השם של החניך/ה מוחלף ב"החניך/ה" לפני ההעתקה. ':'אם עלו בפגישה שמות של חניכים — מחקו אותם מהתמלול לפני ההעתקה. '}ההקלטה עצמה לא נשמרת — רק הטקסט.</div></div>`:''}
     ${t.f.map((k,i)=>`<label>${E(k)}<textarea id="te-f${i}" rows="${i<2?3:2}">${E(e.f[k]||'')}</textarea></label>`).join('')}
+    ${t.mk?`<details class="tk-fmtd" ${e.stu?'open':''}><summary>🧑‍🎓 הפגישה קשורה גם לחניך/ה? (לא חובה)</summary><label>חניך/ה<input id="te-stu" list="te-stul" value="${E(e.stu)}" placeholder="התחילו להקליד שם"><datalist id="te-stul">${students().map(s=>`<option value="${E(s.n)}">${E(s.g)}</option>`).join('')}</datalist></label></details>`:''}
     <div class="tk-dlf"><button class="tk-btn" onclick="tikSave()">שמירה</button><button class="tk-btn2" onclick="tikEdClose()">ביטול</button>
       ${e.id&&(isAdmin()||T.r[e.id]&&T.r[e.id].by===me().id)?`<button class="tk-btn2 red" onclick="tikDel('${e.id}')">🗑️ מחיקה</button>`:''}</div></div>`;
   const ta=document.getElementById('te-tr'); if(ta) ta.scrollTop=ta.scrollHeight;
@@ -556,7 +560,7 @@ window.tikSave=function(){ edRead(); const e=T.ed, t=TYPES[e.t];
   if(T.rec) tikRecStop();
   const keep=TYPES[e.t].f.concat([DRV]); Object.keys(e.f).forEach(k=>{ if(!keep.includes(k)) delete e.f[k]; });
   const s=stuBy(e.stu), o={t:e.t,stu:e.stu||'',g:s?s.g:(e.g||''),d:e.d||todayIso(),f:fEnc(e.f),upd:Date.now()};
-  if(e.tr.trim()) o.tr=e.tr.trim(); if(t.ev){ o.cat=e.cat||'אחר'; o.sev=+e.sev||1; } if(e.t==='personal') o.ph=e.ph===undefined?phOfDate(o.d):(e.ph||'');
+  if(e.tr.trim()) o.tr=e.tr.trim(); if(t.ev){ o.cat=e.cat||'אחר'; o.sev=+e.sev||1; } if(t.mk) o.cat=e.cat||'אחר'; if(e.t==='personal') o.ph=e.ph===undefined?phOfDate(o.d):(e.ph||'');
   const id=e.id||uid(), old=e.id?(T.r[e.id]||{}):null; o.by=old?old.by||me().id:me().id; o.at=old?old.at||Date.now():Date.now();
   /* שמירה בטוחה (תיקון 15.12.2026, אחרי שסיכום משמעת של מדריך "נעלם"): קודם טיוטה במכשיר, החלון נסגר רק אחרי שהשמירה בענן הצליחה,
      ובכישלון הטופס נשאר פתוח עם כל מה שנכתב */
@@ -636,7 +640,7 @@ function docHtml(t,r){ const ty=TYPES[t], s=r&&stuBy(r.stu);
   .sig{display:flex;gap:30px;margin-top:26px}.sig div{flex:1;border-top:1px solid #999;padding-top:4px;font-size:12px;color:#7A6A66}
   .pb{position:fixed;top:10px;left:10px}@media print{.pb{display:none}}</style></head><body>
   <button class="pb" onclick="print()">🖨️ הדפסה / שמירה כ-PDF</button>
-  <header><div><div class="k">שכבה בוגרת · עתיד מבואות ים</div><h1>${ty.l}</h1><div class="s">${r&&r.stu?E(r.stu)+(s?' · '+E(s.g):''):'פורמט למילוי'}</div></div><img src="${location.origin+location.pathname.replace(/[^/]*$/,'')+LOGO}" alt=""></header>
+  <header><div><div class="k">שכבה בוגרת · עתיד מבואות ים</div><h1>${ty.l}</h1><div class="s">${r&&r.stu?E(r.stu)+(s?' · '+E(s.g):''):r?(r.cat?E(r.cat)+(r.g?' · ':''):'')+E(r.g==='yb'?'קהילת יב':r.g==='acad'?'אקדמיה לכדורסל':r.g||''):'פורמט למילוי'}</div></div><img src="${location.origin+location.pathname.replace(/[^/]*$/,'')+LOGO}" alt=""></header>
   <table><tr><td class="l">תאריך</td><td>${r?fmtD(r.d):''}</td></tr>${ty.stu?`<tr><td class="l">חניך/ה</td><td>${r?E(r.stu):''}</td></tr>`:''}
   <tr><td class="l">${t==='weekly'||t==='meetings'?'נכתב ע"י':'איש/אשת הצוות'}</td><td>${r?E(uName(r.by)):''}</td></tr>
   ${ty.ev?`<tr><td class="l">סוג האירוע</td><td>${r?E(r.cat):''}</td></tr><tr><td class="l">חומרה</td><td>${r&&EV_SEV[r.sev]?EV_SEV[r.sev].l:''}</td></tr>`:''}
@@ -668,11 +672,25 @@ window.tikFill=async function(fid,id){ const f=T.fmt[fid], r0=T.r[id]; if(!f||!r
    scope = שם קבוצה / 'yb' / 'acad' ; כל סוג מציג את הרשומות של חניכי הקבוצה + רשומות ישנות שעוד לא שויכו */
 const GT={meetings:'meetings',contracts:'contracts',weekly:'weekly',personal_talks:'personal',events:'events',wa:'wa'};
 function scopeStu(scope){ const S=students(); if(scope==='yb') return S.filter(s=>sGrade(s)==='יב'); if(scope==='acad') return S.filter(s=>s.g==='אקדמיה'); return S.filter(s=>s.g===scope); }
+/* פגישות של הקבוצה: פתיחה מהירה לפי סוג, סינון, ורשימה */
+const MF={};
+window.tikMeet=function(cat,scope,dr){ tikNew('meetings','',scope,undefined,dr); if(T.ed&&!T.ed.id&&!T.ed.cat){ T.ed.cat=cat; edRender(); const x=document.getElementById(dr?'te-dr':'te-f0'); if(x) x.focus(); } };
+window.tikMeetF=function(scope,c){ MF[scope]=c; document.querySelectorAll('[data-tikgrp]').forEach(el=>{ if(el.dataset.tikgrp===scope&&el.dataset.tikt==='meetings') el.innerHTML=grpHtml(scope,'meetings'); }); };
+function meetHtml(scope,L,legacy){
+  const sq=jq(scope), cOf=r=>MT_CAT.includes(r.cat)?r.cat:'אחר', used=MT_CAT.filter(c=>L.some(r=>cOf(r)===c));
+  const f=used.includes(MF[scope])?MF[scope]:'', V=f?L.filter(r=>cOf(r)===f):L;
+  return `${canEdit()?`<div class="tk-note" style="margin:0 0 7px">סיכום של פגישה שלא קשורה לחניך/ה מסוים/ת. בוחרים סוג וכותבים:</div>
+    <div class="tk-acts">${MT_CAT.map(c=>`<button class="tk-btn2" onclick="tikMeet('${jq(c)}','${sq}')">➕ ${MT_I[c]} ${E(c)}</button>`).join('')}<button class="tk-btn2" onclick="tikMeet('אחר','${sq}',1)">📎 צירוף סיכום מהדרייב</button></div>`:''}
+    ${used.length>1?`<div class="tk-acts"><button class="tk-btn2 sm" ${f?'':'style="background:#8E033C;color:#fff"'} onclick="tikMeetF('${sq}','')">הכל (${L.length})</button>${used.map(c=>`<button class="tk-btn2 sm" ${f===c?'style="background:#8E033C;color:#fff"':''} onclick="tikMeetF('${sq}','${jq(c)}')">${MT_I[c]} ${E(c)} (${L.filter(r=>cOf(r)===c).length})</button>`).join('')}</div>`:''}
+    ${V.map(r=>`<div class="tk-wr">${r.stu?`<a class="tk-who" href="#" onclick="tikOpen('${jq(r.stu)}');return false">🧑‍🎓 ${E(r.stu)}</a>`:''}${recLine(r)}</div>`).join('')||'<div class="tk-empty">עוד אין סיכומי פגישות</div>'}
+    ${legacy.length?`<div class="tk-box tk-leg"><h3>🗂️ סיכומים ישנים שנשמרו במכשיר הזה (${legacy.length})</h3>${legacy.map(it=>`<div class="tk-ev"><div class="tk-evh"><b>${E(it.title)}</b><small>${E(it.date)}</small></div><div>${E(it.content)}</div></div>`).join('')}</div>`:''}${fmtPanel(['meetings'])}`;
+}
 function grpHtml(scope,kt){
   const t=GT[kt]||kt, ty=TYPES[t]; if(!ty) return '';
   const names=new Set(scopeStu(scope).map(s=>s.n)), types=t==='personal'?['personal','discipline','parents']:[t];
   const L=sortD(recs().filter(r=>types.includes(r.t)&&((r.stu&&names.has(r.stu))||(!r.stu&&r.g===scope))));
   const legacy=(typeof knGet==='function'?knGet(scope,kt):[]);
+  if(ty.mk) return meetHtml(scope,L,legacy);
   let extra='';
   if(t==='events'&&L.length){ const per={}; L.forEach(r=>{ per[r.stu]=per[r.stu]||[]; per[r.stu].push(r); });
     extra=`<div class="tk-box"><h3>📊 מונה אירועים לפי חניך/ה</h3><div class="tk-tblw"><table class="tk-tbl"><tr><th>חניך/ה</th><th>סה"כ</th><th>חמורים</th><th>הנפוץ ביותר</th></tr>

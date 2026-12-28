@@ -1383,6 +1383,7 @@ table.luz .tc{font-family:'Heebo';font-weight:600;font-size:12px;color:var(--tex
   /* לשוניות משנה: יורדות לשורה נוספת במקום לברוח מהמסגרת (תיקון 28.11.2026) */
   .subnav { flex-wrap:wrap; }
   .subnav button { white-space:nowrap; flex-shrink:0; font-size:12px; padding:7px 11px; }
+  .subnav[id^="kn"][id$="Subnav"] button { white-space:normal; }
   .subnav-grid { display:flex !important; flex-wrap:wrap; grid-template-columns:none !important; }
   .subnav-grid button { width:auto; flex:1 1 auto; }
 
@@ -3215,7 +3216,7 @@ window.knRender=function(scope,type){
 };
 function viewKnowledge(scope,title){
   return info('📋',`סיכומים ותיעוד — ${title}`,
-    'ריכוז קבוצתי. שיחות, אירועים וחוזים משויכים לחניך/ה ונשמרים גם בתיק האישי שלו/ה (לשונית חניכים). לכל סוג: פורמט מוכן, פורמט משלכם, מסמך להדפסה, והקלטה עם תמלול.')
+    'ריכוז קבוצתי. שיחות, אירועים וחוזים משויכים לחניך/ה ונשמרים גם בתיק האישי שלו/ה (לשונית חניכים). פגישות על פרויקטים, שבתות קבוצה וצוות נשמרות בלי שיוך לחניך/ה. לכל סוג: פורמט מוכן, פורמט משלכם, מסמך להדפסה, והקלטה עם תמלול.')
    + `<div class="subnav" id="kn${scope}Subnav">${KN_TYPES.map(([k,ic,lb],i)=>
         `<button class="${i===0?'active':''}" data-k="${k}">${ic} ${lb}</button>`).join('')}</div>
       <div id="knwrap-${scope}">${KN_TYPES.map(([k,ic,lb],i)=>
@@ -10405,7 +10406,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="school.js?v=1"></script>
 <script src="msg.js?v=22"></script>
 <script src="fix.js?v=2"></script>
-<script src="tik.js?v=44"></script>
+<script src="tik.js?v=45"></script>
 <script src="forum.js?v=6"></script>
 <script src="weather.js?v=1"></script>
 <script src="home.js?v=14"></script>
