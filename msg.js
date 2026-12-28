@@ -226,9 +226,15 @@ function postCard(p){
 }
 /* כתיבת הודעה: סגורה בכפתור אחד; הטיוטה נשמרת בזיכרון, כך שעדכון שמגיע באמצע לא מוחק אותה */
 const DR0=()=>({title:'',body:'',to:'all',pick:[],ack:true,urgent:false,wa:false});
-window.msgDr=function(k,v,re){ (M.dr=M.dr||DR0())[k]=v; if(re) msgRender(); else { const c=document.getElementById('mp-cnt'); if(c) c.textContent=drCnt(); } };
+window.msgDr=function(k,v,re){ (M.dr=M.dr||DR0())[k]=v; npLoad(); if(re) msgRender(); else { const c=document.getElementById('mp-cnt'); if(c) c.textContent=drCnt(); const w=document.getElementById('mp-np'); if(w){ const h=npWarn(); w.innerHTML=h; w.style.display=h?'':'none'; } } };
 window.msgDrPick=function(id,on){ const d=M.dr=M.dr||DR0(); d.pick=d.pick.filter(x=>x!==id).concat(on?[id]:[]); msgDr('pick',d.pick); };
 window.msgCompose=function(on){ M.cOpen=on; if(!on) M.dr=null; msgRender(); if(on) setTimeout(()=>{ const b=document.getElementById('mp-body'); if(b) b.focus(); },50); };
+/* 🔕 מי בלי התראות בטלפון (28.12.2026): רק הרכז יכול לקרוא את secure/push. נטען פעם אחת כשפותחים הודעה חדשה */
+async function npLoad(){ if(M.np!==undefined) return; M.np=null;
+  try{ const {dbm,rdb}=await db(); const v=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/push'))).val()||{};
+    M.np=new Set(Object.entries(v).filter(([,d])=>d&&Object.values(d).some(x=>x&&x.t)).map(([k])=>k)); msgDr('np',1); }catch(e){} }
+const npWarn=()=>{ if(!M.np) return ''; const d=M.dr||DR0(), L=audUsers({by:me().id,to:d.to==='pick'?d.pick:d.to}).filter(u=>!M.np.has(u.id));
+  return L.length?`🔕 בלי התראות בטלפון: <b>${L.map(u=>E(u.n)).join(', ')}</b> — אצלם ההודעה לא תקפוץ, רק תופיע בפורטל. כדאי לסמן 📲 גם בוואטסאפ.`:''; };
 const drCnt=()=>{ const d=M.dr||DR0(), n=audUsers({by:me().id,to:d.to==='pick'?d.pick:d.to}).length; return n?`תגיע ל-${n} אנשי צוות`:'עוד לא נבחרו נמענים'; };
 function composeBox(){
   if(!M.cOpen) return `<button class="mp-new" onclick="msgCompose(true)">✏️ הודעה חדשה לצוות</button>`;
@@ -241,6 +247,7 @@ function composeBox(){
     <div class="m-crow"><label class="m-cb"><input type="checkbox" ${d.ack?'checked':''} onchange="msgDr('ack',this.checked)"> לבקש אישור קריאה</label>
       <label class="m-cb"><input type="checkbox" ${d.urgent?'checked':''} onchange="msgDr('urgent',this.checked)"> 🔴 דחוף</label>
       <label class="m-cb"><input type="checkbox" ${d.wa?'checked':''} onchange="msgDr('wa',this.checked)"> 📲 גם בוואטסאפ</label></div>
+    <div id="mp-np" style="${npWarn()?'':'display:none;'}background:#FFF1EB;border:1px solid #F3C2B0;border-radius:10px;padding:6px 10px;font-size:13px;margin-top:6px">${npWarn()}</div>
     <div class="m-crow"><span class="m-sub" id="mp-cnt">${drCnt()}</span><button class="m-btn" onclick="msgSend()">שליחה</button></div></div>`;
 }
 function taskForm(){

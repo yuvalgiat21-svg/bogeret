@@ -88,5 +88,20 @@ window.pushAfterLogin=function(){
       setTimeout(()=>{ if(k==='task'&&window.msgOpenTask) msgOpenTask(id); else if(k==='post'&&window.msgOpenPost) msgOpenPost(id); },1500); }
       history.replaceState(null,'',location.pathname); } }catch(e){}
   if(ready()&&supported()&&Notification.permission==='granted') register().then(pushUi).catch(e=>console.warn('push refresh',e));
+  pushNag();
 };
+/* 🔔 פס בולט למי שעוד לא הפעיל/ה התראות במכשיר (28.12.2026): בלי זה הודעות מהרכז רק נכנסות לפורטל ולא קופצות. "לא עכשיו" = שקט ל-3 ימים */
+function pushNag(){
+  const s=pushState(); if(s!=='ask'&&s!=='ios') return;
+  try{ if(+localStorage.getItem('bogeret_push_nag')>Date.now()) return; }catch(e){}
+  if(document.getElementById('pushNag')) return;
+  const b=document.createElement('div'); b.id='pushNag';
+  b.style.cssText='position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9999;background:#8E033C;color:#fff;border-radius:16px;padding:12px 16px;max-width:min(520px,92vw);box-shadow:0 6px 24px rgba(0,0,0,.25);font:600 15px Assistant,Heebo,sans-serif;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+  b.innerHTML='<span style="flex:1;min-width:200px">🔔 כדי שהודעות ומשימות מהצוות <b>יקפצו לך בטלפון</b> — צריך להפעיל התראות פעם אחת במכשיר הזה.</span>'
+   +'<button id="pnOn" style="border:0;border-radius:999px;padding:8px 14px;background:#FC5028;color:#fff;font:800 14px Heebo,sans-serif;cursor:pointer">הפעלה</button>'
+   +'<button id="pnNo" style="border:0;background:none;color:#fff;opacity:.8;font:600 13px Assistant,sans-serif;cursor:pointer">לא עכשיו</button>';
+  document.body.appendChild(b);
+  b.querySelector('#pnOn').onclick=()=>{ b.remove(); pushEnable(); };
+  b.querySelector('#pnNo').onclick=()=>{ b.remove(); try{ localStorage.setItem('bogeret_push_nag',String(Date.now()+3*864e5)); }catch(e){} };
+}
 })();
