@@ -1566,6 +1566,10 @@ function marRemove(id){const m=S.marathons.find(x=>x.id===id),{inn,wait}=marList
    הסילבוס נבנה לפי לוח החופשות של הפנימייה (EVENTS_5787, k:'holiday' — דרך LC_BRIDGE.events): בימי חופשה אין מפגש. אירוע אחר באותו יום מסומן ⚠️.
    מחויבות: 80% נוכחות (CRS_MIN). החניכים רואים באפליקציה את הקורס, הנושא הבא, הנוכחות שלהם ומאגר השאלות (השרת מעתיק ל-stu/<k>/crs). */
 const CRS_MIN=80;
+/* סיבות אי-הגעה (בקשת חני, 28.12.2026): x.ar = {sid: מפתח}. סיבה מוצדקת (j:1) לא נספרת באחוז הנוכחות. */
+const CRS_AB=[['sick','מחלה / אצל האחות',1],['home','בבית / חופשה',1],['school','מבחן או פעילות של בית הספר',1],['exit','יציאה מאושרת',1],['act','פעילות בכפר (חוג, נבחרת, מנהיגות)',1],['late','איחור משמעותי',0],['none','לא הגיע/ה, בלי סיבה',0]];
+const crsAbL=k=>(CRS_AB.find(x=>x[0]===k)||[,'לא הגיע/ה'])[1];
+const crsJust=(x,sid)=>{const k=x&&x.ar&&x.ar[sid];return !!k&&x.att&&x.att[sid]===0&&!!(CRS_AB.find(a=>a[0]===k)||[])[2]};
 const HOL_DEMO=[{d:'11-13.9',t:'חופשת ראש השנה',k:'holiday'},{d:'20.9-4.10',t:'חופשת יום כיפור וסוכות',k:'holiday'},{d:'4-12.12',t:'חופשת חנוכה',k:'holiday'},{d:'23-24.3',t:'חופשת פורים',k:'holiday'},{d:'13-28.4',t:'חופשת פסח',k:'holiday'},{d:'11.5',t:'חופשת יום העצמאות',k:'holiday'},{d:'10-12.6',t:'חופשת שבועות',k:'holiday'}];
 function evRange(d){ /* "11-13.9" / "20.9-4.10" / "11.5" → [מתאריך, עד תאריך] בשנת הלימודים תשפ"ז */
   const yr=m=>m>=8?2026:2027,I=(dd,mm)=>`${yr(mm)}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;
@@ -1594,7 +1598,7 @@ function crsDates(c){
 }
 function crsStat(c){
   const today=todayIso(),past=(c.syl||[]).filter(x=>x.d<=today),held=past.filter(x=>x.done),per={};
-  for(const sid of c.sids){const m=held.filter(x=>x.att&&x.att[sid]!==undefined),y=m.filter(x=>x.att[sid]).length;per[sid]={y,of:m.length,pct:m.length?Math.round(y/m.length*100):null}}
+  for(const sid of c.sids){const m=held.filter(x=>x.att&&x.att[sid]!==undefined&&!crsJust(x,sid)),y=m.filter(x=>x.att[sid]).length,j=held.filter(x=>crsJust(x,sid)).length;per[sid]={y,of:m.length,j,pct:m.length?Math.round(y/m.length*100):null}}
   return {past:past.length,held:held.length,total:(c.syl||[]).length,per,low:c.sids.filter(s=>per[s].pct!==null&&per[s].pct<CRS_MIN)};
 }
 function vCrs(){
@@ -1683,11 +1687,15 @@ function crsOpen(id,tab){
     <td style="text-align:center"><input type="checkbox" data-cd="${i}" ${x.done?'checked':''} ${x.d>today?'disabled title="עוד לא הגיע"':''}></td>
     <td><input data-cn="${i}" maxlength="150" value="${esc(x.n||'')}" placeholder="${x.d>today?'':'למשל: הספקנו רק חצי מהנושא'}" style="min-width:160px" ${x.d>today?'disabled':''}></td></tr>`).join('')}</tbody></table></div>
    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px"><b>⭐ שיעור בתאריך מיוחד:</b><input type="date" id="csx_d" style="width:auto"><input type="time" id="csx_f" value="${esc(c.f)}" style="width:auto"><span class="muted">עד</span><input type="time" id="csx_u" value="${esc(c.u)}" style="width:auto"><input id="csx_w" maxlength="60" placeholder="סיבה" style="flex:1;min-width:120px"><button class="btn sm" onclick="crsExQuick('${c.id}')">➕ הוספה לסילבוס</button></div>`;
-  if(UI.crt==='att'){const held=c.syl.map((x,i)=>[x,i]).filter(([x])=>x.d<=today);
-   body=held.length?`<div class="muted" style="margin-bottom:8px">לוחצים על משבצת: ✓ הגיע/ה → ✗ לא הגיע/ה → ריק. מפגש עם סימון נוכחות נספר כ"התקיים". מחויבות: ${CRS_MIN}% נוכחות.</div>
-   <div style="overflow-x:auto"><table class="tb"><thead><tr><th>חניך/ה</th>${held.map(([x])=>`<th style="text-align:center">${fmt(x.d)}</th>`).join('')}<th>נוכחות</th></tr></thead><tbody>
-   ${c.sids.map(sid=>{const p=st.per[sid];return `<tr><td style="white-space:nowrap"><b>${esc(ST(sid)?ST(sid).name:sid)}</b></td>${held.map(([x,i])=>{const a=(x.att||{})[sid];return `<td style="text-align:center;cursor:pointer;font-size:17px" onclick="crsAtt('${c.id}',${i},'${sid}')">${a===1?'<span style="color:var(--ok)">✓</span>':a===0?'<span style="color:var(--err)">✗</span>':'<span class="muted">·</span>'}</td>`}).join('')}
-    <td><b style="color:${p.pct===null?'inherit':p.pct<CRS_MIN?'var(--err)':'var(--ok)'}">${p.pct===null?'—':p.pct+'%'}</b> <span class="muted">${p.y}/${p.of}</span></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">עוד לא היה מפגש</div>';}
+  if(UI.crt==='att'){const L=c.syl.map((x,i)=>[x,i]);
+   const cell=(x,i,sid)=>{const a=(x.att||{})[sid],r=(x.ar||{})[sid],fut=x.d>today,v=a===1?'v':a===0?(r||'none'):'';
+    return `<td style="text-align:center;padding:3px;${fut?'background:#FAF7F6':''}${x.d===today?';background:#FFF1EB':''}"><select class="attsel" data-a="${i}|${esc(sid)}" onchange="crsAttSet('${c.id}',this)" title="${a===0?esc(crsAbL(r)):''}" style="width:62px;max-width:62px;padding:3px 2px;font-size:14px;border-radius:8px;text-overflow:ellipsis;${a===1?'background:#E7F6EC;border-color:#9BD3AE':a===0?(crsJust(x,sid)?'background:#FFF6DB;border-color:#EBCB73':'background:#FDE8E8;border-color:#F1A9A9'):''}">
+     <option value="" ${!v?'selected':''}>·</option><option value="v" ${v==='v'?'selected':''}>✓ הגיע/ה</option><optgroup label="לא הגיע/ה — סיבה">${CRS_AB.map(([k,l,j])=>`<option value="${k}" ${v===k?'selected':''}>${j?'🟡':'✗'} ${l}${j?' (מוצדק)':''}</option>`).join('')}</optgroup></select></td>`};
+   body=c.sids.length?`<div class="muted" style="margin-bottom:8px">כל המשתתפים וכל המפגשים של הקורס מופיעים מראש. בכל משבצת בוחרים <b>✓ הגיע/ה</b>, או <b>✗</b> עם סיבת אי-הגעה. סיבה מוצדקת (🟡) לא נספרת באחוז. מחויבות: ${CRS_MIN}% נוכחות. מפגש עם סימון נוכחות נספר כ"התקיים".</div>
+   <div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap"><span class="muted">סימון מהיר:</span>${L.filter(([x])=>x.d<=today).slice(-3).map(([x,i])=>`<button class="btn sm" onclick="crsAttAll('${c.id}',${i})">✓ כולם הגיעו ב-${fmt(x.d)}</button>`).join('')}</div>
+   <div style="overflow:auto;max-height:60vh"><table class="tb" style="font-size:13px"><thead><tr><th style="position:sticky;right:0;background:#fff;z-index:2">חניך/ה</th>${L.map(([x])=>`<th style="text-align:center;white-space:nowrap;${x.d>today?'color:#7A6A66':''}" title="${esc(x.t||'')}">${x.x?'⭐ ':''}${DAYS[new Date(x.d+'T12:00:00').getDay()]?DAYS[new Date(x.d+'T12:00:00').getDay()].slice(0,1)+"'":''} ${fmt(x.d)}</th>`).join('')}<th>נוכחות</th></tr></thead><tbody>
+   ${c.sids.map(sid=>{const p=st.per[sid];return `<tr><td style="white-space:nowrap;position:sticky;right:0;background:#fff;z-index:1"><b>${esc(ST(sid)?ST(sid).name:sid)}</b></td>${L.map(([x,i])=>cell(x,i,sid)).join('')}
+    <td style="white-space:nowrap"><b style="color:${p.pct===null?'inherit':p.pct<CRS_MIN?'var(--err)':'var(--ok)'}">${p.pct===null?'—':p.pct+'%'}</b> <span class="muted">${p.y}/${p.of}${p.j?` · ${p.j} מוצדק`:''}</span></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">עוד אין משתתפים בקורס — מוסיפים ב"✏️ פרטי הקורס"</div>';}
   if(UI.crt==='bank')body=`<div class="muted" style="margin-bottom:8px">קישורים שהחניכים רואים באפליקציה: מאגר שאלות בגרות, בחינות קודמות, סיכומים, סרטונים.</div>
    ${(c.bank||[]).map((b,i)=>`<div class="row" style="padding:4px 0"><a href="${esc(b.u)}" target="_blank" rel="noopener">📄 ${esc(b.t)}</a><span class="sp"></span><button class="btn sm ghost danger" onclick="crsBankDel('${c.id}',${i})">הסרה</button></div>`).join('')||'<div class="muted">עוד אין קישורים</div>'}
    <div class="f2" style="margin-top:10px"><div class="fld"><label>שם</label><input id="cb_t" maxlength="80" placeholder="למשל: בחינות בגרות קודמות — שאלון 35182"></div><div class="fld"><label>קישור</label><input id="cb_u" dir="ltr" placeholder="https://…"></div></div><button class="btn" onclick="crsBankAdd('${c.id}')">➕ הוספת קישור</button>`;
@@ -1703,6 +1711,10 @@ function crsExQuick(id){const c=S.courses.find(x=>x.id===id),d=$('#csx_d').value
   log(`נוסף שיעור מיוחד לקורס ${c.title}: ${fmt(d)}`);save();crsOpen(id,'syl');toast('השיעור נוסף לסילבוס ✓','ok')}
 function crsKeep(id){const c=S.courses.find(x=>x.id===id);if(!c||!document.querySelector('[data-cy="0"]'))return;
   c.syl.forEach((x,i)=>{const q=s=>document.querySelector(`[data-${s}="${i}"]`);if(q('cy'))x.t=q('cy').value.trim();if(q('cn'))x.n=q('cn').value.trim();if(q('cd'))x.done=q('cd').checked?1:0})}
+function crsAttSet(id,el){const c=S.courses.find(x=>x.id===id),[i,sid]=el.dataset.a.split('|'),x=c.syl[+i],v=el.value;x.att=x.att||{};x.ar=x.ar||{};
+  if(!v){delete x.att[sid];delete x.ar[sid]}else if(v==='v'){x.att[sid]=1;delete x.ar[sid]}else{x.att[sid]=0;x.ar[sid]=v}
+  if(Object.keys(x.att).length)x.done=1;save();crsOpen(id,'att')}
+function crsAttAll(id,i){const c=S.courses.find(x=>x.id===id),x=c.syl[i];x.att=x.att||{};x.ar=x.ar||{};c.sids.forEach(sid=>{if(x.att[sid]===undefined){x.att[sid]=1;delete x.ar[sid]}});x.done=1;save();crsOpen(id,'att');toast('סומנו כל מי שעוד לא סומן/ה ✓','ok')}
 function crsAtt(id,i,sid){const c=S.courses.find(x=>x.id===id),x=c.syl[i];x.att=x.att||{};const a=x.att[sid];if(a===undefined)x.att[sid]=1;else if(a===1)x.att[sid]=0;else delete x.att[sid];if(Object.keys(x.att).length)x.done=1;save();crsOpen(id,'att')}
 function crsBankAdd(id){const c=S.courses.find(x=>x.id===id),t=$('#cb_t').value.trim(),u=$('#cb_u').value.trim();if(!t||!/^https?:\/\/\S+$/.test(u))return toast('כתבו שם וקישור תקין (https://…)','err');(c.bank=c.bank||[]).push({t,u});save();crsOpen(id,'bank')}
 function crsBankDel(id,i){const c=S.courses.find(x=>x.id===id);c.bank.splice(i,1);save();crsOpen(id,'bank')}

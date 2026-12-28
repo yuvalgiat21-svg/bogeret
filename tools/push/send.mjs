@@ -602,7 +602,8 @@ if (LC_DUE) {
     const rq = (Array.isArray(c.req) ? c.req : ['early', 'nb', 'book', 'pen']).map(k => REQ[k]).filter(Boolean);
     for (const sid of c.sids || []) {
       const k = byName[sid]; if (!k) continue;
-      const m = syl.filter(x => x && x.d <= today && x.done && x.att && x.att[sid] !== undefined), y = m.filter(x => x.att[sid]).length;
+      const JU = ['sick', 'home', 'school', 'exit', 'act'], just = x => x.att[sid] === 0 && x.ar && JU.includes(x.ar[sid]);
+      const m = syl.filter(x => x && x.d <= today && x.done && x.att && x.att[sid] !== undefined && !just(x)), y = m.filter(x => x.att[sid]).length;
       (mineC[k] = mineC[k] || {})[c.id] = { t: String(c.title || '').slice(0, 80), sub: String(c.sub || ''), lvl: c.lvl || 0, tn, room: String(c.room || '').slice(0, 40), dy: dys[0] || 0, dys, rq,
         f: String(c.f || ''), u: String(c.u || ''), st: c.start, en: c.end, de: String(c.desc || '').slice(0, 200),
         bank: (Array.isArray(c.bank) ? c.bank : []).filter(b => b && /^https?:\/\//.test(String(b.u || ''))).slice(0, 30).map(b => ({ t: String(b.t || '').slice(0, 80), u: String(b.u).slice(0, 400) })),
