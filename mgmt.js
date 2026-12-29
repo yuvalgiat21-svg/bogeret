@@ -274,7 +274,9 @@ function fprotHtml(){ return `<div class="td-top"><div><h2>📝 מחולל פר�
 window.fpStaff=function(){ show('know'); setTimeout(()=>{ const b=document.querySelector('#prSubnav button[data-k="forum"]'); if(b) b.click(); },80); };
 
 /* ═════════════ הרכבה ═════════════ */
-window.mgmtMount=function(){ if(!isAdmin()) return; const main=document.getElementById('mainContent'); if(!main) return;
+window.mgmtMount=function(){ const main=document.getElementById('mainContent'); if(!main) return;
+  /* צפייה בלבד במיפויים (mapAll, רוני 29.12.2026): רק לשונית המיפויים, בלי תעודות ופרוטוקול */
+  if(!isAdmin()){ if(window.ME&&ME.mapAll&&!document.getElementById('sec-maps')){ const s=document.createElement('div'); s.className='sec'; s.id='sec-maps'; s.innerHTML='<div data-mapall="1"></div>'; main.appendChild(s); } return; }
   if(!document.getElementById('sec-teudot')){ const s=document.createElement('div'); s.className='sec'; s.id='sec-teudot'; s.innerHTML='<div id="teudotBody" class="td"></div>'; main.appendChild(s); }
   if(!document.getElementById('sec-maps')){ const s=document.createElement('div'); s.className='sec'; s.id='sec-maps'; s.innerHTML='<div data-mapall="1"></div>'; main.appendChild(s); }
   if(!document.getElementById('sec-fprot')){ const s=document.createElement('div'); s.className='sec'; s.id='sec-fprot'; s.innerHTML=`<div class="td">${fprotHtml()}</div>`; main.appendChild(s); } };

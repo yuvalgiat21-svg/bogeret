@@ -185,7 +185,9 @@ const ROOT='portal/bogeret/secure/';
 const myGrp=()=>{ const u=me(); if(!u||u.mode!=='edit') return ''; if(u.scope==='yb') return 'yb'; if(u.scope!=='ya') return ''; return ['שלדג','שחף','שיר'].find(g=>String(u.r||'').includes(g))||''; };
 /* עו"סיות (27.12.2026, בקשת יובל): mapEd ב-USERS — צפייה ועריכה במיפויים של כל קבוצות השכבה שלהן. השליחה ליובל וביטולה נשארים אצל המדריכים (myGrp). */
 const myGrps=()=>{ const u=me(), g=myGrp(); if(g) return [g]; if(!u||!u.mapEd) return []; return u.scope==='yb'?['yb']:u.scope==='ya'?['שלדג','שחף','שיר']:[]; };
-const canSee=k=>isAdmin()||(!!k&&myGrps().includes(k));
+/* mapAll (רוני, 29.12.2026): צפייה בלבד בכל המיפויים של יא ויב, בלי עריכה, הערות או אישור */
+const viewAll=()=>!!(me()&&me().mapAll);
+const canSee=k=>isAdmin()||viewAll()||(!!k&&myGrps().includes(k));
 const stOf=k=>(MP.d[k]&&MP.d[k].status)||'draft';
 const canEd=k=>isAdmin()||(!!k&&myGrps().includes(k)&&!['sent','approved'].includes(stOf(k)));
 window.mapsCanSee=canSee;
@@ -196,7 +198,7 @@ const uName=id=>(USR().find(u=>u.id===id)||{}).n||'';
 const fmt=t=>t?new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';
 const uidS=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 async function load(){ if(MP.loading) return; MP.loading=true;
-  try{ const mine=isAdmin()?null:myGrps(); if(mine&&!mine.length){ MP.loaded=true; MP.loading=false; return; }
+  try{ const mine=(isAdmin()||viewAll())?null:myGrps(); if(mine&&!mine.length){ MP.loaded=true; MP.loading=false; return; }
     const {dbm,rdb}=await secureDb(); const g=p=>dbm.get(dbm.ref(rdb,ROOT+p)).then(s=>s.val()).catch(()=>null);
     const one=p=>mine?Promise.all(mine.map(m=>dbm.get(dbm.ref(rdb,ROOT+p+'/'+m)).then(s=>[m,s.val()]))).then(a=>Object.fromEntries(a.filter(x=>x[1]!=null))):dbm.get(dbm.ref(rdb,ROOT+p)).then(s=>s.val()||{});
     const [v,rq,fg,tr,ps,cv,im]=await Promise.all([one('maps'),g('lc/requests'),g('lc/fixedGroups'),g('lc/track'),g('lc/pres/yb'),one('mapcover').catch(()=>({})),one('mapimg').catch(()=>({}))]);
@@ -273,7 +275,7 @@ function panel(scope,rows,doms,showG){ const t=MP.tile[scope]||'all', D=doms.fin
   const S=D?tileSum(D,L):allSum(L);
   const title=D?`${D.ic} ${D.l}`:'👥 כל החניכים', sub=`<b>${E(S.txt)}</b> · `+(D?(D.man?'מסמנים בלחיצה על חניך/ה':D.kind==='inv'?'מי שצריך טיפול ראשונים, אחריהם המשתתפים':'המדאיגים ראשונים'):'לפי כל התחומים יחד · המדאיגים ראשונים');
   const gchips=showG?`<div class="mp-gch">${GROUPS.filter(g=>MP.lay==='all'||g.l===MP.lay).map(g=>{ const R=rows.filter(r=>r.k===g.k), a=D?R.filter(r=>r.d[D.k]&&RANK[r.d[D.k].c]>=3).length:R.filter(r=>RANK[r.all]>=3).length;
-    return `<button class="${MP.gf===g.k?'on':''}" onclick="mapGf('${J(g.k)}')">${E(g.t)} <em style="color:${a?CLR.r:CLR.g}">${a}</em></button>`; }).join('')}${MP.gf?`<button class="lnk" onclick="mapGo('${J(MP.gf)}')">למיפוי המלא של ${E(gName(MP.gf))} ←</button>`:''}</div>`:'';
+    return `<button class="${MP.gf===g.k?'on':''}" onclick="mapGf('${J(g.k)}')">${E(g.t)} <em style="color:${a?CLR.r:CLR.g}">${a}</em></button>`; }).join('')}${MP.gf&&isAdmin()?`<button class="lnk" onclick="mapGo('${J(MP.gf)}')">למיפוי המלא של ${E(gName(MP.gf))} ←</button>`:''}</div>`:'';
   return `<div class="mp-panel"><div class="mp-ph"><div><h3>${title} <small>${L.length}</small></h3><small>${sub}</small></div>
      <input placeholder="🔍 חיפוש שם" value="${E(MP.q[scope]||'')}" id="mpq-${E(scope)}" oninput="mapQ('${J(scope)}',this.value)" aria-label="חיפוש שם"></div>${gchips}
     <div class="mp-list">${L.map(r=>rowHtml(r,D,showG)).join('')||'<div class="mp-empty">אין חניכים שמתאימים</div>'}</div></div>`; }
@@ -388,13 +390,13 @@ function grpHtml(k){ if(!canSee(k)) return '';
    ${panel(k,rows,doms,false)}</div>`; }
 
 /* ---------- סקירה: יא + יב — כרטיס לכל קבוצה (עם מצב ההגשה) ורשימת עבודה משותפת ---------- */
-function allHtml(){ if(!isAdmin()) return '';
+function allHtml(){ if(!isAdmin()&&!viewAll()) return '';
   if(!MP.loaded){ load(); return '<div class="mp-empty">טוען את המיפויים…</div>'; }
   const gs=GROUPS.filter(g=>MP.lay==='all'||g.l===MP.lay), rows=rowsOf(gs.map(g=>g.k)), doms=domsFor(gs.every(g=>g.k==='yb')?'yb':gs.some(g=>g.k==='yb')?'all':'x');
   const seg=`<div class="mp-seg">${[['all','יא + יב'],['יא','יא'],['יב','יב']].map(([v,l])=>`<button class="${MP.lay===v?'on':''}" onclick="mapLay('${v}')">${l}</button>`).join('')}</div>`;
   const cards=gs.map(g=>{ const R=rows.filter(r=>r.k===g.k), S=allSum(R), cv=coverOf(g.k), st=STL[stOf(g.k)], n=openCm(g.k);
     return `<div class="mp-gc"><div class="mp-gci" style="${cv?`background-image:url('${cv}')`:''}">${cv?'':'🗺️'}<span class="mp-gst" style="background:${st[2]}">${st[0]} ${st[1]}</span></div><div class="mp-gcb"><b>${E(g.t)}</b><small>${R.length} חניכים · ${S.a?`<span style="color:${CLR.r}">${S.a} דורשים תשומת לב</span>`:'אין חניכים במצב מדאיג'}${n?` · 💬 ${n}`:''}</small>${bar(S.c,S.n)}
-      <div class="mp-row2"><button class="mp-btn p" onclick="mapDeck('${J(g.k)}')">▶ הצגה</button><button class="mp-btn" onclick="mapGo('${J(g.k)}')">פתיחה ועריכה</button></div></div></div>`; }).join('');
+      <div class="mp-row2"><button class="mp-btn p" onclick="mapDeck('${J(g.k)}')">▶ הצגה</button>${isAdmin()?`<button class="mp-btn" onclick="mapGo('${J(g.k)}')">פתיחה ועריכה</button>`:''}</div></div></div>`; }).join('');
   return `<div class="mp" data-mpscope="all">${top('🗺️ מיפויים — שכבה בוגרת',`${rows.length} חניכים · המדריכים ממלאים ושולחים לאישור עד ${DUE_TXT}`,seg)}
    <div class="mp-gcs">${cards}</div>${panel('all',rows,doms,true)}</div>`; }
 

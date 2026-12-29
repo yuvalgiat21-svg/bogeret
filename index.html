@@ -1483,6 +1483,7 @@ const USERS = [
   {id:'hani', eh:'5d116c0f8ce104a73a546fb51592ea47890a732eecee336af129e84a8af95de7', em:'ha***@atidplus.com', n:'חני מירו', r:'מנהלת מרכז הלמידה', mode:'edit', scope:'all', lc:'manager', limited:true, noStaffMsg:true, limAll:true, tabs:['lc','attendance','msg','calendar','know']},   /* limAll = צפייה בלבד במצב הלימודי, בנורות האדומות ובמאסטר של כל השכבה (21.12.2026) */
   /* פז רוזן — רכזת המח"מ וההדרכה (נוספה 22.12.2026 בבקשת יובל): יומן (כולל הזנה ישירה ליומן הפנימייה — calPnim), תוכנית מלווה ותוכנית חינוכית, והסרגל הצדי. roster = רשימת חניכים מצומצמת (שם, קבוצה) בלי המידע הרגיש */
   {id:'paz', eh:'43777b91a952fe59bb7dbafe512127fee073cbc3e52c9e9925a4d5e5b55781c6', em:'pa***@m-yam.org.il', n:'פז רוזן', r:'רכזת המח"מ וההדרכה', mode:'edit', scope:'all', limited:true, calPnim:true, roster:true, stuMsg:true, bodEdit:true, tabs:['calendar','msg','companion','eduplan','know']},   /* stuMsg = הודעות לחניכים בקשר ומעקב (28.12.2026) */
+  {id:'roni', eh:'6dbdec020f8164627a67863a1dd99dc7aba3b94d767b58bc98862d20df5c99a4', em:'ro***@m-yam.org.il', n:'רוני רובין', r:'קב"ס ואחראי הבוגרים', mode:'view', scope:'all', limited:true, roster:true, xView:true, rzView:true, mapAll:true, tabs:['attendance','rzview','maps','msg']},   /* צפייה בלבד: נוכחות, אישורי יציאה, רמזור (עותק rz_copy) ומיפויים; מקבל הודעות צוות (29.12.2026) */
 ];
 /* מרכז למידה — כשיגיעו המיילים יתווספו כאן (lcOnly = רואות רק את לשונית מרכז הלמידה):
    {id:'lc_manager', eh:'<hash>', em:'..***@..', n:'<שם>', r:'מנהלת מרכז למידה', mode:'edit', scope:'all', lc:'manager', lcOnly:true},
@@ -2129,7 +2130,13 @@ async function loadSecure(){
       const ls=await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/limudi/latest'));
       window.LIMUDI = ls.exists() ? JSON.parse(ls.val()) : null;
     }catch(e){ window.LIMUDI=null; }
-    SECURE_LOADED=true; return;
+    /* רמזור נשירה בצפייה בלבד: עותק מצומצם (שם, קבוצה, צבעים והערות) שהרכז מעדכן — בלי שאר הנתונים הרגישים */
+    if(ME.rzView) try{
+      const z=await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/rz_copy'));
+      window.RZ_COPY = z.exists() ? JSON.parse(z.val()) : null;
+      if(window.RZ_COPY&&window.RZ_COPY.rows) _fill(RAMZOR_DATA_NEW, window.RZ_COPY.rows.map(r=>({n:r.n, g:r.g, p:'', s:Object.assign({},r.s), nt:Object.assign({},r.nt)})));   /* גם המיפויים רואים את הרמזור */
+    }catch(e){ window.RZ_COPY=null; console.warn('rz_copy',e); }
+    SECURE_LOADED=true; if(window.rzvPaint) rzvPaint(); return;
   }
   const snap=await dbm.get(dbm.ref(rdb,SECURE_PATH));
   if(!snap.exists()){ const e=new Error('הנתונים המאובטחים לא נמצאו בענן'); e.missing=true; throw e; }
@@ -2159,6 +2166,7 @@ async function loadSecure(){
     const cur=await dbm.get(gref); if(!cur.exists()||cur.val()!==gtxt) await dbm.set(gref,gtxt);
   }catch(e){ console.warn('grads copy',e); }
   if(window.ramzorRestore) ramzorRestore();   /* החזרת הסימונים ששמרו המדריכים */
+  if(window.rzCopySave) setTimeout(rzCopySave,8000);   /* עותק לצפייה (rz_copy) */
   try{
     const as=await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/attendance/latest'));
     window.ATT = as.exists() ? JSON.parse(as.val()) : null;
@@ -2431,6 +2439,7 @@ const NEW_TABS = [
   {id:'teudot',   icon:'🎓', label:'מחולל תעודות',   tier:'main', grp:'mgmt', admin:true},
   {id:'fprot',    icon:'📝', label:'פרוטוקול פורום מוביל', tier:'main', grp:'mgmt', admin:true},
   {id:'maps',     icon:'🗺️', label:'מיפויים',        tier:'main', grp:'mgmt', admin:true},
+  {id:'rzview',   icon:'🚦', label:'רמזור נשירה',    tier:'main', admin:true},   /* צפייה בלבד בעותק הרמזור (rzView, רוני 29.12.2026) */
   {id:'bluebook', icon:'📘', label:'הספר הכחול',     tier:'main', grp:'mgmt', admin:true},
   {id:'pedagogy', icon:'🏫', label:'בית ספר',        tier:'more'},
   {id:'graduates',icon:'🎖️', label:'בוגרים',         tier:'more'},
@@ -8728,7 +8737,7 @@ function navRender(){
   const lf=document.getElementById('lcFrame'); if(lf&&lf.getAttribute('src')&&lf.dataset.mode!==NAV_MODE){ lf.dataset.mode=NAV_MODE; lf.setAttribute('src',lcSrc()); }
   if(window.msgBadgeRefresh) msgBadgeRefresh();
 }
-const lcSrc=()=>'lc.html?v=40'+(NAV_MODE==='classic'?'':'&nav=new');
+const lcSrc=()=>'lc.html?v=41'+(NAV_MODE==='classic'?'':'&nav=new');
 /* המנהל מחליף סרגל — נשמר בענן לכל הצוות, ומקומית למעבר מהיר */
 window.navSetMode=async function(m){
   navClose();
@@ -8757,7 +8766,7 @@ function attTeardown(at){
 function attExitsSync(){
   const at=document.getElementById('sec-attendance'); if(!at) return;
   /* אישורי יציאה — למדריכים ולרכז. בעלי תפקידים בתצוגה מוגבלת (מרכז הלמידה) רואים נוכחות בצפייה בלבד, בלי אישור יציאות (21.12.2026) */
-  const want=NAV_MODE!=='classic', lcOk=typeof lcRole==='function'&&!!lcRole()&&!(ME&&(ME.lcOnly||ME.limited));
+  const want=NAV_MODE!=='classic', lcOk=(typeof lcRole==='function'&&!!lcRole()&&!(ME&&(ME.lcOnly||ME.limited)))||!!(ME&&ME.xView);   /* xView = צפייה בלבד באישורי היציאה (רוני, 29.12.2026) */
   let bar=document.getElementById('atSubnav');
   if(bar&&(!want||bar.dataset.lc!==String(lcOk))){ attTeardown(at); bar=null; }
   if(!want||bar) return;
@@ -8775,7 +8784,7 @@ function attExitsSync(){
   items.push({k:'sc',label:'📊 נוכחות סמרט קמפוס'});
   bar=mkNav('at',items,k=>{
     at.querySelectorAll(':scope > .subsec').forEach(s=>s.classList.toggle('active',s.id==='at-'+k));
-    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=33&only=exits'); }
+    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=41&only=exits'); }
     if((k==='mb'||k==='home')&&window.whereRender) whereRender();
   });
   bar.dataset.lc=String(lcOk);
@@ -8809,6 +8818,7 @@ function show(id) {
   if(id==='team'){ show('overview'); setTimeout(()=>{ const b=document.querySelector('#ovSubnav button[data-k="team"]'); if(b) b.click(); },30); const t=document.getElementById('tab-team'); if(t) t.classList.add('active'); return; }
   if (id==='calendar'){ document.querySelectorAll('#sec-calendar .subsec').forEach(x=>x.classList.toggle('active',x.id==='cal-board')); setTimeout(()=>{ if(window.pcalRender) pcalRender(); },60); }
   if (id==='sums' && window.renderSumLib) setTimeout(renderSumLib,0);
+  if (id==='rzview' && window.rzvPaint){ rzvMount(); setTimeout(rzvPaint,0); }
   if (id==='privacy' && window.privRender) setTimeout(privRender,0);
   if (id==='safety') setTimeout(renderTripLib,0); if (id==='know') setTimeout(prAgain,0); if (id==='files') setTimeout(renderImportant,0);
   if (id==='lc'){ const f=document.getElementById('lcFrame'); if(f && !f.getAttribute('src')){ f.dataset.mode=NAV_MODE; f.setAttribute('src',lcSrc()); } }
@@ -10426,6 +10436,53 @@ window.rzqSave=function(idx,month,st){
 #rzq .rzq-f{display:flex;gap:8px;margin-top:14px}
 #rzq .rzq-s{flex:1;background:#FC5028;color:#fff;border:0;border-radius:10px;padding:10px;font:800 15px Heebo,sans-serif;cursor:pointer}#rzq .rzq-s:disabled{opacity:.45;cursor:default}
 #rzq .rzq-c{background:#fff;border:1px solid #F3C2B0;border-radius:10px;padding:10px 16px;font:700 14px Heebo,sans-serif;cursor:pointer}`; document.head.appendChild(c); })();
+/* ═══ 🚦 עותק הרמזור לצפייה (29.12.2026, בקשת יובל — רוני רובין) ═══
+   הרכז כותב ל-secure/rz_copy עותק מצומצם: {at, rows:[{n,g,s,nt}]} — רק שם, קבוצה, צבע לכל חודש והערה בכתום/אדום.
+   נכתב רק כשמשהו השתנה, ורק אצל הרכז (אצל מדריכים הרשימה מסוננת לפי שכבה, ועותק חלקי היה דורס את המלא). */
+let _rzCopyT=null, _rzCopyLast='';
+function rzCopySave(){ if(!(window.ME&&ME.mode==='admin'&&SECURE_LOADED)) return; clearTimeout(_rzCopyT);
+  _rzCopyT=setTimeout(async()=>{ try{
+    const rows=RAMZOR_DATA_NEW.filter(r=>r&&r.n).map(r=>{ const s={}, nt={};
+      Object.entries(r.s||{}).forEach(([m,v])=>{ if(v&&v!=='none') s[m]=v; });
+      Object.entries(r.nt||{}).forEach(([m,v])=>{ if(v&&s[m]&&s[m]!=='green') nt[m]=v; });
+      return {n:r.n, g:r.g||'', s, nt}; });
+    const txt=JSON.stringify(rows); if(txt===_rzCopyLast) return;
+    const {dbm,rdb}=await secureDb(), ref=dbm.ref(rdb,'portal/bogeret/secure/rz_copy');
+    const cur=await dbm.get(ref); let old=null; try{ old=cur.exists()?JSON.stringify(JSON.parse(cur.val()).rows):null; }catch(e){}
+    if(old!==txt) await dbm.set(ref, JSON.stringify({at:Date.now(), rows}));
+    _rzCopyLast=txt;
+  }catch(e){ console.warn('rz_copy',e); } },4000); }
+window.rzCopySave=rzCopySave;
+const RZV={g:'',c:'',q:'',open:''};
+const RZV_M=['ספטמבר','אוקטובר','נובמבר','דצמבר','ינואר','פברואר','מרץ','אפריל','מאי','יוני'];
+const RZV_L={green:'ירוק',yellow:'צהוב',orange:'כתום',red:'אדום',none:'לא סומן'};
+function rzvCur(r){ const m=RZV_M.slice().reverse().find(m=>r.s[m]&&r.s[m]!=='none'); return m?r.s[m]:'none'; }
+function rzvMount(){ if(!(window.ME&&ME.rzView)||document.getElementById('sec-rzview')) return;
+  const main=document.getElementById('mainContent'); if(!main) return;
+  const s=document.createElement('div'); s.className='sec'; s.id='sec-rzview'; s.innerHTML='<div id="rzvBody"></div>'; main.appendChild(s); }
+window.rzvPaint=function(){ rzvMount(); const el=document.getElementById('rzvBody'); if(!el) return;
+  const E=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const C=window.RZ_COPY, all=(C&&C.rows)||[];
+  if(!all.length){ el.innerHTML=`<div class="panel"><div class="panel-b" style="padding:24px;text-align:center;color:var(--text3)">${C===undefined?'טוען…':'עוד אין נתוני רמזור לצפייה. הם יופיעו אחרי שהרכז ייכנס לפורטל.'}</div></div>`; return; }
+  const gs=[...new Set(all.map(r=>r.g).filter(Boolean))].sort();
+  const cnt=c=>all.filter(r=>(!RZV.g||r.g===RZV.g)&&rzvCur(r)===c).length;
+  const L=all.filter(r=>(!RZV.g||r.g===RZV.g)&&(!RZV.c||rzvCur(r)===RZV.c)&&(!RZV.q||r.n.includes(RZV.q)))
+    .sort((a,b)=>({red:0,orange:1,yellow:2,green:3,none:4}[rzvCur(a)]-{red:0,orange:1,yellow:2,green:3,none:4}[rzvCur(b)])||a.g.localeCompare(b.g)||a.n.localeCompare(b.n));
+  const btn=(on,js,txt)=>`<button class="btn${on?' pri':''}" style="margin:2px" onclick="${js}">${txt}</button>`;
+  el.innerHTML=`<div class="panel"><div class="panel-h"><h2>🚦 רמזור נשירה</h2><span class="tag" style="margin-inline-start:8px">👁️ צפייה בלבד</span></div>
+   <div class="panel-b"><div style="color:var(--text3);font-size:13px;margin-bottom:8px">מתעדכן מהרכז${C.at?` · עדכון אחרון ${new Date(C.at).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}`:''}. לחיצה על שם מציגה את ההערות.</div>
+   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-bottom:6px">${btn(!RZV.g,"rzvSet('g','')",'כל הקבוצות')}${gs.map(g=>btn(RZV.g===g,`rzvSet('g','${E(g).replace(/'/g,"\\'")}')`,E(g))).join('')}</div>
+   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-bottom:8px">${btn(!RZV.c,"rzvSet('c','')",'כל הצבעים')}${['red','orange','yellow','green','none'].map(c=>btn(RZV.c===c,`rzvSet('c','${c}')`,`<i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${RCLR[c]};vertical-align:middle"></i> ${RZV_L[c]} (${cnt(c)})`)).join('')}
+    <input class="search" style="flex:1;min-width:140px;margin:2px" placeholder="🔍 חיפוש שם" value="${E(RZV.q)}" oninput="RZV_q(this.value)"></div>
+   <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>חניך/ה</th><th>קבוצה</th>${RZV_M.map(m=>`<th style="font-size:11px;padding:4px">${m.slice(0,3)}</th>`).join('')}</tr></thead><tbody>
+   ${L.map(r=>{ const op=RZV.open===r.n, ns=RZV_M.filter(m=>r.nt[m]);
+     return `<tr><td style="white-space:nowrap"><a style="cursor:pointer;font-weight:700;color:var(--text)" onclick="rzvOpen('${E(r.n).replace(/'/g,"\\'")}')">${E(r.n)}</a>${ns.length?' 💬':''}</td><td>${E(r.g)}</td>
+       ${RZV_M.map(m=>`<td style="text-align:center;padding:4px"><div title="${m}${r.nt[m]?': '+E(r.nt[m]):''}" style="width:16px;height:16px;border-radius:50%;margin:auto;background:${RCLR[r.s[m]||'none']}"></div></td>`).join('')}</tr>
+       ${op?`<tr><td colspan="${2+RZV_M.length}" style="background:#FFF1EB">${ns.length?ns.map(m=>`<div style="margin:3px 0"><b style="color:${RCLR[r.s[m]]}">${m}:</b> ${E(r.nt[m])}</div>`).join(''):'<span style="color:var(--text3)">אין הערות</span>'}</td></tr>`:''}`; }).join('')||`<tr><td colspan="${2+RZV_M.length}" style="text-align:center;color:var(--text3)">אין חניכים בסינון הזה</td></tr>`}
+   </tbody></table></div></div></div>`; };
+window.rzvSet=(k,v)=>{ RZV[k]=v; rzvPaint(); };
+window.rzvOpen=n=>{ RZV.open=RZV.open===n?'':n; rzvPaint(); };
+let _rzvQT=null; window.RZV_q=v=>{ RZV.q=v.trim(); clearTimeout(_rzvQT); _rzvQT=setTimeout(()=>{ rzvPaint(); const i=document.querySelector('#rzvBody .search'); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } },350); };
 const RAMZOR_KEY='bogeret_ramzor_v1';
 function ramzorStore(){ try{const r=localStorage.getItem(RAMZOR_KEY); if(r) return JSON.parse(r);}catch(e){} return {}; }
 /* רשומה שמורה ישנה יכולה להיות בלי s או בלי nt — משלימים כדי שהשמירה לא תיפול (תיקון 14.12.2026) */
@@ -10434,9 +10491,9 @@ function ramzorPersist(o,n){ const j=JSON.stringify(o); let ok=false;
   try{ localStorage.setItem(RAMZOR_KEY, j); ok=true; }
   catch(e){ try{ localStorage.removeItem('bogeret_versions'); localStorage.setItem(RAMZOR_KEY, j); ok=true; }catch(e2){} }   /* הזיכרון במכשיר מלא: מפנים את הגיבויים המקומיים ומנסים שוב */
   if(!ok){ alert('השינוי לא נשמר: הזיכרון של הדפדפן במכשיר הזה מלא'); return; }
-  if(n&&SYNC.touch) SYNC.touch(RAMZOR_KEY,n); }
+  if(n&&SYNC.touch) SYNC.touch(RAMZOR_KEY,n); rzCopySave(); }
 /* אחרי החיבור לענן: צביעת העיגולים לפי הסימונים המעודכנים */
-window.ramzorRepaint=function(){ ramzorRestore();
+window.ramzorRepaint=function(){ ramzorRestore(); rzCopySave();
   document.querySelectorAll('[data-rz]').forEach(d=>{ const a=d.dataset.rz.split('|'), r=RAMZOR_DATA_NEW[+a[0]]; if(!r) return; const m=a[1], nt=r.nt[m]||'';
     d.style.background=RCLR[r.s[m]||'none']; d.title=m+(nt?': '+nt:''); d.style.boxShadow=nt?'0 0 0 2px #0f1e2e33':''; }); };
 
@@ -10608,8 +10665,8 @@ window.syncRamzorFromSheet = async function() {
 <script src="push.js?v=6"></script>
 <script src="where.js?v=6"></script>
 <script src="svy.js?v=2"></script>
-<script src="maps.js?v=18"></script>
-<script src="mgmt.js?v=6"></script>
+<script src="maps.js?v=19"></script>
+<script src="mgmt.js?v=7"></script>
 <script src="ai-chat.js?v=1"></script>
 </body>
 </html>
