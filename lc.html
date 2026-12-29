@@ -158,6 +158,7 @@ body.only-exits .tb td:nth-child(3){min-width:170px}body.only-exits .tb td:nth-c
 .xq{width:100%;max-width:300px;font:inherit;border:1px solid var(--ln);border-radius:10px;padding:8px 12px;margin:4px 0 8px}
 .xar{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.7fr);gap:6px 16px;padding:10px 0;border-top:1px solid var(--ln);overflow-wrap:anywhere}.xar[hidden]{display:none}
 .xnm{border:0;background:none;padding:4px 0;font:inherit;font-weight:700;color:var(--b);cursor:pointer;text-align:start}@media(max-width:700px){.xar{grid-template-columns:minmax(0,1fr)}}
+.cvn{background:#FFF1EB;border:1px solid #F3C2B0;border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:700}.cvr{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--ln)}
 .xh small{font-weight:400;color:var(--t2);font-size:12.5px}
 .xh span{background:#FFF1EB;border:1px solid #F3C2B0;border-radius:999px;padding:1px 10px;font-size:13px;color:#2b2220}
 .ucal{display:grid;grid-template-columns:52px repeat(5,minmax(0,1fr));gap:3px;margin-top:10px}
@@ -295,6 +296,28 @@ function liveSave(){
    • "לא בכפר" בבדיקת הנוכחות של היום חוסם שיבוץ לתגבור ולחוג. */
 let STU={},PAR={},CHK={},N2K={},K2N={},FIX={},FAM={};   /* FIX/FAM = אזור ההורים: תשובה ליציאה ב-fam/<קוד>/xa/<קוד בקשה> (מ-14.12.2026) */
 const SROOT='portal/bogeret/secure';
+/* 🔁 מחליף/ה זמני/ת באישורי יציאה (29.12.2026, בקשת יובל): secure/cover/<קבוצה> = {u,to,by,at}. רק הרכז כותב. "to" כולל את אותו יום, ואחריו זה נגמר לבד.
+   ההרשאה לאשר בכל קבוצות יא קיימת מגרסה 75. המחליף/ה מקבל/ת בנוסף התראות (send.mjs), והבקשות של הקבוצה מופיעות מיד במסך ובדף הבית (home.js). */
+let COVER={};
+const CV_G=['שלדג','שחף','שיר'];
+const cvOf=g=>{const c=COVER[g];return c&&c.u&&c.to>=todayIso()?c:null};
+const cvU=()=>(P&&P.users?P.users():[]).filter(u=>u.mode==='edit'&&u.scope==='ya');
+const cvN=id=>{const u=cvU().find(x=>x.id===id);return u?u.n:id};
+const cvD=d=>d.split('-').reverse().slice(0,2).map(Number).join('.');
+function coverInit(){DB.dbm.onValue(DB.dbm.ref(DB.rdb,SROOT+'/cover'),sn=>{COVER=sn.val()||{};if(!$('#modal').classList.contains('open'))render()},e=>console.warn('cover',e))}
+function coverModal(){
+  const act=CV_G.filter(cvOf),d=new Date();d.setDate(d.getDate()+((7-d.getDay())%7||7));
+  openModal(`<div class="mh"><h3>🔁 מחליף/ה זמני/ת</h3><span class="sp"></span><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="mb">
+   ${act.map(g=>`<div class="cvr"><span><b>${esc(g)}</b>: ${esc(cvN(COVER[g].u))}, עד ${cvD(COVER[g].to)} כולל</span><button class="btn sm ghost danger" onclick="coverSet('${g}',null)">סיום עכשיו</button></div>`).join('')}
+   <p class="muted">המחליף/ה מקבל/ת התראות על בקשות היציאה של הקבוצה, והן מופיעות אצלו/ה מיד. בסוף התאריך זה נגמר לבד.</p>
+   <div class="fld"><label for="cv_g">קבוצה</label><select id="cv_g" onchange="coverWho()">${CV_G.map(g=>`<option ${g==='שחף'?'selected':''}>${g}</option>`).join('')}</select></div>
+   <div class="fld"><label for="cv_u">מי מחליף/ה?</label><select id="cv_u"></select></div>
+   <div class="fld"><label for="cv_d">עד תאריך (כולל)</label><input type="date" id="cv_d" min="${todayIso()}" value="${d.toLocaleDateString('sv')}"></div>
+  </div><div class="mf"><button class="btn pri" onclick="coverSave()">הפעלה</button><button class="btn" onclick="closeModal()">סגירה</button></div>`);coverWho();
+}
+function coverWho(){const g=$('#cv_g').value;$('#cv_u').innerHTML=cvU().filter(u=>!String(u.r||'').includes(g)).map(u=>`<option value="${esc(u.id)}">${esc(u.n)} · ${esc(u.r||'')}</option>`).join('')}
+function coverSave(){const to=$('#cv_d').value,u=$('#cv_u').value;if(!u||!/^\d{4}-\d{2}-\d{2}$/.test(to)||to<todayIso())return toast('צריך לבחור מחליף/ה ותאריך מהיום והלאה','err');coverSet($('#cv_g').value,{u,to,by:ME_ID,at:Date.now()})}
+function coverSet(g,v){DB.dbm.set(DB.dbm.ref(DB.rdb,SROOT+'/cover/'+g),v).then(()=>{closeModal();toast(v?`${cvN(v.u)} מחליף/ה ב${g} עד ${cvD(v.to)} ✓`:`ההחלפה ב${g} הסתיימה ✓`);render()}).catch(()=>toast('השמירה נכשלה. בדקו חיבור לאינטרנט','err'))}
 function stuKeys(){N2K={};K2N={};if(!P||!P.key)return;S.students.forEach(s=>{const k=P.key(s.id);N2K[s.id]=k;K2N[k]=s.id})}
 function stuInit(){
   if(!P||!P.key)return;stuKeys();
@@ -383,7 +406,7 @@ async function liveInit(){
     full=true;PART=false;applyRemote(V);setupRole();if(sreqMerge(V.sreq))save();render();
     KEYS.forEach(k=>DB.dbm.onValue(r(k),sn=>{const x=sn.val();if(x==null)delete V[k];else V[k]=x;
       const a=applyRemote(V),b=k==='sreq'&&sreqMerge(V.sreq);if(b)save();if((a||b)&&!$('#modal').classList.contains('open'))render()}));
-    stuInit();
+    stuInit();if(ONLY==='exits')coverInit();
   }catch(e){console.warn(e);$('#app').innerHTML='<div class="empty">⚠️ לא הצלחנו לטעון את נתוני מרכז הלמידה. רעננו את הפורטל ונסו שוב.</div>'}
 }
 const T=id=>S.teachers.find(t=>t.id===id);
@@ -1225,12 +1248,15 @@ function vExits(){
   const arc=all.filter(e=>!pend.includes(e)&&!live.includes(e)).sort((a,b)=>b.date.localeCompare(a.date));
   const un=ONLY==='exits'?S.notes.filter(n=>n.to===UI.role&&!n.read).length:0;
   const toMe=ME_ID?S.exits.filter(e=>exitOpen(e)&&ST(e.sid)&&e.asg&&e.asg.id===ME_ID&&xgrp(ST(e.sid))!==UI.xgrp):[];
+  const cv=cvOf(UI.xgrp),mine=ME_ID?CV_G.filter(g=>g!==UI.xgrp&&(cvOf(g)||{}).u===ME_ID):[];
   const row=e=>{const cf=PART?[]:exitConflicts(e);return `<tr><td><b>${esc(ST(e.sid).name)}</b><div class="muted">ביקש/ה: ${esc(e.by)}</div></td><td>${exitWhenHtml(e)}</td><td>${esc(e.reason)}${e.dest?`<div class="muted">📍 ${esc(e.dest)}</div>`:''}${e.how?`<div class="muted">🚗 ${esc(e.how)}</div>`:''}</td>
    <td>${cf.map(c=>`<span class="tag ${c.type==='tutor'?'err':'warn'}" style="margin:2px">${c.type==='tutor'?'📚':c.type==='act'?'🎭':'🏫'} ${esc(c.label)}</span>`).join('')||(PART?'<span class="muted">בודק…</span>':'<span class="tag ok">אין</span>')}</td>
    <td>${exitTag(e)}</td><td style="white-space:nowrap">${e.status==='approved'?`<button class="btn sm" onclick="gatePass('${e.id}')">🎫 אישור לשער</button>`:''}${exitOpen(e)?`${e.parOk&&!madFinal(e)?`<button class="btn sm pri" onclick="approveExit('${e.id}')">✓ אישור סופי</button> `:''}${e.parOk?'':`<button class="btn sm" onclick="parentOkModal('${e.id}')">👪 הורים אישרו</button> `}${madFinal(e)?'':`<button class="btn sm" onclick="assignModal('${e.id}')">↪ העברה</button> `}<button class="btn sm ghost danger" onclick="decideExit('${e.id}',false)">✕ דחייה</button>`:''}</td></tr>`};
   const tbl=(list,empty)=>`<div class="panel" style="overflow-x:auto"><table class="tb"><thead><tr><th>חניך/ה</th><th>מתי</th><th>סיבה</th><th>מתנגש עם</th><th>אישורים</th><th></th></tr></thead><tbody>
   ${list.map(row).join('')||`<tr><td colspan="6"><div class="empty">${empty}</div></td></tr>`}</tbody></table></div>`;
-  return `<div class="title"><h2>אישורי יציאה</h2>${xgrpSel()}<span class="sp"></span>${un?`<button class="btn" onclick="openNotes()">🔔 ${un} חדשות</button>`:''}<button class="btn pri" onclick="newExitModal('','madrich')">➕ יציאה חדשה</button></div>
+  return `<div class="title"><h2>אישורי יציאה</h2>${xgrpSel()}<span class="sp"></span>${un?`<button class="btn" onclick="openNotes()">🔔 ${un} חדשות</button>`:''}<button class="btn pri" onclick="newExitModal('','madrich')">➕ יציאה חדשה</button>${ONLY==='exits'&&!PART&&(P.me()||{}).mode==='admin'?`<button class="btn" onclick="coverModal()">🔁 מחליף/ה זמני/ת</button>`:''}</div>
+  ${cv?`<div class="cvn">🔁 ${cv.u===ME_ID?'את/ה מחליף/ה':`${esc(cvN(cv.u))} מחליף/ה`} ב${esc(UI.xgrp)} עד ${cvD(cv.to)} כולל</div>`:''}
+  ${mine.map(g=>{const l=S.exits.filter(e=>exitOpen(e)&&ST(e.sid)&&xgrp(ST(e.sid))===g&&!toMe.includes(e)).sort((a,b)=>a.date.localeCompare(b.date));return `<h3 class="xh">🔁 את/ה מחליף/ה ב${esc(g)} עד ${cvD(cvOf(g).to)} <span>${l.length}</span></h3>${tbl(l,'אין בקשות שמחכות בקבוצה הזו')}`}).join('')}
   ${toMe.length?`<h3 class="xh">↪ הועברו אליך <span>${toMe.length}</span></h3>${tbl(toMe,'')}`:''}
   <h3 class="xh">⏳ מחכות לאישור <span>${pend.length}</span></h3>${tbl(pend,'אין בקשות שמחכות לאישור בקבוצה הזו 🎉')}
   <h3 class="xh">✓ אושרו, עוד לא הסתיימו <span>${live.length}</span></h3>${tbl(live,'אין כרגע יציאות מאושרות קרובות')}

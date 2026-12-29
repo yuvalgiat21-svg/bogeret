@@ -285,6 +285,9 @@ function counselors(g, l) {
   if (!ids.length) ids = staffIds.filter(u => info(u).mode === 'admin');
   return ids;
 }
+/* 🔁 מחליף/ה זמני/ת באישורי יציאה (29.12.2026): secure/cover/<קבוצה> = {u,to}, בתוקף עד סוף היום של to. נוסף/ת על המדריך/ה של הקבוצה, רק ביציאות */
+const cover = (await db.ref(`${ROOT}/cover`).once('value')).val() || {};
+const exitTo = (g, l) => { const c = cover[g], ids = counselors(g, l); return c && c.u && c.to >= today && !ids.includes(c.u) ? [...ids, c.u] : ids; };
 for (const [k, u] of Object.entries(stu)) {
   if (!u || !u.p) continue;
   for (const [rid, x] of Object.entries(u.x || {})) {
@@ -293,9 +296,9 @@ for (const [k, u] of Object.entries(stu)) {
     const dd = d => d.split('-').reverse().slice(0, 2).map(Number).join('.'), hr = h => String(h).padStart(2, '0') + ':00';
     const when = x.rdate && x.rdate > x.date ? `${dd(x.date)} ${hr(x.from)} עד ${dd(x.rdate)} ${hr(x.to)}` : `${dd(x.date)} ${hr(x.from)}–${hr(x.to)}`;
     /* מ-16.12.2026: המדריך/ה של הקבוצה (או מי שהבקשה הועברה אליו/ה — xs.asg) מקבל/ת התראה כבר כשהבקשה נשלחת, ושוב כשההורים אישרו */
-    const open_ = s.st !== 'rejected' && s.st !== 'approved', to = s.asg && info(s.asg) && Object.keys(info(s.asg)).length ? [s.asg] : counselors(u.p.g, u.p.l);
+    const open_ = s.st !== 'rejected' && s.st !== 'approved', to = s.asg && info(s.asg) && Object.keys(info(s.asg)).length ? [s.asg] : exitTo(u.p.g, u.p.l);
     const det = `${when}${x.dest ? ' · ל' + x.dest : ''} · ${x.reason || ''}`.slice(0, 120);
-    if (open_ && !a) for (const c of counselors(u.p.g, u.p.l)) add(c, `xn_${rid}_${c}`, `🚪 ${u.p.n} מבקש/ת לצאת`, `${det} — מחכה לאישור ההורים, ואחריו לאישור הסופי שלך`.slice(0, 160), `${BASE}?open=exits:`);
+    if (open_ && !a) for (const c of exitTo(u.p.g, u.p.l)) add(c, `xn_${rid}_${c}`, `🚪 ${u.p.n} מבקש/ת לצאת`, `${det} — מחכה לאישור ההורים, ואחריו לאישור הסופי שלך`.slice(0, 160), `${BASE}?open=exits:`);
     if (open_ && s.asg) add(s.asg, `xa_${rid}_${s.asg}`, `↪ הועברה אליך בקשת יציאה של ${u.p.n}`, `${det}${a && a.ok ? ' — ההורים אישרו, מחכה לאישור הסופי שלך' : ''}`.slice(0, 160), `${BASE}?open=exits:`);
     if (a && a.ok && open_ && !(s.mad && s.ma >= (s.pa || 0)))
       for (const c of to) add(c, `xp_${rid}_${c}`, `🚪 ההורים של ${u.p.n} אישרו יציאה`, `${det} — מחכה לאישור הסופי שלך`.slice(0, 160), `${BASE}?open=exits:`);

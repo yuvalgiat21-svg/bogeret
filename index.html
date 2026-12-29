@@ -8775,7 +8775,7 @@ function attExitsSync(){
   items.push({k:'sc',label:'📊 נוכחות סמרט קמפוס'});
   bar=mkNav('at',items,k=>{
     at.querySelectorAll(':scope > .subsec').forEach(s=>s.classList.toggle('active',s.id==='at-'+k));
-    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=32&only=exits'); }
+    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=33&only=exits'); }
     if((k==='mb'||k==='home')&&window.whereRender) whereRender();
   });
   bar.dataset.lc=String(lcOk);
@@ -10600,7 +10600,7 @@ window.syncRamzorFromSheet = async function() {
 <script src="tik.js?v=47"></script>
 <script src="forum.js?v=8"></script>
 <script src="weather.js?v=1"></script>
-<script src="home.js?v=14"></script>
+<script src="home.js?v=15"></script>
 <script src="grp.js?v=1"></script>
 <script src="chk.js?v=14"></script>
 <script src="fam.js?v=11"></script>

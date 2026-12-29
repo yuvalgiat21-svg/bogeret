@@ -70,7 +70,8 @@ async function loadAll(){
   const jobs=[];
   if(typeof attdLoad==='function') jobs.push(attdLoad());
   jobs.push((async()=>{ const {dbm,rdb}=await secureDb(); /* 💾 (27.12.2026) רק מה שמוצג כאן. עד היום נקרא כל מרכז הלמידה, כולל הקבצים שחניכים העלו (lc/files) */
-    const o={}; await Promise.all(['exits','requests','sync'].map(async k=>{ const v=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/lc/'+k))).val(); if(v!=null) o[k]=v; })); H.lc=o; })());
+    const o={}; await Promise.all(['exits','requests','sync'].map(async k=>{ const v=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/lc/'+k))).val(); if(v!=null) o[k]=v; })); H.lc=o;
+    H.cover=(await dbm.get(dbm.ref(rdb,'portal/bogeret/secure/cover')).catch(()=>null))?.val()||{}; })());   /* 🔁 מחליף/ה זמני/ת ביציאות (lc.html) */
   if(typeof goalsFetch==='function'&&typeof GOALS!=='undefined'&&GOALS===null) jobs.push(goalsFetch());
   if(typeof PC!=='undefined'){ if(!PC.ev&&typeof pcLoad==='function') jobs.push(pcLoad()); if((PC.custom===null||PC.custom===undefined)&&typeof pcLoadCustom==='function') jobs.push(pcLoadCustom()); }
   if(window.msgMount&&me()&&!me().lcOnly) try{ msgMount(); }catch(e){}
@@ -353,6 +354,8 @@ function vMine(){
   T.sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9'))).slice(0,5).forEach(t=>its.push(item(lateT(t)?'err':'info','✅',`<b>${E(t.t)}</b>${t.due?` · ${t.due<today()?'באיחור':'עד '+dd(t.due)}`:''}${t.stu?` · ${E(t.stu)}`:''}`,`show('msg');setTimeout(()=>msgOpenTask('${t.id}'),40)`,'לפתיחה')));
   if(T.length>5) its.push(item('info','➕',`עוד ${T.length-5} משימות פתוחות`,goMsg('mine'),'לכולן'));
   if(exPend.length) its.push(item('warn','🚪',`<b>${exPend.length} בקשות יציאה</b> ממתינות: ${names(exPend.map(e=>e.sid+' ('+(e.madOk?'חסר אישור הורים':e.parOk?'חסר אישור שלך':'חסר אישור שלך + הורים')+')'),3)}`,goAtt('exits'),'ליציאות'));
+  Object.entries(H.cover||{}).filter(([g,c])=>c&&c.u===u.id&&c.to>=today()).forEach(([g,c])=>{ const nm=new Set(allStu().filter(x=>x.s.g===g).map(x=>x.s.n)), l=(lcCol('exits')||[]).filter(e=>nm.has(e.sid)&&exLive(e));
+    its.push(item(l.length?'warn':'info','🔁',`<b>את/ה מחליף/ה ב${E(g)} עד ${dd(c.to)}</b>: ${l.length?`${l.length} בקשות יציאה מחכות (${names(l.map(e=>e.sid),3)})`:'אין כרגע בקשות יציאה שמחכות'}`,goAtt('exits'),'ליציאות')); });
   if(red.length) its.push(item('err','🚦',`<b>${red.length} חניכים באדום/כתום</b>: ${names(red.map(o=>o.x.s.n))}`,'homeGoGroup()','לרמזור הקבוצה'));
   const gaps=window.tikTutorGap?S.filter(x=>{ const g=tikTutorGap(x.s.n); return g&&g.missing.length; }):[];
   if(gaps.length) its.push(item('warn','📚',`<b>${gaps.length} חניכים חלשים במקצוע בלי תגבור</b>: ${names(gaps.map(x=>x.s.n+' ('+tikTutorGap(x.s.n).missing.map(w=>w.s).join(', ')+')'))}`,"show('tik');if(window.TIK){TIK.stu=null;TIK.gap=true;}if(window.tikRender)tikRender()",'לחניכים'));
