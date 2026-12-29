@@ -577,6 +577,12 @@ window.grpContactFill=grpContactFill;
    ומעקב: מי קרא, מי ענה, מי ביצע. אותם נתונים כמו קשר ומעקב ← הודעות לחניכים (msg/smsg + stu/<k>/in). */
 const CR={};
 function crmStu(key){ const g=GK_MAP[key]||key; return students().filter(s=>s.g===g).sort((a,b)=>a.n.localeCompare(b.n,'he')); }
+/* 🎓 לכל שכבת יא בבת אחת (29.12.2026, בקשת יובל): מדריכי יא והרכז, מתוך כל אחת משלוש הקבוצות. נשמר כהודעה אחת (to.g = שלוש הקבוצות), ולכן מופיע ונספר בנפרד בכל קבוצה.
+   באפליקציה בלבד: שליחה אישית בוואטסאפ לכל השכבה עלולה לחסום את המספר */
+const YA_G=['שלדג','שחף','שיר'];
+const crmYa=key=>YA_G.includes(key)&&(isAdmin()||(me().mode==='edit'&&me().scope==='ya'));
+const crmYaStu=()=>students().filter(s=>YA_G.includes(s.g));
+const crmIsYa=m=>YA_G.every(g=>((m.to||{}).g||[]).includes(g));
 function crmHtml(key){
   const S=crmStu(key), names=new Set(S.map(s=>s.n)), st=CR[key]=CR[key]||{kind:'msg',some:false,n:[],title:'',body:'',due:'',wa:true,f:'all'};
   if(!STU_ACC){ if(!M.accW){ M.accW=1; stuAcc().then(()=>{ M.accW=0; grpCrmFill(); }); } }
@@ -586,6 +592,7 @@ function crmHtml(key){
   const openOf=s=>tasks.filter(m=>stuTargets(m).some(x=>x.n===s.n)&&!taskDone(m,s));
   const unreadOf=s=>{ const u=acc[sKey(s.n)]; return u?L.filter(m=>(u.in||{})[m.id]&&!((u.inr||{})[m.id])).length:0; };
   const hasApp=s=>{ const u=acc[sKey(s.n)]; return !!(u&&u.p); };
+  const ya=crmYa(key), all=ya&&st.all, Y=ya?crmYaStu():[], T=all?Y:S;
   const nApp=S.filter(hasApp).length, nOpen=S.reduce((a,s)=>a+openOf(s).length,0);
   const tile=(n,l,c,f)=>`<div class="m-tile${f?' m-click':''}" style="--c:${c}"${f?` onclick="crmF('${k}','${st.f===f?'all':f}')"`:''}><b>${n}</b><small>${l}</small></div>`;
   let view=L; if(st.f==='task') view=tasks; else if(st.f==='msg') view=L.filter(m=>!m.task);
@@ -595,17 +602,18 @@ function crmHtml(key){
     <input id="cr-title-${E(key)}" placeholder="${st.kind==='task'?'מה המשימה? (חובה)':'כותרת (לא חובה)'}" value="${E(st.title)}">
     <textarea id="cr-body-${E(key)}" placeholder="${st.kind==='task'?'פירוט (לא חובה)':'מה רוצים להגיד לחניכים?'}">${E(st.body)}</textarea>
     ${st.kind==='task'?`<label class="m-lbl">עד מתי (לא חובה) <input type="date" id="cr-due-${E(key)}" value="${E(st.due)}" style="width:auto"></label>`:''}
-    <div class="m-bar"><button class="m-f${!st.some?' on':''}" onclick="crmSet('${k}','some',false)">לכל הקבוצה (${S.length})</button><button class="m-f${st.some?' on':''}" onclick="crmSet('${k}','some',true)">לחניכים מסוימים${st.some&&st.n.length?` (${st.n.length})`:''}</button></div>
+    <div class="m-bar"><button class="m-f${!st.some&&!all?' on':''}" onclick="crmTo('${k}','g')">לכל הקבוצה (${S.length})</button>${ya?`<button class="m-f${all?' on':''}" onclick="crmTo('${k}','ya')">🎓 לכל שכבת יא (${Y.length})</button>`:''}<button class="m-f${st.some?' on':''}" onclick="crmTo('${k}','n')">לחניכים מסוימים${st.some&&st.n.length?` (${st.n.length})`:''}</button></div>
     ${st.some?`<div class="m-pick">${S.map(s=>`<label><input type="checkbox" class="cr-n" data-key="${E(key)}" value="${E(s.n)}" ${st.n.includes(s.n)?'checked':''} onchange="crmPick('${k}')"> ${E(s.n)}${hasApp(s)?'':' <small title="עוד אין קוד לאפליקציה">📵</small>'}</label>`).join('')}</div>`:''}
-    <div class="m-crow"><label class="m-cb"><input type="checkbox" id="cr-wa-${E(key)}" ${st.wa?'checked':''}> 📲 גם בוואטסאפ</label>
-      <span class="m-sub">באפליקציה ${st.kind==='task'?'המשימה מגיעה':'ההודעה מגיעה'} עם התראה לטלפון, רק למי שיש לו/ה קוד כניסה (${nApp} מתוך ${S.length}).</span><span style="flex:1"></span>
+    ${all?`<div class="m-sub" style="margin-top:6px"><b>נשלח לשלדג, שחף ושיר יחד, דרך האפליקציה.</b> כל מדריך/ה רואה בקבוצה שלו/ה מי קרא, ענה וביצע.</div>`:''}
+    <div class="m-crow">${all?'':`<label class="m-cb"><input type="checkbox" id="cr-wa-${E(key)}" ${st.wa?'checked':''}> 📲 גם בוואטסאפ</label>`}
+      <span class="m-sub">באפליקציה ${st.kind==='task'?'המשימה מגיעה':'ההודעה מגיעה'} עם התראה לטלפון, רק למי שיש לו/ה קוד כניסה (${T.filter(hasApp).length} מתוך ${T.length}).</span><span style="flex:1"></span>
       <button class="m-btn" onclick="crmSend('${k}')">שליחה</button></div></div>`:'';
   const item=m=>{ const tg=stuTargets(m).filter(s=>names.has(s.n)), got=tg.filter(s=>{ const u=acc[sKey(s.n)]; return u&&(u.in||{})[m.id]; });
     const rd=got.filter(s=>((acc[sKey(s.n)].inr)||{})[m.id]).length, dn=m.task?tg.filter(s=>taskDone(m,s)):[], notDn=m.task?tg.filter(s=>!dn.includes(s)):[];
     const reps=[]; got.forEach(s=>Object.values(((acc[sKey(s.n)].rep)||{})[m.id]||{}).forEach(r=>{ if(r&&r.at&&!String(r.t||'').startsWith('✅')) reps.push({n:s.n,t:r.t,at:r.at}); })); reps.sort((a,b)=>a.at-b.at);
     const late=m.task&&m.due&&m.due<todayIso()&&notDn.length;
     return `<div class="m-post"><div class="m-post-h"><div style="flex:1;min-width:0"><b>${m.task?'✅ משימה':'📩 הודעה'}${m.title?': '+E(m.title):''}</b>
-        <div class="m-sub">${fmtAt(m.at)} · ${E(uName(m.by))} · אל: ${tg.length===S.length?'כל הקבוצה':tg.length+' חניכים'}${m.due?` · עד ${E(m.due.split('-').reverse().join('.'))}`:''}${late?' <span class="m-urg">באיחור</span>':''}</div></div>
+        <div class="m-sub">${fmtAt(m.at)} · ${E(uName(m.by))} · אל: ${crmIsYa(m)?'כל שכבת יא':tg.length===S.length?'כל הקבוצה':tg.length+' חניכים'}${m.due?` · עד ${E(m.due.split('-').reverse().join('.'))}`:''}${late?' <span class="m-urg">באיחור</span>':''}</div></div>
         <button class="m-x" title="שליחה בוואטסאפ" onclick="msgWa('stu','${m.id}')">📲</button>${(m.by===me().id||isAdmin())?`<button class="m-x" title="מחיקה" onclick="msgStuDel('${m.id}')">🗑️</button>`:''}</div>
       ${m.body?`<div class="m-post-b">${LK(m.body).replace(/\n/g,'<br>')}</div>`:''}
       <div class="m-sub" style="margin-top:6px">${m.task?`✅ ביצעו: <b>${dn.length}</b> מתוך ${tg.length}${notDn.length&&notDn.length<=10?` · עוד לא: ${notDn.map(s=>E(s.n)).join(', ')}`:''} · `:''}👀 קראו: <b>${rd}</b> מתוך ${got.length} באפליקציה</div>
@@ -622,15 +630,17 @@ function crmHtml(key){
 function crmRead(key){ const st=CR[key]; if(!st) return; const g=id=>document.getElementById(id+'-'+key);
   if(g('cr-title')) st.title=g('cr-title').value; if(g('cr-body')) st.body=g('cr-body').value; if(g('cr-due')) st.due=g('cr-due').value; if(g('cr-wa')) st.wa=g('cr-wa').checked; }
 window.crmSet=function(key,f,v){ crmRead(key); CR[key][f]=v; grpCrmFill(); if(window.LKS) LKS.pv(); };
+window.crmTo=function(key,v){ crmRead(key); CR[key].all=v==='ya'; crmSet(key,'some',v==='n'); };
 window.crmF=function(key,f){ crmRead(key); CR[key].f=f; grpCrmFill(); };
 window.crmPick=function(key){ crmRead(key); CR[key].n=[...document.querySelectorAll('.cr-n:checked')].filter(x=>x.dataset.key===key).map(x=>x.value); };
 window.crmSend=async function(key){ crmRead(key); const st=CR[key], title=st.title.trim(), body=st.body.trim(), task=st.kind==='task';
   if(task&&!title){ msgToast('כתבו מה המשימה'); return; } if(!title&&!body){ msgToast('כתבו תוכן להודעה'); return; }
-  const S=crmStu(key); let to;
-  if(st.some){ const n=st.n.filter(x=>S.some(s=>s.n===x)); if(!n.length){ msgToast('בחרו חניכים'); return; } to={n}; }
+  const S=crmStu(key), all=!!st.all&&crmYa(key); let to;
+  if(all){ if(!confirm(`לשלוח את ${task?'המשימה':'ההודעה'} לכל שכבת יא (${crmYaStu().length} חניכים)?`)) return; to={g:YA_G.slice()}; }
+  else if(st.some){ const n=st.n.filter(x=>S.some(s=>s.n===x)); if(!n.length){ msgToast('בחרו חניכים'); return; } to={n}; }
   else to=GK_MAP[key]?{n:S.map(s=>s.n)}:{g:[key]};
   const r=await stuSendCore({title,body,to,task,due:task?st.due:''}); if(!r) return;
-  const wa=st.wa; CR[key]=Object.assign(CR[key],{title:'',body:'',due:'',n:[],some:false});
+  const wa=st.wa&&!all; CR[key]=Object.assign(CR[key],{title:'',body:'',due:'',n:[],some:false,all:false});
   msgToast(`${task?'✅ המשימה':'📩 ההודעה'} נשלחה${r.n?` ל-${r.n} חניכים באפליקציה`:' (אף חניך/ה עוד לא באפליקציה)'}`);
   if(wa) M.wa={k:'stu',id:r.id}; msgRender(); grpCrmFill(); };
 function grpCrmFill(){ const els=document.querySelectorAll('[data-crmgrp]'); if(!els.length||!me()) return; if(!M.ok) msgStart();
