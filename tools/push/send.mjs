@@ -286,6 +286,8 @@ function counselors(g, l) {
   return ids;
 }
 /* 🔁 מחליף/ה זמני/ת באישורי יציאה (29.12.2026): secure/cover/<קבוצה> = {u,to}, בתוקף עד סוף היום של to. נוסף/ת על המדריך/ה של הקבוצה, רק ביציאות */
+/* שינשינים מאשרים חזרה למבנה ובדיקת חדרים (30.12.2026): ביא הם כבר ב-counselors לפי שם הקבוצה; ביב מוסיפים אותם */
+const reqTo = (g, l) => { const ids = counselors(g, l); return String(l || '').replace(/['׳"]/g, '') === 'יב' && g !== 'אקדמיה' ? [...new Set([...ids, ...staffIds.filter(u => info(u).scope === 'yb' && /שינשי[ןנ]/.test(String(info(u).r || '')))])] : ids; };
 const cover = (await db.ref(`${ROOT}/cover`).once('value')).val() || {};
 const exitTo = (g, l) => { const c = cover[g], ids = counselors(g, l); return c && c.u && c.to >= today && !ids.includes(c.u) ? [...ids, c.u] : ids; };
 for (const [k, u] of Object.entries(stu)) {
@@ -330,7 +332,7 @@ for (const [k, u] of Object.entries(stu)) {
     if (!x || x.cx || !/^\d{4}-\d{2}-\d{2}$/.test(String(x.d)) || !HHMM(x.f) || !HHMM(x.u) || x.d < today) continue;
     const s = (u.mbs || {})[id] || {}, dd = x.d.split('-').reverse().slice(0, 2).map(Number).join('.');
     const det = `${dd} ${x.f}–${x.u} · ${String(x.c || '').slice(0, 40)}${x.r ? ' · ' + String(x.r).slice(0, 60) : ''}`.slice(0, 140);
-    if (!s.st) for (const c of counselors(u.p.g, u.p.l)) add(c, `mb_${id}_${c}`, `🏢 ${u.p.n} מבקש/ת לחזור למבנה`, `${det} — מחכה לאישור שלך`, `${BASE}?open=mb:`);
+    if (!s.st) for (const c of reqTo(u.p.g, u.p.l)) add(c, `mb_${id}_${c}`, `🏢 ${u.p.n} מבקש/ת לחזור למבנה`, `${det} — מחכה לאישור שלך`, `${BASE}?open=mb:`);
     if (s.st === 'ok') add(`st_${k}`, `mbok_${id}`, `✅ ${first(u.p.n)}, אושר לחזור למבנה`, `${dd} ${x.f}–${x.u}${s.by ? ' · ' + s.by : ''}`, ME_URL);
     if (s.st === 'no') add(`st_${k}`, `mbno_${id}`, '✋ החזרה למבנה לא אושרה', `${dd} ${x.f}–${x.u}${s.note ? ' · ' + String(s.note).slice(0, 60) : ''}`, ME_URL);
   }
@@ -345,10 +347,10 @@ for (const [k, u] of Object.entries(stu)) {
     if (!r || !r.at || r.at < START || now - r.at > 36 * 36e5) continue;
     const s = (u.cls || {})[id] || {};
     if (r.t === 'cx') {   /* החניך/ה ביטל/ה: מעדכנים רק מדריך/ה שכבר קיבל/ה את ההתראה */
-      for (const c of counselors(u.p.g, u.p.l)) if (sent[`cl_${id}_${c}`]) add(c, `clcx_${id}_${c}`, `↩️ ${u.p.n}: הבקשה לבדיקת חדר בוטלה`, 'סומן בטעות, אין צורך לבוא לבדוק', BASE);
+      for (const c of reqTo(u.p.g, u.p.l)) if (sent[`cl_${id}_${c}`]) add(c, `clcx_${id}_${c}`, `↩️ ${u.p.n}: הבקשה לבדיקת חדר בוטלה`, 'סומן בטעות, אין צורך לבוא לבדוק', BASE);
       continue;
     }
-    if (!s.st) for (const c of counselors(u.p.g, u.p.l)) add(c, `cl_${id}_${c}`, `🧹 ${u.p.n}: החדר מוכן לבדיקה`, 'עשה/תה מסדר ניקיון יסודי בחדר ומחכה לבדיקה שלך', BASE);
+    if (!s.st) for (const c of reqTo(u.p.g, u.p.l)) add(c, `cl_${id}_${c}`, `🧹 ${u.p.n}: החדר מוכן לבדיקה`, 'עשה/תה מסדר ניקיון יסודי בחדר ומחכה לבדיקה שלך', `${BASE}?open=cl:`);
     if (s.st === 'ok') add(`st_${k}`, `clok_${id}`, `✅ ${first(u.p.n)}, החדר נבדק ואושר`, s.by ? `בדק/ה: ${s.by}` : 'כל הכבוד!', ME_URL);
     if (s.st === 'no') add(`st_${k}`, `clno_${id}`, '🔁 צריך להשלים את הניקיון', String(s.note || 'המדריך/ה ביקש/ה להשלים כמה דברים').slice(0, 120), ME_URL);
   }

@@ -8011,6 +8011,7 @@ function reorganize(){
   /* 🏢 חזרה למבנה + 🏠 הגעה הביתה (where.js, בקשת איתי 20.12.2026) */
   const mbd=document.createElement('div'); mbd.id='mbdash'; at.appendChild(mbd);
   const hmd=document.createElement('div'); hmd.id='homedash'; at.appendChild(hmd);
+  const cld=document.createElement('div'); cld.id='cldash'; at.appendChild(cld);   /* 🧹 בדיקת חדרים (30.12.2026) */
   const atd=document.createElement('div'); atd.id='attdash'; at.appendChild(atd);
   while(old.attendance.firstChild) at.appendChild(old.attendance.firstChild);
   main.appendChild(at);
@@ -8607,7 +8608,8 @@ function initApp() {
   navRender();
   show(navLanding());
   /* מדריך/ה נוחת/ת ישר בקבוצה שלו/ה (22.12.2026) */
-  if(navLanding()==='groups'&&ME&&ME.mode!=='admin'&&window.homeGoGroup) setTimeout(()=>homeGoGroup(),250);
+  /* לא כשנכנסים מתוך התראה (?open=): אחרת הקפיצה לקבוצה דורסת את המסך של ההתראה (30.12.2026) */
+  if(navLanding()==='groups'&&ME&&ME.mode!=='admin'&&window.homeGoGroup&&!new URLSearchParams(location.search).get('open')) setTimeout(()=>homeGoGroup(),250);
   navLoadMode();
   if(window.pushAfterLogin) pushAfterLogin();
 }
@@ -8760,7 +8762,7 @@ async function navLoadMode(){
    בסרגל הקודם הכל נשאר ברצף, ואישורי היציאה בתוך מרכז הלמידה */
 function attTeardown(at){
   const bar=document.getElementById('atSubnav'); if(!bar) return;
-  ['at-main','at-mb','at-home','at-sc'].forEach(id=>{ const s=document.getElementById(id); if(s){ while(s.firstChild) at.appendChild(s.firstChild); s.remove(); } });
+  ['at-main','at-mb','at-home','at-cl','at-sc'].forEach(id=>{ const s=document.getElementById(id); if(s){ while(s.firstChild) at.appendChild(s.firstChild); s.remove(); } });
   const ex=document.getElementById('at-exits'); if(ex) ex.remove(); bar.remove();
 }
 function attExitsSync(){
@@ -8774,21 +8776,23 @@ function attExitsSync(){
   const sc=document.createElement('div'); sc.className='subsec'; sc.id='at-sc';
   const mb=document.createElement('div'); mb.className='subsec'; mb.id='at-mb';
   const hm=document.createElement('div'); hm.className='subsec'; hm.id='at-home';
-  [...at.childNodes].forEach(n=>{ (n.id==='chkdash'?main:n.id==='mbdash'?mb:n.id==='homedash'?hm:sc).appendChild(n); });
+  const cl=document.createElement('div'); cl.className='subsec'; cl.id='at-cl';
+  [...at.childNodes].forEach(n=>{ (n.id==='chkdash'?main:n.id==='mbdash'?mb:n.id==='homedash'?hm:n.id==='cldash'?cl:sc).appendChild(n); });
   const items=[{k:'main',label:'✅ נוכחות'}];
   let ex=null;
   if(lcOk){ ex=document.createElement('div'); ex.className='subsec'; ex.id='at-exits';
     ex.innerHTML='<iframe id="exitsFrame" title="אישורי יציאה" style="width:100%;height:calc(100vh - 210px);min-height:600px;border:0;border-radius:14px;background:#FBF6F3;display:block;"></iframe>';
     items.push({k:'exits',label:'🚪 אישורי יציאה'}); }
   items.push({k:'mb',label:'🏢 חזרה למבנה'},{k:'home',label:'🏠 הגעה הביתה'});
+  if(!(ME&&ME.limited)) items.push({k:'cl',label:'🧹 בדיקת חדרים'});
   items.push({k:'sc',label:'📊 נוכחות סמרט קמפוס'});
   bar=mkNav('at',items,k=>{
     at.querySelectorAll(':scope > .subsec').forEach(s=>s.classList.toggle('active',s.id==='at-'+k));
     if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=41&only=exits'); }
-    if((k==='mb'||k==='home')&&window.whereRender) whereRender();
+    if((k==='mb'||k==='home'||k==='cl')&&window.whereRender) whereRender();
   });
   bar.dataset.lc=String(lcOk);
-  at.appendChild(bar); at.appendChild(main); if(ex) at.appendChild(ex); at.appendChild(mb); at.appendChild(hm); at.appendChild(sc);
+  at.appendChild(bar); at.appendChild(main); if(ex) at.appendChild(ex); at.appendChild(mb); at.appendChild(hm); at.appendChild(cl); at.appendChild(sc);
 }
 window.navToggle=function(g,ev){
   if(ev) ev.stopPropagation();
@@ -10662,11 +10666,11 @@ window.syncRamzorFromSheet = async function() {
 <script src="chk.js?v=14"></script>
 <script src="fam.js?v=11"></script>
 <script src="rooms.js?v=1"></script>
-<script src="push.js?v=6"></script>
-<script src="where.js?v=6"></script>
+<script src="push.js?v=7"></script>
+<script src="where.js?v=7"></script>
 <script src="svy.js?v=2"></script>
 <script src="maps.js?v=19"></script>
-<script src="mgmt.js?v=7"></script>
+<script src="mgmt.js?v=8"></script>
 <script src="ai-chat.js?v=1"></script>
 </body>
 </html>

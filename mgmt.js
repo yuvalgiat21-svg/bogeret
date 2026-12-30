@@ -53,7 +53,7 @@ function whoOf(i,g){ const U=typeof USERS!=='undefined'?USERS:[], gn=g==='yb'?'�
   const f=fn=>U.filter(fn).map(u=>u.n).join(', ');
   if(i===0||i===2) return f(u=>u.mode==='edit'&&/מדריך|מדריכת/.test(u.r)&&String(u.r).includes(gn));
   if(i===1) return f(u=>u.mode==='admin');
-  if(i===3) return f(u=>/שינשין|ש"ש/.test(u.r)&&String(u.r).includes(g==='yb'?'יב':g));
+  if(i===3) return f(u=>/שינשי[ןנ]|ש"ש/.test(u.r)&&String(u.r).includes(g==='yb'?'יב':g));
   if(i===4) return f(u=>/עו"ס/.test(u.r)&&(g==='yb'?u.scope==='yb':u.scope==='ya'));
   return ''; }
 const sigKey=i=>(i===1||i===5||i===6)?'all_'+i:TD.g+'_'+i;

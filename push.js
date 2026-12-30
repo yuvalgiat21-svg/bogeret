@@ -77,11 +77,11 @@ window.pushUi=pushUi;
 /* אחרי הכניסה: אם כבר אושר — מרעננים את הרישום בשקט */
 window.pushAfterLogin=function(){
   pushUi();
-  /* פתיחה מתוך התראה: ?open=task:<id> · post:<id> · att: (בדיקת נוכחות) · exits: (אישורי יציאה) · mb: (חזרה למבנה) · home: (הגעה הביתה) */
+  /* פתיחה מתוך התראה: ?open=task:<id> · post:<id> · att: (בדיקת נוכחות) · exits: (אישורי יציאה) · mb: (חזרה למבנה) · home: (הגעה הביתה) · cl: (בדיקת חדרים) */
   try{ const o=new URLSearchParams(location.search).get('open')||'';
     if(o){ const [k,id]=o.split(':');
-      if(k==='att'||k==='exits'||k==='mb'||k==='home'){ show('attendance');
-        setTimeout(()=>{ const w={exits:'יציאה',mb:'מבנה',home:'הביתה'}[k];
+      if(k==='att'||k==='exits'||k==='mb'||k==='home'||k==='cl'){ show('attendance');
+        setTimeout(()=>{ const w={exits:'יציאה',mb:'מבנה',home:'הביתה',cl:'חדרים'}[k];
           if(w){ const b=[...document.querySelectorAll('#atSubnav button')].find(x=>x.textContent.includes(w)); if(b) b.click(); else if(window.whereRender) whereRender(); }
           else if(window.chkRender){ const t=document.querySelector('#chkdash [data-tg]'); if(t&&!document.querySelector('#chkdash [data-approve]')) t.click(); } },1200); }
       else { show('msg');
