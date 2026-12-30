@@ -84,6 +84,7 @@ window.pushAfterLogin=function(){
         setTimeout(()=>{ const w={exits:'יציאה',mb:'מבנה',home:'הביתה',cl:'חדרים'}[k];
           if(w){ const b=[...document.querySelectorAll('#atSubnav button')].find(x=>x.textContent.includes(w)); if(b) b.click(); else if(window.whereRender) whereRender(); }
           else if(window.chkRender){ const t=document.querySelector('#chkdash [data-tg]'); if(t&&!document.querySelector('#chkdash [data-approve]')) t.click(); } },1200); }
+      else if(k==='fprot') fpOpen(id);
       else { show('msg');
       setTimeout(()=>{ if(k==='task'&&window.msgOpenTask) msgOpenTask(id); else if(k==='post'&&window.msgOpenPost) msgOpenPost(id); },1500); }
       history.replaceState(null,'',location.pathname); } }catch(e){}

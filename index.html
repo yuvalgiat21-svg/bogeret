@@ -1480,15 +1480,27 @@ const USERS = [
   {id:'ido', eh:'166a5fee68c21c3a87e35091a2e19fafbdddeb2ea223de8c8897c91c1544d1f4', em:'id***@gmail.com',     n:'עידו ניסן',    r:'שינשין שחף',           mode:'view',  scope:'ya'},
   {id:'ami', eh:'54d4ed0cdec59959340a6fba5e5578059c8844db7d6db8559aa31450d7bfa67d', em:'am***@gmail.com',     n:'עמי גרינגרס',  r:'מדריך אקדמיה לכדורסל', mode:'edit',  scope:'academy'},
   /* חני מירו — מנהלת מרכז הלמידה (נוספה 9.12.2026 בבקשת יובל). תצוגה מוגבלת: מרכז למידה, נוכחות, הודעות ויומן — בלי המידע הרגיש. המייל כבר בכללי האבטחה מ-27.11 */
-  {id:'hani', eh:'5d116c0f8ce104a73a546fb51592ea47890a732eecee336af129e84a8af95de7', em:'ha***@atidplus.com', n:'חני מירו', r:'מנהלת מרכז הלמידה', mode:'edit', scope:'all', lc:'manager', limited:true, noStaffMsg:true, limAll:true, tabs:['lc','attendance','msg','calendar','know']},   /* limAll = צפייה בלבד במצב הלימודי, בנורות האדומות ובמאסטר של כל השכבה (21.12.2026) */
+  {id:'hani', eh:'5d116c0f8ce104a73a546fb51592ea47890a732eecee336af129e84a8af95de7', em:'ha***@atidplus.com', n:'חני מירו', r:'מנהלת מרכז הלמידה', mode:'edit', scope:'all', lc:'manager', limited:true, noStaffMsg:true, limAll:true, tabs:['lc','attendance','msg','calendar','know','fprot']},   /* limAll = צפייה בלבד במצב הלימודי, בנורות האדומות ובמאסטר של כל השכבה (21.12.2026) */
   /* פז רוזן — רכזת המח"מ וההדרכה (נוספה 22.12.2026 בבקשת יובל): יומן (כולל הזנה ישירה ליומן הפנימייה — calPnim), תוכנית מלווה ותוכנית חינוכית, והסרגל הצדי. roster = רשימת חניכים מצומצמת (שם, קבוצה) בלי המידע הרגיש */
-  {id:'paz', eh:'43777b91a952fe59bb7dbafe512127fee073cbc3e52c9e9925a4d5e5b55781c6', em:'pa***@m-yam.org.il', n:'פז רוזן', r:'רכזת המח"מ וההדרכה', mode:'edit', scope:'all', limited:true, calPnim:true, roster:true, stuMsg:true, bodEdit:true, tabs:['calendar','msg','companion','eduplan','know']},   /* stuMsg = הודעות לחניכים בקשר ומעקב (28.12.2026) */
+  {id:'paz', eh:'43777b91a952fe59bb7dbafe512127fee073cbc3e52c9e9925a4d5e5b55781c6', em:'pa***@m-yam.org.il', n:'פז רוזן', r:'רכזת המח"מ וההדרכה', mode:'edit', scope:'all', limited:true, calPnim:true, roster:true, stuMsg:true, bodEdit:true, tabs:['calendar','msg','companion','eduplan','know','fprot']},   /* stuMsg = הודעות לחניכים בקשר ומעקב (28.12.2026) */
   {id:'roni', eh:'6dbdec020f8164627a67863a1dd99dc7aba3b94d767b58bc98862d20df5c99a4', em:'ro***@m-yam.org.il', n:'רוני רובין', r:'קב"ס ואחראי הבוגרים', mode:'view', scope:'all', limited:true, roster:true, xView:true, rzView:true, mapAll:true, tabs:['attendance','rzview','maps','msg']},   /* צפייה בלבד: נוכחות, אישורי יציאה, רמזור (עותק rz_copy) ומיפויים; מקבל הודעות צוות (29.12.2026) */
 ];
 /* מרכז למידה — כשיגיעו המיילים יתווספו כאן (lcOnly = רואות רק את לשונית מרכז הלמידה):
    {id:'lc_manager', eh:'<hash>', em:'..***@..', n:'<שם>', r:'מנהלת מרכז למידה', mode:'edit', scope:'all', lc:'manager', lcOnly:true},
    {id:'lc_coord',   eh:'<hash>', em:'..***@..', n:'<שם>', r:'רכזת מרכז למידה',  mode:'edit', scope:'all', lc:'coord',   lcOnly:true},
    {id:'paz',        eh:'<hash>', em:'..***@..', n:'פז',    r:'רכזת מח"מ',         mode:'edit', scope:'all', lc:'mahat',   lcOnly:true}, */
+/* 🏛️ הנהלת הפנימייה (30.12.2026, בקשת יובל): כניסה קבועה לפורטל עם המייל והסיסמה, ורואים רק את פרוטוקול הפורום המוביל.
+   רשימה נפרדת בכוונה: מי שכאן לא מופיע ברשימות הצוות, בתפוצות ובמשימות, ולא נטענים אצלו נתוני חניכים.
+   הרשאה נוספת בהמשך = להוסיף לשונית ל-tabs, ולפתוח את הצומת שלה בכללי Firebase (mg=true: מסך מצומצם, בלי סרגל צדי ובלי העוזר החכם).
+   שימו לב למזהים: noam = נעם השינשינית, roni = רוני רובין. לכן כאן noamm ו-ronil. */
+const MGMT_USERS = [
+  {id:'noamm', eh:'5388e17e1c61464f4606b537b282fbbb58fb27427a0468d8f06601f9511c7da0', em:'no***@m-yam.org.il', n:'נועם מדאר', r:'מנהל הפנימייה', mode:'view', scope:'none', limited:true, mg:true, tabs:['fprot']},
+  {id:'roin', eh:'af26b4c57c634106a3c09b4595090393284bc3d2efdb60586e47ede50a01c4d9', em:'na***@gmail.com', n:'רועי נמר', r:'רכז שכבה צעירה ונעורים', mode:'view', scope:'none', limited:true, mg:true, tabs:['fprot']},
+  {id:'danit', eh:'eb1fcc2098eee223da772def5540027cf74a104f106e7a7ed01cd1b3cb746c51', em:'da***@gmail.com', n:'דנית ברכה', r:'רכזת אקדמיה', mode:'view', scope:'none', limited:true, mg:true, tabs:['fprot']},
+  {id:'ronil', eh:'9639d0945f9865b90d3961e4647aa1431baede68fbd84be108bc0b8ef7c55a72', em:'ma***@gmail.com', n:'רוני לוי', r:'מנהלת תחום טיפול', mode:'view', scope:'none', limited:true, mg:true, tabs:['fprot']},
+  {id:'yossil', eh:'92267c5b8ccc8cab3381836e06379759de45eaa8fda781c4db490bb824feb185', em:'y5***@netvision.net.il', n:'יוסי לוי', r:'מנהל לוגיסטי', mode:'view', scope:'none', limited:true, mg:true, tabs:['fprot']},
+  {id:'itzik', eh:'ce03ac455c18779a8516ad1d6f4d7d4fb1cc0536c206966b62df1dd7cb22f8d0', em:'it***@m-yam.org.il', n:'איציק רוזנברג', r:'מנהל ימאות', mode:'view', scope:'none', limited:true, mg:true, tabs:['fprot']},
+];
 /* בעלי תפקידים — "תצוגה מוגבלת" (limited): רואים רק את הלשוניות שב-tabs, ולא טוענים את נתוני החניכים הרגישים
    (רפואי, דמי כיס, ביקורי בית, שיחות עו"ס). מוסיפים רק אחרי אישור של יובל ואחרי עדכון כללי האבטחה בענן:
    {id:'hani', eh:'<hash>', em:'..***@..', n:'חני מירו', r:'מנהלת מרכז הלמידה', mode:'edit', scope:'all', lc:'manager', limited:true, tabs:['lc','attendance','msg','calendar']},
@@ -1541,7 +1553,7 @@ for(let o=0;o<n;o+=64){for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);for(let i=1
 let[a,bb,c,d,e,f,g,hh]=H;for(let i=0;i<64;i++){const S1=r(e,6)^r(e,11)^r(e,25),ch=(e&f)^(~e&g),t1=(hh+S1+ch+K[i]+w[i])>>>0,S0=r(a,2)^r(a,13)^r(a,22),mj=(a&bb)^(a&c)^(bb&c),t2=(S0+mj)>>>0;hh=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=bb;bb=a;a=(t1+t2)>>>0;}
 H=[H[0]+a,H[1]+bb,H[2]+c,H[3]+d,H[4]+e,H[5]+f,H[6]+g,H[7]+hh].map(x=>x>>>0);}
 return H.map(x=>x.toString(16).padStart(8,'0')).join('');}
-function userByEmail(e){ const x=sha256hex(normEmail(e)); return USERS.find(u => u.eh===x || u.ah===x); }
+function userByEmail(e){ const x=sha256hex(normEmail(e)); return USERS.concat(MGMT_USERS).find(u => u.eh===x || u.ah===x); }
 
 async function fbSignInEmail(){
   const err=document.getElementById('loginError');
@@ -1751,11 +1763,13 @@ window.fbSignOut=async function(){
 
 /* ═══════════════════ שכבה 2: סיסמה אישית בפורטל ═══════════════════ */
 /* שכבת הסיסמה השנייה בוטלה — זיהוי Firebase מספיק */
-function showPwStep(){ startApp(); aiStart(); setTimeout(mfaBanner,4000); idleStart(); }
+function showPwStep(){ if(ME.mg){ const h1=document.querySelector('.header-title h1'); if(h1) h1.textContent='פנימיית מבואות ים'; document.title='פורום מוביל'; } startApp(); aiStart(); if(!ME.mg) setTimeout(mfaBanner,4000); idleStart(); }
 /* ═══════════════════ ⏱️ יציאה אוטומטית אחרי 30 דקות בלי פעילות (20.12.2026, ISO 27001 — בקרה 8.5) ═══════════════════
    פעילות = עכבר, מקלדת, מגע או גלילה, בכל לשונית של הפורטל באותו מכשיר (bogeret_last_act).
    דקה לפני היציאה מופיעה אזהרה עם "אני עדיין כאן". בזמן הקלטת שיחה אין יציאה. טופס פתוח בתיק נשמר כטיוטה במכשיר. */
-const IDLE_MS=30*60*1000, IDLE_WARN=60*1000, IDLE_KEY='bogeret_last_act';
+const IDLE_WARN=60*1000, IDLE_KEY='bogeret_last_act';
+/* הנהלה (mg): אין אצלם נתוני חניכים, וישיבת פורום נמשכת כ-3 שעות, לכן 4 שעות */
+const idleMs=()=>(ME&&ME.mg?240:30)*60*1000;
 let IDLE_T=null, IDLE_W=null;
 function idleTouch(){ if(LOCK_EL) return; try{ localStorage.setItem(IDLE_KEY,String(Date.now())); }catch(e){} if(IDLE_W){ IDLE_W.remove(); IDLE_W=null; } }
 function idleLast(){ return +(localStorage.getItem(IDLE_KEY)||Date.now()); }
@@ -1766,13 +1780,13 @@ async function idleOut(){
 function idleCheck(){
   if(!FBUSER) return;
   const busy=window.tikBusy?tikBusy():{}; if(busy.rec&&!LOCK_EL){ idleTouch(); return; }
-  const idle=Date.now()-idleLast(), left=IDLE_MS-idle;
+  const idle=Date.now()-idleLast(), left=idleMs()-idle;
   if(left<=0){ idleOut(); return; }
   if(!LOCK_EL&&bioId()&&(idle>=LOCK_MS||localStorage.getItem('bio_locked'))){ lockShow(); return; }
   if(left<=IDLE_WARN&&!IDLE_W&&!LOCK_EL){
     IDLE_W=document.createElement('div');
     IDLE_W.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99998;display:flex;align-items:center;justify-content:center;font-family:Heebo,sans-serif;direction:rtl;padding:12px';
-    IDLE_W.innerHTML='<div style="background:#fff;border-radius:14px;max-width:380px;padding:20px 22px;border-top:6px solid #FC5028;text-align:center;line-height:1.7"><div style="font-size:34px">⏱️</div><b>עוד דקה הפורטל ייסגר</b><br>לא הייתה פעילות כבר כמעט 30 דקות. כדי לשמור על המידע, הפורטל יוצא לבד, וצריך להיכנס מחדש עם סיסמה וקוד.'+(busy.ed?'<br><span style="color:#7A6A66;font-size:13px">הטופס הפתוח יישמר כטיוטה במכשיר.</span>':'')+'<br><button onclick="idleTouch()" style="margin-top:10px;background:#FC5028;color:#fff;border:none;border-radius:8px;padding:8px 18px;font-family:Heebo;font-weight:700;cursor:pointer">אני עדיין כאן</button></div>';
+    IDLE_W.innerHTML='<div style="background:#fff;border-radius:14px;max-width:380px;padding:20px 22px;border-top:6px solid #FC5028;text-align:center;line-height:1.7"><div style="font-size:34px">⏱️</div><b>עוד דקה הפורטל ייסגר</b><br>לא הייתה פעילות כבר כמעט '+(ME&&ME.mg?'4 שעות':'30 דקות')+'. כדי לשמור על המידע, הפורטל יוצא לבד, וצריך להיכנס מחדש עם סיסמה וקוד.'+(busy.ed?'<br><span style="color:#7A6A66;font-size:13px">הטופס הפתוח יישמר כטיוטה במכשיר.</span>':'')+'<br><button onclick="idleTouch()" style="margin-top:10px;background:#FC5028;color:#fff;border:none;border-radius:8px;padding:8px 18px;font-family:Heebo;font-weight:700;cursor:pointer">אני עדיין כאן</button></div>';
     document.body.appendChild(IDLE_W); } }
 window.idleTouch=idleTouch;
 function idleStart(){
@@ -1824,7 +1838,7 @@ async function lockOpen(){
 window.addEventListener('storage',e=>{ if(e.key==='bio_locked'&&e.newValue&&FBUSER&&bioId()) lockShow(); });
 /* חלון קטן אחרי כניסה: הצעה להפעיל (פעם אחת לכל מכשיר ומשתמש) */
 async function bioOffer(){
-  if(!ME||bioId()||!await bioAvail()) return; const k='bio_offer_'+ME.id; if(localStorage.getItem(k)) return;
+  if(!ME||ME.mg||bioId()||!await bioAvail()) return; const k='bio_offer_'+ME.id; if(localStorage.getItem(k)) return;
   const d=document.createElement('div');
   d.style.cssText='position:fixed;bottom:16px;left:16px;z-index:9990;background:#fff;border:1px solid #F3C2B0;border-right:5px solid #FC5028;border-radius:12px;padding:12px 14px;max-width:330px;font-family:Assistant,sans-serif;direction:rtl;box-shadow:0 4px 16px rgba(0,0,0,.12);font-size:14px;line-height:1.6';
   d.innerHTML='<b>🔒 נעילה בזיהוי פנים / אצבע</b><br>אחרי 5 דקות בלי פעילות המסך יינעל, ותפתחו אותו בשנייה בלי להקליד. אחרי 30 דקות — יציאה מלאה.<div style="margin-top:8px;display:flex;gap:8px"><button id="bioY" style="background:#FC5028;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-family:Heebo;font-weight:700;cursor:pointer">הפעלה</button><button id="bioN" style="background:none;border:1px solid #F3C2B0;border-radius:8px;padding:6px 12px;font-family:Heebo;cursor:pointer">לא עכשיו</button></div>';
@@ -1835,7 +1849,7 @@ async function bioOffer(){
 
 
 /* עוזר הצ'אט (ai-chat.js) — רק אחרי כניסה ל-Firebase */
-function aiStart(){ if(window.BogeretAI&&FBUSER) BogeretAI.show({role:'staff',getToken:()=>FBUSER.getIdToken()}); }
+function aiStart(){ if(window.BogeretAI&&FBUSER&&!(ME&&ME.mg)) BogeretAI.show({role:'staff',getToken:()=>FBUSER.getIdToken()}); }
 
 async function checkPw(){
   const v=document.getElementById('passInput').value;
@@ -1854,12 +1868,12 @@ function renderLogin(){
     <input type="email" id="fbEmail" placeholder="כתובת המייל שלך" autocomplete="username" style="direction:ltr;text-align:left;">
     <input type="password" id="fbPass" placeholder="סיסמה" autocomplete="current-password" style="margin-top:9px;" onkeydown="if(event.key==='Enter')fbSignInEmail()">
     <button onclick="fbSignInEmail()">כניסה</button>
-    <div class="error" id="loginError">${(()=>{ try{ if(localStorage.getItem('idle_out_flag')){ localStorage.removeItem('idle_out_flag'); return '⏱️ יצאת אוטומטית אחרי 30 דקות בלי פעילות. אפשר להיכנס שוב.'; } }catch(e){} return ''; })()}</div>
+    <div class="error" id="loginError">${(()=>{ try{ if(localStorage.getItem('idle_out_flag')){ localStorage.removeItem('idle_out_flag'); return '⏱️ יצאת אוטומטית כי לא הייתה פעילות. אפשר להיכנס שוב.'; } }catch(e){} return ''; })()}</div>
     <button onclick="fbResetMail()" style="background:none;border:none;color:#8496ab;font-family:'Heebo';font-size:12px;margin-top:11px;cursor:pointer;text-decoration:underline;">שכחתי סיסמה</button>
     <a href="docs/demos/staff.html" target="_blank" rel="noopener" style="display:block;margin-top:10px;font-family:'Heebo';font-size:13px;font-weight:700;color:#8E033C;text-decoration:none;">🎬 איך עובדים בפורטל? לומדה קצרה</a>
     <div style="font-size:11.5px;color:#8496ab;margin-top:12px;line-height:1.7;background:#f4f7fb;border-radius:9px;padding:10px 12px;">
       <b style="color:#52637a;">כניסה ראשונה?</b><br>
-      הזן את המייל שלך ובחר סיסמה (6 תווים לפחות) — החשבון ייווצר אוטומטית.<br>
+      כותבים את המייל למעלה ולוחצים "שכחתי סיסמה". יגיע מייל (כדאי לבדוק גם בספאם), ובו בוחרים סיסמה. אחר כך הטלפון יכול לשמור אותה, ונכנסים עם זיהוי פנים או טביעת אצבע.<br>
       הגישה מוגבלת לכתובות מורשות בלבד.<br><br>
       <b style="color:#52637a;">שכחת את הסיסמה?</b><br>
       הזן את המייל ולחץ "שכחתי סיסמה" — יישלח אליך מייל לאיפוס, בלי להמתין לאף אחד.</div>
@@ -1899,9 +1913,9 @@ window.resetPw = function(id){
 window.renderUsers=function(){
   const el=document.getElementById('usersBody'); if(!el) return;
   const MODE={admin:['אדמיניסטרטור','#6d28d9'],edit:['עריכה','#047857'],view:['צפייה בלבד','#b45309']};
-  const SC={all:'כל הפורטל',ya:"שכבת יא'",yb:"קהילת יב'",academy:'אקדמיה לכדורסל'};
+  const SC={all:'כל הפורטל',ya:"שכבת יא'",yb:"קהילת יב'",academy:'אקדמיה לכדורסל',none:'הנהלה'};
   el.innerHTML=`<table class="tbl"><thead><tr><th>#</th><th>שם</th><th>תפקיד</th><th>הרשאה</th><th>תחום</th><th>מייל לכניסה</th></tr></thead>
-  <tbody>${USERS.map((u,i)=>{const m=MODE[u.mode];
+  <tbody>${USERS.concat(MGMT_USERS).map((u,i)=>{const m=u.mg?['פרוטוקול הפורום בלבד','#8E033C']:MODE[u.mode];
     return `<tr style="background:#fff;">
       <td style="padding:7px 9px;color:var(--text3);">${i+1}</td>
       <td style="padding:7px 9px;font-weight:700;white-space:nowrap;">${u.n}</td>
@@ -8587,6 +8601,7 @@ function attBoardHTML(){
     ${list(A.missing, x=>row('⚪',esc(x.g), esc(x.report||'')), 'כל הדיווחים מולאו')}</div></div>`;
 }
 function initApp() {
+  if(ME&&ME.mg){ if(window.mgInit) mgInit(); else addEventListener('load',()=>mgInit(),{once:true}); return; }   /* mgmt.js נטען בסוף הדף, ולפעמים הכניסה מהירה ממנו */
   const nav = document.getElementById('navBar');
   nav.innerHTML = tabs.map(t => `<button onclick="show('${t.id}')" id="tab-${t.id}">${t.icon} ${t.label}</button>`).join('');
   buildAllSections();
@@ -10666,11 +10681,11 @@ window.syncRamzorFromSheet = async function() {
 <script src="chk.js?v=14"></script>
 <script src="fam.js?v=11"></script>
 <script src="rooms.js?v=1"></script>
-<script src="push.js?v=7"></script>
+<script src="push.js?v=8"></script>
 <script src="where.js?v=7"></script>
 <script src="svy.js?v=2"></script>
 <script src="maps.js?v=19"></script>
-<script src="mgmt.js?v=8"></script>
+<script src="mgmt.js?v=9"></script>
 <script src="ai-chat.js?v=1"></script>
 </body>
 </html>

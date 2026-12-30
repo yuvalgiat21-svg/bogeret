@@ -104,7 +104,7 @@ window.DEMO={
   screens:{
     login:()=>`<div class="pt"><div class="lg"><div class="lg-box" id="lgbox"><img src="${LOGO}" alt=""><h2>פורטל ניהולי</h2><p>שכבה בוגרת – מבואות ים תשפ"ז</p>
       <input id="em" placeholder="כתובת המייל שלך" readonly><input id="pw" placeholder="סיסמה" readonly><button class="go" id="lgo">כניסה</button>
-      <span class="fg" id="fg">שכחתי סיסמה</span><div class="first" id="first"><b>כניסה ראשונה?</b> מזינים את המייל ובוחרים סיסמה (6 תווים לפחות) — החשבון נוצר לבד. הגישה רק לכתובות מורשות.</div></div></div></div>`,
+      <span class="fg" id="fg">שכחתי סיסמה</span><div class="first" id="first"><b>כניסה ראשונה?</b> כותבים את המייל ולוחצים "שכחתי סיסמה". מגיע מייל, ובו בוחרים סיסמה. הגישה רק לכתובות מורשות.</div></div></div></div>`,
     mine:()=>frame('groups',`<div class="pn">${GSUB('ghome')}</div>
       <div class="push" id="push">🔔 <span class="sp" style="flex:1"><b>התראות לטלפון</b> — משימה חדשה, הודעה דחופה ועוד.</span><span class="bt pri">הפעלת התראות</span></div>
       <div class="row"><div class="pn" id="today"><h2>📅 היום והשבוע</h2>
@@ -173,7 +173,7 @@ window.DEMO={
   steps:[
     {s:'login',ch:'כניסה',t:'נכנסים לפורטל',x:'פותחים בטלפון או במחשב את הכתובת <b dir="ltr">yuvalgiat21-svg.github.io/bogeret</b>. זה מסך הכניסה.',sel:'#lgbox',bub:'מסך הכניסה',rad:22},
     {s:'login',ch:'כניסה',t:'מייל וסיסמה',x:'מקלידים את <b>כתובת המייל</b> ואת <b>הסיסמה האישית</b>. את הסיסמה הראשונה מקבלים מהרכז.',sel:'#em',bub:'המייל שלך',type:{sel:'#em',text:'madrich@example.com',speed:70},prep:v=>{v.querySelector('#pw').value='••••••••'}},
-    {s:'login',ch:'כניסה',t:'כניסה ראשונה? שכחת סיסמה?',x:'בכניסה ראשונה בוחרים סיסמה (6 תווים לפחות) והחשבון נוצר לבד. שכחת? לוחצים <span class="k2">שכחתי סיסמה</span> ומגיע מייל לאיפוס.',sel:'#first',bub:'בלי לחכות לאף אחד',prep:v=>{v.querySelector('#em').value='madrich@example.com';v.querySelector('#pw').value='••••••••'}},
+    {s:'login',ch:'כניסה',t:'כניסה ראשונה? שכחת סיסמה?',x:'כניסה ראשונה, או ששכחת? כותבים את המייל, לוחצים <span class="k2">שכחתי סיסמה</span> ומגיע מייל שבו בוחרים סיסמה.',sel:'#first',bub:'בלי לחכות לאף אחד',prep:v=>{v.querySelector('#em').value='madrich@example.com';v.querySelector('#pw').value='••••••••'}},
     {s:'login',ch:'כניסה',t:'לוחצים "כניסה"',x:'לוחצים <span class="k2">כניסה</span>.',sel:'#lgo',bub:'נכנסים',tap:true,prep:v=>{v.querySelector('#em').value='madrich@example.com';v.querySelector('#pw').value='••••••••'}},
     {s:'mine',ch:'המסך',t:'"מסונכרן" = הכל נשמר',x:'למעלה מופיע <span class="k2">מסונכרן</span>: כל מה שעושים נשמר ומגיע לכל הצוות מיד.',sel:'#sync',bub:'הכל נשמר בענן',rad:99},
     {s:'mine',ch:'המסך',t:'סרגל הלשוניות',x:'למעלה רק ארבע לשוניות: <span class="k2">👥 ניהול קבוצה</span> (כל העבודה היומיומית), יומן, צוות והורים. השאר תחת <span class="k2">☰ עוד</span>. <b>מספר אדום</b> על לשונית = משהו מחכה לך.',sel:'#nav',bub:'הלשוניות שלך'},
