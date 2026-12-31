@@ -24,6 +24,7 @@ export function plan(id, p, appr, now) {
   if (!n) add('noam', 'n', `יובל אישר, ${doc} עבר לאישורך`, y.at);
   else if (!n.ok) add('yuval', `fix_noam_${n.at}`, `נועם ביקש תיקון ב${doc.slice(1)}`, n.at);
   else if (!p.sentAt) add('yuval', 'ok', 'נועם אישר להפיץ לצוות', n.at);
+  if (p.res && p.res.ver === p.ver) add('yuval', `mail_${p.res.ok}`, `העדכון נשלח במייל ל-${p.res.ok} אנשי צוות${p.res.bad ? `, ל-${p.res.bad} לא נשלח` : ''}`, p.res.at);
   return out;
 }
 
@@ -42,7 +43,7 @@ export async function run(db, messaging, now = Date.now()) {
     const [kind, participants, deadline, at, sentAt] = await Promise.all(['kind', 'participants', 'deadline', 'at', 'sentAt'].map(f => get(`${P}/${f}`)));
     const appr = {};
     await Promise.all(Object.keys(NAMES).map(async r => { const [v, ok, t] = await Promise.all(['ver', 'ok', 'at'].map(f => get(`${m}/approvals/${r}/${f}`))); if (t) appr[r] = { ver: v, ok, at: t }; }));
-    q.push(...plan(id, { ver, kind, participants, deadline, at, sentAt }, appr, now));
+    q.push(...plan(id, { ver, kind, participants, deadline, at, sentAt, res: await get(`fprot_mail/res/${id}`) }, appr, now));
   }
   let ok = 0, bad = 0;
   for (const x of q) {
