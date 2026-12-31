@@ -2942,7 +2942,7 @@ const MASTER_OWN={eran:['yb']};
 function masterCan(g){ if(!ME) return false; if(ME.mode==='admin') return true; return (MASTER_OWN[ME.id]||[]).includes(g); }
 function limCan(g){ if(!ME) return false; if(ME.mode==='admin') return true; if(ME.mode!=='edit') return false; return (LIM_OWN[ME.id]||[]).includes(g); }
 /* ניהול קבוצה — סדר הלשוניות (בקשת יובל 28.11.2026): יומן קבוצה · חניכי הקבוצה · בית ספר · תוכנית חינוכית · רמזור · מרכז למידה · הורים · ואחריהם השאר */
-const GRP_NEW={teudot:'🎓 תעודות',ghome:'🧠 הקבוצה שלי',plan:'🎯 תוכניות אישיות',att:'✅ נוכחות',codes:'🔑 קודי אפליקציה',cal:'📅 יומן קבוצה',contact:'💬 שיחות אישיות',kn:'📋 סיכומים ותיעוד',crm:'📲 קשר ומשימות',school:'🏫 בית ספר',lc:'📖 מרכז למידה',parents:'👪 הורים',svy:'📊 סקרים',mb:'🏢 חזרה למבנה',home:'🏠 הגעה הביתה',clean:'🧹 ניקיונות'};
+const GRP_NEW={teudot:'🎓 תעודות',ghome:'🧠 הקבוצה שלי',plan:'🎯 תוכניות אישיות',att:'✅ נוכחות',codes:'🔑 קודי אפליקציה',cal:'📅 יומן קבוצה',contact:'💬 שיחות אישיות',kn:'📋 סיכומים ותיעוד',crm:'📲 קשר ומשימות',school:'🏫 בית ספר',lc:'📖 מרכז למידה',parents:'👪 הורים',svy:'📊 סקרים',mb:'🏢 חזרה למבנה',home:'🏠 הגעה הביתה',clean:'🧹 ניקיונות',green:'🟢 כרטיס ירוק'};
 /* 🗺️ מיפוי לכל קבוצה (maps.js) — בשלב זה רק לרכז */
 /* מיפויים (maps.js): הרכז רואה הכל; מדריך/ה — את המיפוי של הקבוצה שלו/ה (mapsCanSee). בלי k = סקירת השכבה, לרכז בלבד */
 const MAPS_ON=k=>!!(ME&&(ME.mode==='admin'||(k&&window.mapsCanSee&&mapsCanSee(k))));
@@ -2950,7 +2950,7 @@ const MAPS_BOX=k=>MAPS_ON(k)?`<div data-mapgrp="${String(k).replace(/"/g,'&quot;
 /* ניהול קבוצה — מבנה חדש (בקשת יובל 22.12.2026):
    בשורה הראשית רק מה שעובדים איתו כל יום; כל המידע שלא יומיומי — תחת "☰ עוד".
    נוכחות, קשר ומעקב וסיכומי שיחות הם המסכים הקיימים, שמוטמעים כאן (grpEmbed) — בלי שכפול קוד. */
-const GRP_MAIN=['ghome','cal','roster','contact','plan','kn','school','teudot','lc','crm','att','clean'];
+const GRP_MAIN=['ghome','cal','roster','contact','plan','kn','school','teudot','lc','crm','att','clean','green'];
 const GRP_MORE=['ramzor','edu','rooms','visits','pocket','hug','aft','med','diet','parents','codes','maps','lp','kb','after','master'];
 const GRP_IN_CRM=['svy','mb','home','cl'];
 /* 🎓 תעודות מחצית: התעודות נכתבות ונחתמות באתר התעודות (teudot/). כאן רק הדרך אליו (בקשת יובל 27.12.2026). האקדמיה לא באתר */
@@ -2963,7 +2963,7 @@ document.head.insertAdjacentHTML('beforeend','<style>.gt-box h3{margin:0 0 8px;f
 function grpOrder(items,subs,key,famG){
   const lbl=Object.fromEntries(items.map(x=>[x.k,x]));
   const q=v=>String(v).replace(/"/g,'&quot;'), K=q(key), F=q(famG);
-  const have=k=>k==='teudot'?key!=='academy':lbl[k]||GRP_NEW[k]||k==='ghome'||k==='plan'||k==='att';
+  const have=k=>k==='teudot'?key!=='academy':k==='green'?key==='yb':lbl[k]||GRP_NEW[k]||k==='ghome'||k==='plan'||k==='att';
   const more=GRP_MORE.filter(k=>lbl[k]||(k==='parents'||k==='codes'));
   const rest=items.map(x=>x.k).filter(k=>!GRP_MAIN.includes(k)&&!more.includes(k)&&!GRP_IN_CRM.includes(k)&&k!=='limudi');
   const ks=GRP_MAIN.filter(have).concat(more,rest);
@@ -2974,7 +2974,7 @@ function grpOrder(items,subs,key,famG){
   const add={ghome:`<div data-grphome="${K}">${wait}</div>`,
     plan:`<div data-grpplan="${K}">${wait}</div>`,
     att:`<div class="gx-note">✅ הנוכחות ואישורי היציאה של הקבוצות שלך. זה אותו מסך כמו בלשונית "נוכחות".</div><div data-embsec="attendance">${wait}</div>`,
-    clean:`<div data-cleangrp="${K}">${wait}</div>`,teudot:GRP_TEUDOT,cal:box('cal'),contact:`<div data-msggrp="${K}">${wait}</div>`,school:box('school'),lc:box('lc'),parents:`<div data-famgrp="${F}"></div>`,codes:`<div data-codesgrp="${F}">${wait}</div>`,
+    clean:`<div data-cleangrp="${K}">${wait}</div>`,green:`<div data-greengrp="${K}">${wait}</div>`,teudot:GRP_TEUDOT,cal:box('cal'),contact:`<div data-msggrp="${K}">${wait}</div>`,school:box('school'),lc:box('lc'),parents:`<div data-famgrp="${F}"></div>`,codes:`<div data-codesgrp="${F}">${wait}</div>`,
     kn:gx([['kn','📋 סיכומים ותיעוד של הקבוצה',subs.kn||''],['sums','🧠 ספריית סיכומי שיחות',`<div data-embsec="sums">${wait}</div>`]]),
     crm:gx([['stu','📲 הודעות ומשימות לחניכים',`<div data-crmgrp="${K}">${wait}</div>`],
       ['team','💼 משימות והודעות צוות',`<div data-embsec="msg">${wait}</div>`],
@@ -10690,9 +10690,10 @@ window.syncRamzorFromSheet = async function() {
 <script src="chk.js?v=14"></script>
 <script src="fam.js?v=11"></script>
 <script src="rooms.js?v=1"></script>
-<script src="push.js?v=9"></script>
+<script src="push.js?v=10"></script>
 <script src="where.js?v=8"></script>
 <script src="clean.js?v=1"></script>
+<script src="green.js?v=1"></script>
 <script src="svy.js?v=2"></script>
 <script src="maps.js?v=20"></script>
 <script src="mgmt.js?v=9"></script>

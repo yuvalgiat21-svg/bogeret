@@ -50,6 +50,16 @@ textarea{min-height:64px;resize:vertical}
 #pass.on{display:flex}
 .pbox{border:4px solid var(--ok);border-radius:22px;padding:22px 18px;background:#fff;width:100%;max-width:420px}
 .clock{font:900 44px Heebo,monospace;color:var(--ok);direction:ltr}
+/* 🟢 כרטיס ירוק: אותו עיצוב כמו הכרטיס המודפס */
+#gpass{position:fixed;inset:0;background:#EAF7F0;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:14px;z-index:9;overflow-y:auto}#gpass.on{display:flex}#gpass .btn{max-width:420px;flex:none}
+.gc{width:100%;max-width:420px;background:#fff;border:1px solid #BFE6CF;border-radius:18px;overflow:hidden;color:#1F2937;box-shadow:0 3px 14px rgba(21,128,61,.12)}
+.gch{background:linear-gradient(90deg,#7FD8A3,#4CC27F);padding:12px 14px;display:flex;align-items:center;gap:10px}.gch>div{flex:1;min-width:0}.gch b{display:block;font:900 24px/1.15 Heebo,sans-serif;color:#063D21}.gch small{font:700 13px Heebo,sans-serif;color:#063D21}.gch img{width:92px;border-radius:9px;background:#fff;padding:5px 7px;flex:none}
+.gcb{display:flex;gap:13px;padding:14px}.gcp{width:112px;height:140px;flex:none;border-radius:13px;border:2px solid #4CC27F;padding:2px;overflow:hidden;background:#EAF7F0;display:flex;align-items:center;justify-content:center;font:900 34px Heebo,sans-serif;color:#15803d}.gcp img{width:100%;height:100%;object-fit:cover;border-radius:9px}
+.gci{flex:1;min-width:0}.gci h3{margin:0 0 6px;font:900 21px/1.2 Heebo,sans-serif;color:#8E033C;overflow-wrap:anywhere}.gci p{display:flex;gap:10px;margin:0;padding:5px 0;border-top:1px solid #D5EFE0;font-size:15px}.gci p span{color:#6B7280;min-width:62px}.gci p b{font-family:Heebo,sans-serif}
+.gcq{padding:0 14px 10px;font:800 14.5px Heebo,sans-serif;color:#15803d}.gcs{padding:10px 14px;text-align:center;font:900 18px Heebo,sans-serif;background:#DCFCE7;color:#166534}.gcs small{display:block;font:600 14px Assistant,sans-serif;margin-top:2px}.gcs.no{background:#F3F4F6;color:#4B5563}.gcs.out{background:#FEF3C7;color:#92400E}.gcs.lt{background:#FEE2E2;color:#B91C1C}
+@media(max-width:359px){.gcp{width:88px;height:110px}.gci p{gap:6px;font-size:14px}.gci p span{min-width:0;flex:1}.gch img{width:74px}}
+.gc.off .gch,.gc.off .gcp{filter:grayscale(1)}.gcr{padding:0 4px}.gcr summary{cursor:pointer;font:700 15px Heebo,sans-serif;color:var(--b);padding:10px 0}.gcr li{margin-bottom:6px;font-size:15px;line-height:1.45}.gcr ul{margin:0;padding-inline-start:20px}
+.gck{display:flex;gap:10px;align-items:flex-start;font-weight:600;font-size:15px;background:#F4FBF7;border-radius:12px;padding:11px;margin-top:12px}.gck input{width:22px;height:22px;flex:none;padding:0;margin:1px 0 0;accent-color:#15803d}
 .pulse{animation:p 1.6s infinite}@keyframes p{50%{opacity:.45}}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2b1d1a;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;z-index:10;max-width:90vw}
 .tabs{position:sticky;top:0;z-index:5;display:flex;gap:4px;background:var(--bg);margin:-4px -16px 14px;padding:6px 10px 8px;border-bottom:1px solid var(--bd)}
@@ -79,6 +89,7 @@ a{color:var(--b)}
 <body>
 <div class="wrap" id="app"><div class="card mut" style="margin-top:40px;text-align:center">טוען…</div></div>
 <div id="pass"></div>
+<div id="gpass"></div>
 <script type="module">
 const FB_CONFIG={apiKey:"AIzaSyDytvmAX1Sm8KEKINOreUeRutDbnxinVXA",authDomain:"yudbet-almog.firebaseapp.com",databaseURL:"https://yudbet-almog-default-rtdb.europe-west1.firebasedatabase.app",projectId:"yudbet-almog",storageBucket:"yudbet-almog.firebasestorage.app",messagingSenderId:"933488998542",appId:"1:933488998542:web:c3a36396573c808ba071df"};
 const VAPID='BOQ6aLW_3pNxIj8JwWTH76OIv-uTAx68RxDsLx9oav1I0NOXJVF4W3oNuuyWcnMdggFj1kNSPk8AC9d96_o7Zk4';
@@ -113,7 +124,7 @@ const norm=c=>String(c||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
 /* חלון הבדיקה: בוקר 05:00–13:59 · ערב 17:00–23:59 */
 function curSlot(){const d=new Date(),h=d.getHours();if(h>=5&&h<14)return {c:iso(d)+'_m',l:'בוקר',t:'08:00'};if(h>=17)return {c:iso(d)+'_e',l:'ערב',t:'20:00'};return null}
 
-let RKO={}, SCH=null, SCAL=null, GEV=null, SCHDAY=null, SCHALL=false, EXAMS=null, CALALL=false, TRK=null, TRKOPEN=false, CRS={}, CRSOPEN=null, MAR={}, LCS={}, LCNEW=null, MBS={}, CLS={}, SVD={}, SVEDIT={}, NIGHTS=null, HMCHG=false, FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
+let RKO={}, SCH=null, SCAL=null, GEV=null, SCHDAY=null, SCHALL=false, EXAMS=null, CALALL=false, TRK=null, TRKOPEN=false, CRS={}, CRSOPEN=null, MAR={}, LCS={}, LCNEW=null, MBS={}, GRN=null, GRS={}, GPH='', GPASS=false, gtick=null, CLS={}, SVD={}, SVEDIT={}, NIGHTS=null, HMCHG=false, FAMON=false, GC=null, GCOPEN=false, K=null, P=null, CFG={}, MYCHK=null, X={}, XS={}, IN={}, INR={}, REP={}, RDRAFT={}, OPENM=null, unsub=[], VIEW='home';
 
 /* ── כניסה ── */
 function loginView(msg){
@@ -162,7 +173,7 @@ async function silentLogin(){
 }
 authM.onAuthStateChanged(auth,async u=>{
   unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];
-  if(!u){ K=null; if(savedCode()) return silentLogin(); try{localStorage.removeItem('bogeret_me_k')}catch(e){} return loginView(); }
+  if(!u){ K=null; GPASS=false; gpPaint(); if(savedCode()) return silentLogin(); try{localStorage.removeItem('bogeret_me_k')}catch(e){} return loginView(); }
   SL++;
   if(!/^st_[0-9a-f]{12}$/.test(u.uid)){ try{localStorage.removeItem('bogeret_me_k');localStorage.removeItem(MEC)}catch(e){} await authM.signOut(auth); return; }
   K=u.uid.slice(3);
@@ -185,9 +196,13 @@ authM.onAuthStateChanged(auth,async u=>{
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/xs`),s=>{XS=s.val()||{};render();passRefresh()}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/in`),s=>{IN=s.val()||{};render()}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/inr`),s=>{INR=s.val()||{};render()}));
-  unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/rep`),s=>{REP=s.val()||{};render()},()=>{}));
+  unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/rep`),s=>{REP=s.val()||{};render();gpPaint()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/gc`),s=>{GC=s.val();render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/mbs`),s=>{MBS=s.val()||{};render()},()=>{}));
+  GRN=null; GRS={}; GPH=''; GPASS=false; gpPaint();
+  if(gcIs()){ unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/grn`),s=>{GRN=s.val();render();gpPaint()},()=>{}));
+    unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/grs`),s=>{GRS=s.val()||{};render();gpPaint()},()=>{}));
+    unsub.push(onValue(ref(rdb,`${ROOT}/gcard/${K}/ph`),s=>{GPH=s.val()||'';render();gpPaint()},()=>{})); }
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/cls`),s=>{CLS=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/lcs`),s=>{LCS=s.val()||{};render()},()=>{}));
   unsub.push(onValue(ref(rdb,`${ROOT}/stu/${K}/mar`),s=>{MAR=s.val()||{};render()},()=>{}));
@@ -219,13 +234,14 @@ function render(){
   if(!K) return;
   if(VIEW==='exit'){ if(!$('#sx')) exitForm(); return; }   /* לא מוחקים טופס באמצע מילוי */
   if(VIEW==='mb'){ if(!$('#mbGo')) mbForm(); return; }
+  if(VIEW==='grn'){ if(gcOn()&&!gcOut()){ if(!$('#gnGo')) gcForm(); return; } VIEW='home'; }   /* הכרטיס כובה באמצע המילוי: חוזרים למסך הראשי */
   if(VIEW==='lc'){ if(!$('#lcGo')) lcForm(); return; }
   const fo=document.activeElement, keepF=fo&&fo.dataset&&(fo.dataset.svq||fo.dataset.rtx)?{a:fo.dataset.svq?'svq':'rtx',v:fo.dataset.svq||fo.dataset.rtx}:null;
   const keep=AWAY&&$('#dt')?{r:$('#rs').value,d:$('#dt').value}:null;
   const first=String(P.n||'').split(' ')[0];
   const B=tabBadges(), tb=(k,ic,l,n)=>`<button class="tb${TAB===k?' on':''}" data-tab="${k}" title="${l}" aria-label="${l}"><span class="ti">${ic}${n?`<i class="bd">${n}</i>`:''}</span><span class="tl">${l}</span></button>`;
   const body=TAB==='msg'?(msgCard()||'<div class="card mut" style="text-align:center">אין הודעות מהצוות כרגע 🙂</div>')
-   :TAB==='out'?`<div class="card"><h2>🚪 יציאה מהכפר</h2><div class="mut">ממלאים בקשה → שולחים להורה בוואטסאפ → ההורה מאשר/ת → המדריך/ה מאשר/ת → מקבלים כאן אישור לשער.</div>
+   :TAB==='out'?`${gcCard()}<div class="card"><h2>🚪 ${gcIs()?'בקשת יציאה רגילה':'יציאה מהכפר'}</h2><div class="mut">ממלאים בקשה → שולחים להורה בוואטסאפ → ההורה מאשר/ת → המדריך/ה מאשר/ת → מקבלים כאן אישור לשער.</div>
     <button class="btn pri" id="nx">בקשת יציאה חדשה</button>${exitsList()}</div>${mbCard()}`
    :TAB==='sch'?`${schCard()}${examsCard()}${trkCard()}
    <a href="docs/bagrut.html" target="_blank" rel="noopener" class="card" style="display:block;text-decoration:none;color:inherit"><b style="color:#8E033C">🧭 מסלול הבגרות — מורה נבוכים</b><div class="mut" style="font-size:14px;margin-top:3px">מה לומדים, מתי נבחנים, איך מחושב הציון ואיך מגיעים לבגרות מלאה</div></a>
@@ -234,7 +250,7 @@ function render(){
    :TAB==='cal'?stuCalCard()
    :TAB==='rk'?(rkCard()||'<div class="card mut" style="text-align:center">עוד לא נפתחו שיחות רכז לצפייה</div>')
    :TAB==='army'?armyCard():TAB==='mech'?mechCard():TAB==='safe'?safeCard():TAB==='gcal'?calCard():TAB==='push'?pushCard()
-   :`${chkCard()}${homeCard()}${clCard()}${todayCard(B)}${supported()&&pushOnState()?'':pushCard()}`;
+   :`${gcHome()}${chkCard()}${homeCard()}${clCard()}${todayCard(B)}${supported()&&pushOnState()?'':pushCard()}`;
   $('#app').innerHTML=`<div class="top"><h1>שלום ${esc(first)} 👋</h1><small>${esc(P.g||'')} · השכבה הבוגרת, מבואות ים</small></div>
    <nav class="tabs">${tb('home','🏠','ראשי')}${tb('msg','📩','הודעות',B.msg)}${tb('out','🚪','יציאות',B.out)}${tb('sch','🏫','בית ספר')}${tb('lc','📚','מרכז למידה')}${tb('cal','📅','יומן')}<button class="tb" id="menuOpen" title="עוד" aria-label="עוד"><span class="ti">☰</span><span class="tl">עוד</span></button></nav>
    ${['army','mech','safe','gcal','push','rk'].includes(TAB)?'<a href="#" data-tab="home" class="mut" style="display:inline-block;margin-bottom:10px;font-weight:700;text-decoration:none">→ חזרה לראשי</a>':''}
@@ -342,7 +358,7 @@ function menuHtml(B){
   const it=(t,ic,l,n)=>`<button class="mi${TAB===t?' on':''}" data-tab="${t}"><span>${ic}</span><span style="flex:1">${l}</span>${n?`<i class="bd" style="position:static">${n}</i>`:''}</button>`;
   return `<div class="mbg" id="menuBg"></div><aside class="menu"><div style="display:flex;align-items:center;margin-bottom:8px"><b style="flex:1;font:800 18px Heebo,sans-serif">כל האפשרויות</b><button class="mx" id="menuX" aria-label="סגירה">✕</button></div>
    <div class="mh">ביום־יום</div>${it('home','🏠',noChk()?'ראשי — מה מחכה לך':'ראשי — בדיקת נוכחות ומה מחכה לך')}${it('msg','📩','הודעות ומשימות מהצוות',B.msg)}
-   <div class="mh">יציאות</div>${it('out','🚪','יציאה מהכפר ואישור לשער',B.out)}<button class="mi" id="mMb"><span>🏢</span><span style="flex:1">חזרה למבנה בשעות בית הספר</span></button>
+   <div class="mh">יציאות</div>${it('out','🚪','יציאה מהכפר ואישור לשער',B.out)}${gcIs()?`<button class="mi" data-tab="out"><span>🟢</span><span style="flex:1">הכרטיס הירוק שלי</span></button>`:''}<button class="mi" id="mMb"><span>🏢</span><span style="flex:1">חזרה למבנה בשעות בית הספר</span></button>
    <div class="mh">לימודים</div>${it('sch','🏫','בית הספר — מערכת, מורים וציונים')}${it('lc','📚','מרכז הלמידה — שיעורים, קורסים ומרתונים')}<button class="mi" id="mLc"><span>✍️</span><span style="flex:1">בקשת שיעור במרכז הלמידה</span></button>
    ${it('rk','🎤','שיחות רכז — מצגות ודפי עבודה')}
    <a class="mi" href="docs/bagrut.html" target="_blank" rel="noopener"><span>📘</span><span style="flex:1">מסלול הבגרות — מורה נבוכים</span></a>
@@ -374,6 +390,7 @@ function bindHome(){
   document.querySelectorAll('[data-svsend]').forEach(b=>b.onclick=()=>svSend(b.dataset.svsend));
   document.querySelectorAll('[data-svedit]').forEach(b=>b.onclick=()=>{ const id=b.dataset.svedit; SVEDIT[id]=1; SVD[id]=(svAns(id)||[]).slice(); render(); });
   on('mbNew',()=>{VIEW='mb';render()});
+  on('gnNew',()=>{VIEW='grn';render()}); on('gnShow',()=>{GPASS=true;gpPaint()}); on('gnBack',gcBack); on('gnCx',gcCancel);
   on('lcNew',()=>{VIEW='lc';render()});
   { const b=document.querySelector('[data-trko]'); if(b) b.onclick=()=>{ TRKOPEN=!TRKOPEN; render(); }; }
   document.querySelectorAll('[data-crso]').forEach(b=>b.onclick=()=>{ CRSOPEN=CRSOPEN===b.dataset.crso?null:b.dataset.crso; render(); });
@@ -577,6 +594,71 @@ async function mbCancel(id){
   try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_mb/${id}`),{t:JSON.stringify(Object.assign(x,{cx:1})),at:r.at}); toast('הבקשה בוטלה'); }
   catch(e){ alert('לא הצלחתי לבטל — בדקו אינטרנט'); }
 }
+
+/* ── 🟢 הכרטיס הירוק שלי (בקשת ערן ויובל, 31.12.2026) — קהילת יב בלבד ──
+   כרטיס אישי כמו המודפס. הצוות מפעיל ומכבה בפורטל (green.js): stu/<k>/grn = {on, by, at}. התמונה: gcard/<k>/ph.
+   רק כשהכרטיס פעיל: "יצאתי" → stu/<k>/rep/_grn/<id> = {t: JSON {d,o,b,w,r,i,cx}, at}. "חזרתי" מוסיף i. הצוות יכול לסמן שחזר/ה: stu/<k>/grs/<id> = {end, by}.
+   הכללים לפי דף ההתחייבות: א-ה 08:00–20:00, ו 08:00–15:00, חדרה–נתניה, בתוקף עד 20.6.2027. */
+const GC_END='2027-06-20';
+const GC_RULES=['תקף בימים א\'–ה\' בין 08:00 ל־20:00, ובימי ו\' בין 08:00 ל־15:00, בתנאי שאין לימודים.','יציאה מהכפר ביידוע אישי של המדריך/ה בלבד.','הכרטיס תקף בגזרה שבין חדרה לנתניה. מחוץ לגזרה או בשעות אחרות: באישור אישי מראש.','אין יציאה על חשבון פעילות שבלו"ז, כמו תגבורים, מרכז למידה, ניקיונות או פרויקטים.','יוצאים דרך השער הראשי ומציגים את הכרטיס לשומר.','חניך/ה שלא יעמוד/תעמוד בכללי ההתנהגות של חניכי י"ב: הכרטיס יישלל מיד.','באירוע חריג בקבוצה רשאי הצוות לשלול את הכרטיס מכל החניכים.'];
+const gcIs=()=>!!P&&!noChk()&&(P.l?String(P.l).replace(/['׳"״]/g,'')==='יב':/יב|חוף|צוק/.test(String(P.g||'')));
+const gcOn=()=>!!(GRN&&GRN.on)&&iso(new Date())<=GC_END;
+const gcWin=d=>d.getDay()===6?null:['08:00',d.getDay()===5?'15:00':'20:00'];
+const gcOpen=()=>{ const w=gcWin(new Date()), n=nowHM(); return !!w&&n>=w[0]&&n<w[1]; };
+const gcT=t=>{ const d=new Date(t); return pad(d.getHours())+':'+pad(d.getMinutes()); };
+function gcOut(){ const L=Object.entries(((REP||{})._grn)||{}).map(([id,r])=>{ let x=null; try{ x=JSON.parse(String(r&&r.t||'')); }catch(e){} return x&&x.o?Object.assign({},x,{id,at:r.at,raw:x}):null; }).filter(x=>x&&!x.i&&!x.cx&&!(GRS[x.id]||{}).end).sort((a,b)=>b.o-a.o); return L[0]||null; }
+const gcLate=x=>Date.now()>new Date(x.d+'T'+x.b).getTime();
+/* מצב הכרטיס: [מחלקה, כותרת, פירוט] */
+function gcState(){ const x=gcOut();
+  if(x) return gcLate(x)?['lt','⏰ עברה שעת החזרה',`היית צריך/ה לחזור עד ${x.b}`]:['out','🚶 את/ה בחוץ',`יצאת ב-${gcT(x.o)} · חזרה עד ${x.b}`];
+  if(iso(new Date())>GC_END) return ['no','הכרטיס פג תוקף','הכרטיס היה בתוקף עד 20.6.2027'];
+  if(!gcOn()) return ['no','הכרטיס לא פעיל','הצוות מפעיל את הכרטיס אחרי חתימה על דף ההתחייבות. שאלות? פונים למדריך/ה.'];
+  if(!gcOpen()) return ['no','הכרטיס שלך פעיל, אבל לא בשעה הזו','א\'–ה\' 08:00–20:00 · ו\' 08:00–15:00'];
+  return ['','✓ הכרטיס פעיל','אפשר לצאת עכשיו, אם אין לימודים או פעילות בלו"ז']; }
+function gcFace(){ const s=gcState(), live=s[0]!=='no'||gcOn(), ini=String(P.n||'').split(' ').slice(0,2).map(w=>w[0]||'').join('');
+  return `<div class="gc${live?'':' off'}"><div class="gch"><div><b>כרטיס ירוק</b><small>אישור יציאה קבוע, קהילת י"ב תשפ"ז</small></div><img src="docs/guides/atid-logo.jpg" alt="עתיד מבואות ים"></div>
+   <div class="gcb"><div class="gci"><h3>${esc(P.n||'')}</h3>${SCH&&SCH.cls?`<p><span>כיתה</span><b>${esc(SCH.cls)}</b></p>`:''}<p><span>קבוצה</span><b>${esc(P.g||'')}</b></p><p><span>בתוקף עד</span><b>20.6.2027</b></p></div><div class="gcp">${GPH?`<img src="${esc(GPH)}" alt="">`:esc(ini)}</div></div>
+   <div class="gcq">"זה לא כי מגיע לי, זה כי הרווחתי את זה"</div>
+   <div class="gcs ${s[0]}">${s[1]}<small>${s[2]}</small></div></div>`; }
+const gcBtns=x=>x?`<button class="btn yes" id="gnBack">✓ חזרתי לכפר</button>${Date.now()-x.o<6e5?'<button class="btn sec" id="gnCx" style="padding:9px;font-size:15px">↩️ נלחץ בטעות? ביטול היציאה</button>':''}`:'';
+function gcCard(){ if(!gcIs()) return ''; const x=gcOut(), on=gcOn();
+  return `<div class="card"><h2>🟢 הכרטיס הירוק שלי</h2>${gcFace()}
+   ${x?gcBtns(x):on&&gcOpen()?'<button class="btn yes" id="gnNew">🚶 יצאתי</button>':''}
+   ${on||x?'<button class="btn sec" id="gnShow">🪪 הצגת הכרטיס לשומר</button>':''}
+   <details class="gcr"><summary>📋 הכללים של הכרטיס</summary><ul>${GC_RULES.map(r=>`<li>${r}</li>`).join('')}</ul></details></div>`; }
+/* במסך הראשי: רק למי שהכרטיס שלו/ה פעיל, או שעדיין בחוץ */
+function gcHome(){ if(!gcIs()) return ''; const x=gcOut(), s=gcState();
+  if(x) return `<div class="card" style="border:2px solid ${gcLate(x)?'var(--err)':'#4CC27F'}"><h2>${s[1]}</h2><div class="mut">${s[2]} · 📍 ${esc(x.w)}</div>${gcBtns(x)}</div>`;
+  return gcOn()?`<button class="qi" data-tab="out" style="background:#EAF7F0;border:1px solid #BFE6CF;margin:0 0 14px"><span>🟢</span><span style="flex:1"><b>הכרטיס הירוק שלך פעיל</b><br><span class="mut">${gcOpen()?'יוצאים? לוחצים כאן ומסמנים':s[2]}</span></span><span class="mut">←</span></button>`:''; }
+function gcForm(){
+  const w=gcWin(new Date()), n=new Date(), m0=Math.ceil((n.getHours()*60+n.getMinutes()+10)/15)*15, end=w?+w[1].slice(0,2)*60:0, T=[];
+  for(let m=m0;m<=end;m+=15) T.push(pad(Math.floor(m/60))+':'+pad(m%60)); if(w&&!T.length) T.push(w[1]);
+  const def=T[Math.min(T.length-1,7)];
+  $('#app').innerHTML=`<div class="top"><h1>🚶 יצאתי</h1><small>${esc(P.n||'')} · כרטיס ירוק</small></div>
+  <div class="card"><label for="gnW">לאן?</label><input id="gnW" maxlength="80" placeholder="למשל: אם הדרך">
+   <label for="gnR">הסבר קצר</label><input id="gnR" maxlength="150" placeholder="למשל: קניות עם חברים">
+   <label for="gnB">שעת חזרה מתוכננת</label><select id="gnB">${T.map(t=>`<option ${t===def?'selected':''}>${t}</option>`).join('')}</select>
+   <label class="gck"><input type="checkbox" id="gnC"><span>עדכנתי אישית את המדריך/ה, אין לי עכשיו לימודים או פעילות בלו"ז, ואני נשאר/ת בין חדרה לנתניה</span></label>
+   <button class="btn yes" id="gnGo">🚶 יצאתי</button><button class="btn sec" id="gnNo">חזרה</button><div class="err" id="er"></div></div>`;
+  $('#gnNo').onclick=()=>{VIEW='home';render()};
+  $('#gnGo').onclick=async()=>{ const er=t=>{$('#er').textContent=t}, W=$('#gnW').value.trim(), R=$('#gnR').value.trim(), b=$('#gnB').value;
+    if(W.length<2) return er('כתבו לאן יוצאים'); if(R.length<3) return er('כתבו הסבר קצר'); if(!$('#gnC').checked) return er('צריך לסמן שהתנאים מתקיימים');
+    if(!gcOn()||!gcOpen()) return er('הכרטיס לא תקף בשעה הזו. אפשר לשלוח בקשת יציאה רגילה.'); if(b<=nowHM()) return er('שעת החזרה כבר עברה, בחרו שעה אחרת');
+    $('#gnGo').disabled=true; const o=Date.now();
+    try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_grn/g${o.toString(36)}`),{t:JSON.stringify({d:iso(new Date()),o,b,w:W,r:R}),at:o}); VIEW='home'; render(); window.scrollTo(0,0); toast('✓ נרשם. חזרה עד '+b); }
+    catch(e){ $('#gnGo').disabled=false; er('השליחה נכשלה, בדקו אינטרנט ונסו שוב'); } }; }
+async function gcMark(add,msg){ const x=gcOut(); if(!x) return; document.querySelectorAll('#gnBack,#gnCx').forEach(b=>b.disabled=true);
+  try{ await set(ref(rdb,`${ROOT}/stu/${K}/rep/_grn/${x.id}`),{t:JSON.stringify(Object.assign({},x.raw,add)),at:Date.now()}); render(); toast(msg); }
+  catch(e){ document.querySelectorAll('#gnBack,#gnCx').forEach(b=>b.disabled=false); alert('השליחה נכשלה, בדקו אינטרנט ונסו שוב'); } }
+const gcBack=()=>gcMark({i:Date.now()},'✓ נרשם שחזרת. ברוך/ה השב/ה 🙂');
+const gcCancel=()=>gcMark({cx:1},'✓ היציאה בוטלה');
+/* הצגה לשומר: שעון חי, ומתעדכן מיד אם הצוות מכבה את הכרטיס */
+function gpPaint(){ const el=$('#gpass'); if(!el) return; clearInterval(gtick); if(!GPASS||!gcIs()){ GPASS=false; el.classList.remove('on'); el.innerHTML=''; return; }
+  el.innerHTML=`${gcFace()}<div style="text-align:center"><div class="clock" id="gclk"></div><div class="mut" id="gcld"></div></div><button class="btn sec" id="gpX">סגירה</button>`; el.classList.add('on');
+  $('#gpX').onclick=()=>{GPASS=false;gpPaint()};
+  let was=gcState().join();
+  const t=()=>{ const d=new Date(); if(gcState().join()!==was) return gpPaint(); $('#gclk').textContent=gcT(d)+':'+pad(d.getSeconds()); $('#gcld').textContent=dayN(iso(d))+' '+d.toLocaleDateString('he-IL'); };
+  t(); if(GPASS) gtick=setInterval(t,1000); }
 
 /* ── 🧭 המסלול שלי לבגרות (בקשת יובל, 21.12.2026) ──
    השרת כותב ל-stu/<k>/trk = {pu,pot,sl:[{n,u,st,rq}],el:[...],steps:[{s,w,due,st}]} מהמאסטר בגרויות ומהצעדים של מרכז הלמידה. קריאה בלבד.

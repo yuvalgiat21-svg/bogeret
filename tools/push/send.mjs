@@ -338,6 +338,31 @@ for (const [k, u] of Object.entries(stu)) {
   }
 }
 
+/* ── 🟢 כרטיס ירוק (בקשת ערן ויובל, 31.12.2026) ──
+   קהילת יב. הצוות מפעיל בפורטל (green.js): stu/<k>/grn = {on,by,at}. החניך/ה מסמן/ת ב-me.html: stu/<k>/rep/_grn/<id> = {t: JSON {d,o,b,w,r,i,cx}, at}; צוות יכול לסמן חזרה: stu/<k>/grs/<id>.
+   התראות: לחניך/ה כשהכרטיס הופעל ו-10 דקות אחרי שעת החזרה; למדריכי יב על יציאה, על איחור, ועל חזרה אחרי איחור או ביטול. */
+const GRN_TO = (() => { const ed = staffIds.filter(u => info(u).mode === 'edit' && info(u).scope === 'yb'); return ed.length ? ed : staffIds.filter(u => info(u).mode === 'admin'); })();
+for (const [k, u] of Object.entries(stu)) {
+  if (!u || !u.p) continue;
+  const g = u.grn;
+  if (g && g.on && g.at >= START && now - g.at < 2 * 864e5) add(`st_${k}`, `grn_${k}_${g.at}`, `🟢 ${first(u.p.n)}, הכרטיס הירוק שלך פעיל`, 'הכרטיס נמצא באפליקציה, בלשונית יציאות. לפני שיוצאים: לסמן "יצאתי"', ME_URL);
+  for (const [id, r] of Object.entries(((u.rep || {})._grn) || {})) {
+    if (!r || !r.at || r.at < START || now - r.at > 36 * 36e5) continue;
+    let x; try { x = JSON.parse(String(r.t || '')); } catch (e) { continue; }
+    if (!x || !x.o || !/^\d{4}-\d{2}-\d{2}$/.test(String(x.d)) || !/^\d{2}:\d{2}$/.test(String(x.b))) continue;
+    if (!(g && g.on) && !GRN_TO.some(c => sent[`grno_${id}_${c}`])) continue;   /* הכרטיס לא פעיל: לא יציאה תקפה */
+    const mins = v => +v.slice(0, 2) * 60 + +v.slice(3), back = x.i || ((u.grs || {})[id] || {}).end, late = !back && !x.cx && (x.d < today || (x.d === today && ilMins >= mins(x.b) + 10));
+    const det = `${String(x.w || '').slice(0, 50)}${x.r ? ' · ' + String(x.r).slice(0, 60) : ''}`, U = `${BASE}?open=green:`;
+    for (const c of GRN_TO) {
+      if (x.cx) { if (sent[`grno_${id}_${c}`]) add(c, `grnx_${id}_${c}`, `↩️ ${u.p.n}: היציאה בכרטיס הירוק בוטלה`, 'סומן בטעות', U); continue; }
+      if (!back) add(c, `grno_${id}_${c}`, `🟢 ${u.p.n} יצא/ה עם כרטיס ירוק`, `חזרה עד ${x.b} · ${det}`, U);
+      if (late) add(c, `grnl_${id}_${c}`, `⏰ ${u.p.n} עוד לא סימן/ה חזרה`, `חזרה מתוכננת: ${x.b} · ${det}`, U);
+      if (back && sent[`grnl_${id}_${c}`]) add(c, `grnb_${id}_${c}`, `✓ ${u.p.n} חזר/ה לכפר`, `היציאה הייתה עד ${x.b}`, U);
+    }
+    if (late) add(`st_${k}`, `grnl_${id}`, `⏰ ${first(u.p.n)}, עברה שעת החזרה`, `תכננת לחזור עד ${x.b}. חזרת? לסמן "חזרתי". מתעכב/ת? להתקשר למדריך/ה`, ME_URL);
+  }
+}
+
 /* ── 🧹 מסדר ניקיון בחדר (בקשת יובל, 28.12.2026) ──
    החניך/ה מסמן/ת ב-me.html: stu/<k>/rep/_cl/<id> = {t,at}. התראה למדריכי הקבוצה (counselors), עד שמישהו בודק/ת בפורטל (stu/<k>/cls/<id>).
    החניך/ה מקבל/ת התראה כשהחדר נבדק. */
