@@ -8787,7 +8787,9 @@ function attExitsSync(){
   let bar=document.getElementById('atSubnav');
   if(bar&&(!want||bar.dataset.lc!==String(lcOk))){ attTeardown(at); bar=null; }
   if(!want||bar) return;
-  const main=document.createElement('div'); main.className='subsec active'; main.id='at-main';
+  /* מי שמאשר/ת יציאות — אישורי היציאה ראשונים וזה מה שנפתח (בקשת יובל 31.12.2026: ביום-יום זו הפעולה הנפוצה). בצפייה בלבד הנוכחות ראשונה */
+  const exFirst=lcOk&&!(ME&&ME.xView);
+  const main=document.createElement('div'); main.className='subsec'+(exFirst?'':' active'); main.id='at-main';
   const sc=document.createElement('div'); sc.className='subsec'; sc.id='at-sc';
   const mb=document.createElement('div'); mb.className='subsec'; mb.id='at-mb';
   const hm=document.createElement('div'); hm.className='subsec'; hm.id='at-home';
@@ -8795,20 +8797,26 @@ function attExitsSync(){
   [...at.childNodes].forEach(n=>{ (n.id==='chkdash'?main:n.id==='mbdash'?mb:n.id==='homedash'?hm:n.id==='cldash'?cl:sc).appendChild(n); });
   const items=[{k:'main',label:'✅ נוכחות'}];
   let ex=null;
-  if(lcOk){ ex=document.createElement('div'); ex.className='subsec'; ex.id='at-exits';
+  if(lcOk){ ex=document.createElement('div'); ex.className='subsec'+(exFirst?' active':''); ex.id='at-exits';
     ex.innerHTML='<iframe id="exitsFrame" title="אישורי יציאה" style="width:100%;height:calc(100vh - 210px);min-height:600px;border:0;border-radius:14px;background:#FBF6F3;display:block;"></iframe>';
-    items.push({k:'exits',label:'🚪 אישורי יציאה'}); }
+    items[exFirst?'unshift':'push']({k:'exits',label:'🚪 אישורי יציאה'}); }
   items.push({k:'mb',label:'🏢 חזרה למבנה'},{k:'home',label:'🏠 הגעה הביתה'});
   if(!(ME&&ME.limited)) items.push({k:'cl',label:'🧹 בדיקת חדרים'});
   items.push({k:'sc',label:'📊 נוכחות סמרט קמפוס'});
   bar=mkNav('at',items,k=>{
     at.querySelectorAll(':scope > .subsec').forEach(s=>s.classList.toggle('active',s.id==='at-'+k));
-    if(k==='exits'){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=41&only=exits'); }
+    if(k==='exits') attExLoad();
     if((k==='mb'||k==='home'||k==='cl')&&window.whereRender) whereRender();
   });
   bar.dataset.lc=String(lcOk);
   at.appendChild(bar); at.appendChild(main); if(ex) at.appendChild(ex); at.appendChild(mb); at.appendChild(hm); at.appendChild(cl); at.appendChild(sc);
+  if(exFirst&&at.classList.contains('active')) attExLoad();
 }
+/* המסך נטען רק כשפותחים אותו, לא בכניסה לפורטל */
+function attExLoad(){ const f=document.getElementById('exitsFrame'); if(f&&!f.getAttribute('src')) f.setAttribute('src','lc.html?v=41&only=exits'); }
+/* כניסה ללשונית נוכחות (בסרגל או בניהול קבוצה) = תמיד הלשונית הראשונה */
+function attFirst(){ const b=document.querySelector('#atSubnav > button'); if(b) b.click(); }
+document.addEventListener('click',e=>{ if(e.target.closest('.grp-nav button[data-k="att"]')) setTimeout(attFirst,40); });
 window.navToggle=function(g,ev){
   if(ev) ev.stopPropagation();
   const m=document.getElementById('menu-'+g), p=document.getElementById('par-'+g); if(!m||!p) return;
@@ -8848,6 +8856,7 @@ function show(id) {
   const btn = document.getElementById('tab-'+id);
   if (sec) sec.classList.add('active');
   if (btn) btn.classList.add('active');
+  if (id==='attendance') attFirst();
   if (id==='lc' && typeof LCB!=='undefined' && LC_PARK[LCB.pane]) lcMsgPark(true);
   navSync();
   window.scrollTo({top:0,behavior:'smooth'});
@@ -10676,15 +10685,15 @@ window.syncRamzorFromSheet = async function() {
 <script src="tik.js?v=47"></script>
 <script src="forum.js?v=8"></script>
 <script src="weather.js?v=1"></script>
-<script src="home.js?v=15"></script>
+<script src="home.js?v=16"></script>
 <script src="grp.js?v=1"></script>
 <script src="chk.js?v=14"></script>
 <script src="fam.js?v=11"></script>
 <script src="rooms.js?v=1"></script>
-<script src="push.js?v=8"></script>
+<script src="push.js?v=9"></script>
 <script src="where.js?v=7"></script>
 <script src="svy.js?v=2"></script>
-<script src="maps.js?v=19"></script>
+<script src="maps.js?v=20"></script>
 <script src="mgmt.js?v=9"></script>
 <script src="ai-chat.js?v=1"></script>
 </body>

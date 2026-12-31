@@ -436,6 +436,7 @@ function vGroup(key){
   const noC=msgOk?S.filter(x=>{ const t=lc[x.s.n]; return !t||ageDays(t)>=14; }):[];
   const contact=(talkTxt?item('info','💬',talkTxt,goG(key,'contact'),'לשיחות'):'')+(msgOk?item(noC.length?'warn':'ok','📞',noC.length?`<b>${noC.length} חניכים</b> בלי קשר מתועד 14 יום: ${names_(noC.map(x=>x.s.n),5)}`:'יש קשר מתועד עם כולם בשבועיים האחרונים ✓',noC.length?goG(key,'crm','stu'):'', 'לקשר'):'');
   return `<div class="hm-hello" style="font-size:19px">🧠 מבט על <small>מתעדכן לבד מהרמזור, הנוכחות, הלימודים, התגבורים והקשר · ${S.length} חניכים</small><button class="hm-ref" onclick="grpHomePaint(true)">🔄 רענון</button></div>
+   ${u&&!u.limited&&u.mode!=='view'?`<div class="hm-quick"><button onclick="${goG(key,'att')}">🚪 אישורי יציאה${exPend.length?` (${exPend.length})`:''}</button></div>`:''}
    ${card('📌 מחכה לטיפול',todo.join('')||item('ok','✅','אין כרגע משהו שמחכה לטיפול. יום טוב!'))}
    <div class="hm-grid">${card('⚠️ למי לשים לב',attHtml)}<div class="hm-col">${card('📈 מגמות',tr.join('')||'<div class="hm-empty">אין עדיין מספיק נתונים.</div>')}${card('🎯 תוכניות אישיות',plan)}${card('💬 קשר',contact||'<div class="hm-empty">טוען…</div>')}</div></div>`;
 }

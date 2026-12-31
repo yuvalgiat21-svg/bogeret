@@ -149,7 +149,7 @@ const CONCERN=['rz','lim','lc','trk','att','red','es','af'];
 /* הרמזור של יב (בקשת יובל, 25.12.2026). נספרים: רגשי, חברתי, לימודי ורמזור נשירה. היום שאחרי, חוגים, מרכז למידה ונורות אדומות לא נספרים.
    ירוק = הכל תקין · צהוב = בשליטת הצוות · כתום = לפחות 2 תחומים בכתום · אדום = לפחות תחום אחד באדום ועוד אחד בכתום או באדום. */
 /* מצגות במראה של יב: אותם שקפים, אותו סדר ואותו רמזור. התוכן של כל קבוצה נשאר נפרד. (שלדג — בקשת יובל, 25.12.2026) */
-const LOOK=k=>k==='yb'||k==='שלדג';
+const LOOK=k=>k==='yb'||k==='שלדג'||k==='שיר';
 const YBC=['emo','soc','lim','rz'];
 const YBL={emo:'💛 רגשי',soc:'🤝 חברתי',lim:'📚 לימודים',rz:'🚦 רמזור נשירה'};
 function ybAll(cs){ const hi=cs.filter(c=>RANK[c||'']>=3).length;
@@ -803,7 +803,7 @@ const css=document.createElement('style'); css.textContent=`
 .ys-ms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8em}
 .ys-m{background:var(--b);border-radius:1.1em;border-top:.4em solid var(--c);padding:.9em 1em;text-align:center}.ys-mh span{display:block;font-size:1.9em;line-height:1.2}.ys-mh b{display:block;font-size:1.15em;color:#3d2f2b}.ys-mh em{display:block;font-style:normal;font-family:Heebo;font-weight:900;font-size:1.7em;line-height:1.2;color:var(--c)}
 .ys-m[style*="${'#CBD5E1'}"] em{color:#7A6A66;font-size:1.15em;line-height:1.8}.ys-m p{margin:.3em 0 0;font-size:.98em;line-height:1.3;color:#3d2f2b}
-.ys-ns{flex:1;display:grid;gap:.8em}.ys-ns.two{grid-template-columns:repeat(2,minmax(0,1fr))}.ys-ns.two .ys-nt p{font-size:1.35em}.ys-nt{background:#fff;border-radius:1.2em;padding:1.1em 1.5em;display:flex;flex-direction:column;justify-content:center}.ys-nt h3{font-family:Heebo;color:#FC5028;font-size:1.25em;margin:0 0 .3em}.ys-nt p{margin:0;font-size:1.55em;line-height:1.5;color:#241a18}
+.ys-ns{flex:1;display:grid;gap:.8em}.ys-ns.two{grid-template-columns:repeat(2,minmax(0,1fr))}.ys-ns.two .ys-nt p{font-size:1.35em}.ys-nt{background:#fff;border-radius:1.2em;padding:1.1em 1.5em;display:flex;flex-direction:column;justify-content:center}.ys-nt h3{font-family:Heebo;color:#FC5028;font-size:1.25em;margin:0 0 .3em}.ys-nt p{margin:0;font-size:1.55em;line-height:1.5;color:#241a18;white-space:pre-line}
 .ys-is{display:grid;grid-template-columns:repeat(var(--is,3),minmax(0,1fr));gap:.8em}.ys-i{background:#fff;border:1px solid #F3C2B0;border-radius:1.1em;padding:.8em 1em;display:flex;gap:.7em;align-items:flex-start;min-width:0}.ys-i>span{font-size:1.7em;line-height:1.1}.ys-i>div{min-width:0}.ys-i b{font-size:1.1em;color:#8E033C}.ys-i p{margin:.1em 0 0;font-size:1.02em;line-height:1.35;overflow-wrap:anywhere}.ys-i.off p{color:#7A6A66}.ys-i p{white-space:pre-line}
 .yf-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6em}.yf-3 b{display:block;font-family:Heebo;font-weight:900;font-size:3.6em;line-height:1;color:var(--c)}.yf-3 span{font-size:1.1em;font-weight:700;color:#5c4a46}
 @media(max-width:760px){.yf-nums>:first-child:nth-last-child(7),.yf-nums.n7>*,.yf-nums.n7>:nth-child(5){grid-column:auto!important}.dk-fit{font-size:14px}.yf-pp{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.yf-nums,.yf-nums.n6,.yf-nums.n7,.yf-two,.yf-cols,.ys,.ys-is,.ys-ns.two{grid-template-columns:minmax(0,1fr)}.ys-ms{grid-template-columns:repeat(2,minmax(0,1fr))}.yf-nn{font-size:3em}.ys-id [data-av]{width:9em!important;height:9em!important}.ys-nt p{font-size:1.25em}.yf-goals li{font-size:1.2em}}
