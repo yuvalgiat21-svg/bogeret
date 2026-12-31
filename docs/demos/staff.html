@@ -86,7 +86,7 @@ const ST=[['דנה','דוגמה'],['יואב','דמו'],['שירה','לדוגמ�
 const nm=s=>s[0]+' '+s[1], ini=s=>s[0][0]+s[1][0];
 const NAV=[['👥','ניהול קבוצה','groups'],['📅','יומן'],['🧑‍🤝‍🧑','צוות'],['👪','הורים'],['🗃️','שימור ידע'],['☰','עוד']];
 /* לשוניות ניהול קבוצה (מבנה 22.12.2026) */
-const GT=[['ghome','🧠 הקבוצה שלי'],['cal','📅 יומן קבוצה'],['roster','👥 חניכי הקבוצה'],['contact','💬 שיחות אישיות'],['plan','🎯 תוכניות אישיות'],['kn','📋 סיכומים ותיעוד'],['school','🏫 בית ספר'],['lc','📖 מרכז למידה'],['crm','📲 קשר ומשימות'],['att','✅ נוכחות']];
+const GT=[['ghome','🧠 הקבוצה שלי'],['cal','📅 יומן קבוצה'],['roster','👥 חניכי הקבוצה'],['contact','💬 שיחות אישיות'],['plan','🎯 תוכניות אישיות'],['kn','📋 סיכומים ותיעוד'],['school','🏫 בית ספר'],['lc','📖 מרכז למידה'],['crm','📲 קשר ומשימות'],['att','✅ נוכחות'],['clean','🧹 ניקיונות']];
 const GSUB=on=>`<div class="chips" id="gsel"><span class="on">יא 1 (קבוצה לדוגמה)</span><span>יא 2</span><span>יא 3</span></div><div class="chips sub" id="gsub">${GT.map(t=>`<span class="${t[0]===on?'on':''}" id="gt-${t[0]}">${t[1]}</span>`).join('')}<span id="gt-more">☰ עוד ▾</span></div>`;
 function frame(on,body,extra){
   return `<div class="pt"><div class="hdr"><div class="r"><img src="${LOGO}" alt=""><div><h1>שכבה בוגרת – מבואות ים</h1><small>מדריך/ה לדוגמה · פורטל ניהולי תשפ"ז</small></div></div>

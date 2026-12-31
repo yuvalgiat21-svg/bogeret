@@ -53,6 +53,7 @@ const canAct=()=>window.ME&&ME.mode!=='view';
 /* שינשינים (30.12.2026): חשבון צפייה, אבל מאשרים בדיקת חדרים וחזרה למבנה — רק בקבוצה שבתפקיד שלהם (ביב: כל הקהילה, בלי האקדמיה) */
 const isShin=()=>!!(window.ME&&/שינשי[ןנ]/.test(ME.r||''));
 const canReq=g=>canAct()?!grpRO(g):isShin()&&myGroups().includes(g)&&g!=='אקדמיה';
+window.whCanReq=canReq;   /* גם ללשונית ניקיונות (clean.js) */
 
 /* ── נתונים: האזנה אחת לכל החניכים (stu) ולאזור ההורים — רק כשאחד המסכים פתוח ── */
 const W={stu:null, ix:null, fam:null, nights:null, unsub:[], on:false, err:0, st:{}};
