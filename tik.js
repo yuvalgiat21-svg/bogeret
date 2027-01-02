@@ -44,6 +44,16 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const me=()=>(typeof ME!=='undefined'&&ME)||null;
 const isAdmin=()=>!!(me()&&me().mode==='admin');
 const canEdit=()=>!!(me()&&(me().mode==='admin'||me().mode==='edit'));
+/* 🙋 שינשינים (גרסה 137, 2.1.2027, בקשת יובל): מוסיפים לתיק סיכום שיחה אישית, אירוע, סיכום שבועי וסיכום פגישה — רק לחניכי הקבוצה שלהם.
+   שיחות חסויות של אחרים (אישית/משמעת/הורים) נשארות סגורות בפניהם (canSee), ומה שהם כתבו גלוי להם ולמורשים. */
+const isShinU=()=>{ const u=me(); return !!(u&&u.mode==='view'&&/שינשי[ןנ]/.test(String(u.r||''))); };
+const SHIN_T=['personal','events','weekly','meetings'];
+const YB_G=['קהילת יב','חוף','צוק'];
+const shinGrp=g=>{ const u=me(); if(!isShinU()||typeof g!=='string'||!g||g==='אקדמיה') return false; return u.scope==='yb'?YB_G.includes(g):String(u.r||'').includes(g); };
+const shinStu=n=>{ const s=stuBy(n); return !!s&&shinGrp(s.g); };
+const canAdd=(t,stu,g)=>canEdit()||(isShinU()&&SHIN_T.includes(t)&&(stu?shinStu(stu):shinGrp(g)));
+const canMod=r=>canEdit()||(isShinU()&&!!r&&r.by===me().id);
+window.tikShin=isShinU;
 const staff=()=>(typeof USERS!=='undefined'?USERS:[]);
 const uName=id=>{ const u=staff().find(x=>x.id===id); return u?u.n:(id||''); };
 const pad=n=>String(n).padStart(2,'0');
@@ -307,10 +317,11 @@ function infoTab(s){
   return `<div class="tk-cols"><div class="tk-box"><h3>פרטים</h3>${row('קבוצה',E(s.g))}${row('כיתה',E(s.cls))}${row('חדר',E(roomTxt(s).replace(/^חדר /,'')))}${row('📱 נייד',tel(s.ph))}${row('תאריך לידה',E(s.bd))}${row('כתובת',E([s.addr,s.city].filter(Boolean).join(', ')))}</div>
     <div class="tk-box"><h3>👨‍👩‍👦 הורים</h3>${row('אבא',E(s.fa)+(s.fp?'<br>'+tel(s.fp):''))}${row('אמא',E(s.mo)+(s.mp?'<br>'+tel(s.mp):''))}${s.ps?`<div class="tk-note">${E(s.ps)}</div>`:''}${!s.fa&&!s.mo?'<div class="tk-empty">אין פרטי הורים</div>':''}</div></div>`;
 }
-function quick(s){ if(!canEdit()) return '';
-  return `<div class="tk-quick">${['personal','discipline','parents','events','contracts'].map(t=>`<button onclick="tikNew('${t}','${jq(s.n)}')">➕ ${TYPES[t].i} ${TYPES[t].l}</button>`).join('')}
+function quick(s){ const QT=['personal','discipline','parents','events','contracts'].filter(t=>canAdd(t,s.n)); if(!QT.length) return '';
+  const full=canEdit();
+  return `<div class="tk-quick">${QT.map(t=>`<button onclick="tikNew('${t}','${jq(s.n)}')">➕ ${TYPES[t].i} ${TYPES[t].l}</button>`).join('')}
     <button onclick="tikNew('personal','${jq(s.n)}',undefined,undefined,1)">📎 צירוף סיכום (קובץ או קישור)</button>
-    ${window.msgLog?`<button onclick="msgLog('${jq(s.n)}')">➕ 📝 תיעוד מגע קצר</button>`:''}</div>`; }
+    ${full&&window.msgLog?`<button onclick="msgLog('${jq(s.n)}')">➕ 📝 תיעוד מגע קצר</button>`:''}</div>`; }
 const MK={stu:'🗣️ שיחה עם החניך/ה',par:'📞 שיחה עם הורים',meet:'🤝 פגישה',home:'🏠 ביקור בית',msg:'💬 הודעה',note:'📝 הערה',alert:'⚠️ דאגה / התרעה'};
 function logLine(l){ const d=l.on||new Date(l.at).toISOString().slice(0,10);
   return {ts:d,h:`<div class="tk-ev${l.k==='alert'&&!l.res?' al':''}"><div class="tk-evh"><b>${MK[l.k]||'📝 תיעוד'}</b><span class="tk-pill" style="--c:#0e7490">תיעוד מגע קצר</span><small>${fmtD(d)} · ${E(uName(l.by))}${l.k==='alert'?(l.res?' · ✓ טופל':' · פתוחה'):''}</small></div><div>${E(l.x).replace(/\n/g,'<br>')}</div></div>`}; }
@@ -402,7 +413,7 @@ function recLine(r){ const t=TYPES[r.t], see=canSee(r);
   return `<div class="tk-ev" ${see?`onclick="tikView('${r.id}')"`:''}><div class="tk-evh"><b>${t.mk?`${MT_I[r.cat]||t.i} ${E(String(rf(r)['נושא הפגישה']||'').slice(0,90)||t.l)}`:`${t.i} ${t.l}`}${r.cat?' · '+E(r.cat):''}</b>${t.priv?'<span class="tk-pill" style="--c:#7A6A66">🔒 חסוי</span>':''}${sev}<small>${fmtD(r.d)} · ${E(uName(r.by))}${see&&rtr(r)?' · 🎙️':''}</small></div>${first}${see&&drv(r)?`<div style="margin-top:6px">${drvBtn(drv(r))}</div>`:''}${see&&fil(r)?`<div style="margin-top:6px">${filBtn(r,fil(r))}</div>`:''}</div>`; }
 function recTab(s,types){
   const L=sortD(recs().filter(r=>r.stu===s.n&&types.includes(r.t)));
-  return `<div class="tk-acts">${canEdit()?types.map(t=>`<button class="tk-btn" onclick="tikNew('${t}','${jq(s.n)}')">➕ ${TYPES[t].l}</button>`).join(''):''}</div>${fmtPanel(types)}
+  return `<div class="tk-acts">${types.filter(t=>canAdd(t,s.n)).map(t=>`<button class="tk-btn" onclick="tikNew('${t}','${jq(s.n)}')">➕ ${TYPES[t].l}</button>`).join('')}</div>${fmtPanel(types)}
     ${L.map(recLine).join('')||'<div class="tk-empty">אין עדיין רשומות</div>'}`;
 }
 function talksTab(s){
@@ -431,7 +442,7 @@ function libSums(s){
 function evCounts(L){ const c={}; L.forEach(r=>{ const k=r.cat||'אחר'; c[k]=(c[k]||0)+1; }); return Object.entries(c).sort((a,b)=>b[1]-a[1]); }
 function eventsTab(s){
   const L=sortD(recs().filter(r=>r.stu===s.n&&r.t==='events')), C=evCounts(L);
-  return `<div class="tk-acts">${canEdit()?`<button class="tk-btn" onclick="tikNew('events','${jq(s.n)}')">➕ אירוע חדש</button>`:''}</div>${fmtPanel(['events'])}
+  return `<div class="tk-acts">${canAdd('events',s.n)?`<button class="tk-btn" onclick="tikNew('events','${jq(s.n)}')">➕ אירוע חדש</button>`:''}</div>${fmtPanel(['events'])}
     <div class="tk-tiles"><div class="tk-tile"><b>${L.length}</b><small>אירועים בסך הכל</small></div>${[3,2,1].map(v=>`<div class="tk-tile" style="--c:${EV_SEV[v].c}"><b>${L.filter(r=>+r.sev===v).length}</b><small>${EV_SEV[v].l}</small></div>`).join('')}</div>
     ${C.length?`<div class="tk-cnt">${C.map(([k,n])=>`<span>${E(k)} <b>${n}</b></span>`).join('')}</div>`:''}
     ${L.map(recLine).join('')||'<div class="tk-empty">אין אירועים 👏</div>'}`;
@@ -553,8 +564,8 @@ function ttHtml(TT){ if(!TT) return '<div class="tk-empty">מערכת השעות
     return `<div class="tk-tblw"><table class="tk-tbl tk-tt"><tr><th>שעה</th>${days.map(d=>`<th>${E(d)}</th>`).join('')}</tr>${hrs.map((h,i)=>`${i&&BREAK[+hrs[i-1]]&&+h>+hrs[i-1]?`<tr class="tk-ttb"><td colspan="${days.length+1}">☕ ${BREAK[+hrs[i-1]]}</td></tr>`:''}<tr><td style="white-space:nowrap">${bellCell(h)}</td>${days.map(d=>{ const c=TT.filter(r=>r[0]===d&&r[1]===h); return `<td>${c.map(r=>`<b>${E(r[2])}</b>${r[3]?`<br><small>${E(r[3])}</small>`:''}${r[4]?`<br><small>חדר ${E(r[4])}</small>`:''}`).join('<hr>')}</td>`; }).join('')}</tr>`).join('')}</table></div><div class="tk-note">🔔 השעות לפי לוח הצלצולים של רמות ים · ביום ראשון מתחילים ב-9:50 בשחרית, ואחריה שיעור 3</div>`; }
   return '<div class="tk-empty">מערכת השעות לא בפורמט מוכר</div>'; }
 /* ═══════════ עורך רשומה (כולל הקלטה ותמלול) ═══════════ */
-window.tikNew=function(t,stu,g,ph,dr){ if(!canEdit()) return; const dft=window.tikDraftGet(); if(dft&&dft.e&&dft.e.t===t&&(!stu||dft.e.stu===stu)&&confirm('יש טיוטה שלא נשמרה ('+(TYPES[t]||{}).l+(dft.e.stu?' — '+dft.e.stu:'')+'). לשחזר אותה?')){ T.ed=Object.assign({},dft.e); edRender(); return; } T.ed={id:null,drv:dr?1:0,t,stu:stu||'',g:g||(stuBy(stu)||{}).g||'',d:todayIso(),f:{},cat:'',sev:'1',tr:'',ph:t==='personal'?(ph===undefined?phOfDate(todayIso()):ph):''}; edRender(); if(dr){ const x=document.getElementById('te-dr'); if(x) x.scrollIntoView({block:'center'}); } };
-window.tikEdit=function(id){ const r0=T.r[id]; if(!r0) return; const r=Object.assign({id},r0); if(r.conf&&!cont(r)){ toast('🔒 אין הרשאה לתוכן החסוי'); return; }
+window.tikNew=function(t,stu,g,ph,dr){ if(!canAdd(t,stu,g)) return; const dft=window.tikDraftGet(); if(dft&&dft.e&&dft.e.t===t&&(!stu||dft.e.stu===stu)&&confirm('יש טיוטה שלא נשמרה ('+(TYPES[t]||{}).l+(dft.e.stu?' — '+dft.e.stu:'')+'). לשחזר אותה?')){ T.ed=Object.assign({},dft.e); edRender(); return; } T.ed={id:null,drv:dr?1:0,t,stu:stu||'',g:g||(stuBy(stu)||{}).g||'',d:todayIso(),f:{},cat:'',sev:'1',tr:'',ph:t==='personal'?(ph===undefined?phOfDate(todayIso()):ph):''}; edRender(); if(dr){ const x=document.getElementById('te-dr'); if(x) x.scrollIntoView({block:'center'}); } };
+window.tikEdit=function(id){ const r0=T.r[id]; if(!r0||!canMod(r0)) return; const r=Object.assign({id},r0); if(r.conf&&!cont(r)){ toast('🔒 אין הרשאה לתוכן החסוי'); return; }
   T.ed=Object.assign({id},JSON.parse(JSON.stringify(r0)),{f:Object.assign({},rf(r)),tr:rtr(r)}); T.ed.sev=String(r.sev||1); edRender(); };
 function edRead(){ const e=T.ed, g=k=>document.getElementById('te-'+k); if(!e) return;
   ['stu','d','cat','sev','tr','ph'].forEach(k=>{ if(g(k)) e[k]=g(k).value; });
@@ -600,6 +611,7 @@ window.tikTrTo=function(){ const ta=document.getElementById('te-tr'), el=documen
 window.tikSave=function(){ if(T.fbusy&&T.fbusy===T.ed){ toast('⏳ הקובץ עוד בהכנה. רגע ואפשר לשמור'); return; } recFlush(); edRead(); const e=T.ed, t=TYPES[e.t];
   if(e.stu&&!stuBy(e.stu)){ toast('בחרו חניך/ה מהרשימה'); return; }
   if(t.stu&&!e.stu){ toast('צריך לשייך לחניך/ה — כך זה נכנס לתיק האישי'); return; }
+  if(!canEdit()&&!canAdd(e.t,e.stu,e.g)){ toast('אפשר לכתוב רק לחניכי הקבוצה שלך'); return; }
   const du=String(e.f[DRV]||'').trim(); if(!du) delete e.f[DRV];
   if(du&&!/^https:\/\/\S+$/.test(du)){ toast('הקישור צריך להתחיל ב-https:// — מעתיקים אותו מהדרייב'); return; }
   if(e.drv&&!du&&!e._file&&!filD(e.f[FIL])){ toast('בחרו קובץ, או הדביקו קישור לסיכום מהדרייב'); return; }
@@ -643,7 +655,7 @@ window.tikView=function(id){ const r0=T.r[id]; if(!r0||!canSee(Object.assign({id
     ${r.f&&r.f[DRV]?`<div class="tk-fv"><small>סיכום בדרייב</small><div>${drvBtn(r.f[DRV])}</div></div>`:''}
     ${filD(r.f&&r.f[FIL])?`<div class="tk-fv"><small>קובץ מצורף</small><div>${filBtn(r0.id?r0:Object.assign({id},r0),filD(r.f[FIL]))}</div></div>`:''}
     ${r.tr?`<details class="tk-trd" ${t.f.some(k=>r.f&&r.f[k])?'':'open'}><summary>🎙️ התמלול המלא</summary><div>${E(r.tr).replace(/\n/g,'<br>')}</div></details>`:''}
-    <div class="tk-dlf">${canEdit()?`<button class="tk-btn" onclick="tikEdit('${id}')">✏️ עריכה</button>`:''}<button class="tk-btn2" onclick="tikDoc('${r.t}','${id}')">📄 מסמך להדפסה / PDF</button>
+    <div class="tk-dlf">${canMod(r0)?`<button class="tk-btn" onclick="tikEdit('${id}')">✏️ עריכה</button>`:''}<button class="tk-btn2" onclick="tikDoc('${r.t}','${id}')">📄 מסמך להדפסה / PDF</button>
       <button class="tk-btn2" onclick="tikDoc('${r.t}','${id}','word')">⬇️ Word</button>${myFmts(r.t).map(f=>`<button class="tk-btn2" onclick="tikFill('${f.id}','${id}')">📎 ${E(f.name)}</button>`).join('')}</div></div>`; };
 
 /* ---- הקלטה ותמלול חינמי של הדפדפן (כרום / אנדרואיד) ---- */
@@ -734,7 +746,7 @@ window.tikMeetF=function(scope,c){ MF[scope]=c; document.querySelectorAll('[data
 function meetHtml(scope,L,legacy){
   const sq=jq(scope), cOf=r=>MT_CAT.includes(r.cat)?r.cat:'אחר', used=MT_CAT.filter(c=>L.some(r=>cOf(r)===c));
   const f=used.includes(MF[scope])?MF[scope]:'', V=f?L.filter(r=>cOf(r)===f):L;
-  return `${canEdit()?`<div class="tk-note" style="margin:0 0 7px">סיכום של פגישה שלא קשורה לחניך/ה מסוים/ת. בוחרים סוג וכותבים:</div>
+  return `${canAdd('meetings','',scope)?`<div class="tk-note" style="margin:0 0 7px">סיכום של פגישה שלא קשורה לחניך/ה מסוים/ת. בוחרים סוג וכותבים:</div>
     <div class="tk-acts">${MT_CAT.map(c=>`<button class="tk-btn2" onclick="tikMeet('${jq(c)}','${sq}')">➕ ${MT_I[c]} ${E(c)}</button>`).join('')}<button class="tk-btn2" onclick="tikMeet('אחר','${sq}',1)">📎 צירוף סיכום (קובץ או קישור)</button></div>`:''}
     ${used.length>1?`<div class="tk-acts"><button class="tk-btn2 sm" ${f?'':'style="background:#8E033C;color:#fff"'} onclick="tikMeetF('${sq}','')">הכל (${L.length})</button>${used.map(c=>`<button class="tk-btn2 sm" ${f===c?'style="background:#8E033C;color:#fff"':''} onclick="tikMeetF('${sq}','${jq(c)}')">${MT_I[c]} ${E(c)} (${L.filter(r=>cOf(r)===c).length})</button>`).join('')}</div>`:''}
     ${V.map(r=>`<div class="tk-wr">${r.stu?`<a class="tk-who" href="#" onclick="tikOpen('${jq(r.stu)}');return false">🧑‍🎓 ${E(r.stu)}</a>`:''}${recLine(r)}</div>`).join('')||'<div class="tk-empty">עוד אין סיכומי פגישות</div>'}
@@ -751,7 +763,8 @@ function grpHtml(scope,kt){
     extra=`<div class="tk-box"><h3>📊 מונה אירועים לפי חניך/ה</h3><div class="tk-tblw"><table class="tk-tbl"><tr><th>חניך/ה</th><th>סה"כ</th><th>חמורים</th><th>הנפוץ ביותר</th></tr>
       ${Object.entries(per).sort((a,b)=>b[1].length-a[1].length).map(([n,a])=>`<tr><td><a href="#" onclick="tikOpen('${jq(n)}','events');return false">${E(n)}</a></td><td><b>${a.length}</b></td><td>${a.filter(r=>+r.sev===3).length||''}</td><td>${E((evCounts(a)[0]||[''])[0])}</td></tr>`).join('')}</table></div></div>`; }
   const sq=JSON.stringify(scope).replace(/"/g,'&quot;');
-  return `<div class="tk-acts">${canEdit()&&!ty.auto?types.map(x=>`<button class="tk-btn" onclick="tikNew('${x}','',${sq})">➕ ${TYPES[x].l}</button>`).join('')+`<button class="tk-btn2" onclick="tikNew('${types[0]}','',${sq},undefined,1)">📎 צירוף ${ty.stu?'סיכום':TYPES[t].l} (קובץ או קישור)</button>`:''}</div>${ty.auto?'<div class="tk-note">🤖 נכתב אוטומטית בכל ערב על ידי סוכן הווצאפ (קבוצות הצוות וההורים). מידע על חניך/ה מסוים/ת נכנס ישר לתיק האישי שלו/ה.</div>':fmtPanel(types)}
+  const addT=ty.auto?[]:types.filter(x=>canAdd(x,'',scope));
+  return `<div class="tk-acts">${addT.length?addT.map(x=>`<button class="tk-btn" onclick="tikNew('${x}','',${sq})">➕ ${TYPES[x].l}</button>`).join('')+`<button class="tk-btn2" onclick="tikNew('${addT[0]}','',${sq},undefined,1)">📎 צירוף ${ty.stu?'סיכום':TYPES[t].l} (קובץ או קישור)</button>`:''}</div>${ty.auto?'<div class="tk-note">🤖 נכתב אוטומטית בכל ערב על ידי סוכן הווצאפ (קבוצות הצוות וההורים). מידע על חניך/ה מסוים/ת נכנס ישר לתיק האישי שלו/ה.</div>':fmtPanel(types)}
     ${ty.stu?'<div class="tk-note">כל רשומה משויכת לחניך/ה ונשמרת גם בתיק האישי שלו/ה (לשונית חניכים).</div>':''}${extra}
     ${L.map(r=>`<div class="tk-wr">${r.stu?`<a class="tk-who" href="#" onclick="tikOpen('${jq(r.stu)}');return false">🧑‍🎓 ${E(r.stu)}</a>`:''}${recLine(r)}</div>`).join('')||'<div class="tk-empty">אין עדיין רשומות</div>'}
     ${legacy.length?`<div class="tk-box tk-leg"><h3>🗂️ רשומות ישנות שעוד לא שויכו (${legacy.length})</h3><div class="tk-note">נכתבו לפני התיק האישי. ${ty.stu?'לחצו "שיוך לחניך/ה" כדי להעביר לתיק.':''}</div>

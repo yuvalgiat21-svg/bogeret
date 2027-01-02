@@ -59,6 +59,9 @@ const noChk=g=>g==='אקדמיה';
 function grade(s){ return String(s.l||'').replace(/['׳"]/g,''); }
 function allGroups(){ return [...new Set(students().map(s=>s.g).filter(Boolean))].sort(); }
 /* אילו קבוצות המשתמש/ת רואה — כמו במרכז הלמידה */
+/* 🙋 שינשינים (גרסה 137): ממלאים ומאשרים את רשימת הנוכחות של הקבוצה שלהם (לא באקדמיה) */
+const shinG=g=>!!(ME&&ME.mode==='view'&&/שינשי[ןנ]/.test(String(ME.r||''))&&g!=='אקדמיה'&&myGroups().includes(g));
+const chkCan=g=>((ME.mode!=='view'&&!ME.limited)||shinG(g))&&!grpRO(g);
 function myGroups(){
   const all=allGroups(); if(!ME) return [];
   if(ME.mode==='admin'||ME.scope==='all') return all;
@@ -171,7 +174,7 @@ function boardHtml(gs){
       <div style="display:flex;justify-content:space-between;gap:6px;align-items:center"><b style="font-size:16px">${esc(g)}</b><span class="ad-mut" style="font-size:12.5px">${ks.length} חניכים</span></div>
       <div style="margin:6px 0">${st}</div>
       <div style="font-size:13.5px">✓ בכפר <b>${inn}</b> · ✕ לא בכפר <b style="color:${out?'#b91c1c':'inherit'}">${out}</b>${none?` · בלי סטטוס <b>${none}</b>`:''}</div>
-      <button class="btn" data-opengrp="${esc(g)}" style="margin-top:8px;width:100%">${C.open&&C.grp===g?'▾ הרשימה פתוחה למטה':(ME.mode!=='view'&&!ME.limited)&&!grpRO(g)&&!gv?'📝 לאישור הרשימה':'👀 לרשימה'}</button></div>`;
+      <button class="btn" data-opengrp="${esc(g)}" style="margin-top:8px;width:100%">${C.open&&C.grp===g?'▾ הרשימה פתוחה למטה':chkCan(g)&&!gv?'📝 לאישור הרשימה':'👀 לרשימה'}</button></div>`;
   }).join('');
   return `<div class="panel" style="margin-bottom:14px"><div class="panel-h"><h2>✅ נוכחות לפי קבוצות — הסימון של המדריכים</h2></div><div class="panel-b">
     <div class="ad-filt"><input type="date" class="ad-sel" data-date value="${C.date}" max="${isoToday()}">
@@ -190,7 +193,7 @@ function paint(){
   const gc=gs.filter(g=>!noChk(g)); if(!gc.includes(C.grp)){ C.grp=gc[0]||gs[0]; if(!gc.length) C.open=false; }
   const list=students().filter(s=>s.g===C.grp).sort((a,b)=>a.n.localeCompare(b.n,'he'));
   const ks=list.map(s=>kOf(s.n)), away=ks.filter(k=>{const f=finalOf(k);return f&&!f.h}).length;
-  const done=(C.ver._g||{})[C.grp], canEdit=(ME.mode!=='view'&&!ME.limited)&&!grpRO(C.grp);
+  const done=(C.ver._g||{})[C.grp], canEdit=chkCan(C.grp);
   let panel='';
   if(C.open){
     const tbl=`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>חניך/ה</th><th>מה ענה/תה בטלפון</th><th>הסטטוס הסופי (אפשר לתקן)</th></tr></thead><tbody>${list.map(rowHtml).join('')||'<tr><td colspan="3" class="ad-mut">אין חניכים בקבוצה</td></tr>'}</tbody></table></div>`;
@@ -316,7 +319,7 @@ function bind(el){
   };
 }
 async function approve(){
-  if(grpRO(C.grp)) return;
+  if(!chkCan(C.grp)) return;
   const list=students().filter(s=>s.g===C.grp), miss=list.filter(s=>!finalOf(kOf(s.n)));
   if(miss.length) return alert(`חסר סטטוס ל-${miss.length} חניכים: ${miss.slice(0,6).map(s=>s.n).join(', ')}${miss.length>6?'…':''}\nבחרו להם "בכפר" או "לא בכפר".`);
   const {dbm,rdb}=await db(), c=`${C.date}_${C.slot}`, up={}, now=Date.now();
