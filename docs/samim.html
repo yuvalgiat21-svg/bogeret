@@ -88,12 +88,25 @@ table.t{width:100%;border-collapse:collapse;font-size:15.5px}table.t th,table.t 
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.say{border-radius:16px;padding:14px 16px;border:2px solid}.say h3{font-size:18px;margin-bottom:4px}.say ul{margin:0;padding-inline-start:20px}.say li{margin:5px 0}.say.y{border-color:#a9d8bb;background:#f1fbf5}.say.y h3{color:var(--gr)}.say.x{border-color:#eab8b8;background:#fff6f6}.say.x h3{color:#b3261e}
 .tel{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:10px}.tel a,.tel div{background:var(--bg);border:1px solid var(--ln);border-radius:14px;padding:11px 14px;text-decoration:none;color:var(--tx)}.tel b{display:block;font-family:Heebo;font-size:22px;color:var(--or)}
 .only{background:#8E033C;color:#fff;border-radius:10px;padding:8px 14px;text-align:center;font-weight:700;margin-top:14px}
-a.lnk>span:last-child,a.lnk .g{min-width:0}@media (max-width:720px){.two{grid-template-columns:1fr}}</style>
+a.lnk>span:last-child,a.lnk .g{min-width:0}@media (max-width:720px){.two{grid-template-columns:1fr}}.box{background:var(--bg);border:2px solid var(--ln);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+.subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
+.sb{min-width:0;border:1px solid var(--ln);border-radius:16px;padding:14px 16px;background:#fff}.sb h3{font-size:19px;color:var(--bd);margin-bottom:6px}
+.sb dl{margin:0}.sb dt{font-family:Heebo;font-weight:800;color:var(--or);font-size:14.5px;margin-top:8px}.sb dd{margin:2px 0 0;font-size:15.5px}
+.loop{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0}
+.lp{flex:1;min-width:120px;background:#fff;border:2px solid var(--ln);border-radius:14px;padding:10px;text-align:center;font-size:24px}.lp b{display:block;font-size:15.5px;font-family:Heebo;color:var(--bd)}.lp small{display:block;font-size:13px;color:var(--t2)}
+.loop .ar{align-self:center;font-family:Heebo;font-weight:900;color:var(--bd);font-size:20px}
+.q{background:var(--bd);color:#fff;border-radius:14px;padding:12px 16px;font-weight:700;margin-top:10px}
+.why{margin:6px 0 4px}
+.stories{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:12px}
+.st{min-width:0;background:var(--bg);border-radius:16px;padding:14px 16px;border-right:5px solid var(--or)}.st h3{font-size:18px;color:var(--bd)}.st small{color:var(--t2)}.st p{margin:6px 0 0;font-size:15.5px}
+.self li::before{content:"?";background:var(--or)}
+@media (max-width:600px){.loop{flex-direction:column}.loop .ar{transform:rotate(-90deg)}}
+</style>
 </head>
 <body>
 <header><div class="pill">🧠 מבואות ים · תשפ"ז</div><h1>אלכוהול, סמים ואידוי</h1><p>בלי הטפות. מה זה עושה באמת, איך יוצאים מלחץ, ומה עושים כשמשהו משתבש.</p></header>
 <div class="wrap">
-<nav class="toc"><a href="#sos">חירום</a><a href="#what">מה זה עושה</a><a href="#brain">למה עכשיו</a><a href="#myth">נכון או לא</a><a href="#no">איך אומרים לא</a><a href="#law">מה אומר החוק</a><a href="#help">עם מי מדברים</a></nav>
+<nav class="toc"><a href="#sos">חירום</a><a href="#body">בגוף</a><a href="#feel">ברגש</a><a href="#story">סיפורים</a><a href="#vid">סרטונים</a><a href="#self">שאלות לעצמי</a><a href="#myth">נכון או לא</a><a href="#no">איך אומרים לא</a><a href="#help">עם מי מדברים</a></nav>
 <section id="sos"><h2><span class="n">1</span>קודם כול: מצב חירום</h2>
 <p class="lead">את החלק הזה כדאי לזכור גם אם לא קוראים כלום מעבר לו.</p>
 <div class="sos"><h3>🚨 מישהו שתה או לקח משהו ומשהו לא בסדר?</h3>
@@ -102,29 +115,56 @@ a.lnk>span:last-child,a.lnk .g{min-width:0}@media (max-width:720px){.two{grid-te
 <ol><li>מתקשרים <a href="tel:101"><b>101</b></a> וקוראים מיד למבוגר/ת.</li><li>משכיבים על הצד, כדי שלא ייחנק/תיחנק מהקאה.</li><li>נשארים ליד עד שמגיעה עזרה. לא משאירים לבד "לישון את זה".</li><li>אומרים לצוות הרפואי את האמת: מה, כמה ומתי.</li></ol>
 קפה, מקלחת קרה והליכה לא עוזרים. לא גורמים להקאה.</div><div class="note">💛 מפחדים להסתבך? קודם מצילים, אחר כך מדברים. חבר/ה בסכנה חשוב/ה יותר מכל דבר אחר.</div>
 </section>
-<section id="what"><h2><span class="n">2</span>מה כל חומר עושה</h2>
-<div class="gloss"><div class="gl"><b>🍺 אלכוהול</b><br>מאט תגובות ופוגע בשיקול הדעת הרבה לפני שמרגישים "שתויים". שתייה מהירה מסוכנת במיוחד, כי ההשפעה ממשיכה לעלות גם אחרי שהפסקתם.</div><div class="gl"><b>⚡ אלכוהול עם משקה אנרגיה</b><br>הקפאין מסתיר את העייפות, לא את השכרות. מרגישים ערניים, ושותים יותר ממה שהגוף מסוגל.</div><div class="gl"><b>🌿 קנאביס</b><br>פוגע בריכוז, בזיכרון ובזמן התגובה. אצל חלק מהאנשים הוא מעורר חרדה, ואצל מי שיש לו נטייה לכך הוא עלול לעורר מצב פסיכוטי.</div><div class="gl"><b>💨 סיגריה אלקטרונית</b><br>ניקוטין ממכר מאוד, גם בטעם מנגו. בגיל ההתבגרות מתמכרים מהר יותר, והוא משפיע על קשב ועל מצב הרוח.</div><div class="gl"><b>💊 כדורים של מישהו אחר</b><br>ריטלין, כדורי הרגעה או משככי כאבים שלא נרשמו לכם. עם אלכוהול, חלקם יכולים להאט את הנשימה עד סכנת חיים.</div><div class="gl"><b>❓ חומר לא מוכר</b><br>אין דרך לדעת מה באמת יש בפנים ובאיזו כמות. גם מי שנתן לכם לא בהכרח יודע.</div></div>
+<section id="body"><h2><span class="n">2</span>מה קורה בגוף</h2>
+<p class="lead">לכל חומר: מה קורה בשעות הראשונות, מה מרגישים למחרת, ומה משתנה כשזה הופך להרגל.</p>
+<div class="box"><b>🧠 למה זה מרגיש טוב?</b> במוח יש מערכת תגמול. היא משחררת דופמין כשאנחנו אוכלים, מצליחים, צוחקים עם חברים. רוב החומרים מפעילים אותה חזק ומהר יותר מכל דבר טבעי. כשזה חוזר על עצמו, המוח מתרגל ומוריד את הווליום: צריך יותר כדי להרגיש אותו דבר, ודברים רגילים מרגישים פחות. זה נקרא סבילות.</div>
+<div class="subs">
+<div class="sb"><h3>🍺 אלכוהול</h3><dl><dt>בשעות הראשונות</dt><dd>מאט את העבודה של המוח. קודם מרגישים שחרור וביטחון, ואחר כך שיקול הדעת, שיווי המשקל והדיבור נפגעים. הכבד מפרק בערך כוס אחת בשעה, ושום דבר לא מזרז את זה.</dd><dt>למחרת</dt><dd>צמא, כאב ראש, עייפות. השינה אחרי שתייה פחות עמוקה, גם אם נרדמים מהר. אצל הרבה אנשים יש גם חרדה או "דאון" ביום שאחרי.</dd><dt>כשזה הופך להרגל</dt><dd>צריך יותר כדי להרגיש. הזיכרון והריכוז נפגעים, ובגיל צעיר הסיכוי לפתח תלות גבוה יותר.</dd></dl></div>
+<div class="sb"><h3>🌿 קנאביס</h3><dl><dt>בשעות הראשונות</dt><dd>ה-THC נקשר לקולטנים באזורים של זיכרון, תיאום ותחושת זמן. בעישון ההשפעה מגיעה תוך דקות. באכילה (עוגיות, סוכריות) היא מגיעה אחרי חצי שעה עד שעתיים, ולכן אנשים לוקחים עוד ומגזימים.</dd><dt>למחרת</dt><dd>ערפל, קושי להתרכז ולזכור.</dd><dt>כשזה הופך להרגל</dt><dd>קשה יותר להירדם בלי, מוטיבציה וזיכרון נפגעים. חלק מהמשתמשים מפתחים תלות, והסיכוי גבוה יותר כשמתחילים לפני גיל 18. אצל מי שיש לו נטייה, הוא עלול לעורר חרדה קשה או מצב פסיכוטי.</dd></dl></div>
+<div class="sb"><h3>💨 ניקוטין ואידוי</h3><dl><dt>בשעות הראשונות</dt><dd>הניקוטין מגיע למוח תוך כמה שניות ומשחרר דופמין. ההשפעה קצרה מאוד.</dd><dt>למחרת</dt><dd>כמה שעות אחרי, מגיעים עצבנות, חוסר מנוחה וקושי להתרכז. שאיפה נוספת מעלימה אותם, ולכן זה מרגיש כמו "מרגיע". בפועל, רוב הלחץ הזה נוצר מהחסר בניקוטין עצמו.</dd><dt>כשזה הופך להרגל</dt><dd>בגיל ההתבגרות מתמכרים מהר יותר. בהרבה מכשירים יש כמות ניקוטין גבוהה, גם כשהטעם מתוק.</dd></dl></div>
+<div class="sb"><h3>💊 כדורים של מישהו אחר</h3><dl><dt>בשעות הראשונות</dt><dd>כדורי הרגעה ומשככי כאבים חזקים מאטים את מערכת העצבים, גם את הנשימה. ריטלין ודומיו מאיצים את הלב.</dd><dt>בשילוב עם אלכוהול</dt><dd>כדורי הרגעה או משככי כאבים עם אלכוהול יכולים להאט את הנשימה עד סכנת חיים.</dd><dt>חומר לא מוכר</dt><dd>אין דרך לדעת מה יש בפנים ובאיזו כמות. גם מי שנתן לא בהכרח יודע.</dd></dl></div>
+</div>
+<div class="note">המוח ממשיך להתפתח עד אמצע שנות ה-20, בעיקר החלק שאחראי על החלטות ועל עצירה. לכן בגיל הזה הוא מתרגל לחומרים מהר יותר.</div>
 </section>
-<section id="brain"><h2><span class="n">3</span>למה בגיל הזה זה אחרת</h2>
-<div class="formula"><div class="fbox"><div class="big">🧠</div><b>המוח עוד נבנה</b><span>הוא ממשיך להתפתח עד אמצע שנות ה־20, בעיקר האזור שאחראי על החלטות ועל עצירה</span></div><div class="fbox"><div class="big">🔁</div><b>מתרגלים מהר</b><span>התחלה מוקדמת מעלה את הסיכוי לפתח התמכרות בהמשך</span></div><div class="fbox"><div class="big">🎯</div><b>זה פוגע במה שחשוב לכם</b><span>שינה, ספורט, לימודים, מצב רוח ורישיון נהיגה</span></div></div>
+<section id="feel"><h2><span class="n">3</span>מה קורה ברגש</h2>
+<p class="lead">לאנשים יש סיבות אמיתיות. לא מתביישים בהן, אבל שווה להכיר אותן.</p>
+<div class="tags why"><span>😌 להירגע אחרי יום קשה</span><span>👥 להרגיש חלק מהחבר'ה</span><span>🤔 סקרנות</span><span>🎉 ליהנות יותר במסיבה</span><span>😶 לא להרגיש משהו כואב</span><span>😴 להצליח להירדם</span></div>
+<div class="loop"><div class="lp">😣<b>לחץ או עצב</b></div><div class="ar">←</div><div class="lp">😮‍💨<b>הקלה מהירה</b></div><div class="ar">←</div><div class="lp">📉<b>נפילה אחר כך</b><small>עייפות, חרדה, אשמה</small></div><div class="ar">←</div><div class="lp">🔁<b>רוצים שוב הקלה</b></div></div>
+<p>ההקלה אמיתית, אבל היא לא פותרת את מה שגרם ללחץ. לפעמים היא מוסיפה עליו. ככל שהחומר הופך לדרך העיקרית להירגע, הדרכים האחרות נחלשות.</p>
+<div class="q">💭 אם יש משהו שזה נותן לך, מה עוד יכול לתת לך את אותו דבר?</div>
 </section>
-<section id="myth"><h2><span class="n">4</span>נכון או לא נכון?</h2>
+<section id="story"><h2><span class="n">4</span>סיפורים</h2>
+<p class="lead">🏷️ הסיפורים מבוססים על מקרים אמיתיים ונפוצים. השמות והפרטים שונו.</p>
+<div class="stories">
+<div class="st"><h3>"זה התחיל מלהיות חלק"</h3><small>ש', 17</small><p>בכיתה ט' כולם בחבורה עישנו וייפ, אז גם אני. זה היה כיף, טעם של אבטיח. בי"א שמתי לב שאני לוקח אותו ביד לפני שאני בכלל פותח עיניים בבוקר. בטיול השנתי לא היה איך, ובצהריים כבר הייתי עצבני על כולם ולא הבנתי למה. ניסיתי להפסיק לשבוע. שלושה ימים היו קשים, ביום החמישי כבר ישנתי יותר טוב. עוד לא הפסקתי לגמרי, אבל אני כבר יודע שזה לא הבחירה שלי כמו שחשבתי.</p></div>
+<div class="st"><h3>"הלילה שבו התקשרתי"</h3><small>ר', 16</small><p>במסיבה חבר שלי שתה מהר הרבה וודקה ונשכב על הספה. כולם אמרו "עזבו, הוא ישן". ניסיתי להעיר אותו והוא לא ממש ענה, הנשימה שלו הייתה מוזרה. פחדתי שנסתבך, שיתקשרו להורים. בסוף התקשרתי ל-101. בבית החולים אמרו שהגענו בזמן. ההורים שלו כעסו שבוע. היום הוא אומר לי תודה כל פעם שאנחנו נפגשים.</p></div>
+<div class="st"><h3>"רק כדי להירדם"</h3><small>מ', 18</small><p>בתקופת הבגרויות לא הצלחתי להירדם מרוב מחשבות. מישהו הציע לי לעשן קצת לפני השינה, וזה באמת עבד. אחרי חודשיים כבר לא הצלחתי להירדם בלי. בבוקר הייתי מעורפלת, שכחתי חומר שלמדתי. דיברתי עם היועצת. השבועיים הראשונים בלי היו קשים, חלמתי המון וישנתי רע. אחר כך השינה חזרה, והראש נהיה צלול יותר ממה שזכרתי.</p></div>
+</div></section>
+<section id="vid"><h2><span class="n">5</span>עדויות וסרטונים</h2>
+<p class="lead">סרטונים קצרים של המכון האמריקאי לחקר סמים (NIDA), גוף ממשלתי. באנגלית, ביוטיוב אפשר להפעיל כתוביות ותרגום אוטומטי לעברית.</p>
+<div class="vids">
+<a class="lnk" href="https://www.youtube.com/watch?v=FIdq9VveQMM" target="_blank" rel="noopener"><span class="i">🎬</span><span><b>What Is Addiction? · מה זו התמכרות?</b><small>צעירים מספרים מה הם הבינו, ומדענית מסבירה מה קורה במוח. כדקה וחצי</small></span></a>
+<a class="lnk" href="https://www.youtube.com/watch?v=O0glXGuLlXE" target="_blank" rel="noopener"><span class="i">🎬</span><span><b>Can Drugs Help With Anxiety and Depression? · זה עוזר לחרדה?</b><small>למה ההקלה הקצרה יכולה להחמיר את ההרגשה לאורך זמן</small></span></a>
+<a class="lnk" href="https://nida.nih.gov/videos/why-are-drugs-so-hard-to-quit" target="_blank" rel="noopener"><span class="i">🎬</span><span><b>Why Are Drugs So Hard to Quit? · למה קשה להפסיק?</b><small>אנימציה קצרה על מה שקורה במוח. כ-4 דקות</small></span></a>
+</div></section>
+<section id="self"><h2><span class="n">6</span>שאלות לעצמי</h2>
+<p class="lead">אין כאן ציון ואין תשובה נכונה. אף אחד לא רואה את זה חוץ ממך.</p>
+<ul class="chk self"><li>כשאני חושב/ת על זה, מה אני בעצם מחפש/ת? רוגע, שייכות, ריגוש, לברוח ממשהו?</li><li>איך ארצה להרגיש מחר בבוקר? ובעוד חודש?</li><li>מי מחליט/ה כאן: אני, או מה שקורה סביבי?</li><li>יש משהו שאני עושה פחות מאז, כמו ספורט, שינה או חברים שאני אוהב/ת?</li><li>אם חבר/ה היה/הייתה מספר/ת לי את מה שאני עובר/ת, מה הייתי אומר/ת לו/לה?</li></ul>
+</section>
+<section id="myth"><h2><span class="n">7</span>נכון או לא נכון?</h2>
 <p class="lead">נסו לענות לפני שפותחים.</p>
 <div class="faq"><details><summary>"אם אוכלים לפני, לא משתכרים"</summary><p>לא נכון. אוכל מאט את הספיגה, אבל האלכוהול עדיין נכנס לגוף ומשפיע.</p></details><details><summary>"קנאביס זה טבעי, אז זה לא מזיק"</summary><p>לא נכון. "טבעי" לא אומר בטוח. בגיל ההתבגרות יש לו השפעה על קשב, על זיכרון ועל מצב הרוח, ואפשר להתמכר אליו.</p></details><details><summary>"אידוי זה רק אדים"</summary><p>לא נכון. ברוב המכשירים יש ניקוטין, והוא ממכר מאוד.</p></details><details><summary>"כולם עושים את זה"</summary><p>כמעט תמיד מגזימים. רואים את מי שמשתמש, ולא שמים לב לכל מי שלא.</p></details><details><summary>"אם אני מסוגל/ת להפסיק, אין לי בעיה"</summary><p>כדאי לבדוק. אם קשה לעבור שבוע או בילוי בלי זה, זה סימן טוב לדבר עם מישהו.</p></details></div>
 </section>
-<section id="no"><h2><span class="n">5</span>איך אומרים "לא" בלי לעשות מזה עניין</h2>
+<section id="no"><h2><span class="n">8</span>איך אומרים "לא" בלי לעשות מזה עניין</h2>
 <p class="lead">לא חייבים להסביר. משפט אחד קצר, ועוברים נושא.</p>
 <div class="tags"><span>"לא בא לי, תודה"</span><span>"יש לי אימון מחר"</span><span>"אני מחזיר/ה אותנו הביתה"</span><span>"אני על תרופה"</span><span>"עזוב, זה לא הקטע שלי"</span></div><div style="margin-top:14px"><ul class="chk"><li><span>מחליטים <b>לפני</b> שיוצאים, לא כשהכוס כבר ביד.</span></li><li><span>יוצאים עם חבר/ה, מסכמים ששומרים זה על זה, וחוזרים יחד.</span></li><li><span>לא עוזבים כוס בלי השגחה, ולא שותים ממה שמישהו אחר מזג.</span></li><li><span>תמיד יש דרך חזרה שלא תלויה במי ששתה.</span></li></ul></div>
 </section>
-<section id="law"><h2><span class="n">6</span>מה אומר החוק</h2>
-<ul class="chk"><li><span>אסור למכור אלכוהול ומוצרי עישון, כולל סיגריות אלקטרוניות, למי שמתחת לגיל 18.</span></li><li><span>שוטר רשאי לקחת אלכוהול מקטין שמחזיק בו או שותה אותו במקום ציבורי.</span></li><li><span>קנאביס וסמים אסורים בחוק. מסלול הקנס למבוגרים לא חל על קטינים: בקטינים מטפלים חוקרי נוער.</span></li><li><span>נהג/ת חדש/ה או מתחת לגיל 24 נחשב/ת לשיכור/ה בחוק כבר בכמות זעירה. <a href="nehiga.html#alcohol">פירוט בדף הנהיגה</a>.</span></li></ul>
-</section>
-<section id="help"><h2><span class="n">7</span>עם מי מדברים</h2>
+<section id="help"><h2><span class="n">9</span>עם מי מדברים</h2>
 <p class="lead">על עצמכם או על חבר/ה. לשתף מבוגר/ת כשמישהו בסכנה זו לא הלשנה.</p>
-<ul class="chk"><li><span>המדריך/ה, העו"ס, היועצת או כל איש/אשת צוות שנוח לכם איתם.</span></li><li><span>אפשר להתחיל ב"אני שואל/ת בשביל חבר". זה בסדר גמור.</span></li></ul><div style="margin-top:12px"><div class="tel"><a href="tel:101"><b>101</b>מד"א: חירום רפואי</a><a href="tel:1201"><b>1201</b>ער"ן: עזרה ראשונה נפשית, אנונימי, בכל שעה</a></div></div><div style="margin-top:12px"><a class="lnk" href="https://www.kolzchut.org.il/he/סיוע_לנוער_עם_בעיית_סמים" target="_blank" rel="noopener"><span class="i">🤝</span><span><b>סיוע לנוער עם בעיית סמים</b><small>כל זכות: המסגרות והשירותים שאפשר לפנות אליהם</small></span></a></div>
+<ul class="chk"><li><span>המדריך/ה, העו"ס, היועצת או כל איש/אשת צוות שנוח לכם איתם.</span></li><li><span>אפשר להתחיל ב"אני שואל/ת בשביל חבר". זה בסדר גמור.</span></li><li><span>🚗 שתייה או חומרים ונהיגה: יש על זה <a href="nehiga.html">דף נפרד על נהיגה בטוחה</a>.</span></li></ul><div style="margin-top:12px"><div class="tel"><a href="tel:101"><b>101</b>מד"א: חירום רפואי</a><a href="tel:1201"><b>1201</b>ער"ן: עזרה ראשונה נפשית, אנונימי, בכל שעה</a></div></div><div style="margin-top:12px"><a class="lnk" href="https://www.kolzchut.org.il/he/סיוע_לנוער_עם_בעיית_סמים" target="_blank" rel="noopener"><span class="i">🤝</span><span><b>סיוע לנוער עם בעיית סמים</b><small>כל זכות: המסגרות והשירותים שאפשר לפנות אליהם</small></span></a></div>
 </section>
 
-<footer>מידע כללי מאת צוות השכבה הבוגרת · מבואות ים, רשת עתיד · תשפ"ז · עודכן בדצמבר 2026<br><span class="src">מקורות: המכון הלאומי האמריקאי לחקר סמים (NIDA), משרד הבריאות, כל זכות, הרשות הלאומית לבטיחות בדרכים. המידע כללי ואינו תחליף לייעוץ רפואי או משפטי.</span></footer>
+<footer>מידע כללי מאת צוות השכבה הבוגרת · מבואות ים, רשת עתיד · תשפ"ז · עודכן בינואר 2027<br><span class="src">מקורות: המכון הלאומי האמריקאי לחקר סמים (NIDA), משרד הבריאות, כל זכות, הרשות הלאומית לבטיחות בדרכים. המידע כללי ואינו תחליף לייעוץ רפואי או משפטי.</span></footer>
 </div>
 </body>
 </html>
