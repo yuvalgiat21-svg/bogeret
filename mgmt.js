@@ -6,7 +6,8 @@
       חתימות (תמונה): portal/bogeret/secure/teudot/sig/<מפתח> = dataURL. הנתונים לא בריפו.
       כרגע רק הרכז נכנס, ולכן הוא יכול לבצע כל תחנה. כשמשתפים את הצוות — צריך כלל Firebase שמתיר להם לכתוב ל-teudot (באישור יובל).
    2. 📝 פרוטוקול פורום מוביל (sec-fprot): האתר "פרוטוקול חי" (https://yuvalgiat21-svg.github.io/forum-moviel/) בתוך מסגרת.
-      לאתר יש כניסה ונתונים משלו (Firestore בפרויקט forum-moviel-mevoot-yam), והוא לא משתנה מכאן. */
+      מ-30.12.2026 האתר משתמש בכניסה של הפורטל ונשמר באזור המוגן: portal/bogeret/secure/fprot (כללי Firebase: רק חברי הפורום).
+      מי רואה: הרכז, ומי שיש לו 'fprot' ב-tabs (פז, חני, וההנהלה ב-MGMT_USERS). ההנהלה (mg) עולה דרך mgInit: רק הלשוניות שלה. */
 (function(){
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const J=s=>String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
@@ -16,7 +17,7 @@ const toast=t=>{ if(window.famToastShow) return famToastShow(t); const d=documen
 const now=()=>Date.now();
 const tm=t=>new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
 const PATH='portal/bogeret/secure/teudot';
-const FORUM_URL='https://yuvalgiat21-svg.github.io/forum-moviel/';
+const FORUM_URL='../forum-moviel/';   /* אותו מקור כמו הפורטל, ולכן אותה כניסה */
 const LOGO='teudot/logo.png'; /* הלוגו בכחול-זהב, כמו באתר התעודות */
 const HEB=['א','ב','ג','ד'];
 /* אתר התעודות של כל הפנימייה (teudot/, 22.12.2026): בוגרת כותבת וחותמת כאן (תחנות 1–5),
@@ -53,7 +54,7 @@ function whoOf(i,g){ const U=typeof USERS!=='undefined'?USERS:[], gn=g==='yb'?'�
   const f=fn=>U.filter(fn).map(u=>u.n).join(', ');
   if(i===0||i===2) return f(u=>u.mode==='edit'&&/מדריך|מדריכת/.test(u.r)&&String(u.r).includes(gn));
   if(i===1) return f(u=>u.mode==='admin');
-  if(i===3) return f(u=>/שינשין|ש"ש/.test(u.r)&&String(u.r).includes(g==='yb'?'יב':g));
+  if(i===3) return f(u=>/שינשי[ןנ]|ש"ש/.test(u.r)&&String(u.r).includes(g==='yb'?'יב':g));
   if(i===4) return f(u=>/עו"ס/.test(u.r)&&(g==='yb'?u.scope==='yb':u.scope==='ya'));
   return ''; }
 const sigKey=i=>(i===1||i===5||i===6)?'all_'+i:TD.g+'_'+i;
@@ -265,21 +266,28 @@ function paint(){ const el=document.getElementById('teudotBody'); if(!el) return
 window.tdPaint=paint;
 
 /* ═════════════ 📝 פרוטוקול פורום מוביל ═════════════ */
-function fprotHtml(){ return `<div class="td-top"><div><h2>📝 מחולל פרוטוקול — פורום מוביל</h2><small>הפרוטוקול החי של ישיבות פורום מוביל: נוכחות, דיווח לפי בעלי תפקידים, משימות, מעקב וארכיון</small></div>
-   <div class="td-sel"><button class="td-b" onclick="window.open('${FORUM_URL}','_blank')">↗️ פתיחה בחלון נפרד</button>
-   <button class="td-b p" onclick="forumEdit()">📣 שיתוף עדכון עם הצוות</button>
-   <button class="td-b" onclick="fpStaff()">🗃️ העדכונים בשימור ידע</button></div></div>
-   <div class="td-note"><b>שיתוף עם הצוות:</b> כותבים או מדביקים את העדכון ושומרים, והוא מופיע אצל כל הצוות בלשונית 🗃️ שימור ידע. הפרוטוקול עצמו לא נחשף לצוות.<br>לפרוטוקול יש כניסה משלו (בגוגל או בקוד שקיבלת), והוא נשמר בנפרד מהפורטל. אם המסגרת לא נטענת כאן, פותחים בחלון נפרד.</div>
-   <iframe id="fpFrame" title="פרוטוקול חי — פורום מוביל" allow="clipboard-write" style="width:100%;height:calc(100vh - 230px);min-height:560px;border:1px solid #D9C59A;border-radius:14px;background:#fff;display:block"></iframe>`; }
+const fpSee=()=>isAdmin()||!!(me()&&(me().tabs||[]).includes('fprot'));
+function fprotHtml(){ const ad=isAdmin(), mg=!!me().mg; return `<div class="td-top"><div><h2>📝 פרוטוקול פורום מוביל</h2><small>כל אחד ואחת כותבים את החלק שלהם. הכול נשמר לבד</small></div>
+   <div class="td-sel"><button class="td-b" onclick="window.open('${FORUM_URL}','_blank')">↗️ פתיחה במסך מלא</button>
+   ${ad?`<button class="td-b p" onclick="forumEdit()">📣 שיתוף עדכון עם הצוות</button>
+   <button class="td-b" onclick="fpStaff()">🗃️ העדכונים בשימור ידע</button>`:''}
+   ${mg?`<button class="td-b" onclick="mfaSetup()">🔐 אימות נוסף (לא חובה)</button>`:''}</div></div>
+   ${ad?`<div class="td-note"><b>שיתוף עם הצוות:</b> כותבים או מדביקים את העדכון ושומרים, והוא מופיע אצל כל הצוות בלשונית 🗃️ שימור ידע. הפרוטוקול עצמו פתוח רק לחברי הפורום.</div>`:''}
+   <iframe id="fpFrame" title="פרוטוקול פורום מוביל" allow="clipboard-write" style="width:100%;height:calc(100dvh - ${ad?230:190}px);min-height:560px;border:1px solid #D9C59A;border-radius:14px;background:#fff;display:block"></iframe>`; }
+/* פתיחה מקישור: ?open=fprot או ?open=fprot:<תאריך הישיבה> */
+window.fpOpen=function(id){ if(!fpSee()) return; mgmtMount(); const f=document.getElementById('fpFrame'); if(f&&/^\d{4}-\d\d-\d\d$/.test(id||'')) f.setAttribute('src',FORUM_URL+'?m='+id+'#proto'); show('fprot'); };
+/* עליית הפורטל להנהלה: רק הלשוניות שלהם, בלי שאר המסכים */
+window.mgInit=function(){ document.body.classList.add('mg-only'); mgmtMount(); navRender(); show(navLanding());
+  const o=new URLSearchParams(location.search).get('open')||''; if(o.split(':')[0]==='fprot'){ fpOpen(o.split(':')[1]); history.replaceState(null,'',location.pathname); } };
 window.fpStaff=function(){ show('know'); setTimeout(()=>{ const b=document.querySelector('#prSubnav button[data-k="forum"]'); if(b) b.click(); },80); };
 
 /* ═════════════ הרכבה ═════════════ */
 window.mgmtMount=function(){ const main=document.getElementById('mainContent'); if(!main) return;
   /* צפייה בלבד במיפויים (mapAll, רוני 29.12.2026): רק לשונית המיפויים, בלי תעודות ופרוטוקול */
+  if(fpSee()&&!document.getElementById('sec-fprot')){ const s=document.createElement('div'); s.className='sec'; s.id='sec-fprot'; s.innerHTML=`<div class="td">${fprotHtml()}</div>`; main.appendChild(s); }
   if(!isAdmin()){ if(window.ME&&ME.mapAll&&!document.getElementById('sec-maps')){ const s=document.createElement('div'); s.className='sec'; s.id='sec-maps'; s.innerHTML='<div data-mapall="1"></div>'; main.appendChild(s); } return; }
   if(!document.getElementById('sec-teudot')){ const s=document.createElement('div'); s.className='sec'; s.id='sec-teudot'; s.innerHTML='<div id="teudotBody" class="td"></div>'; main.appendChild(s); }
-  if(!document.getElementById('sec-maps')){ const s=document.createElement('div'); s.className='sec'; s.id='sec-maps'; s.innerHTML='<div data-mapall="1"></div>'; main.appendChild(s); }
-  if(!document.getElementById('sec-fprot')){ const s=document.createElement('div'); s.className='sec'; s.id='sec-fprot'; s.innerHTML=`<div class="td">${fprotHtml()}</div>`; main.appendChild(s); } };
+  if(!document.getElementById('sec-maps')){ const s=document.createElement('div'); s.className='sec'; s.id='sec-maps'; s.innerHTML='<div data-mapall="1"></div>'; main.appendChild(s); } };
 const prevShow=window.show; window.show=function(id){ prevShow&&prevShow(id);
   if(id==='teudot'){ mgmtMount(); paint(); }
   if(id==='maps'){ mgmtMount(); if(window.mapsPaint) mapsPaint(); }
@@ -287,6 +295,7 @@ const prevShow=window.show; window.show=function(id){ prevShow&&prevShow(id);
 addEventListener('resize',()=>{ if(document.getElementById('tdPaper')) chk(); });
 
 /* ---------- עיצוב ---------- */
+const CSS_MG=`.mg-only #lnkSide,.mg-only #lnkFab,.mg-only #syncBtn{display:none!important}@media(max-width:640px){.mg-only .td-top>div:first-child{display:none}.mg-only .td-sel{display:flex;gap:6px;flex-wrap:nowrap}.mg-only .td-sel .td-b{font-size:12.5px;padding:6px 9px;white-space:nowrap}}`;
 const CSS_PAPER=`.td-pw{container-type:inline-size;width:100%}
 .tc-cert{position:relative;background:#14213D;padding:2.4cqw;aspect-ratio:210/297;box-shadow:0 8px 24px rgba(20,33,61,.18)}
 .tc-pap{height:100%;background:#FBF7EE;border:1px solid #C9A86A;outline:1px solid #C9A86A;outline-offset:-.9cqw;padding:4.3cqw 5.6cqw 3.6cqw;color:#14213D;display:flex;flex-direction:column;overflow:hidden;font-family:Assistant,Arial,sans-serif;position:relative}
@@ -325,7 +334,7 @@ const CSS_PAPER=`.td-pw{container-type:inline-size;width:100%}
 .tc-seal.off{background:none;border:1px dashed #D9C59A}.tc-seal.off div{border:0;color:#D9C59A}
 .tc-wm{position:absolute;top:42%;left:0;right:0;text-align:center;font-family:'Frank Ruhl Libre',serif;font-size:15cqw;color:rgba(20,33,61,.06);transform:rotate(-20deg);pointer-events:none}`;
 if(!document.getElementById('tcFont')){ const f=document.createElement('link'); f.id='tcFont'; f.rel='stylesheet'; f.href='https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&display=swap'; document.head.appendChild(f); }
-const css=document.createElement('style'); css.textContent=CSS_PAPER+`
+const css=document.createElement('style'); css.textContent=CSS_MG+CSS_PAPER+`
 .td{font-family:Assistant,Rubik,sans-serif;color:#241a18}
 .td h2{font-family:'Frank Ruhl Libre',serif;font-weight:500;color:#14213D;font-size:22px;margin:0}.td-top small{color:#7A6A66}
 .td-top{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:10px}

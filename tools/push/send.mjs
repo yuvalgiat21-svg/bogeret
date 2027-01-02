@@ -286,6 +286,8 @@ function counselors(g, l) {
   return ids;
 }
 /* 🔁 מחליף/ה זמני/ת באישורי יציאה (29.12.2026): secure/cover/<קבוצה> = {u,to}, בתוקף עד סוף היום של to. נוסף/ת על המדריך/ה של הקבוצה, רק ביציאות */
+/* שינשינים מאשרים חזרה למבנה ובדיקת חדרים (30.12.2026): ביא הם כבר ב-counselors לפי שם הקבוצה; ביב מוסיפים אותם */
+const reqTo = (g, l) => { const ids = counselors(g, l); return String(l || '').replace(/['׳"]/g, '') === 'יב' && g !== 'אקדמיה' ? [...new Set([...ids, ...staffIds.filter(u => info(u).scope === 'yb' && /שינשי[ןנ]/.test(String(info(u).r || '')))])] : ids; };
 const cover = (await db.ref(`${ROOT}/cover`).once('value')).val() || {};
 const exitTo = (g, l) => { const c = cover[g], ids = counselors(g, l); return c && c.u && c.to >= today && !ids.includes(c.u) ? [...ids, c.u] : ids; };
 for (const [k, u] of Object.entries(stu)) {
@@ -330,9 +332,34 @@ for (const [k, u] of Object.entries(stu)) {
     if (!x || x.cx || !/^\d{4}-\d{2}-\d{2}$/.test(String(x.d)) || !HHMM(x.f) || !HHMM(x.u) || x.d < today) continue;
     const s = (u.mbs || {})[id] || {}, dd = x.d.split('-').reverse().slice(0, 2).map(Number).join('.');
     const det = `${dd} ${x.f}–${x.u} · ${String(x.c || '').slice(0, 40)}${x.r ? ' · ' + String(x.r).slice(0, 60) : ''}`.slice(0, 140);
-    if (!s.st) for (const c of counselors(u.p.g, u.p.l)) add(c, `mb_${id}_${c}`, `🏢 ${u.p.n} מבקש/ת לחזור למבנה`, `${det} — מחכה לאישור שלך`, `${BASE}?open=mb:`);
+    if (!s.st) for (const c of reqTo(u.p.g, u.p.l)) add(c, `mb_${id}_${c}`, `🏢 ${u.p.n} מבקש/ת לחזור למבנה`, `${det} — מחכה לאישור שלך`, `${BASE}?open=mb:`);
     if (s.st === 'ok') add(`st_${k}`, `mbok_${id}`, `✅ ${first(u.p.n)}, אושר לחזור למבנה`, `${dd} ${x.f}–${x.u}${s.by ? ' · ' + s.by : ''}`, ME_URL);
     if (s.st === 'no') add(`st_${k}`, `mbno_${id}`, '✋ החזרה למבנה לא אושרה', `${dd} ${x.f}–${x.u}${s.note ? ' · ' + String(s.note).slice(0, 60) : ''}`, ME_URL);
+  }
+}
+
+/* ── 🟢 כרטיס ירוק (בקשת ערן ויובל, 31.12.2026) ──
+   קהילת יב. הצוות מפעיל בפורטל (green.js): stu/<k>/grn = {on,by,at}. החניך/ה מסמן/ת ב-me.html: stu/<k>/rep/_grn/<id> = {t: JSON {d,o,b,w,r,i,cx}, at}; צוות יכול לסמן חזרה: stu/<k>/grs/<id>.
+   התראות: לחניך/ה כשהכרטיס הופעל ו-10 דקות אחרי שעת החזרה; למדריכי יב על יציאה, על איחור, ועל חזרה אחרי איחור או ביטול. */
+const GRN_TO = (() => { const ed = staffIds.filter(u => info(u).mode === 'edit' && info(u).scope === 'yb'); return ed.length ? ed : staffIds.filter(u => info(u).mode === 'admin'); })();
+for (const [k, u] of Object.entries(stu)) {
+  if (!u || !u.p) continue;
+  const g = u.grn;
+  if (g && g.on && g.at >= START && now - g.at < 2 * 864e5) add(`st_${k}`, `grn_${k}_${g.at}`, `🟢 ${first(u.p.n)}, הכרטיס הירוק שלך פעיל`, 'הכרטיס נמצא באפליקציה, בלשונית יציאות. לפני שיוצאים: לסמן "יצאתי"', ME_URL);
+  for (const [id, r] of Object.entries(((u.rep || {})._grn) || {})) {
+    if (!r || !r.at || r.at < START || now - r.at > 36 * 36e5) continue;
+    let x; try { x = JSON.parse(String(r.t || '')); } catch (e) { continue; }
+    if (!x || !x.o || !/^\d{4}-\d{2}-\d{2}$/.test(String(x.d)) || !/^\d{2}:\d{2}$/.test(String(x.b))) continue;
+    if (!(g && g.on) && !GRN_TO.some(c => sent[`grno_${id}_${c}`])) continue;   /* הכרטיס לא פעיל: לא יציאה תקפה */
+    const mins = v => +v.slice(0, 2) * 60 + +v.slice(3), back = x.i || ((u.grs || {})[id] || {}).end, late = !back && !x.cx && (x.d < today || (x.d === today && ilMins >= mins(x.b) + 10));
+    const det = `${String(x.w || '').slice(0, 50)}${x.r ? ' · ' + String(x.r).slice(0, 60) : ''}`, U = `${BASE}?open=green:`;
+    for (const c of GRN_TO) {
+      if (x.cx) { if (sent[`grno_${id}_${c}`]) add(c, `grnx_${id}_${c}`, `↩️ ${u.p.n}: היציאה בכרטיס הירוק בוטלה`, 'סומן בטעות', U); continue; }
+      if (!back) add(c, `grno_${id}_${c}`, `🟢 ${u.p.n} יצא/ה עם כרטיס ירוק`, `חזרה עד ${x.b} · ${det}`, U);
+      if (late) add(c, `grnl_${id}_${c}`, `⏰ ${u.p.n} עוד לא סימן/ה חזרה`, `חזרה מתוכננת: ${x.b} · ${det}`, U);
+      if (back && sent[`grnl_${id}_${c}`]) add(c, `grnb_${id}_${c}`, `✓ ${u.p.n} חזר/ה לכפר`, `היציאה הייתה עד ${x.b}`, U);
+    }
+    if (late) add(`st_${k}`, `grnl_${id}`, `⏰ ${first(u.p.n)}, עברה שעת החזרה`, `תכננת לחזור עד ${x.b}. חזרת? לסמן "חזרתי". מתעכב/ת? להתקשר למדריך/ה`, ME_URL);
   }
 }
 
@@ -345,10 +372,10 @@ for (const [k, u] of Object.entries(stu)) {
     if (!r || !r.at || r.at < START || now - r.at > 36 * 36e5) continue;
     const s = (u.cls || {})[id] || {};
     if (r.t === 'cx') {   /* החניך/ה ביטל/ה: מעדכנים רק מדריך/ה שכבר קיבל/ה את ההתראה */
-      for (const c of counselors(u.p.g, u.p.l)) if (sent[`cl_${id}_${c}`]) add(c, `clcx_${id}_${c}`, `↩️ ${u.p.n}: הבקשה לבדיקת חדר בוטלה`, 'סומן בטעות, אין צורך לבוא לבדוק', BASE);
+      for (const c of reqTo(u.p.g, u.p.l)) if (sent[`cl_${id}_${c}`]) add(c, `clcx_${id}_${c}`, `↩️ ${u.p.n}: הבקשה לבדיקת חדר בוטלה`, 'סומן בטעות, אין צורך לבוא לבדוק', BASE);
       continue;
     }
-    if (!s.st) for (const c of counselors(u.p.g, u.p.l)) add(c, `cl_${id}_${c}`, `🧹 ${u.p.n}: החדר מוכן לבדיקה`, 'עשה/תה מסדר ניקיון יסודי בחדר ומחכה לבדיקה שלך', BASE);
+    if (!s.st) for (const c of reqTo(u.p.g, u.p.l)) add(c, `cl_${id}_${c}`, `🧹 ${u.p.n}: החדר מוכן לבדיקה`, 'עשה/תה מסדר ניקיון יסודי בחדר ומחכה לבדיקה שלך', `${BASE}?open=cl:`);
     if (s.st === 'ok') add(`st_${k}`, `clok_${id}`, `✅ ${first(u.p.n)}, החדר נבדק ואושר`, s.by ? `בדק/ה: ${s.by}` : 'כל הכבוד!', ME_URL);
     if (s.st === 'no') add(`st_${k}`, `clno_${id}`, '🔁 צריך להשלים את הניקיון', String(s.note || 'המדריך/ה ביקש/ה להשלים כמה דברים').slice(0, 120), ME_URL);
   }

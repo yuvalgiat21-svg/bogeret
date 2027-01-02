@@ -16,7 +16,7 @@
    🧹 בדיקת חדרים (בקשת יובל, 28.12.2026): החניך/ה לוחץ/ת באפליקציה "עשיתי מסדר ניקיון יסודי בחדר שלי, אני מוכן/ה לבדיקה".
       הבקשה:  stu/<k>/rep/_cl/<id> = {t,at}
       הבדיקה: stu/<k>/cls/<id>    = {st:'ok'|'no', by, at, note}
-      מוצג: ניהול קבוצה ← קשר ומשימות ← 🧹 בדיקת חדרים ([data-clgrp]). המדריך/ה מקבל/ת התראה (send.mjs).
+      מוצג: נוכחות ← 🧹 בדיקת חדרים (#cldash, 30.12.2026) · ניהול קבוצה ← קשר ומשימות ← 🧹 בדיקת חדרים ([data-clgrp]). המדריך/ה מקבל/ת התראה (send.mjs).
    ═══════════════════════════════════════════════════════════════ */
 (function(){
 const ROOT='portal/bogeret/secure';
@@ -50,6 +50,10 @@ function myGroups(){
   return all;
 }
 const canAct=()=>window.ME&&ME.mode!=='view';
+/* שינשינים (30.12.2026): חשבון צפייה, אבל מאשרים בדיקת חדרים וחזרה למבנה — רק בקבוצה שבתפקיד שלהם (ביב: כל הקהילה, בלי האקדמיה) */
+const isShin=()=>!!(window.ME&&/שינשי[ןנ]/.test(ME.r||''));
+const canReq=g=>canAct()?!grpRO(g):isShin()&&myGroups().includes(g)&&g!=='אקדמיה';
+window.whCanReq=canReq;   /* גם ללשונית ניקיונות (clean.js) */
 
 /* ── נתונים: האזנה אחת לכל החניכים (stu) ולאזור ההורים — רק כשאחד המסכים פתוח ── */
 const W={stu:null, ix:null, fam:null, nights:null, unsub:[], on:false, err:0, st:{}};
@@ -64,7 +68,7 @@ async function listen(){
   if(!W.nights) fetch('tools/push/nights.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{W.nights=j;paint();}).catch(()=>{W.nights={home:[]};paint();});
 }
 const visible=el=>!!(el&&el.offsetParent);
-function boxes(){ return [...document.querySelectorAll('#mbdash,#homedash,[data-mbgrp],[data-homegrp],[data-clgrp]')]; }
+function boxes(){ return [...document.querySelectorAll('#mbdash,#homedash,#cldash,[data-mbgrp],[data-homegrp],[data-clgrp]')]; }
 function kick(){ if(!window.ME) return; if(boxes().some(visible)) listen(); paint(); }
 window.whereRender=kick;
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('.nav-grid,.subnav,.nav,#navBar,.nv-menu,[data-top]')) setTimeout(kick,80); });
@@ -72,9 +76,10 @@ setInterval(()=>{ if(W.on&&boxes().some(visible)) paint(); },60000);   /* "עכ�
 
 function paint(){
   if(!window.ME) return;
-  const ae=document.activeElement; if(ae&&ae.closest&&ae.closest('#mbdash,#homedash,[data-mbgrp],[data-homegrp],[data-clgrp]')&&/INPUT|TEXTAREA/.test(ae.tagName)) return;
+  const ae=document.activeElement; if(ae&&ae.closest&&ae.closest('#mbdash,#homedash,#cldash,[data-mbgrp],[data-homegrp],[data-clgrp]')&&/INPUT|TEXTAREA/.test(ae.tagName)) return;
   const m=document.getElementById('mbdash'); if(m) one(m,'mb','main',myGroups());
   const h=document.getElementById('homedash'); if(h) one(h,'home','main',myGroups());
+  const c=document.getElementById('cldash'); if(c) one(c,'cl','main',myGroups());
   document.querySelectorAll('[data-mbgrp]').forEach(el=>{ const g=el.dataset.mbgrp; one(el,'mb','g:'+g,myGroups().includes(g)?[g]:[]); });
   document.querySelectorAll('[data-homegrp]').forEach(el=>{ const g=el.dataset.homegrp; one(el,'home','g:'+g,myGroups().includes(g)?[g]:[]); });
   document.querySelectorAll('[data-clgrp]').forEach(el=>{ const g=el.dataset.clgrp; one(el,'cl','g:'+g,myGroups().includes(g)?[g]:[]); });
@@ -109,7 +114,7 @@ function mbHtml(gs,st){
   const by=s=>all.filter(q=>q.state===s);
   const wait=by('wait').sort((a,b)=>(a.x.d+a.x.f).localeCompare(b.x.d+b.x.f)), now=by('now').sort((a,b)=>a.x.u.localeCompare(b.x.u)), later=by('later').sort((a,b)=>(a.x.d+a.x.f).localeCompare(b.x.d+b.x.f));
   const old=all.filter(q=>['done','no','cx','late'].includes(q.state)&&q.x.d>=addD(today(),-7)).sort((a,b)=>(b.x.d+b.x.f).localeCompare(a.x.d+a.x.f));
-  const multi=gs.length>1, can=canAct();
+  const multi=gs.length>1;
   const when=q=>`${dayLbl(q.x.d)} · <bdi>${esc(q.x.f)}–${esc(q.x.u)}</bdi>`;
   const why=q=>`${esc(q.x.c||'')}${q.x.r?` <span style="color:var(--text3)">— ${esc(q.x.r)}</span>`:''}`;
   const row=(q,extra)=>`<tr><td><b>${nm(q.s.n)}</b>${multi?` <small style="color:var(--text3)">${esc(q.s.g)}</small>`:''}</td><td style="white-space:nowrap" data-l="מתי: ">${when(q)}</td><td data-l="סיבה: ">${why(q)}</td><td>${extra}</td></tr>`;
@@ -119,17 +124,17 @@ function mbHtml(gs,st){
       <span style="font-size:13px">חניכים מבקשים באפליקציה לחזור לפנימייה (למשל בשיעור חופשי), עם סיבה ושעות. מאשרים או דוחים כאן, והחניך/ה רואה את התשובה באפליקציה. אין צורך באישור הורים.</span></div></div>
     <div class="wh-tiles"><div class="wh-tile" style="--c:#0e7490"><b>${now.length}</b><small>🏢 במבנה עכשיו</small></div><div class="wh-tile" style="--c:#b45309"><b>${wait.length}</b><small>⏳ מחכות לאישור</small></div><div class="wh-tile" style="--c:#15803d"><b>${later.length}</b><small>🕒 מאושרות בהמשך</small></div></div>
     <div class="panel" style="margin-bottom:12px;${wait.length?'border:2px solid #FC5028':''}"><div class="panel-h"><h2>⏳ בקשות שמחכות לאישור (${wait.length})</h2></div><div class="panel-b">
-      ${wait.length?tbl(wait.map(q=>row(q,can&&!grpRO(q.s.g)?`<div class="wh-btns"><button class="btn wh-ok" data-mbok="${q.k}|${q.id}">✓ אישור</button><button class="btn wh-no" data-mbno="${q.k}|${q.id}">✕ לא לאשר</button></div><small style="color:var(--text3)">נשלח ${dt(q.at)}</small>`:`<small style="color:var(--text3)">נשלח ${dt(q.at)}</small>`)).join(''),'')
+      ${wait.length?tbl(wait.map(q=>row(q,canReq(q.s.g)?`<div class="wh-btns"><button class="btn wh-ok" data-mbok="${q.k}|${q.id}">✓ אישור</button><button class="btn wh-no" data-mbno="${q.k}|${q.id}">✕ לא לאשר</button></div><small style="color:var(--text3)">נשלח ${dt(q.at)}</small>`:`<small style="color:var(--text3)">נשלח ${dt(q.at)}</small>`)).join(''),'')
         :'<div style="color:var(--text3)">אין בקשות פתוחות.</div>'}</div></div>
     <div class="panel" style="margin-bottom:12px"><div class="panel-h"><h2>🏢 במבנה עכשיו (${now.length})</h2></div><div class="panel-b">
-      ${now.length?tbl(now.map(q=>row(q,`<b>עד <bdi>${esc(q.x.u)}</bdi></b> <small style="color:var(--text3)">· אישר/ה ${esc(q.d.by||'')}</small>${can&&!grpRO(q.s.g)?`<div><button class="btn" data-mbend="${q.k}|${q.id}" style="margin-top:4px">🏫 חזר/ה לבית הספר</button></div>`:''}`)).join(''),'עד מתי')
+      ${now.length?tbl(now.map(q=>row(q,`<b>עד <bdi>${esc(q.x.u)}</bdi></b> <small style="color:var(--text3)">· אישר/ה ${esc(q.d.by||'')}</small>${canReq(q.s.g)?`<div><button class="btn" data-mbend="${q.k}|${q.id}" style="margin-top:4px">🏫 חזר/ה לבית הספר</button></div>`:''}`)).join(''),'עד מתי')
         :'<div style="color:var(--text3)">אף אחד לא במבנה כרגע באישור.</div>'}</div></div>
-    ${later.length?`<div class="panel" style="margin-bottom:12px"><div class="panel-h"><h2>🕒 מאושרות בהמשך (${later.length})</h2></div><div class="panel-b">${tbl(later.map(q=>row(q,`✓ ${esc(q.d.by||'')}${can&&!grpRO(q.s.g)?` <button class="btn" data-mbcan="${q.k}|${q.id}">✕ ביטול האישור</button>`:''}`)).join(''),'אישור')}</div></div>`:''}
+    ${later.length?`<div class="panel" style="margin-bottom:12px"><div class="panel-h"><h2>🕒 מאושרות בהמשך (${later.length})</h2></div><div class="panel-b">${tbl(later.map(q=>row(q,`✓ ${esc(q.d.by||'')}${canReq(q.s.g)?` <button class="btn" data-mbcan="${q.k}|${q.id}">✕ ביטול האישור</button>`:''}`)).join(''),'אישור')}</div></div>`:''}
     <div class="panel"><div class="panel-h" style="cursor:pointer" data-mbold><h2>🗂️ שבוע אחרון (${old.length}) ${st.old?'▾':'◂'}</h2></div>
       ${st.old?`<div class="panel-b">${old.length?tbl(old.map(q=>row(q,`${STL[q.state]}${q.d.by?` <small style="color:var(--text3)">· ${esc(q.d.by)}</small>`:''}${q.d.note?`<div style="font-size:12.5px">${esc(q.d.note)}</div>`:''}`)).join(''),'מה היה'):'<div style="color:var(--text3)">אין.</div>'}</div>`:''}</div>`;
 }
 async function mbSet(k,id,val){
-  if(!canAct()) return;
+  if(!canAct()&&!isShin()) return;
   try{ const {dbm,rdb}=await secureDb(); await dbm.update(dbm.ref(rdb,`${ROOT}/stu/${k}/mbs/${id}`),val); return true; }
   catch(e){ alert('השמירה נכשלה: '+(e.message||e)); return false; }
 }
@@ -143,20 +148,20 @@ function clReqs(gs){
 }
 function clHtml(gs,st){
   const all=clReqs(gs), wait=all.filter(q=>!q.d.st&&Date.now()-q.at<36*36e5).sort((a,b)=>a.at-b.at), old=all.filter(q=>!wait.includes(q));
-  const multi=gs.length>1, can=canAct();
+  const multi=gs.length>1;
   const row=(q,extra)=>`<tr><td><b>${nm(q.s.n)}</b>${multi?` <small style="color:var(--text3)">${esc(q.s.g)}</small>`:''}</td><td style="white-space:nowrap" data-l="נשלח: ">${dt(q.at)}</td><td>${extra}</td></tr>`;
   const tbl=(rows,head)=>`<div style="overflow-x:auto"><table class="tbl wh-t"><thead><tr><th>חניך/ה</th><th>נשלח</th><th>${head}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   const ST={ok:'✅ נבדק ותקין',no:'🔁 צריך להשלים'};
   return `<div class="info-box" style="border-right:5px solid #0e7490"><div class="icon">🧹</div><div style="flex:1"><b>בדיקת חדרים</b><br>
       <span style="font-size:13px">חניכים מסמנים באפליקציה שעשו מסדר ניקיון יסודי בחדר ומוכנים לבדיקה. בודקים, ומסמנים כאן "תקין" או "צריך להשלים". החניך/ה רואה את התשובה באפליקציה.</span></div></div>
     <div class="panel" style="margin:12px 0;${wait.length?'border:2px solid #FC5028':''}"><div class="panel-h"><h2>⏳ מחכים לבדיקה (${wait.length})</h2></div><div class="panel-b">
-      ${wait.length?tbl(wait.map(q=>row(q,can&&!grpRO(q.s.g)?`<div class="wh-btns"><button class="btn wh-ok" data-clok="${q.k}|${q.id}">✓ נבדק ותקין</button><button class="btn wh-no" data-clno="${q.k}|${q.id}">🔁 צריך להשלים</button></div>`:'')).join(''),'בדיקה')
+      ${wait.length?tbl(wait.map(q=>row(q,canReq(q.s.g)?`<div class="wh-btns"><button class="btn wh-ok" data-clok="${q.k}|${q.id}">✓ נבדק ותקין</button><button class="btn wh-no" data-clno="${q.k}|${q.id}">🔁 צריך להשלים</button></div>`:'')).join(''),'בדיקה')
         :'<div style="color:var(--text3)">אין חדרים שמחכים לבדיקה.</div>'}</div></div>
     <div class="panel"><div class="panel-h" style="cursor:pointer" data-clold><h2>🗂️ שבוע אחרון (${old.length}) ${st.old?'▾':'◂'}</h2></div>
       ${st.old?`<div class="panel-b">${old.length?tbl(old.map(q=>row(q,`${ST[q.d.st]||'⌛ לא נבדק'}${q.d.by?` <small style="color:var(--text3)">· ${esc(q.d.by)}</small>`:''}${q.d.note?`<div style="font-size:12.5px">${esc(q.d.note)}</div>`:''}`)).join(''),'מה היה'):'<div style="color:var(--text3)">אין.</div>'}</div>`:''}</div>`;
 }
 async function clSet(k,id,val){
-  if(!canAct()) return;
+  if(!canAct()&&!isShin()) return;
   try{ const {dbm,rdb}=await secureDb(); await dbm.set(dbm.ref(rdb,`${ROOT}/stu/${k}/cls/${id}`),val); return true; }
   catch(e){ alert('השמירה נכשלה: '+(e.message||e)); return false; }
 }
@@ -228,7 +233,7 @@ css.textContent=`.wh-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,
 .wh-tile{background:#fff;border:1px solid #F3C2B0;border-top:4px solid var(--c);border-radius:12px;padding:10px 12px;text-align:center}
 .wh-tile b{display:block;font:900 28px Heebo,sans-serif;color:var(--c);line-height:1.1}.wh-tile small{color:#7A6A66;font-size:13px}
 .wh-t td{vertical-align:top}.wh-t small{color:#7A6A66}.wh-btns{display:flex;gap:6px;flex-wrap:wrap}
-#mbdash .btn,#homedash .btn,[data-mbgrp] .btn,[data-homegrp] .btn,[data-clgrp] .btn{background:#fff;color:#8E033C;border:1.5px solid #F3C2B0;font-weight:700}
+#mbdash .btn,#homedash .btn,#cldash .btn,[data-mbgrp] .btn,[data-homegrp] .btn,[data-clgrp] .btn{background:#fff;color:#8E033C;border:1.5px solid #F3C2B0;font-weight:700}
 .wh-ok{background:#15803d!important;color:#fff!important;border-color:#15803d!important}.wh-no{color:#b91c1c!important;border-color:#fca5a5!important}
 .wh-y{color:#15803d;font-weight:800}.wh-done td{background:#f7fdf9}
 .wh-filt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.wh-filt .ad-sel{max-width:100%}

@@ -29,6 +29,18 @@ jobs:
         working-directory: tools/push
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+      - run: node fprot-mail.mjs     # העדכון לצוות במייל, רק אחרי שיובל אישר ונועם חתם
+        if: always()
+        working-directory: tools/push
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASS: ${{ secrets.MAIL_PASS }}
+      - run: node fprot.mjs          # פורום מוביל: התראה כששלב באישור הסתיים
+        if: always()
+        working-directory: tools/push
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
       - run: node rooms.mjs          # שריון מתחמים: סנכרון עם הגיליון של פז
         if: always()
         working-directory: tools/push
