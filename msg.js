@@ -134,7 +134,7 @@ function msgToast(txt){ let t=document.getElementById('msgToast'); if(!t){ t=doc
   t.textContent=txt; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),4200); }
 
 /* ---------- פעולות ---------- */
-window.msgAck=function(id){ const p=M.posts[id]; if(!p) return; if(M.view==='posts') M.op[id]=1; patch('posts/'+id+'/acks',{[me().id]:Date.now()}); };
+window.msgAck=function(id){ const p=M.posts[id]; if(!p) return; if(M.view==='posts'||M.view==='upd') M.op[id]=1; patch('posts/'+id+'/acks',{[me().id]:Date.now()}); };
 window.msgReply=async function(id){ const i=document.getElementById('rep-'+id), x=String(i&&i.value||'').trim(), p=M.posts[id]; if(!x||!p) return;
   delete M.rd[id]; if(i){ i.value=''; i.blur(); } M.op[id]=1;
   if(!(p.acks||{})[me().id]&&p.by!==me().id) msgAck(id);
@@ -145,8 +145,8 @@ window.msgSend=async function(){
   if(!body&&!title){ msgToast('כתבו תוכן להודעה'); return; }
   const to=d.to==='pick'?d.pick.slice():d.to; if(d.to==='pick'&&!to.length){ msgToast('בחרו למי לשלוח'); return; }
   const id=uid(); M.dr=null; M.cOpen=false; msgRender();
-  if(!await put('posts/'+id,{title,body,to,urgent:d.urgent,ack:d.ack,by:me().id,at:Date.now()})){ M.dr=d; M.cOpen=true; msgRender(); return; }   /* לא נשמר — הטיוטה חוזרת */
-  msgToast('📢 ההודעה נשלחה בפורטל');
+  if(!await put('posts/'+id,{title,body,to,urgent:d.urgent,ack:d.ack,kind:d.kind==='upd'?'upd':'msg',by:me().id,at:Date.now()})){ M.dr=d; M.cOpen=true; msgRender(); return; }   /* לא נשמר — הטיוטה חוזרת */
+  msgToast(d.kind==='upd'?'📰 העדכון פורסם בפורטל':'📢 ההודעה נשלחה בפורטל');
   if(d.wa){ M.wa={k:'staff',id,p:{title,body,to,by:me().id}}; msgRender(); }
 };
 window.msgTaskSt=function(id,st){ const t=M.tasks[id]; if(!t||!canEditSt(t)) return;
@@ -175,7 +175,7 @@ window.msgSaveTask=function(){
   else { const id=uid(); put('tasks/'+id,Object.assign(o,{st:'open',by:me().id,at:Date.now()})); msgToast('✅ המשימה נשלחה ל'+who.map(uName).join(', ')); }
   M.form=null; msgRender();
 };
-window.msgView=function(v){ M.nr={}; M.view=v; M.open=null; M.stu=null; msgRender(); };
+window.msgView=function(v){ M.nr={}; if(v!==M.view&&(v==='upd'||M.view==='upd')){ M.cOpen=false; M.dr=null; M.pf={k:'all',q:''}; } M.view=v; M.open=null; M.stu=null; msgRender(); };
 window.msgF=function(k,v){ M.f[k]=v; msgRender(); };
 window.msgNotifOn=async function(){ try{ const r=await Notification.requestPermission(); msgToast(r==='granted'?'🔔 התראות בדפדפן הופעלו':'ההתראות לא אושרו בדפדפן'); msgRender(); }catch(e){ msgToast('הדפדפן לא תומך בהתראות'); } };
 window.msgStu=function(name){ const i=stuIdx(name); if(i>=0&&window.showStudentDetails) showStudentDetails(i); };
@@ -202,7 +202,7 @@ function newReps(p){ const u=me().id, R=list(p.rep), mineR=R.filter(r=>r.u===u).
 const postOpen=p=>{ const o=M.op[p.id]; return o===undefined?needAck(p):!!o; };
 const markReps=p=>{ if(p&&newReps(p).length){ const t=Date.now(); M.nr[p.id]=1; (p.rs=p.rs||{})[me().id]=t; patch('posts/'+p.id+'/rs',{[me().id]:t}); } };
 window.msgTog=function(id){ const p=M.posts[id]&&Object.assign({id},M.posts[id]); if(!p) return; const o=!postOpen(p); M.op[id]=o?1:0; if(o) markReps(p); msgRender(); };
-window.msgOpenPost=function(id){ M.pf={k:'all',q:''}; M.op[id]=1; const p=M.posts[id]; if(p) markReps(Object.assign({id},p)); M.pl=999; msgView('posts');
+window.msgOpenPost=function(id){ M.pf={k:'all',q:''}; M.op[id]=1; const p=M.posts[id]; if(p) markReps(Object.assign({id},p)); M.pl=999; msgView(p?pView(p):'posts');
   setTimeout(()=>{ const e=document.getElementById('post-'+id); if(e) e.scrollIntoView({block:'center'}); },80); };
 window.msgKey=function(e,id){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); msgReply(id); } };
 /* 📎 קובץ מצורף להודעה (גרסה 117): p.f={i,n,s}. ה-PDF עצמו ב-secure/msgf/<i>={d:base64} — קריאה לצוות המדריכים, כתיבה לרכז בלבד. נטען רק בלחיצה */
@@ -248,9 +248,10 @@ const npWarn=()=>{ if(!M.np) return ''; const d=M.dr||DR0(), L=audUsers({by:me()
   return L.length?`🔕 בלי התראות בטלפון: <b>${L.map(u=>E(u.n)).join(', ')}</b> — אצלם ההודעה לא תקפוץ, רק תופיע בפורטל. כדאי לסמן 📲 גם בוואטסאפ.`:''; };
 const drCnt=()=>{ const d=M.dr||DR0(), n=audUsers({by:me().id,to:d.to==='pick'?d.pick:d.to}).length; return n?`תגיע ל-${n} אנשי צוות`:'עוד לא נבחרו נמענים'; };
 function composeBox(){
-  if(!M.cOpen) return `<button class="mp-new" onclick="msgCompose(true)">✏️ הודעה חדשה לצוות</button>`;
-  const d=M.dr=M.dr||DR0();
-  return `<div class="m-compose"><div class="m-ch" style="display:flex;align-items:center">📢 הודעה חדשה לצוות<span style="flex:1"></span><button class="m-x" title="ביטול" onclick="msgCompose(false)">✕</button></div>
+  const U=M.view==='upd';
+  if(!M.cOpen) return `<button class="mp-new" onclick="msgCompose(true)">${U?'✏️ עדכון חדש לצוות':'✏️ הודעה חדשה לצוות'}</button>`;
+  const d=M.dr=M.dr||DR0(); d.kind=U?'upd':'msg';
+  return `<div class="m-compose"><div class="m-ch" style="display:flex;align-items:center">${U?'📰 עדכון חדש לצוות':'📢 הודעה חדשה לצוות'}<span style="flex:1"></span><button class="m-x" title="ביטול" onclick="msgCompose(false)">✕</button></div>
     <div class="mp-lb">למי?</div><div class="mp-aud">${Object.entries(AUD).map(([k,v])=>`<button class="m-f${d.to===k?' on':''}" onclick="msgDr('to','${k}',1)">${v}</button>`).join('')}</div>
     ${d.to==='pick'?`<div class="m-pick">${staff().filter(u=>u.id!==me().id).map(u=>`<label><input type="checkbox" class="mp-pick" value="${u.id}" ${d.pick.includes(u.id)?'checked':''} onchange="msgDrPick('${u.id}',this.checked)"> ${E(u.n)} <small>${E(u.r)}</small></label>`).join('')}</div>`:''}
     <input id="mp-title" placeholder="כותרת (לא חובה)" value="${E(d.title)}" oninput="msgDr('title',this.value)">
@@ -329,14 +330,17 @@ function vTasks(){
 }
 /* ארכיון הודעות (בקשת יובל 15.12.2026): הודעה שסימנתי "קראתי" יורדת מ"היום שלי" אבל נשארת כאן תחת "ארכיון" — עם חיפוש */
 const readByMe=p=>!!(p.acks&&p.acks[me().id]);
+/* 📰 עדכונים (גרסה 136, 2.1.2027, בקשת יובל): עדכונים קבועים (עדכון גרסה, פורום, סיכום שבועי) בלשונית נפרדת מהודעות לצוות. עדכון = kind:'upd', או כותרת שמתחילה ב"עדכון" (הודעות ישנות) */
+const isUpd=p=>p.kind==='upd'||(p.kind!=='msg'&&/^[\s\p{Extended_Pictographic}\uFE0F]*עדכון/u.test(String(p.title||'')));
+const pView=p=>isUpd(p)?'upd':'posts';
 function vPosts(){
   const pf=M.pf||(M.pf={k:'all',q:''}), q=pf.q.trim();
-  const All=list(M.posts).filter(p=>inAud(p)).sort((a,b)=>b.at-a.at);
+  const U=M.view==='upd', All=list(M.posts).filter(p=>inAud(p)&&isUpd(p)===U).sort((a,b)=>b.at-a.at);
   const flt={all:()=>true,need:needAck,rep:p=>newReps(p).length>0,arch:readByMe,mine:p=>p.by===me().id};
   const P=All.filter(flt[pf.k]||flt.all).filter(p=>!q||[p.title,p.body,uName(p.by)].concat(list(p.rep).map(r=>r.x)).join(' ').includes(q));
   const bar=`<div class="m-bar">${[['all','הכל'],['need','מחכות לאישורי'],['rep','💬 תגובות חדשות'],['mine','📤 ששלחתי'],['arch','📂 ארכיון: קראתי']].map(([k,l])=>`<button class="m-f${pf.k===k?' on':''}" onclick="msgPF('k','${k}')">${l} <b>${All.filter(flt[k]).length}</b></button>`).join('')}
-    <input class="m-q" placeholder="🔍 חיפוש בהודעות" value="${E(pf.q)}" onchange="msgPF('q',this.value)"></div>`;
-  if(!P.length) return composeBox()+bar+`<div class="m-empty">${q?'לא נמצאו הודעות':pf.k==='arch'?'עוד אין הודעות שסימנת "קראתי"':pf.k==='rep'?'אין תגובות חדשות':pf.k==='need'?'אין הודעות שמחכות לך 👏':'אין הודעות'}</div>`;
+    <input class="m-q" placeholder="${U?'🔍 חיפוש בעדכונים':'🔍 חיפוש בהודעות'}" value="${E(pf.q)}" onchange="msgPF('q',this.value)"></div>`;
+  if(!P.length) return composeBox()+bar+`<div class="m-empty">${q?'לא נמצאו הודעות':pf.k==='arch'?'עוד אין הודעות שסימנת "קראתי"':pf.k==='rep'?'אין תגובות חדשות':pf.k==='need'?'אין הודעות שמחכות לך 👏':U?'אין עדכונים':'אין הודעות'}</div>`;
   /* למעלה מה שמחכה לי, ואחר כך לפי זמן */
   const hot=pf.k==='all'?P.filter(p=>needAck(p)||newReps(p).length):[], rest=P.filter(p=>!hot.includes(p)), L=rest.slice(0,M.pl);
   const grp=p=>{ const n=-dayDiff((d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`)(new Date(p.at))); return n<=0?'היום':n===1?'אתמול':n<7?'השבוע':'מוקדם יותר'; };
@@ -345,7 +349,7 @@ function vPosts(){
     +(rest.length>L.length?`<button class="m-btn2" style="width:100%" onclick="MSG.pl+=20;msgRender()">הצגת הודעות ישנות יותר (${rest.length-L.length})</button>`:'');
 }
 window.msgPF=function(k,v){ M.pl=20; (M.pf||(M.pf={k:'all',q:''}))[k]=v; msgRender(); };
-window.msgArch=function(){ M.pf={k:'arch',q:''}; msgView('posts'); };
+window.msgArch=function(){ M.pf={k:'arch',q:''}; msgView(M.view==='upd'?'upd':'posts'); };
 function vTrack(){
   const T=list(M.tasks), P=list(M.posts), wk=Date.now()-7*864e5;
   const rows=staff().map(u=>{ const mt=T.filter(t=>(t.who||[]).includes(u.id));
@@ -369,15 +373,15 @@ window.msgRender=function(){
   const el=document.getElementById('msgBody'); if(!el||!me()) return;
   badge();
   if(!M.ok){ el.innerHTML=M.err?`<div class="m-err">${E(M.err)}</div>`:'<div class="m-empty">טוען…</div>'; msgStart(); return; }
-  const nP=list(M.posts).filter(needAck).length, nR=list(M.posts).filter(p=>inAud(p)&&(needAck(p)||newReps(p).length)).length, nT=list(M.tasks).filter(t=>mineT(t)&&t.st!=='done').length;
+  const nP=list(M.posts).filter(needAck).length, hotP=p=>inAud(p)&&(needAck(p)||newReps(p).length), nR=list(M.posts).filter(p=>hotP(p)&&!isUpd(p)).length, nU=list(M.posts).filter(p=>hotP(p)&&isUpd(p)).length, nT=list(M.tasks).filter(t=>mineT(t)&&t.st!=='done').length;
   const nA=openAlerts().filter(a=>myStudents().some(s=>s.n===a.stu)).length;
   /* בעלי תפקידים בתצוגה מוגבלת (מרכז הלמידה) — בלי תיעוד קשר עם חניכים ובלי הודעות לחניכים (אין להם גישה לשם, 21.12.2026) */
   const lim=!!me().limited, la=!!me().limAll&&!isAdmin();
   /* מנהלת מרכז הלמידה (בקשת יובל 22.12.2026): העיקר — הודעות לחניכים לפי קבוצה או ליחידים; משימות ושאר הקשר פחות רלוונטיים */
   if(la&&!M._la){ M._la=1; if(M.view==='mine') M.view='stu'; }
-  const tabs=la?[['stu','🎓 הודעות לחניכים',0],['mine','📥 ההודעות שלי',nP+nT]]:[['mine','📥 היום שלי',nP+nT],['tasks','✅ משימות',0]].concat(lim?[]:[['students','🧑‍🎓 חניכים',nA]]).concat([['posts','📢 הודעות',nR]]).concat(canTask()&&(!lim||me().stuMsg)?[['stu','🎓 הודעות לחניכים',0]]:[]).concat(isAdmin()?[['track','📊 מעקב',0]]:[]);
+  const tabs=la?[['stu','🎓 הודעות לחניכים',0],['mine','📥 ההודעות שלי',nP+nT]]:[['mine','📥 היום שלי',nP+nT],['tasks','✅ משימות',0]].concat(lim?[]:[['students','🧑‍🎓 חניכים',nA]]).concat([['posts','📢 הודעות',nR],['upd','📰 עדכונים',nU]]).concat(canTask()&&(!lim||me().stuMsg)?[['stu','🎓 הודעות לחניכים',0]]:[]).concat(isAdmin()?[['track','📊 מעקב',0]]:[]);
   const nb=window.Notification&&Notification.permission==='default'?'<button class="m-btn2 sm" onclick="msgNotifOn()">🔔 הפעלת התראות בדפדפן</button>':'';
-  const body=M.view==='tasks'?vTasks():M.view==='students'&&!lim?vStudents():M.view==='posts'?vPosts():M.view==='stu'&&canTask()&&(!lim||la||me().stuMsg)?vStu():M.view==='track'&&isAdmin()?vTrack():vMine();
+  const body=M.view==='tasks'?vTasks():M.view==='students'&&!lim?vStudents():M.view==='posts'||M.view==='upd'?vPosts():M.view==='stu'&&canTask()&&(!lim||la||me().stuMsg)?vStu():M.view==='track'&&isAdmin()?vTrack():vMine();
   const t=M.open&&M.tasks[M.open]?Object.assign({id:M.open},M.tasks[M.open]):null;
   el.innerHTML=`<div class="m-tabs">${tabs.map(([k,l,n])=>`<button class="${M.view===k?'on':''}" onclick="msgView('${k}')">${l}${n?` <span class="m-n">${n}</span>`:''}</button>`).join('')}<span style="flex:1"></span><button class="m-btn2 sm" onclick="msgMyPhone()" title="כדי שאפשר יהיה לשלוח לך הודעות מהפורטל בוואטסאפ">📱 ${M.phones[me().id]?'המספר שלי לוואטסאפ':'הוספת המספר שלי לוואטסאפ'}</button>${nb}</div>
     ${body}${!active()?'':M.form?taskForm():M.lf?logForm():t?taskModal(t):M.wa?waModal():M.stu?stuModal():''}`;
