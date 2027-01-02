@@ -370,7 +370,7 @@ function structHtml(k){ const d=MP.d[k]||{}, o=ordOf(k), h=d.hide||{}, cm=cmOf(k
     ${ce?`<button class="mp-btn" onclick="mapSlideAdd('${J(k)}')">➕ שקף חדש (טקסט ותמונות)</button>`:''}</div>`; }
 function slideForm(k,c,inDeck){ const im=MP.img[k]||{};
   return `<div class="mp-sf"><input id="sft-${E(c.id)}" placeholder="כותרת השקף" value="${E(c.t||'')}" oninput="mapSlideSet('${J(k)}','${J(c.id)}','t',this)">
-   <textarea rows="4" placeholder="טקסט: כל שורה תהיה נקודה בשקף (אפשר להשאיר ריק ולשים רק תמונות)" oninput="mapSlideSet('${J(k)}','${J(c.id)}','x',this)">${E(c.x||'')}</textarea>
+   <textarea rows="4" placeholder="טקסט: כל שורה תהיה נקודה בשקף. שורה שמתחילה ב-* היא כותרת של מסגרת, וב-** כותרת משנה (אפשר להשאיר ריק ולשים רק תמונות)" oninput="mapSlideSet('${J(k)}','${J(c.id)}','x',this)">${E(c.x||'')}</textarea>
    <div class="mp-sfi">${(c.imgs||[]).map(i=>`<div>${im[i]?`<img src="${im[i]}" alt="">`:'…'}<button onclick="mapSlideImgDel('${J(k)}','${J(c.id)}','${J(i)}')" aria-label="הסרת התמונה">✕</button></div>`).join('')}
    <label class="mp-btn">📷 הוספת תמונות<input type="file" accept="image/*" multiple hidden onchange="mapSlideImg('${J(k)}','${J(c.id)}',this)"></label></div>
    ${inDeck?'':`<button class="mp-btn" onclick="mapSlideEdit('${J(k)}','${J(c.id)}')">סיום</button>`}</div>`; }
@@ -457,10 +457,20 @@ function deckSlides(k){ const rows=rowsOf([k]), doms=domsFor(k), d=MP.d[k]||{}, 
     if(key==='STU'){ out.push(...STU); return; }
     if(key.startsWith('c:')){ const c=(d.cs||[]).find(x=>'c:'+x.id===key); if(!c) return; const imgs=(c.imgs||[]).map(i=>im[i]).filter(Boolean), L=lines(c.x);
       if(!imgs.length&&!L.length&&!c.t&&!ce) return;
+      const sx=/^\s*\*/m.test(c.x||'')&&!imgs.length&&Y?starSlide(c):''; if(sx){ out.push({key,h:fitS(hdr(E(c.t||''))+sx)}); return; }
       if(Y&&L.length&&!imgs.length){ out.push({key,h:fitS(`${hdr(E(c.t||''))}<ul class="yf-goals yf-b">${L.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`)}); return; }
       out.push({key,h:`${hdr(E(c.t||''))}<div class="dk-cs ${imgs.length&&L.length?'two':''}">${L.length?`<ul class="dk-goals">${L.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:''}${imgs.length?`<div class="dk-gal n${Math.min(imgs.length,4)}">${imgs.map(u=>`<img src="${u}" alt="">`).join('')}</div>`:''}${!imgs.length&&!L.length?empty('שקף ריק. לוחצים למטה על ✏️ עריכת השקף.'):''}</div>`}); return; }
     if(Array.isArray(B[key])) out.push(...B[key]); else if(B[key]) out.push({key,h:B[key]}); });
   return out; }
+/* שקף עם מסגרות (בקשת יובל, 2.1.2027): שורה שמתחילה ב-"* " = כותרת של מסגרת, "** " = כותרת משנה (לפני המסגרות) או שורת סיכום (אחריהן). c.pc = צבעי המסגרות */
+function starSlide(c){ const P=[], sub=[], foot=[], pl=[]; 
+  String(c.x||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).forEach(x=>{ let m;
+    if(m=x.match(/^\*\*\s*(.+)$/)) (P.length||pl.length?foot:sub).push(m[1]);
+    else if(m=x.match(/^\*\s*(.+)$/)) P.push({t:m[1],L:[]});
+    else (P.length?P[P.length-1].L:pl).push(...lines(x)); });
+  if(P.length&&P.every(q=>!q.L.length)) return '';   /* כוכביות כנקודות רגילות */
+  const ul=pl.length?`<ul class="yf-goals yf-b">${pl.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:'', pc=c.pc||[];
+  return `<div class="yf-star">${sub.map(x=>`<p class="yf-sub">${E(x)}</p>`).join('')}${ul}${P.length?`<div class="yf-cols yf-pn" style="--n:${P.length===1?1:P.length===3?3:2}">${P.map((q,i)=>`<div class="yf-col" style="--c:${CLR[pc[i]]||'#FC5028'}"><h3>${E(q.t)}</h3>${q.L.map(x=>`<p>${E(x)}</p>`).join('')}</div>`).join('')}</div>`:''}${foot.map(x=>`<p class="yf-foot">${E(x)}</p>`).join('')}</div>`; }
 /* ═════════ השקפים של יב — כל שקף נכנס במסך אחד (.dk-fit: הגדלים ב-em, ו-fitDeck מתאים את הגודל למסך) ═════════ */
 const splitN=(L,n)=>{ const out=[], z=Math.ceil(L.length/n); for(let i=0;i<L.length;i+=z) out.push(L.slice(i,i+z)); return out; };
 const fitS=h=>`<div class="dk-fit">${h}</div>`;
@@ -514,7 +524,8 @@ function ybSlides(rows,d,hdr,ce,doms,k){ const n=rows.length, Y={}, p=d.prof||{}
   const W=[['char','🧩 מאפייני הקבוצה'],['proc','🔄 תהליכים'],['chal','⛰️ אתגרים מרכזיים']].filter(([f])=>lines(p[f]).length);
   Y.group=W.length?[{key:'group',h:fitS(`${hdr('הקבוצה')}<div class="yf-cols" style="--n:${W.length}">${W.map(([f,l])=>`<div class="yf-col"><h3>${l}</h3><ul>${lines(p[f]).map(x=>`<li>${E(x)}</li>`).join('')}</ul></div>`).join('')}</div>`)}]:ce?[{key:'group',h:fitS(hdr('הקבוצה')+empty('עוד לא מולא. לוחצים למטה על ✏️ עריכת השקף.'))}]:[];
   /* שקף לכל חניך/ה: אדומים, כתומים, צהובים, ירוקים */
-  const ord=rows.slice().sort((a,b)=>RANK[b.all]-RANK[a.all]||b.sc-a.sc||byN(a,b));
+  const so=Array.isArray(d.so)?d.so:[], si=r=>{ const i=so.indexOf(r.n); return i<0?1e3:i; };   /* d.so = סדר חניכים שהצוות קבע (2.1.2027). בלעדיו: מהאדומים אל הירוקים */
+  const ord=rows.slice().sort((a,b)=>si(a)-si(b)||RANK[b.all]-RANK[a.all]||b.sc-a.sc||byN(a,b));
   Y.STU=ord.map((r,i)=>{ const M=(d.st&&d.st[r.n])||{}, v=x=>r.d[x]||{c:'',t:''};
     const main=(ic,l,c,t)=>`<div class="ys-m" style="--c:${CLR[c]};--b:${BG[c]}"><div class="ys-mh"><span>${ic}</span><b>${l}</b><em>${c?LBL[c]:'עוד לא מופה'}</em></div>${t?`<p>${E(t)}</p>`:''}</div>`;
     const inf=(ic,l,t,off)=>`<div class="ys-i ${off?'off':''}"><span>${ic}</span><div><b>${l}</b><p>${E(t)}</p></div></div>`;
@@ -800,6 +811,7 @@ const css=document.createElement('style'); css.textContent=`
 .yf-nob{background:#F7E6EC;border:.2em solid #8E033C;border-radius:1.2em;padding:.8em}.yf-nob h3{color:#8E033C!important}.yf-p.nob{background:#8E033C;color:#fff}.yf-p.nob small{color:#FCE7EF;font-weight:700}
 .yf-sv{gap:1.4em}.yf-sp{border-radius:1.2em;padding:.8em;border:.2em solid}.yf-sp.up{background:#E8F6EE;border-color:#047857}.yf-sp.up h3{color:#047857!important}.yf-sp.dn{background:#FDECEA;border-color:#C0261F}.yf-sp.dn h3{color:#C0261F!important}
 .yf-cols{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:1.2em}.yf-col{background:#fff;border-radius:1.2em;border-top:.4em solid #FC5028;padding:1.1em 1.3em}.yf-col h3{font-family:Heebo;color:#8E033C;font-size:1.6em;margin:0 0 .4em}.yf-col ul{margin:0;padding-inline-start:1.1em;font-size:1.25em;line-height:1.5}
+.yf-star{display:flex;flex-direction:column;gap:.9em;justify-content:center}.yf-star p{margin:0}.yf-sub{font-size:1.5em;font-weight:700;color:#FC5028;line-height:1.3}.yf-pn .yf-col{border-top-color:var(--c)}.yf-pn .yf-col h3{color:var(--c)}.yf-pn .yf-col p{font-size:1.3em;line-height:1.45;color:#241a18}.yf-pn .yf-col p+p{margin-top:.45em}.yf-foot{background:#8E033C;color:#fff;border-radius:.9em;padding:.8em 1.2em;font-size:1.4em;font-weight:700;line-height:1.4}
 .yf-goals{list-style:none;margin:0;padding:0;counter-reset:g;display:flex;flex-direction:column;gap:1em;justify-content:center}.yf-goals li{counter-increment:g;display:flex;gap:1em;align-items:center;background:#fff;border-radius:1em;padding:1em 1.3em;font-size:1.5em;line-height:1.4}.yf-goals li:before{content:counter(g);flex:none;width:1.9em;height:1.9em;border-radius:50%;background:#FC5028;color:#fff;font-family:Heebo;font-weight:800;display:flex;align-items:center;justify-content:center}
 .ys{flex:1;display:grid;grid-template-columns:18em minmax(0,1fr);gap:1.4em;min-height:0}
 .ys-id{background:#fff;border-radius:1.5em;border-top:.55em solid var(--c);padding:1.4em 1em;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.8em}
