@@ -6562,14 +6562,15 @@ const TOOLS=[
 ];
 /* מדריכי שימוש (docs/guides): כל מדריך — פתיחה בלשונית חדשה + הורדה כ-PDF. כשמעדכנים מדריך: לעדכן את ה-HTML ולהפיק מחדש את ה-PDF */
 const GUIDES=[{ic:'🧑‍🏫',t:'מדריך שימוש לצוות',d:'כל יכולות הפורטל: קשר ומעקב, נוכחות, הורים, ניהול קבוצה ועוד',f:'staff',dl:'מדריך שימוש לצוות - פורטל בוגרת.pdf',demo:'staff'},
-  {ic:'🎓',t:'מדריך שימוש לחניכים',d:'האפליקציה "בוגרת שלי": כניסה, בדיקת נוכחות, בקשת יציאה והודעות',f:'students',dl:'מדריך שימוש לחניכים - בוגרת שלי.pdf',demo:'student'}];
+  {ic:'🎓',t:'מדריך שימוש לחניכים',d:'האפליקציה "בוגרת שלי": כניסה, בדיקת נוכחות, בקשת יציאה והודעות',f:'students',dl:'מדריך שימוש לחניכים - בוגרת שלי.pdf',demo:'student'},
+  {ic:'🤝',t:'שעות מעורבות בטריביו',d:'איך החניכים מדווחים שעות בגופי הפנימייה (מובילים, ימאות, הגברה, אבטחה) ואיך הצוות מאשר',f:'tribu'}];
 /* לומדות (docs/demos): סיור מודרך בלחיצות או כסרטון, לטלפון ולמחשב — נתוני דמה בלבד */
 window.guidesOpen=function(){ let m=document.getElementById('guidesDlg');
   if(!m){ m=document.createElement('div'); m.id='guidesDlg'; m.onclick=e=>{ if(e.target===m) m.remove(); }; document.body.appendChild(m); }
   m.innerHTML=`<div class="gd-box"><div class="gd-h"><b>📘 מדריכי שימוש</b><button onclick="document.getElementById('guidesDlg').remove()" title="סגירה">✕</button></div>
     <div class="gd-sub">המדריכים מתעדכנים יחד עם המערכת. 🎬 לומדה = סיור מודרך קצר, בלחיצות או כסרטון.</div>
     ${GUIDES.map(g=>`<div class="gd-row"><span class="gd-ic">${g.ic}</span><div style="flex:1;min-width:0"><b>${g.t}</b><small>${g.d}</small></div>
-      <div class="gd-acts"><a class="gd-demo" href="docs/demos/${g.demo}.html" target="_blank" rel="noopener" title="סיור מודרך — בלחיצות או כסרטון">🎬 לומדה</a><a href="docs/guides/${g.f}.html" target="_blank" rel="noopener">פתיחה</a><a class="gd-pdf" href="docs/guides/${g.f}.pdf" download="${g.dl}">⬇️ PDF</a></div></div>`).join('')}</div>`; };
+      <div class="gd-acts">${g.demo?`<a class="gd-demo" href="docs/demos/${g.demo}.html" target="_blank" rel="noopener" title="סיור מודרך — בלחיצות או כסרטון">🎬 לומדה</a>`:''}<a href="docs/guides/${g.f}.html" target="_blank" rel="noopener">פתיחה</a>${g.dl?`<a class="gd-pdf" href="docs/guides/${g.f}.pdf" download="${g.dl}">⬇️ PDF</a>`:''}</div></div>`).join('')}</div>`; };
 (function(){ const c=document.createElement('style'); c.textContent=`
 #guidesDlg{position:fixed;inset:0;background:rgba(15,30,46,.45);z-index:9500;display:flex;align-items:flex-start;justify-content:center;padding:60px 12px;overflow:auto}
 #guidesDlg .gd-box{background:#fff;border-radius:16px;padding:16px 18px;width:min(560px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3);font-family:Assistant,Heebo,sans-serif}

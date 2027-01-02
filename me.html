@@ -249,11 +249,11 @@ function render(){
    :TAB==='lc'?`${lcCard()}${crsCard()}${marCard()}`
    :TAB==='cal'?stuCalCard()
    :TAB==='rk'?(rkCard()||'<div class="card mut" style="text-align:center">עוד לא נפתחו שיחות רכז לצפייה</div>')
-   :TAB==='army'?armyCard():TAB==='mech'?mechCard():TAB==='safe'?safeCard():TAB==='gcal'?calCard():TAB==='push'?pushCard()
+   :TAB==='army'?armyCard():TAB==='mech'?mechCard():TAB==='safe'?safeCard():TAB==='tribu'?tribuCard():TAB==='gcal'?calCard():TAB==='push'?pushCard()
    :`${gcHome()}${chkCard()}${homeCard()}${clCard()}${todayCard(B)}${supported()&&pushOnState()?'':pushCard()}`;
   $('#app').innerHTML=`<div class="top"><h1>שלום ${esc(first)} 👋</h1><small>${esc(P.g||'')} · השכבה הבוגרת, מבואות ים</small></div>
    <nav class="tabs">${tb('home','🏠','ראשי')}${tb('msg','📩','הודעות',B.msg)}${tb('out','🚪','יציאות',B.out)}${tb('sch','🏫','בית ספר')}${tb('lc','📚','מרכז למידה')}${tb('cal','📅','יומן')}<button class="tb" id="menuOpen" title="עוד" aria-label="עוד"><span class="ti">☰</span><span class="tl">עוד</span></button></nav>
-   ${['army','mech','safe','gcal','push','rk'].includes(TAB)?'<a href="#" data-tab="home" class="mut" style="display:inline-block;margin-bottom:10px;font-weight:700;text-decoration:none">→ חזרה לראשי</a>':''}
+   ${['army','mech','safe','tribu','gcal','push','rk'].includes(TAB)?'<a href="#" data-tab="home" class="mut" style="display:inline-block;margin-bottom:10px;font-weight:700;text-decoration:none">→ חזרה לראשי</a>':''}
    ${body}
    ${MENU?menuHtml(B):''}`;
   if(keep&&$('#dt')){ $('#rs').value=keep.r; $('#dt').value=keep.d; }
@@ -283,6 +283,26 @@ function safeCard(){
    ${SAFE_SEX?a('docs/miniyut.html','💛','מיניות, גוף וקשרים','מידע שאפשר לסמוך עליו'):''}</div>
    <div class="card"><h2>📞 צריך/ה לדבר עם מישהו?</h2><div class="mut">המדריך/ה, העו"ס והיועצת כאן בשבילך. אפשר גם בלי למסור שם:</div>
    <div class="row2"><a class="btn sec" href="tel:1201" style="text-decoration:none">1201 · ער"ן</a><a class="btn sec" href="tel:101" style="text-decoration:none">101 · חירום</a></div></div>`;
+}
+/* 🤝 שעות מעורבות בטריביו (ינואר 2027): הפורטל לא מתחבר לטריביו — רק מסביר ופותח את האפליקציה. הסבר מלא: docs/guides/tribu.html */
+const TRIBU_BODIES=[['🧭','גוף המובילים','יובל · ענבר · טל קדוש'],['⛵','ימאות','איציק · דותן'],['🎚️','הגברה','ערן כרמלי'],['🛡️','אבטחה','דניאל אביטל · אודי']];
+const TRIBU_IOS='https://apps.apple.com/il/app/id1151356008', TRIBU_PLAY='https://play.google.com/store/apps/details?id=com.wetribu.tribu';
+function tribuUrl(){ const ua=navigator.userAgent||'';
+  if(/iPhone|iPad|iPod/i.test(ua)) return TRIBU_IOS;
+  if(/Android/i.test(ua)) return 'intent://#Intent;package=com.wetribu.tribu;S.browser_fallback_url='+encodeURIComponent(TRIBU_PLAY)+';end';
+  return TRIBU_PLAY; }
+function tribuCard(){
+  return `<div class="card"><h2>🤝 שעות מעורבות — טריביו</h2><div class="mut">הפעילות שלך בגופי הפנימייה נחשבת לשעות מעורבות חברתית, ואלה תנאי לתעודת הבגרות. מדווחים בטריביו, ואיש/ת הצוות של הגוף מאשר/ת.</div>
+   <a class="btn pri" href="${tribuUrl()}" target="_blank" rel="noopener" style="text-decoration:none">פתיחת טריביו</a>
+   <div class="row2"><a class="btn sec" href="${TRIBU_IOS}" target="_blank" rel="noopener" style="text-decoration:none">🍎 אייפון</a><a class="btn sec" href="${TRIBU_PLAY}" target="_blank" rel="noopener" style="text-decoration:none">🤖 אנדרואיד</a></div></div>
+   <div class="card"><h2>👣 איך זה עובד</h2><ol style="margin:6px 0 0;padding-inline-start:20px;line-height:1.6">
+   <li>נכנסים לטריביו עם ההזדהות של משרד החינוך.</li>
+   <li>מצטרפים למקום ההתנסות של הגוף שלך, למשל "גוף המובילים – פנימיית מבואות ים".</li>
+   <li>אחרי כל פעילות: "הוספת מפגש" — יום, שעה ומשך.</li>
+   <li>מבקשים מאיש/ת הצוות של הגוף לאשר, ובודקים שהשעות אושרו.</li></ol></div>
+   <div class="card"><h2>👥 מי מאשר/ת</h2>${TRIBU_BODIES.map(b=>`<div style="display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #F3C2B0"><span style="font-size:22px">${b[0]}</span><span style="flex:1"><b>${b[1]}</b><span class="mut" style="display:block;font-size:14px">${b[2]}</span></span></div>`).join('')}
+   <div class="mut" style="font-size:13px;margin-top:8px">לא מוצא/ת את הגוף בטריביו? פונים לרכז השכבה.</div>
+   <a class="btn sec" href="docs/guides/tribu.html#stu" target="_blank" rel="noopener" style="text-decoration:none">📖 ההסבר המלא</a></div>`;
 }
 function mechCard(){
   const L=[['#mechina','🎒','מכינות קדם-צבאיות','שנה של למידה ומנהיגות לפני הצבא'],['#shana','🤲','שנת שירות','שנה של נתינה, הדרכה וקהילה'],['#compare','⚖️','השוואה מהירה','מה ההבדל, כמה עולה, מתי נרשמים'],['#steps','👣','איך מתחילים','צעד אחר צעד, עד דחיית השירות']];
@@ -363,7 +383,7 @@ function menuHtml(B){
    ${it('rk','🎤','שיחות רכז — מצגות ודפי עבודה')}
    <a class="mi" href="docs/bagrut.html" target="_blank" rel="noopener"><span>📘</span><span style="flex:1">מסלול הבגרות — מורה נבוכים</span></a>
    <a class="mi" href="docs/study/index.html" target="_blank" rel="noopener"><span>📖</span><span style="flex:1">מאגר ידע ללמידה עצמאית</span></a>
-   <div class="mh">עוד</div>${it('cal','📅','היומן שלי')}${it('army','🪖','הכנה לצבא — צו ראשון, ראיון, פרופיל ויחידות')}${it('mech','🧭','מכינות ושנות שירות')}${it('safe','🛟','שומרים על עצמנו — סמים ואלכוהול, נהיגה בטוחה')}${it('gcal','🔗','חיבור ליומן הגוגל שלי')}${it('push','🔔','התראות לטלפון')}
+   <div class="mh">עוד</div>${it('cal','📅','היומן שלי')}${it('army','🪖','הכנה לצבא — צו ראשון, ראיון, פרופיל ויחידות')}${it('mech','🧭','מכינות ושנות שירות')}${it('safe','🛟','שומרים על עצמנו — סמים ואלכוהול, נהיגה בטוחה')}${it('tribu','🤝','שעות מעורבות — טריביו')}${it('gcal','🔗','חיבור ליומן הגוגל שלי')}${it('push','🔔','התראות לטלפון')}
    <a class="mi" href="docs/demos/student.html" target="_blank" rel="noopener"><span>🎬</span><span style="flex:1">איך זה עובד? לומדה קצרה</span></a>
    <a class="mi" href="docs/guides/privacy.html" target="_blank" rel="noopener"><span>🛡️</span><span style="flex:1">איך שומרים על המידע שלך</span></a>
    <button class="mi" id="lo" style="color:var(--err)"><span>↩️</span><span style="flex:1">יציאה מהחשבון</span></button></aside>`;
